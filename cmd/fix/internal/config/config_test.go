@@ -28,6 +28,11 @@ func TestParseFlags_FixerHelp(t *testing.T) {
 	assert.Equal(t, config.ModeFixerHelp, cfg.Mode)
 	assert.Equal(t, "scene", cfg.HelpTopic)
 
+	cfgLogical, err := config.ParseFlags([]string{"help", "logical"})
+	require.NoError(t, err)
+	assert.Equal(t, config.ModeFixerHelp, cfgLogical.Mode)
+	assert.Equal(t, "logical", cfgLogical.HelpTopic)
+
 	_, err = config.ParseFlags([]string{"help", "unknown_fixer"})
 	require.Error(t, err)
 }
@@ -38,21 +43,34 @@ func TestParseFlags_TargetsAndDiff(t *testing.T) {
 	assert.Equal(t, config.ModeRun, cfg.Mode)
 	assert.True(t, cfg.Diff)
 	assert.Equal(t, []string{"a.gsl", "dir"}, cfg.Paths)
-	assert.Equal(t, 1, len(cfg.ActiveFixers))
+	require.Equal(t, 2, len(cfg.ActiveFixers))
 	assert.Equal(t, "scene", cfg.ActiveFixers[0].Name)
+	assert.Equal(t, "logical", cfg.ActiveFixers[1].Name)
 }
 
 func TestParseFlags_TriStateFixerSelection(t *testing.T) {
-	// Explicit -scene=true enables scene
+	// Explicit -scene=true enables only scene
 	cfg, err := config.ParseFlags([]string{"-scene", "a.gsl"})
 	require.NoError(t, err)
 	assert.Equal(t, 1, len(cfg.ActiveFixers))
 	assert.Equal(t, "scene", cfg.ActiveFixers[0].Name)
 
-	// Explicit -scene=false disables scene
-	cfgDisabled, err := config.ParseFlags([]string{"-scene=false", "a.gsl"})
+	// Explicit -logical=true enables only logical
+	cfgLogical, err := config.ParseFlags([]string{"-logical", "a.gsl"})
 	require.NoError(t, err)
-	assert.Equal(t, 0, len(cfgDisabled.ActiveFixers))
+	assert.Equal(t, 1, len(cfgLogical.ActiveFixers))
+	assert.Equal(t, "logical", cfgLogical.ActiveFixers[0].Name)
+
+	// Explicit -scene=false disables scene while keeping logical enabled
+	cfgSceneDisabled, err := config.ParseFlags([]string{"-scene=false", "a.gsl"})
+	require.NoError(t, err)
+	assert.Equal(t, 1, len(cfgSceneDisabled.ActiveFixers))
+	assert.Equal(t, "logical", cfgSceneDisabled.ActiveFixers[0].Name)
+
+	// Disabling all fixers leaves ActiveFixers empty
+	cfgAllDisabled, err := config.ParseFlags([]string{"-scene=false", "-logical=false", "a.gsl"})
+	require.NoError(t, err)
+	assert.Equal(t, 0, len(cfgAllDisabled.ActiveFixers))
 }
 
 func TestParseFlags_FlagsWithoutTargets(t *testing.T) {

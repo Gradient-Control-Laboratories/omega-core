@@ -25,6 +25,10 @@ func TestCLI_ModesAndDiff(t *testing.T) {
 	require.NoError(t, cli.Run([]string{"help", "scene"}, &stdout))
 	assert.Contains(t, stdout.String(), "@scene")
 
+	stdout.Reset()
+	require.NoError(t, cli.Run([]string{"help", "logical"}, &stdout))
+	assert.Contains(t, stdout.String(), "&&")
+
 	err := cli.Run([]string{"help", "nonexistent"}, &stdout)
 	require.Error(t, err)
 

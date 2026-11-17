@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Emitted `program.SeverityWarning` deprecation diagnostics in `parser/internal/parser2` for
+  functional `not(...)`, `and(...)`, and `or(...)` calls advising `!x`, `&&`, `||`, and `gsl fix`,
+  and added a 2-argument `atan(y, x)` hint when reserved `atan2` is referenced.
+- Added the `logical` fixer to `gsl fix` (`cmd/fix/internal/fix/logical.go`) to rewrite legacy
+  `not(...)`, `and(...)`, and `or(...)` calls to `!`, `&&`, and `||` with precedence-preserving
+  parenthesization.
+
 ## [0.1.3] - 2026-11-17
 
 ### Added

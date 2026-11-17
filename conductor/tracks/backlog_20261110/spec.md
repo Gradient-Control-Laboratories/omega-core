@@ -455,10 +455,11 @@ defined in [README.md](../../../README.md):
     legacy comments are parsed, and subsequently delete `legacy_scene.go`.
 
 - [ ] **S3. Reject Legacy `not(...)`, `and(...)`, `or(...)`, and `atan2(...)` Calls with Hints**
-  - Remove `"and"`, `"or"`, and `"not"` from `primitives` in `program/primitive.go` (preserving
-    `Operation_AND`/`OR`/`NOT` for `&&`/`||`/`!`), emit targeted parse diagnostics suggesting `!`,
-    `&&`, `||`, and `atan(y, x)` (when `atan2(y, x)` is called), and add a `cmd/fix` rewriter for
-    legacy functional logical calls.
+  - Done (warning phase): parser `SeverityWarning` diagnostics for `not(...)`, `and(...)`, and
+    `or(...)`, 2-argument `atan(y, x)` hint on `atan2`, and `cmd/fix` `logical` rewriter.
+  - Remaining (error phase): migrate any remaining test fixtures and remove `"and"`, `"or"`, and
+    `"not"` from `primitives` in `program/primitive.go` (preserving `Operation_AND`/`OR`/`NOT` for
+    `&&`/`||`/`!`).
 
 - [ ] **S4. Retire Legacy Prelude Import Alias Shims in Parser & Auto-Import**
   - Update legacy test fixtures across `assembler/`, `parser/`, `internal/eval/`, `eval/`,

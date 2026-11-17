@@ -117,7 +117,12 @@ func Parse(sources []string) (*program.Package, []program.Diagnostic, error) {
 			return p, diags, err
 		}
 
-		if berr := buildPkgFile(pkgFileScope, topLevel); berr != nil {
+		fileScope := diagBuilderScope{
+			BuilderScope: pkgFileScope,
+			source:       source,
+			diags:        &diags,
+		}
+		if berr := buildPkgFile(&fileScope, topLevel); berr != nil {
 			p, err := recordFileError(pkg, pkgFile, source, berr)
 			return p, diags, err
 		}
