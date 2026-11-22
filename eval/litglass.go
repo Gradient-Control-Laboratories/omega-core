@@ -194,7 +194,7 @@ func litShadeGlass(
 			rays = append(rays, &litGlassRay{
 				pixel:      i,
 				sample:     s,
-				origin:     sub3(hitPos[i], scale3(n, litSurfaceOffset(camDist0, sc.pixelScale))),
+				origin:     sub3(hitPos[i], scale3(n, litSurfaceOffset(camDist0, sc.pixelScale, sc.ortho))),
 				dir:        dir,
 				throughput: enter0,
 				camDist:    camDist0,
@@ -271,7 +271,7 @@ func litShadeGlass(
 			hColor := colors[k]
 			hMat := mats[k]
 			r.camDist += hitT[k]
-			surfOff := litSurfaceOffset(r.camDist, sc.pixelScale)
+			surfOff := litSurfaceOffset(r.camDist, sc.pixelScale, sc.ortho)
 			hT := clamp(hMat[litMatVolume][0], 0, 1)
 			hRough := clamp(hMat[litMatSurface][0], 0, 1) * litGlassCone
 			hIor := math.Max(hMat[litMatSurface][2], 1)
@@ -358,7 +358,7 @@ func litMarchSecondary(sc litGlassScene, absCanvas fidget.CanvasIndex, rays []*l
 	tExit := make([]float64, len(rays))
 	active := make([]bool, len(rays))
 	for k, r := range rays {
-		pw := sc.pixelScale * math.Max(r.camDist, 1.0)
+		pw := litPixelWorld(sc.pixelScale, r.camDist, sc.ortho)
 		t[k] = math.Max(litGlassStepEps, pw*0.5)
 		_, exit, hit := rayBoxAt(r.origin, r.dir, sc.lookAt, sc.boxHalf)
 		tExit[k] = exit
@@ -397,7 +397,7 @@ func litMarchSecondary(sc litGlassScene, absCanvas fidget.CanvasIndex, rays []*l
 				active[k] = false
 				continue
 			}
-			pixelWorld := sc.pixelScale * math.Max(rays[k].camDist+t[k], 1.0)
+			pixelWorld := litPixelWorld(sc.pixelScale, rays[k].camDist+t[k], sc.ortho)
 			hitEps := math.Max(litGlassHitEps, pixelWorld*0.5)
 			if d < hitEps {
 				out[k] = litSecondaryHit{
@@ -466,9 +466,18 @@ func litNearestShape(shapeCanvases []fidget.CanvasIndex, pts [][3]float64, rays 
 // a hit at this pixel footprint, so the ray cannot re-find the interface it
 // just left. Sub-pixel by construction, which is also why a wall thinner than
 // this is punched through.
-func litSurfaceOffset(camDist, pixelScale float64) float64 {
-	pixelWorld := pixelScale * math.Max(camDist, 1.0)
+func litSurfaceOffset(camDist, pixelScale, ortho float64) float64 {
+	pixelWorld := litPixelWorld(pixelScale, camDist, ortho)
 	return 2.0 * math.Max(litGlassHitEps, pixelWorld*0.5)
+}
+
+// litPixelWorld is the world size of a pixel at camDist from the camera, which
+// sizes the hit epsilons: pixelScale * max(camDist, 1) in a perspective view,
+// and pixelScale at every distance in an orthographic one (ortho > 0), whose
+// rays do not spread. The shader's pixelScale * mix(max(camDist, 1), 1, camOrtho),
+// and the primary march's footprint above.
+func litPixelWorld(pixelScale, camDist, ortho float64) float64 {
+	return pixelScale * (math.Max(camDist, 1.0)*(1-ortho) + ortho)
 }
 
 // litOffsetAlong moves p off a surface by off along the normal n, onto the

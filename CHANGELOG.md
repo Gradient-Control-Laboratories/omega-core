@@ -18,6 +18,11 @@ from `1.0.0` onward).
   from the centre, and highlights and Fresnel were off by the same angle. The view direction is now the
   ray's own, the same for every pixel, in the viewer's shader, the CPU lit renderer (opaque and glass
   hits) and the Fidget lighting pass. A perspective view is unchanged.
+- The CPU lit renderer's glass sized its hit tolerances and start offsets by the pixel's footprint at the camera
+  distance even in an orthographic view, where a pixel is the same size at every distance as the primary march
+  and the viewer's shader take it. The tolerance was many times too coarse, so a refracted ray met the glass's
+  own inner faces at once and the glass drew dark and metallic, with nothing seen through it. A perspective view
+  is unchanged.
 
 ## [0.3.0] - 2026-12-22
 
