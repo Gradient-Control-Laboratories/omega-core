@@ -79,6 +79,8 @@ type litGlassScene struct {
 	boxHalf          float64
 	pixelScale       float64
 	camPos           [3]float64
+	fwd              [3]float64 // the view direction, and ortho (> 0) when its rays are parallel
+	ortho            float64
 	toView           func([3]float64) [3]float64
 	// pixelSize() and each pixel's footprint at its first hit: a surface seen
 	// through glass keeps the footprint of the glass it is seen through, as
@@ -145,7 +147,7 @@ func litShadeGlass(
 	for _, i := range glassPix {
 		mat := matAt[i]
 		n := hitNormal[i]
-		v := normalize3(sub3(sc.camPos, hitPos[i]))
+		v := litViewDir(sc.camPos, sc.fwd, hitPos[i], sc.ortho)
 
 		// What the surface itself contributes: specular, residual diffuse,
 		// emission.

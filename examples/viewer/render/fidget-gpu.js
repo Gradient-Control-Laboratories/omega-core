@@ -150,6 +150,7 @@ struct Params {
     count: u32,
     rows: u32,
     _pad: u32,
+    camFwd: vec4<f32>,   // the view direction, and in w 1 when the view is orthographic
 }
 @group(0) @binding(0) var<uniform> params: Params;
 @group(0) @binding(1) var<storage, read> hit: array<vec4<f32>>;       // world xyz, return
@@ -165,7 +166,9 @@ fn light_main(@builtin(global_invocation_id) id: vec3<u32>, @builtin(num_workgro
     if (i >= params.count || hit[i].w < 0.5) { return; }
     let hitPos = hit[i].xyz;
     let n = normalize(normal[i].xyz);
-    let viewDirWorld = normalize(params.camPos.xyz - hitPos);
+    // Toward the camera, or for an orthographic view, whose rays are parallel,
+    // back along the view direction for every pixel.
+    let viewDirWorld = select(normalize(params.camPos.xyz - hitPos), -normalize(params.camFwd.xyz), params.camFwd.w > 0.5);
     let facingAway = dot(-viewDirWorld, n) > 0.0;
     let localNormal = select(n, -n, facingAway);
     // Opaque: gsl_shadeSurface takes a transmissive material's transmission
@@ -232,6 +235,7 @@ async function lightFrame(snap, count, hit, normal, base, material) {
   f[32] = snap.backDim;
   new Uint32Array(params)[33] = count;
   new Uint32Array(params)[34] = rows;
+  f.set([...snap.cam.fwd, snap.cam.ortho > 0.5 ? 1 : 0], 36);
   // A buffer or dispatch past a device limit is a validation error that
   // leaves the output zero, a black frame: it is caught below, not left silent.
   device.pushErrorScope("validation");

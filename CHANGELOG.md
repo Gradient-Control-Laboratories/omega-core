@@ -10,6 +10,15 @@ from `1.0.0` onward).
 
 ## [Unreleased]
 
+### Fixed
+
+- An orthographic view shaded and refracted every pixel along the vector to the camera's position, which
+  converges on the image centre where an orthographic view's rays are parallel. The tilt grew toward the
+  edges: a pin seen through a glass block leaned off the view axis, more so the farther the block stood
+  from the centre, and highlights and Fresnel were off by the same angle. The view direction is now the
+  ray's own, the same for every pixel, in the viewer's shader, the CPU lit renderer (opaque and glass
+  hits) and the Fidget lighting pass. A perspective view is unchanged.
+
 ## [0.3.0] - 2026-12-22
 
 ### Breaking

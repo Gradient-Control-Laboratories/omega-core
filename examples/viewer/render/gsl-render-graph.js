@@ -717,7 +717,10 @@ export function buildRenderGraph({ wgslCode, shapeCount, extraParamsWGSL, extraA
                 }
                 let aoFactor = clamp(1.0 - 3.0 * ao, 0.0, 1.0);
 
-                let viewDirWorld = normalize(camPosZUp - hitPos);
+                // Back along the ray: toward the camera for a perspective view,
+                // and the same for every pixel in an orthographic one, whose
+                // rays are parallel (a vector to the camera centre is not).
+                let viewDirWorld = -rayDir;
                 ${shadeFrontWGSL}
                 let sLinDepth = dot(hitPos - rayOrigin, camFwd) / nearFar.y;
                 let belowPlane = fieldActive > 0.5 && dot(fieldNormal, hitPos) < fieldHeight;
@@ -747,7 +750,7 @@ export function buildRenderGraph({ wgslCode, shapeCount, extraParamsWGSL, extraA
                 }
                 let aoFactor = clamp(1.0 - 3.0 * ao, 0.0, 1.0);
 
-                let viewDirWorld = normalize(camPosZUp - backHitPos);
+                let viewDirWorld = -rayDir;
                 let litColor = gsl_shadeSurface(backHitPos, localNormal, viewDirWorld, baseColor, gsl_mat, aoFactor,
                                                 renderKnobs.z, zUpToView, skyCol, groundCol, shadingKnobs);
                 let sLinDepth = dot(backHitPos - rayOrigin, camFwd) / nearFar.y;
