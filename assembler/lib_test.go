@@ -7,13 +7,13 @@ import (
 	"strings"
 	"testing"
 
-	"gradientcontrol.com/omega/core/assembler/meshplan"
-	"gradientcontrol.com/omega/core/assembler/topofold"
-	"gradientcontrol.com/omega/core/assembler/variation"
-	"gradientcontrol.com/omega/core/assembler/warpfold"
-	"gradientcontrol.com/omega/core/internal/source"
-	src_test "gradientcontrol.com/omega/core/internal/srctest"
-	"gradientcontrol.com/omega/core/program"
+	"github.com/Gradient-Control-Laboratories/omega-core/assembler/meshplan"
+	"github.com/Gradient-Control-Laboratories/omega-core/assembler/topofold"
+	"github.com/Gradient-Control-Laboratories/omega-core/assembler/variation"
+	"github.com/Gradient-Control-Laboratories/omega-core/assembler/warpfold"
+	"github.com/Gradient-Control-Laboratories/omega-core/internal/source"
+	src_test "github.com/Gradient-Control-Laboratories/omega-core/internal/srctest"
+	"github.com/Gradient-Control-Laboratories/omega-core/program"
 )
 
 func TestAssembleSingle(t *testing.T) {
@@ -749,9 +749,7 @@ return map(doubleVal, xs);
 func TestAssemble_SliderVariablePreservedInPreLoweringFold(t *testing.T) {
 	pkgMgr := &source.MockManager{}
 	src := `
-radius = 25.0;
-radius.min = 5.0;
-radius.max = 50.0;
+@range(5.0, 50.0) radius = 25.0;
 scaled = radius * 2.0;
 return sphere(scaled);
 `
@@ -775,9 +773,7 @@ return sphere(scaled);
 func TestAssemble_ExtractUI_Populated(t *testing.T) {
 	pkgMgr := &source.MockManager{}
 	src := `@scene(200, 10)
-radius = 25.0;
-radius.min = 5.0;
-radius.max = 50.0;
+@range(5.0, 50.0) radius = 25.0;
 return sphere(radius);
 `
 	res, err := Assemble([]string{src}, SourceManager(pkgMgr), ExtractUI())
@@ -801,9 +797,7 @@ return sphere(radius);
 func TestAssemble_ExtractUI_ZeroHeadlessOverhead(t *testing.T) {
 	pkgMgr := &source.MockManager{}
 	src := `@scene(200, 10)
-radius = 25.0;
-radius.min = 5.0;
-radius.max = 50.0;
+@range(5.0, 50.0) radius = 25.0;
 return sphere(radius);
 `
 	res, err := Assemble([]string{src}, SourceManager(pkgMgr))
@@ -1633,9 +1627,42 @@ return vol + pt.x;
 		t.Fatalf("Assemble with DisableMeshSlotFolding and GeometryResolver failed: %v", err)
 	}
 	ret := res.Program.Primary.Files[0].Returns[0]
-	// vol=450, pt.x = 2.0 + 0.75 = 2.75 -> 452.75
+	// vol=450, pt.x = 2.0 + 0.75 = 452.75
 	if ret.GetValue() != 452.75 {
 		t.Fatalf("expected folded return 452.75, got %v", ret)
+	}
+}
+
+func TestAssemble_TopoFoldWithUITransformDerivedMatrix(t *testing.T) {
+	pkgMgr := source.NewLocalManager("../stdlib")
+	src := `import . "omega";
+partId = importStep "bracket.step";
+partXf = uiTransform([[1, 0, 0, 0], [0, 1, 0, 0], [0, 0, 1, 0], [45, 0, -30, 1]]);
+partScale = 2.0;
+partXfScaled = [partXf[0] * partScale, partXf[1] * partScale, partXf[2] * partScale, partXf[3]];
+branch() {
+  pt, n = facePointNormal(partId, 1, [0.5, 0.25], partXfScaled);
+  return pt.x + pt.z + n.z;
+}
+return branch(), mesh(partId, partXfScaled);
+`
+	resolver := &mockTopoResolver{
+		mesh: &mockTopoMesh{
+			volume: 450.0,
+			facePt: [3]float64{2.0, 3.0, 4.0},
+			normal: [3]float64{0.0, 0.0, 1.0},
+		},
+	}
+	res, err := Assemble([]string{src}, SourceManager(pkgMgr), GeometryResolver(resolver))
+	if err != nil {
+		t.Fatalf("Assemble with UI-derived transform failed: %v", err)
+	}
+	// Local facePoint = [2.0+0.5, 3.0+0.25, 4.0] = [2.5, 3.25, 4.0]
+	// Scaled by 2.0 + translated by [45, 0, -30]: pt = [50.0, 6.5, -22.0], n = [0, 0, 1]
+	// pt.x + pt.z + n.z = 50.0 + (-22.0) + 1.0 = 29.0
+	ret := res.Program.Primary.Files[0].Returns[0]
+	if ret.GetValue() != 29.0 {
+		t.Fatalf("expected folded branch() return 29.0, got %v", ret)
 	}
 }
 
