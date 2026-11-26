@@ -10,16 +10,6 @@ from `1.0.0` onward).
 
 ## [Unreleased]
 
-<<<<<<< HEAD
-### Added
-
-- Emitted `program.SeverityWarning` deprecation diagnostics in `parser/internal/parser2` for
-  functional `not(...)`, `and(...)`, and `or(...)` calls advising `!x`, `&&`, `||`, and `gsl fix`,
-  and added a 2-argument `atan(y, x)` hint when reserved `atan2` is referenced.
-- Added the `logical` fixer to `gsl fix` (`cmd/fix/internal/fix/logical.go`) to rewrite legacy
-  `not(...)`, `and(...)`, and `or(...)` calls to `!`, `&&`, and `||` with precedence-preserving
-  parenthesization.
-=======
 ### Breaking
 
 - **Changed Go module path to `github.com/Gradient-Control-Laboratories/omega-core`**: The root
@@ -51,6 +41,12 @@ from `1.0.0` onward).
 
 ### Added
 
+- Emitted `program.SeverityWarning` deprecation diagnostics in `parser/internal/parser2` for
+  functional `not(...)`, `and(...)`, and `or(...)` calls advising `!x`, `&&`, `||`, and `gsl fix`,
+  and added a 2-argument `atan(y, x)` hint when reserved `atan2` is referenced.
+- Added the `logical` fixer to `gsl fix` (`cmd/fix/internal/fix/logical.go`) to rewrite legacy
+  `not(...)`, `and(...)`, and `or(...)` calls to `!`, `&&`, and `||` with precedence-preserving
+  parenthesization.
 - Migrated GSL compiler architecture, language specification/migration, golden verification, and
   stdlib tolerance-table documentation from `omega-release/doc/` into `doc/`, synced
   `doc/gsl_lang_spec_future.md`, extracted `doc/roadmap.md` from `README.md`, and documented Go
@@ -462,7 +458,6 @@ from `1.0.0` onward).
   axis or centre, and up to 1e16 near it. It is now the clamped unit vector dotted with the tangent, bounded by
   the tangent's length over any box; no value changes. `clamp`'s derivative compares the clamped value with its
   argument, not the argument with the bounds, so it differentiates a vector clamped by scalar bounds.
->>>>>>> main
 
 ## [0.1.3] - 2026-11-17
 

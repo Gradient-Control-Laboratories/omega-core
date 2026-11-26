@@ -119,14 +119,6 @@ func Parse(sources []string) (*program.Package, []program.Diagnostic, error) {
 			return p, diags, err
 		}
 
-<<<<<<< HEAD
-		fileScope := diagBuilderScope{
-			BuilderScope: pkgFileScope,
-			source:       source,
-			diags:        &diags,
-		}
-		if berr := buildPkgFile(&fileScope, topLevel); berr != nil {
-=======
 		if topLevel.Duration != nil {
 			if i != 0 {
 				p, err := recordFileError(pkg, pkgFile, source, participle.Errorf(topLevel.Duration.Pos, "@duration directive is only allowed in the first source file"))
@@ -143,10 +135,14 @@ func Parse(sources []string) (*program.Package, []program.Diagnostic, error) {
 
 		pkg.Captions = append(pkg.Captions, takeCaptions(topLevel)...)
 
-		impDiags, berr := buildPkgFile(pkgFileScope, source, topLevel)
+		fileScope := diagBuilderScope{
+			BuilderScope: pkgFileScope,
+			source:       source,
+			diags:        &diags,
+		}
+		impDiags, berr := buildPkgFile(&fileScope, source, topLevel)
 		diags = append(diags, impDiags...)
 		if berr != nil {
->>>>>>> main
 			p, err := recordFileError(pkg, pkgFile, source, berr)
 			return p, diags, err
 		}

@@ -26,13 +26,12 @@ func TestCLI_ModesAndDiff(t *testing.T) {
 	assert.Contains(t, stdout.String(), "@scene")
 
 	stdout.Reset()
-<<<<<<< HEAD
 	require.NoError(t, cli.Run([]string{"help", "logical"}, &stdout))
 	assert.Contains(t, stdout.String(), "&&")
-=======
+
+	stdout.Reset()
 	require.NoError(t, cli.Run([]string{"help", "omegaimport"}, &stdout))
 	assert.Contains(t, stdout.String(), `import . "omega"`)
->>>>>>> main
 
 	err := cli.Run([]string{"help", "nonexistent"}, &stdout)
 	require.Error(t, err)

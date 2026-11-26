@@ -17,13 +17,10 @@ type Fixer struct {
 
 var registry = []Fixer{
 	sceneFixer,
-<<<<<<< HEAD
-	logicalFixer,
-=======
 	rangeFixer,
 	stdlibFixer,
 	omegaImportFixer,
->>>>>>> main
+	logicalFixer,
 }
 
 // All returns a slice of all registered fixers in deterministic execution order.
