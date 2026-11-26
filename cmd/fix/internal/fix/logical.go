@@ -38,9 +38,9 @@ const (
 type tokKind uint8
 
 const (
-	tokIdent tokKind = iota
+	logicalTokIdent tokKind = iota
 	tokNumber
-	tokString
+	logicalTokString
 	tokPunct
 	tokLineComment
 	tokBlockComment
@@ -177,7 +177,7 @@ func tokenizeGSL(src string) []token {
 				}
 				i++
 			}
-			toks = append(toks, token{Kind: tokString, Start: start, End: i, Text: src[start:i]})
+			toks = append(toks, token{Kind: logicalTokString, Start: start, End: i, Text: src[start:i]})
 			continue
 		}
 
@@ -216,7 +216,7 @@ func tokenizeGSL(src string) []token {
 			for i < n && isIdentCont(src[i]) {
 				i++
 			}
-			toks = append(toks, token{Kind: tokIdent, Start: start, End: i, Text: src[start:i]})
+			toks = append(toks, token{Kind: logicalTokIdent, Start: start, End: i, Text: src[start:i]})
 			continue
 		}
 
@@ -261,7 +261,7 @@ func findValidLogicalCalls(codeToks []token) []logicalCall {
 	n := len(codeToks)
 	for i := range n {
 		tok := codeToks[i]
-		if tok.Kind != tokIdent {
+		if tok.Kind != logicalTokIdent {
 			continue
 		}
 		if tok.Text != "not" && tok.Text != "and" && tok.Text != "or" {
@@ -500,7 +500,7 @@ func leftBoundPrec(codeToks []token, callIdx int) int {
 		return precNone
 	}
 	prev := codeToks[callIdx-1]
-	if prev.Kind == tokIdent {
+	if prev.Kind == logicalTokIdent {
 		if prev.Text == "return" {
 			return precNone
 		}
@@ -650,13 +650,13 @@ func topLevelExprPrec(argToks []token) int {
 
 func isValueEndToken(tok token) bool {
 	switch tok.Kind {
-	case tokIdent:
+	case logicalTokIdent:
 		switch tok.Text {
 		case "return", "import", "importStep", "importMesh", "importWarp":
 			return false
 		}
 		return true
-	case tokNumber, tokString:
+	case tokNumber, logicalTokString:
 		return true
 	case tokPunct:
 		return tok.Text == ")" || tok.Text == "]"
@@ -678,7 +678,7 @@ func hasCommentInSpan(allToks []token, startByte, endByte int) bool {
 }
 
 func endsWithLineComment(allToks []token, startByte, endByte int) bool {
-	lastKind := tokIdent
+	lastKind := logicalTokIdent
 	found := false
 	for _, t := range allToks {
 		if t.Start >= endByte {
@@ -702,14 +702,6 @@ func applyReplacements(src string, reps []replacement) string {
 	}
 	sb.WriteString(src[prev:])
 	return sb.String()
-}
-
-func isDigit(b byte) bool {
-	return b >= '0' && b <= '9'
-}
-
-func isIdentStart(b byte) bool {
-	return (b >= 'a' && b <= 'z') || (b >= 'A' && b <= 'Z') || b == '_'
 }
 
 func isIdentCont(b byte) bool {
