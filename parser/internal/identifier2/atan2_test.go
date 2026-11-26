@@ -3,9 +3,9 @@ package identifier2_test
 import (
 	"testing"
 
-	"gradientcontrol.com/omega/core/internal/test/assert"
-	"gradientcontrol.com/omega/core/internal/test/require"
-	"gradientcontrol.com/omega/core/parser/internal/identifier2"
+	"github.com/Gradient-Control-Laboratories/omega-core/internal/test/assert"
+	"github.com/Gradient-Control-Laboratories/omega-core/internal/test/require"
+	"github.com/Gradient-Control-Laboratories/omega-core/parser/internal/identifier2"
 )
 
 func TestValidate_Atan2IncludesTwoArgAtanHint(t *testing.T) {
