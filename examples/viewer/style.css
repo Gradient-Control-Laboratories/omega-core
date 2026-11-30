@@ -157,6 +157,14 @@ html {
     min-width: 0;
 }
 
+/* The Omega mark: black on a white disc in the file, shown white on the bar. */
+#omega-logo {
+    width: 24px;
+    height: 24px;
+    flex-shrink: 0;
+    filter: invert(1);
+}
+
 #btn-toggle-code {
     display: inline-flex;
     align-items: center;
