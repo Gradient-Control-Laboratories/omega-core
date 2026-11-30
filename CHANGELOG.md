@@ -175,6 +175,12 @@ from `1.0.0` onward).
 
 ### Changed
 
+- Gear teeth and threads keep their detail longer when zooming out: their `featureSize` is four
+  times what it was for gears (`4 * pi * m / 2` for `gears.gearProfile`, so every gear and
+  `shaft.gear`) and eight times for threads (`8 * P / 2` for `thread.basicForm` and `sinForm`, so
+  every thread and `shaft.thread`). A tooth now gives way to the pitch cylinder at a quarter of the
+  screen size it did, and a crest at an eighth, instead of reading as simple while still plainly
+  visible.
 - `coating.levelled` (and every coating laid over a base through it: `clearCoat`, `galvanized`, and
   the `powderCoat`, `wrinkleCoat`, `sandCoat` and `hammertone` overloads) adds the film's `build` to
   the base's build and levels only the base's relief, where it used to level the base's whole
