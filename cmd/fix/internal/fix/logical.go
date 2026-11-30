@@ -21,6 +21,10 @@ After:
 	Apply: applyLogicalFix,
 }
 
+// Operator precedence levels for parenthesization when rewriting functional
+// logical calls. Kept local so cmd/fix does not depend on backend codegen
+// (internal/build); keep in sync with parser/internal/parser2/grammar.go and
+// internal/build/expression.go (build.Precedence).
 const (
 	precNone           = 0
 	precTernary        = 1 // ? :, @annotation expr
