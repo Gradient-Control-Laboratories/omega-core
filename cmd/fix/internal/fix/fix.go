@@ -20,6 +20,7 @@ var registry = []Fixer{
 	rangeFixer,
 	stdlibFixer,
 	omegaImportFixer,
+	logicalFixer,
 }
 
 // All returns a slice of all registered fixers in deterministic execution order.

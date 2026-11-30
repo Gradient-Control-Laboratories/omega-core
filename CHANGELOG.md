@@ -41,6 +41,12 @@ from `1.0.0` onward).
 
 ### Added
 
+- Emitted `program.SeverityWarning` deprecation diagnostics in `parser/internal/parser2` for
+  functional `not(...)`, `and(...)`, and `or(...)` calls advising `!x`, `&&`, `||`, and `gsl fix`,
+  and added a 2-argument `atan(y, x)` hint when reserved `atan2` is referenced.
+- Added the `logical` fixer to `gsl fix` (`cmd/fix/internal/fix/logical.go`) to rewrite legacy
+  `not(...)`, `and(...)`, and `or(...)` calls to `!`, `&&`, and `||` with precedence-preserving
+  parenthesization.
 - Migrated GSL compiler architecture, language specification/migration, golden verification, and
   stdlib tolerance-table documentation from `omega-release/doc/` into `doc/`, synced
   `doc/gsl_lang_spec_future.md`, extracted `doc/roadmap.md` from `README.md`, and documented Go
