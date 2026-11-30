@@ -9,6 +9,8 @@ import { createCaptions } from "./ui/captions.js";
 import {
     updateShader,
     setParts,
+    setSpinodoidBinding,
+    getSpinodoidHash,
     setShapeColor,
     setSelectedShape,
     setFieldEnabled,
@@ -379,6 +381,8 @@ eventManager.addListener("canvas/update-shader", (event) => {
         currentWGSL = wgsl;
         currentShapeLocations = event.shapeLocations || [];
         setParts(event.parts || []);
+        // The spinodoid tables the shader reads, from a host that bakes them.
+        setSpinodoidBinding(event.spinodoidBinding);
         updateShader(
             wgsl,
             event.shapeCount || 1,
@@ -478,7 +482,7 @@ async function compileGsl(source) {
     showNotification(false, "Compiling...");
 
     try {
-        const { ok, status, data } = await host.compile({ id: reqId, clientId, source, analyticNormals });
+        const { ok, status, data } = await host.compile({ id: reqId, clientId, source, analyticNormals, spinodoidHash: getSpinodoidHash() });
         if (reqId !== latestCompileID) return;
 
         if (!ok || (data.errors && data.errors.length > 0)) {

@@ -43,6 +43,9 @@ export async function saveExample(name, source) {
 
 // compile compiles request ({ id, clientId, source }) and answers { ok, status, data }, where
 // data is the field bundle: the WGSL and what the viewer draws it with, or the document's errors.
+// The request also carries spinodoidHash, the hash of the spinodoid texture the viewer holds: a
+// host that bakes spinodoid tables answers with data.spinodoidBinding ({ hash, dims, texelsB64 })
+// and may leave the texels out when the hash is unchanged. This host bakes none.
 export async function compile(request) {
     const res = await fetch("/api/compile", {
         method: "POST",

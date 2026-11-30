@@ -652,6 +652,61 @@ function noiseTileInfo(wgslCode) {
   };
 }
 
+// Gabor spinodoid kernel tables (lattice/spinodoid): every table the shader
+// reads, stacked into one RGBA float32 2D texture that it reads with
+// textureLoad. A host that bakes the tables sends the texture with the shader
+// (the compile answer's spinodoidBinding: { hash, dims, texelsB64 }), and
+// setSpinodoidBinding takes it before updateShader compiles. A 1-texel
+// placeholder keeps a shader that reads spinodoidTex binding cleanly when no
+// table came with it.
+let spinodoidTexNode = tslTexture(makeSpinodoidTexture(new Float32Array(4), 1, 1));
+
+function makeSpinodoidTexture(data, w, h) {
+  const tex = new THREE.DataTexture(data, w, h);
+  tex.format = THREE.RGBAFormat;
+  tex.type = THREE.FloatType;
+  tex.minFilter = THREE.NearestFilter;
+  tex.magFilter = THREE.NearestFilter;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+// The hash of the texture held, sent with each compile so that an unchanged
+// one is not sent again (the binding then carries the hash alone).
+let spinodoidHash = "";
+
+export function getSpinodoidHash() {
+  return spinodoidHash;
+}
+
+export function setSpinodoidBinding(binding) {
+  if (!binding) return;
+  if (!binding.texelsB64) {
+    if (binding.hash !== spinodoidHash) {
+      console.warn("spinodoid: texture", binding.hash, "was not sent and is not held");
+    }
+    return;
+  }
+  const bytes = Uint8Array.from(atob(binding.texelsB64), (c) => c.charCodeAt(0));
+  const [w, h] = binding.dims;
+  spinodoidTexNode = tslTexture(makeSpinodoidTexture(new Float32Array(bytes.buffer), w, h));
+  spinodoidHash = binding.hash || "";
+}
+
+// spinodoidInfo mirrors noiseTileInfo: active only when the generated WGSL
+// reads spinodoidTex, and appended after the noise tile, matching the sdShape
+// signature order the codegen emits (sliders, mesh-SDF, noise, spinodoid).
+function spinodoidInfo(wgslCode) {
+  if (!/\bspinodoidTex\b/.test(wgslCode)) {
+    return { paramsWGSL: "", argsWGSL: "", tslParams: {} };
+  }
+  return {
+    paramsWGSL: ", spinodoidTex: texture_2d<f32>",
+    argsWGSL: ", spinodoidTex",
+    tslParams: { spinodoidTex: spinodoidTexNode },
+  };
+}
+
 function buildSdfSlotInfo(meshSdfBindings) {
   if (!meshSdfBindings || meshSdfBindings.length === 0) {
     return { sdfParamsWGSL: "", sdfArgsWGSL: "", sdfTslParams: {} };
@@ -787,8 +842,9 @@ function updateShader(wgslCode, shapeCount = 1, shapeNames = [], meshSdfBindings
   const noiseInfo = noiseTileInfo(wgslCode);
   const noiseTslParams = noiseInfo.tslParams;
 
-  const extraParamsWGSL = sliderParamSuffix + sdfParamsWGSL + noiseInfo.paramsWGSL;
-  const extraArgsWGSL = sliderArgSuffix + sdfArgsWGSL + noiseInfo.argsWGSL;
+  const spinodoid = spinodoidInfo(wgslCode);
+  const extraParamsWGSL = sliderParamSuffix + sdfParamsWGSL + noiseInfo.paramsWGSL + spinodoid.paramsWGSL;
+  const extraArgsWGSL = sliderArgSuffix + sdfArgsWGSL + noiseInfo.argsWGSL + spinodoid.argsWGSL;
 
   // Reset shape colors using cosine palette
   gsl_shapeColors.clear();
@@ -930,6 +986,7 @@ function updateShader(wgslCode, shapeCount = 1, shapeNames = [], meshSdfBindings
     ...Object.fromEntries(liveSpecs.map((s) => [s.fragParamName, s.uniform])),
     ...sdfTslParams,
     ...noiseTslParams,
+    ...spinodoid.tslParams,
   };
 
   wgslShaderMaterial.fragmentNode = wgslFragmentShader(fragmentParams);
@@ -1117,6 +1174,7 @@ function updateShader(wgslCode, shapeCount = 1, shapeNames = [], meshSdfBindings
     ...Object.fromEntries(liveSpecs.map((s) => [s.fragParamName, s.uniform])),
     ...sdfTslParams,
     ...noiseTslParams,
+    ...spinodoid.tslParams,
   });
   fieldMaterial.needsUpdate = true;
 
