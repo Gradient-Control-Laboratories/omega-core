@@ -232,7 +232,7 @@ differenceLp(target, tool, width, exponent) {
 // After Inigo Quilez's exponential smooth minimum (https://iquilezles.org/articles/smin/), taken as a smooth
 // maximum, in base e, over any number of fields.
 intersectExponential(fields, width) {
-  scale = width / e;
+  scale = width / 2;
   // Shift by the peak (log-sum-exp trick): algebraically identical, but the
   // exponent stays <= 0 so exp never overflows the mesher's intervals.
   peak = intersectSharp(fields);

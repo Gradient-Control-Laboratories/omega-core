@@ -48,7 +48,7 @@ fn gsl_remap_3(p: vec3<f32>, gsl_param_23_19: f32, material_plastic: mat4x4<f32>
 
 fn builtin_intersectExponential(fields: vec3<f32>, width: f32, noiseTex: texture_3d<f32>) -> f32 {
   let peak = builtin_intersectSharp(fields, noiseTex);
-  let scale = width / 2.7182817;
+  let scale = width / 2.0;
   let total = 0.0 + exp((fields.x - peak) / scale) + exp((fields.y - peak) / scale) + exp((fields.z - peak) / scale);
   return peak + scale * log(total);
 }
