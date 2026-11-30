@@ -204,6 +204,17 @@ from `1.0.0` onward).
   radius that can. Exact outside, and the body's box holds the swing radius. The six-argument `web`
   is unchanged. `examples/shaft_crank.gsl` now counterweights its webs, with `balance` and `margin`
   sliders.
+- The viewer shows the Omega mark at the left of its top bar and uses it as the page's icon
+  (`examples/viewer/favicon.svg`).
+- The viewer draws spinodoid documents when its host bakes their tables. It sends the hash of the
+  spinodoid texture it holds with each compile (`spinodoidHash`), takes the texture from the
+  compile answer's `spinodoidBinding` (`{ hash, dims, texelsB64 }`) and binds it as `spinodoidTex`.
+  `gsl serve` bakes none yet, so its own page still cannot draw them.
+- The viewer's hosts export `attach(page)`, which `main.js` calls once the panels are up with
+  `{ getSource, setSource, compile }`: the document's source, a way to replace it and the compile
+  path. A host that takes `host.js`'s place can add its own panels to the page without changing
+  `main.js`. `host.js` and `host-static.js` add nothing, so `gsl serve`, `gsl viewer` and
+  `gsl export` are unchanged.
 - Emitted `program.SeverityWarning` deprecation diagnostics in `parser/internal/parser2` for
   functional `not(...)`, `and(...)`, and `or(...)` calls advising `!x`, `&&`, `||`, and `gsl fix`,
   and added a 2-argument `atan(y, x)` hint when reserved `atan2` is referenced.
