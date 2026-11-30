@@ -201,13 +201,49 @@ func nothingOperand(op *program.Operand) bool {
 // shapeInGuard generates a part's shape for its guard (vanishGuard) and
 // returns the switch to its stand-in when the shape is one, for the guard to
 // write before the shape's value is read.
+//
+// The switch is written inside the guard's branch, which is in scope only for
+// the shape's own value. Generating the shape can also write statements in the
+// enclosing scope, ahead of the guard: a named value's let, a feature's guard,
+// a shared temporary. If one of them reads the stand-in, the branch's
+// declaration is out of scope for it ("unresolved value 'gsl_simplePart'"), so
+// the switch is written in the enclosing scope, just before the first
+// statement that reads it, and the guard has none of its own to write.
 func (d *Delegate) shapeInGuard(shape wgsl.Expression, ctx wgsl.CodegenContext) (string, *simpleSwitch) {
+	block := d.currentScope().Block()
+	mark := block.Len()
 	d.deferSimple = true
 	src := shape.Codegen(ctx)
 	d.deferSimple = false
 	s := d.pendingSimple
 	d.pendingSimple = nil
+	if s == nil {
+		return src, nil
+	}
+	for i, stmt := range block.Statements()[mark:] {
+		if !stmtMentions(stmt, s.part) {
+			continue
+		}
+		// Everything the switch reads was written before this statement, which
+		// took the stand-in's name only after its source was generated.
+		sw := ir.NewBlock()
+		s.emitTo(sw)
+		for k, st := range sw.Statements() {
+			block.Insert(mark+i+k, st)
+		}
+		return src, nil
+	}
 	return src, s
+}
+
+// stmtMentions reports whether a statement's source, a guard's body included,
+// names the local.
+func stmtMentions(stmt ir.Stmt, name string) bool {
+	var src strings.Builder
+	if err := stmt.Format(&src, ""); err != nil {
+		return false
+	}
+	return regexp.MustCompile(`\b` + regexp.QuoteMeta(name) + `\b`).MatchString(src.String())
 }
 
 type SimpleFieldGuardExpr struct {
