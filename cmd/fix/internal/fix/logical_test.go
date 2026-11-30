@@ -246,7 +246,7 @@ func TestLogicalFixer_SemanticAndASTEquivalence(t *testing.T) {
 		"@scene(20)\nreturn (or(p.x > 0, p.y > 0) == 1) && (1 + and(p.y > 0, p.z > 0) * 2 > 1);\n",
 		"@scene(20)\nf(a, b, c) {\n  return or(and(not(a), b), and(a, not(c)));\n}\nreturn f(p.x > 0, p.y > 0, p.z > 0);\n",
 		"@scene(20)\na = not(\n  // keep comment\n  p.x > 0 // trailing comment\n);\nb = and(\n  // first check\n  p.x > 0, // x ok\n  // second check\n  p.y > 0 || p.z > 0 // z ok\n);\nreturn -not(a + b);\n",
-		"@scene(20)\na = not(.5) + (and(@range(0, 1) p.x, p.y * 2 - 1) <=> or(p.x / 2, p.y % 3));\nreturn a;\n",
+		"@scene(20)\na = not(.5) + (and(@direction([0, 0, 0]) [1, 0, 0], p).x <=> or(p.x / 2, p.y % 3));\nreturn a;\n",
 	}
 
 	for i, orig := range programs {
