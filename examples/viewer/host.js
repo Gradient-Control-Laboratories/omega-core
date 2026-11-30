@@ -8,6 +8,11 @@
 // editable is true when the host compiles: the document can be edited, saved and meshed.
 export const editable = true;
 
+// attach is where a host adds to the page. main.js calls it once, when the page's panels are up,
+// with page = { getSource, setSource, compile }: the document's source, a way to replace it, and
+// the compile path. This host adds nothing.
+export function attach(_page) {}
+
 async function jsonOrThrow(res) {
     const data = await res.json();
     if (!res.ok || data.error) {

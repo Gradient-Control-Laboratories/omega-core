@@ -10,6 +10,9 @@
 
 export const editable = false;
 
+// attach is where a host adds to the page (see host.js). This one adds nothing.
+export function attach(_page) {}
+
 let examples = null;        // the index, once read
 const fields = new Map();   // source -> the field bundle it compiled to
 

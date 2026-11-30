@@ -1660,3 +1660,23 @@ exampleSelectEl.addEventListener("change", () => {
         await loadExample(defaultEx.name);
     }
 })();
+
+// ── The Host's Own Additions ──
+
+// A host may add to the page: a panel of its own, say, or an account menu. Its attach is called
+// once, here, with the page's panels up, and given what they are given: the document's source, a
+// way to replace it, and the compile path. Anything else it needs is a module of the viewer,
+// which it imports as this file does. The two hosts here add nothing.
+host.attach({
+    getSource: getGslSourceForServer,
+    setSource: (next) => {
+        if (currentTab !== "GSL") selectTab("GSL");
+        suppressDirty = true;
+        setContent(next);
+        suppressDirty = false;
+        gslSource = next;
+        currentGSL = next;
+        markDirty();
+    },
+    compile: compileGsl,
+});
