@@ -122,7 +122,7 @@ fn noise_gradientLattice(q: vec3<f32>, noiseTex: texture_3d<f32>) -> f32 {
 }
 
 fn gsl_pin_remap(p: vec3<f32>, x: f32, noiseTex: texture_3d<f32>) -> f32 {
-  let gsl_simpleWeight = gsl_simpleSized(0.125);
+  let gsl_simpleWeight = gsl_simpleSized(1.0);
   var gsl_simplePart = 1e10;
   if (gsl_simpleWeight > 0.0) {
     let gsl_tmp_1 = length(p.xy);

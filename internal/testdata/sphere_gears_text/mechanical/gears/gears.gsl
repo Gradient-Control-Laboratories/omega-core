@@ -47,7 +47,7 @@ gearProfile(numTeeth, moduleVal, pressureAngle, rotOffset, dedendumClearance, kS
    dedBody = remap(circleXY(collect(0, 0), dedendumRadius), collect(opx, opy, access(p, z)))
    profile = unionRound(toothProfile, dedBody, roundK)
    profile.simple = remap(circleXY(collect(0, 0), pitchRadius), collect(opx, opy, access(p, z)))
-   profile.featureSize = ((pi * moduleVal) / 2)
+   profile.featureSize = ((4 * pi * moduleVal) / 2)
 
    rotInv() {
       rx = ((access(p, x) * cosR) + (access(p, y) * sinR))

@@ -101,7 +101,7 @@ fn gears_gearProfile(p: vec3<f32>, numTeeth: f32, moduleVal: f32, pressureAngle:
   let opx = p.x * cosO + p.y * sinO;
   let opy = -p.x * sinO + p.y * cosO;
   let pitchRadius = numTeeth / 2.0 * moduleVal;
-  let gsl_simpleWeight = gsl_simpleSized(3.1415927 * moduleVal / 2.0);
+  let gsl_simpleWeight = gsl_simpleSized(12.566371 * moduleVal / 2.0);
   var gsl_simplePart = 1e10;
   if (gsl_simpleWeight > 0.0) {
     let pRho = length(vec2<f32>(opx, opy));
