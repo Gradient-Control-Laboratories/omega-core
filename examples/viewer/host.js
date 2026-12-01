@@ -13,6 +13,23 @@ export const editable = true;
 // the compile path. This host adds nothing.
 export function attach(_page) {}
 
+// What the Export panel can offer depends on what the host answers:
+//   serverMeshing  mesh() meshes on the server: Server DC, Server MC and their formats.
+//   meshPlans      exportPlan() slices a document into an export plan: Browser MC.
+//   bodyTapes      tape() takes { body, surfaceBbox, levelSets } and answers one return's tape over
+//                  its own box: Browser DC.
+// This host has the server's meshers, and feeds neither of the browser's yet.
+export const serverMeshing = true;
+export const meshPlans = false;
+export const bodyTapes = false;
+
+// exportPlan slices request's document ({ source, document, clientId }) into an export plan: the
+// tree of its mesh booleans, with a shader for each analytical leaf, which the browser marches
+// and composes. Only a host with meshPlans answers it.
+export function exportPlan(_request) {
+    return Promise.reject(new Error("this host slices no export plan"));
+}
+
 async function jsonOrThrow(res) {
     const data = await res.json();
     if (!res.ok || data.error) {

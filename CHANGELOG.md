@@ -204,6 +204,14 @@ from `1.0.0` onward).
   radius that can. Exact outside, and the body's box holds the swing radius. The six-argument `web`
   is unchanged. `examples/shaft_crank.gsl` now counterweights its webs, with `balance` and `margin`
   sliders.
+- The viewer can mesh in the browser again, for a host that feeds it. `examples/viewer/mesh/` holds
+  marching cubes on a WebGPU compute device, dual contouring of a tape with fidget-wasm, the
+  Manifold booleans and the 3MF writer. A host says what it answers with three flags beside
+  `editable`: `serverMeshing` (the Server meshers), `meshPlans` (`exportPlan()` slices a document
+  into an export plan, for Browser MC) and `bodyTapes` (`tape()` answers one return's tape over
+  its own box, for Browser DC). `main.js` loads the meshers only for a host with one of the last
+  two, so a page `gsl export` wrote loads none of them. `gsl serve` sets neither yet: its page
+  still offers the Server meshers alone.
 - The viewer shows the Omega mark at the left of its top bar and uses it as the page's icon
   (`examples/viewer/favicon.svg`).
 - The viewer draws spinodoid documents when its host bakes their tables. It sends the hash of the
