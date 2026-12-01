@@ -126,6 +126,10 @@ const btnSaveCancel = document.getElementById("btn-save-cancel");
 // as it was exported: style.css hides what would change or save it, and the editor is read-only.
 document.body.classList.toggle("read-only-host", !host.editable);
 
+// A host that keeps no documents (its `saves` is false) has nowhere to save one: style.css hides
+// Save As.
+document.body.classList.toggle("no-save-host", !host.saves);
+
 // ?embed on the address is a page set into another one, as a frame in an article: it shows the one
 // document its address names (?file=), so there is no menu of documents, and no top bar to hold it.
 // The Code button joins the viewport's own buttons, above Fullscreen, and what stands over the code

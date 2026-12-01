@@ -10,6 +10,9 @@
 
 export const editable = false;
 
+// A page that compiles nothing saves nothing (see host.js).
+export const saves = false;
+
 let examples = null;        // the index, once read
 const fields = new Map();   // source -> the field bundle it compiled to
 

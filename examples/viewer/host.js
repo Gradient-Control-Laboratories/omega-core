@@ -8,6 +8,10 @@
 // editable is true when the host compiles: the document can be edited, saved and meshed.
 export const editable = true;
 
+// saves is true when the host keeps documents: saveExample() writes one, and the page offers
+// Save As. A host that compiles but keeps nothing sets it false.
+export const saves = true;
+
 async function jsonOrThrow(res) {
     const data = await res.json();
     if (!res.ok || data.error) {
