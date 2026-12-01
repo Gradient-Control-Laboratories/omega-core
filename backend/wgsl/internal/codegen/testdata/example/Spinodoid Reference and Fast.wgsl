@@ -62,8 +62,8 @@ fn gsl_spinodoid(q: vec3<f32>, tex: texture_2d<f32>, slot: i32, h: f32, reach: f
   let row = i32(originRow.w);
   let periodic = sizePeriodic.w > 0.5;
   if (!periodic) {
-    let domainMin = textureLoad(tex, vec2<i32>(slot * 4 + 2, 0), 0).xyz;
-    let domainMax = textureLoad(tex, vec2<i32>(slot * 4 + 3, 0), 0).xyz;
+    let domainMin = textureLoad(tex, vec2<i32>(slot * 4 + 2, 0), 0).xyz - vec3<f32>(reach);
+    let domainMax = textureLoad(tex, vec2<i32>(slot * 4 + 3, 0), 0).xyz + vec3<f32>(reach);
     if (any(q < domainMin) || any(q > domainMax)) {
       let outsideDelta = q - clamp(q, domainMin, domainMax);
       return length(outsideDelta);
@@ -129,8 +129,8 @@ fn gsl_spinodoidRef(q: vec3<f32>, tex: texture_2d<f32>, slot: i32, cell: f32, im
   let row = i32(originRow.w);
   let periodic = sizePeriodic.w > 0.5;
   if (!periodic) {
-    let domainMin = textureLoad(tex, vec2<i32>(slot * 4 + 2, 0), 0).xyz;
-    let domainMax = textureLoad(tex, vec2<i32>(slot * 4 + 3, 0), 0).xyz;
+    let domainMin = textureLoad(tex, vec2<i32>(slot * 4 + 2, 0), 0).xyz - vec3<f32>(cell);
+    let domainMax = textureLoad(tex, vec2<i32>(slot * 4 + 3, 0), 0).xyz + vec3<f32>(cell);
     if (any(q < domainMin) || any(q > domainMax)) {
       let outsideDelta = q - clamp(q, domainMin, domainMax);
       return length(outsideDelta);

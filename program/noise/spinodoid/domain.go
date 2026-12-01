@@ -14,10 +14,17 @@ const MaxTableSites = 1 << 20
 // Stationary tables are periodic. Driven tables are bounded: they
 // cover Bounds, with enough extra sites for every kernel reaching that domain,
 // and never wrap drivers.
+//
+// Bounds is the box the call passed. The table also holds every kernel
+// reaching that box, so the field is evaluated out to Bounds grown by Margin
+// (the kernel's reach): exact inside Bounds, fading past it as kernels run
+// out. The distance extension starts only there, never on the box itself, so a
+// part whose face lies on the box has no wall there.
 type Layout struct {
 	Origin   [3]int
 	Size     [3]int
 	Bounds   [6]float64
+	Margin   float64
 	Periodic bool
 }
 
@@ -29,21 +36,22 @@ func (l Layout) Contains(q [3]float64) bool {
 		return true
 	}
 	for a := range 3 {
-		if q[a] < l.Bounds[a] || q[a] > l.Bounds[a+3] {
+		if q[a] < l.Bounds[a]-l.Margin || q[a] > l.Bounds[a+3]+l.Margin {
 			return false
 		}
 	}
 	return true
 }
 
-// Outside returns distance to the finite domain and its outward unit gradient.
-// This conservative extension lets a ray marcher reach the domain from the
-// surrounding scene instead of jumping over the part with an infinite value.
+// Outside returns distance to the finite domain (Bounds grown by Margin) and
+// its outward unit gradient. This conservative extension lets a ray marcher
+// reach the domain from the surrounding scene instead of jumping over the part
+// with an infinite value.
 func (l Layout) Outside(q [3]float64) (float64, [3]float64) {
 	var g [3]float64
 	var squared float64
 	for a := range 3 {
-		g[a] = q[a] - max(l.Bounds[a], min(q[a], l.Bounds[a+3]))
+		g[a] = q[a] - max(l.Bounds[a]-l.Margin, min(q[a], l.Bounds[a+3]+l.Margin))
 		squared += g[a] * g[a]
 	}
 	d := math.Sqrt(squared)
@@ -79,7 +87,7 @@ func NewLayout(c FastGaborConstants, domain *[6]float64, periodic bool) (Layout,
 	if periodic {
 		return Layout{Origin: [3]int{fastGaborTableOrigin, fastGaborTableOrigin, fastGaborTableOrigin}, Size: [3]int{FastGaborTableSites, FastGaborTableSites, FastGaborTableSites}, Periodic: true}, nil
 	}
-	l := Layout{Bounds: *domain}
+	l := Layout{Bounds: *domain, Margin: c.Reach}
 	count := 1
 	for a := range 3 {
 		lo, hi := domain[a], domain[a+3]

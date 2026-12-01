@@ -32,7 +32,13 @@ const spinodoidTexParam = spinodoidTexName + ": texture_2d<f32>"
 // the GPU's texture-height limit (spinodoid.GPUMaxRows).
 const spinodoidMaxSlots = 256
 
-func spinodoidHeaderWGSL(outside string) string {
+// spinodoidHeaderWGSL reads a slot's header. A bounded table's texels hold
+// the box it was baked over; it also holds every kernel reaching that box, so
+// the field is evaluated out to the box grown by the kernel's reach
+// (spinodoid.Layout.Margin), and the distance extension OUTSIDE starts only
+// there, never on the box itself. MARGIN names that reach among the
+// function's parameters: reach for the fast table, cell for the reference.
+func spinodoidHeaderWGSL(margin, outside string) string {
 	return fmt.Sprintf(`  let originRow = textureLoad(tex, vec2<i32>(slot * %[1]d, 0), 0);
   let sizePeriodic = textureLoad(tex, vec2<i32>(slot * %[1]d + 1, 0), 0);
   let origin = vec3<i32>(originRow.xyz);
@@ -40,14 +46,14 @@ func spinodoidHeaderWGSL(outside string) string {
   let row = i32(originRow.w);
   let periodic = sizePeriodic.w > 0.5;
   if (!periodic) {
-    let domainMin = textureLoad(tex, vec2<i32>(slot * %[1]d + 2, 0), 0).xyz;
-    let domainMax = textureLoad(tex, vec2<i32>(slot * %[1]d + 3, 0), 0).xyz;
+    let domainMin = textureLoad(tex, vec2<i32>(slot * %[1]d + 2, 0), 0).xyz - vec3<f32>(%[3]s);
+    let domainMax = textureLoad(tex, vec2<i32>(slot * %[1]d + 3, 0), 0).xyz + vec3<f32>(%[3]s);
     if (any(q < domainMin) || any(q > domainMax)) {
       let outsideDelta = q - clamp(q, domainMin, domainMax);
       return %[2]s;
     }
   }
-`, spinodoid.GPUHeaderTexels, outside)
+`, spinodoid.GPUHeaderTexels, outside, margin)
 }
 
 // spinodoidLoopWGSL visits every lattice site within the reach of q, row by
@@ -102,7 +108,7 @@ const spinodoidParamsWGSL = "q: vec3<f32>, tex: texture_2d<f32>, slot: i32, h: f
 // spinodoidWGSL is the pseudo-distance alone: what gaborSpinodoid asks for and
 // what the march calls, so it skips every gradient term.
 var spinodoidWGSL = "fn gsl_spinodoid(" + spinodoidParamsWGSL + ") -> f32 {\n" +
-	spinodoidHeaderWGSL("length(outsideDelta)") +
+	spinodoidHeaderWGSL("reach", "length(outsideDelta)") +
 	"  var acc = 0.0;\n  var wAcc = 0.0;\n  var bwAcc = 0.0;\n" +
 	spinodoidLoopWGSL(`        acc += k * cos(phase);
         if (localNorm) {
@@ -119,7 +125,7 @@ var spinodoidWGSL = "fn gsl_spinodoid(" + spinodoidParamsWGSL + ") -> f32 {\n" +
 
 // spinodoidGradWGSL is the analytic gradient, for gaborSpinodoidGradient.
 var spinodoidGradWGSL = "fn gsl_spinodoidGrad(" + spinodoidParamsWGSL + ") -> vec3<f32> {\n" +
-	spinodoidHeaderWGSL("normalize(outsideDelta)") +
+	spinodoidHeaderWGSL("reach", "normalize(outsideDelta)") +
 	"  var acc = 0.0;\n  var gAcc = vec3<f32>(0.0);\n  var wAcc = 0.0;\n  var bwAcc = 0.0;\n  var gw = vec3<f32>(0.0);\n  var gbw = vec3<f32>(0.0);\n" +
 	spinodoidLoopWGSL(`        let dk = g * taper * (-2.0 * pi * a2 * taper - 4.0 / r2max);
         let s = sin(phase);
@@ -185,7 +191,7 @@ const spinodoidRefParamsWGSL = "q: vec3<f32>, tex: texture_2d<f32>, slot: i32, c
 // spinodoidRefWGSL is the reference spinodoid's pseudo-distance, for
 // gaborSpinodoid.
 var spinodoidRefWGSL = "fn gsl_spinodoidRef(" + spinodoidRefParamsWGSL + ") -> f32 {\n" +
-	spinodoidHeaderWGSL("length(outsideDelta)") +
+	spinodoidHeaderWGSL("cell", "length(outsideDelta)") +
 	"  var acc = 0.0;\n  var wAcc = 0.0;\n  var bwAcc = 0.0;\n" +
 	spinodoidRefLoopWGSL(`          acc += env * cos(phase);
           if (localNorm) {
@@ -203,7 +209,7 @@ var spinodoidRefWGSL = "fn gsl_spinodoidRef(" + spinodoidRefParamsWGSL + ") -> f
 // spinodoidRefGradWGSL is the reference spinodoid's analytic gradient, for
 // gaborSpinodoidGradient.
 var spinodoidRefGradWGSL = "fn gsl_spinodoidRefGrad(" + spinodoidRefParamsWGSL + ") -> vec3<f32> {\n" +
-	spinodoidHeaderWGSL("normalize(outsideDelta)") +
+	spinodoidHeaderWGSL("cell", "normalize(outsideDelta)") +
 	"  var acc = 0.0;\n  var gAcc = vec3<f32>(0.0);\n  var wAcc = 0.0;\n  var bwAcc = 0.0;\n  var gw = vec3<f32>(0.0);\n  var gbw = vec3<f32>(0.0);\n" +
 	spinodoidRefLoopWGSL(`          let genv = -2.0 * pi * a2 * env * r;
           let s = sin(phase);

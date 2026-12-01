@@ -56,6 +56,11 @@ pub struct Table {
     origin: [i64; 3],
     size: [usize; 3],
     bounds: [f64; 6],
+    /// Where a bounded table is evaluated: `bounds` grown by one cell, the
+    /// envelope's reach, since the table holds every kernel reaching `bounds`
+    /// (Go's Layout.Margin). The distance extension starts here, never on the
+    /// box itself.
+    extent: [f64; 6],
     periodic: bool,
     impulses: usize,
     cell_size: f64,
@@ -127,6 +132,7 @@ impl Table {
             origin,
             size,
             bounds,
+            extent: super::grow(bounds, cell_size),
             periodic,
             impulses,
             cell_size,
@@ -168,7 +174,7 @@ impl Table {
 
     /// Whether q is inside the table's domain (always, when periodic).
     pub fn contains(&self, q: [f64; 3]) -> bool {
-        self.periodic || (0..3).all(|a| q[a] >= self.bounds[a] && q[a] <= self.bounds[a + 3])
+        self.periodic || (0..3).all(|a| q[a] >= self.extent[a] && q[a] <= self.extent[a + 3])
     }
 
     /// Distance to the finite domain and its outward unit gradient, the same
@@ -178,7 +184,7 @@ impl Table {
         let mut delta = [0.0; 3];
         let mut squared = 0.0;
         for a in 0..3 {
-            delta[a] = q[a] - q[a].clamp(self.bounds[a], self.bounds[a + 3]);
+            delta[a] = q[a] - q[a].clamp(self.extent[a], self.extent[a + 3]);
             squared += delta[a] * delta[a];
         }
         let distance = squared.sqrt();
@@ -426,15 +432,15 @@ impl MeshOracleTrait for ReferenceGaborOracle {
             // Wholly outside the domain the field is the distance to it, whose
             // interval over the box is [nearest, farthest]. Mirrors the lattice
             // oracle, so a bounded field of either kind marches the same.
-            if (0..3).any(|a| hi[a] < self.table.bounds[a] || lo[a] > self.table.bounds[a + 3]) {
+            if (0..3).any(|a| hi[a] < self.table.extent[a] || lo[a] > self.table.extent[a + 3]) {
                 if self.comp != component::DISTANCE {
                     return Interval::new(-1.0, 1.0);
                 }
                 let mut lower_squared = 0.0;
                 let mut upper_squared = 0.0;
                 for a in 0..3 {
-                    let min = self.table.bounds[a];
-                    let max = self.table.bounds[a + 3];
+                    let min = self.table.extent[a];
+                    let max = self.table.extent[a + 3];
                     let near = (min - hi[a]).max(lo[a] - max).max(0.0);
                     let far = (lo[a] - lo[a].clamp(min, max))
                         .abs()

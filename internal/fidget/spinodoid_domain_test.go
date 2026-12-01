@@ -31,7 +31,10 @@ func TestSpinodoidFiniteDomainNativePointsAndIntervals(t *testing.T) {
 		t.Fatal(err)
 	}
 	canvas := BuildCanvas(FastGaborSpinodoidTree(0, SpinodoidDistance))
-	points := [][3]float32{{981.5, 0, 0}, {1100.25, 20.1, 10.2}, {1259.5, 39, 29}, {800, -270, -10}, {1261, 41, 31}}
+	// The extension starts a Margin past the box, where the table's kernels
+	// run out.
+	m := float32(table.Margin)
+	points := [][3]float32{{981.5, 0, 0}, {1100.25, 20.1, 10.2}, {1259.5, 39, 29}, {800, -270, -10}, {1261 + m, 41 + m, 31 + m}}
 	for _, q := range points {
 		got, err := EvalGrad(canvas, []float32{q[0]}, []float32{q[1]}, []float32{q[2]})
 		if err != nil {
@@ -47,9 +50,9 @@ func TestSpinodoidFiniteDomainNativePointsAndIntervals(t *testing.T) {
 		}
 	}
 	boxes := [][6]float32{
-		{1100, 20, 10, 1100.5, 20.5, 10.5}, // interior
-		{790, -280, -20, 810, -260, 0},     // fully outside, corner distance
-		{1259, 39, 29, 1261, 41, 31},       // crosses the domain boundary
+		{1100, 20, 10, 1100.5, 20.5, 10.5},                   // interior
+		{790, -280, -20, 810, -260, 0},                       // fully outside, corner distance
+		{1259 + m, 39 + m, 29 + m, 1261 + m, 41 + m, 31 + m}, // crosses the domain boundary
 	}
 	intervals, err := EvalInterval(canvas, boxes)
 	if err != nil {

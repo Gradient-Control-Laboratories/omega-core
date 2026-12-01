@@ -27,6 +27,18 @@ pub mod component {
 /// How many tables of each kind can be registered at once.
 pub const MAX_SLOTS: u32 = 256;
 
+/// The box [min xyz, max xyz] grown by `margin` on every side.
+fn grow(b: [f64; 6], margin: f64) -> [f64; 6] {
+    [
+        b[0] - margin,
+        b[1] - margin,
+        b[2] - margin,
+        b[3] + margin,
+        b[4] + margin,
+        b[5] + margin,
+    ]
+}
+
 /// Interval of (phi - level) / beta for |phi| <= phi_max and beta in [b_lo, b_hi].
 fn distance_envelope(phi_max: f64, level: f64, b_lo: f64, b_hi: f64) -> (f64, f64) {
     let n_lo = -phi_max - level;
