@@ -130,10 +130,8 @@ var simpleOperand = regexp.MustCompile(`^([A-Za-z_][A-Za-z0-9_.]*|[0-9]+(\.[0-9]
 // file imports it under.
 func collectLatticeBccEdits(src string, file *program.PackageFile) []textEdit {
 	prefixes := map[string]bool{"lattice": true}
+	// Invariant: file, its Imports, and parsed FnCall references are non-nil (produced by parser.ParsePackage).
 	for _, imp := range file.Imports {
-		if imp == nil {
-			continue
-		}
 		if imp.Path == "lattice" && imp.Prefix != "" && imp.Prefix != "." {
 			prefixes[imp.Prefix] = true
 		} else if imp.Prefix == "lattice" && imp.Path != "lattice" {
@@ -141,7 +139,7 @@ func collectLatticeBccEdits(src string, file *program.PackageFile) []textEdit {
 		}
 	}
 	text := func(op *program.Operand) (string, bool) {
-		if op == nil || op.Start == nil || op.End == nil {
+		if op.Start == nil || op.End == nil {
 			return "", false
 		}
 		s, e := int(op.Start.Offset), int(op.End.Offset)
@@ -152,7 +150,7 @@ func collectLatticeBccEdits(src string, file *program.PackageFile) []textEdit {
 	}
 	var edits []textEdit
 	visitCallsInFile(file, func(op *program.Operand, fc *program.FnCall) {
-		if fc.Reference == nil || fc.Reference.Name != "bcc" || !prefixes[fc.Reference.Prefix] {
+		if fc.Reference.Name != "bcc" || !prefixes[fc.Reference.Prefix] {
 			return
 		}
 		n := len(fc.Arguments)

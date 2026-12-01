@@ -29,10 +29,8 @@ import (
 
 // Transform builds every list(...) in prog and reports whether it changed
 // anything.
+// Invariant: prog, its packages, files, and AST nodes are non-nil (produced by parser/linker).
 func Transform(prog *program.Program) (bool, error) {
-	if prog == nil {
-		return false, nil
-	}
 	pkgs := append([]*program.Package{prog.Primary}, prog.Dependencies...)
 	if !mentionsList(pkgs) {
 		return false, nil
@@ -45,15 +43,11 @@ func Transform(prog *program.Program) (bool, error) {
 		taken:   map[string]bool{},
 	}
 	for i, pkg := range pkgs {
-		if pkg != nil {
-			b.index(pkg, pkgPathOf(pkg, i))
-		}
+		b.index(pkg, pkgPathOf(pkg, i))
 	}
 	b.findLengthParams()
 	for i, pkg := range pkgs {
-		if pkg != nil {
-			b.rewritePackage(pkg, pkgPathOf(pkg, i))
-		}
+		b.rewritePackage(pkg, pkgPathOf(pkg, i))
 	}
 	if len(b.errs) > 0 {
 		return b.modified, errors.Join(b.errs...)
@@ -98,9 +92,6 @@ type builder struct {
 func mentionsList(pkgs []*program.Package) bool {
 	found := false
 	for _, pkg := range pkgs {
-		if pkg == nil {
-			continue
-		}
 		for _, f := range pkg.Files {
 			walkFile(f, func(fc *program.FnCall) {
 				if isList(fc) {
@@ -113,7 +104,7 @@ func mentionsList(pkgs []*program.Package) bool {
 }
 
 func isList(fc *program.FnCall) bool {
-	return fc != nil && fc.Reference != nil && fc.Reference.Prefix == "" && fc.Reference.Name == "list" &&
+	return fc.Reference.Prefix == "" && fc.Reference.Name == "list" &&
 		(fc.Reference.PkgPath == "" || fc.Reference.PkgPath == "builtin")
 }
 
@@ -123,19 +114,11 @@ func (b *builder) index(pkg *program.Package, pkgPath string) {
 	consts := map[string]float64{}
 	b.consts[pkgPath] = consts
 	for _, f := range pkg.Files {
-		if f == nil {
-			continue
-		}
 		for _, ft := range f.FnTypes {
-			if ft == nil {
-				continue
-			}
 			b.taken[pkgPath+"."+ft.Name] = true
 			for _, g := range ft.Groups {
-				for _, fn := range g.GetFunctions() {
-					if fn != nil {
-						b.fns[fnKey{pkgPath, ft.Name, int(g.ParamCount)}] = &fnEntry{file: f, name: ft.Name, fn: fn}
-					}
+				for _, fn := range g.Functions {
+					b.fns[fnKey{pkgPath, ft.Name, int(g.ParamCount)}] = &fnEntry{file: f, name: ft.Name, fn: fn}
 				}
 			}
 		}
@@ -144,8 +127,8 @@ func (b *builder) index(pkg *program.Package, pkgPath string) {
 	for changed := true; changed; {
 		changed = false
 		for _, f := range pkg.Files {
-			for _, a := range f.GetAssignments() {
-				if a == nil || len(a.Variables) != 1 {
+			for _, a := range f.Assignments {
+				if len(a.Variables) != 1 {
 					continue
 				}
 				name := a.Variables[0].Name
@@ -180,17 +163,11 @@ func (e *env) lookup(name string) (float64, bool) {
 
 // eval is op's value if it is a compile-time scalar constant.
 func (b *builder) eval(op *program.Operand, e *env, pkgPath string) (float64, bool) {
-	if op == nil {
-		return 0, false
-	}
 	switch t := op.T.(type) {
 	case *program.Operand_Value:
 		return t.Value, true
 	case *program.Operand_Reference:
 		r := t.Reference
-		if r == nil {
-			return 0, false
-		}
 		if r.Prefix == "" {
 			return e.lookup(r.Name)
 		}
@@ -200,9 +177,6 @@ func (b *builder) eval(op *program.Operand, e *env, pkgPath string) (float64, bo
 		}
 	case *program.Operand_Expression:
 		x := t.Expression
-		if x == nil {
-			return 0, false
-		}
 		args := make([]float64, len(x.Operands))
 		for i, o := range x.Operands {
 			v, ok := b.eval(o, e, pkgPath)
@@ -259,7 +233,7 @@ func apply(op program.Operation, a []float64) (float64, bool) {
 func paramDeps(op *program.Operand, params map[string]int, locals map[string]map[int]bool, out map[int]bool) {
 	walkOperand(op, func(o *program.Operand) {
 		ref, ok := o.T.(*program.Operand_Reference)
-		if !ok || ref.Reference == nil || ref.Reference.Prefix != "" {
+		if !ok || ref.Reference.Prefix != "" {
 			return
 		}
 		name := ref.Reference.Name
@@ -288,9 +262,6 @@ func (b *builder) findLengthParams() {
 			}
 			locals := map[string]map[int]bool{}
 			for _, a := range fn.Assignments {
-				if a == nil {
-					continue
-				}
 				deps := map[int]bool{}
 				paramDeps(a.Expression, params, locals, deps)
 				for _, v := range a.Variables {
@@ -330,7 +301,7 @@ func (b *builder) findLengthParams() {
 }
 
 func (b *builder) callee(fc *program.FnCall, pkgPath string) *fnEntry {
-	if fc == nil || fc.Reference == nil || isList(fc) {
+	if isList(fc) {
 		return nil
 	}
 	path := fc.Reference.PkgPath
@@ -345,17 +316,11 @@ func (b *builder) callee(fc *program.FnCall, pkgPath string) *fnEntry {
 // their clones are walked instead, and they are dropped afterwards.
 func (b *builder) rewritePackage(pkg *program.Package, pkgPath string) {
 	for _, f := range pkg.Files {
-		if f == nil {
-			continue
-		}
 		top := &env{vars: b.consts[pkgPath]}
 		for _, a := range f.Assignments {
-			if a == nil {
-				continue
-			}
 			b.operand(a.Expression, top, pkgPath)
 			for _, v := range a.Variables {
-				for _, prop := range v.GetProperties() {
+				for _, prop := range v.Properties {
 					b.operand(prop.Expression, top, pkgPath)
 				}
 			}
@@ -365,9 +330,9 @@ func (b *builder) rewritePackage(pkg *program.Package, pkgPath string) {
 		}
 		for i := 0; i < len(f.FnTypes); i++ { // clones appended mid-walk are walked too
 			ft := f.FnTypes[i]
-			for _, g := range ft.GetGroups() {
-				for _, fn := range g.GetFunctions() {
-					if fn != nil && len(b.lenArgs[fn]) == 0 {
+			for _, g := range ft.Groups {
+				for _, fn := range g.Functions {
+					if len(b.lenArgs[fn]) == 0 {
 						b.function(fn, top, pkgPath)
 					}
 				}
@@ -380,9 +345,6 @@ func (b *builder) rewritePackage(pkg *program.Package, pkgPath string) {
 func (b *builder) function(fn *program.Function, parent *env, pkgPath string) {
 	e := &env{vars: map[string]float64{}, parent: parent}
 	for _, a := range fn.Assignments {
-		if a == nil {
-			continue
-		}
 		b.operand(a.Expression, e, pkgPath)
 		if len(a.Variables) == 1 {
 			if v, ok := b.eval(a.Expression, e, pkgPath); ok {
@@ -395,11 +357,9 @@ func (b *builder) function(fn *program.Function, parent *env, pkgPath string) {
 	}
 	// Nested functions and lambdas see this body's constants.
 	for _, ft := range fn.FnTypes {
-		for _, g := range ft.GetGroups() {
-			for _, inner := range g.GetFunctions() {
-				if inner != nil {
-					b.function(inner, e, pkgPath)
-				}
+		for _, g := range ft.Groups {
+			for _, inner := range g.Functions {
+				b.function(inner, e, pkgPath)
 			}
 		}
 	}
@@ -407,21 +367,13 @@ func (b *builder) function(fn *program.Function, parent *env, pkgPath string) {
 
 // operand rewrites the calls under op, innermost first.
 func (b *builder) operand(op *program.Operand, e *env, pkgPath string) {
-	if op == nil {
-		return
-	}
 	switch t := op.T.(type) {
 	case *program.Operand_Expression:
-		if t.Expression != nil {
-			for _, o := range t.Expression.Operands {
-				b.operand(o, e, pkgPath)
-			}
+		for _, o := range t.Expression.Operands {
+			b.operand(o, e, pkgPath)
 		}
 	case *program.Operand_FnCall:
 		fc := t.FnCall
-		if fc == nil {
-			return
-		}
 		for _, a := range fc.Arguments {
 			b.operand(a, e, pkgPath)
 		}
@@ -540,19 +492,13 @@ func (b *builder) freshName(path, name string) string {
 // dropTemplates removes every template: each call to one now calls a clone.
 func (b *builder) dropTemplates(pkgs []*program.Package) {
 	for _, pkg := range pkgs {
-		if pkg == nil {
-			continue
-		}
 		for _, f := range pkg.Files {
-			if f == nil {
-				continue
-			}
 			var kept []*program.FnType
 			for _, ft := range f.FnTypes {
 				var groups []*program.FnGroup
-				for _, g := range ft.GetGroups() {
+				for _, g := range ft.Groups {
 					var fns []*program.Function
-					for _, fn := range g.GetFunctions() {
+					for _, fn := range g.Functions {
 						if len(b.lenArgs[fn]) == 0 {
 							fns = append(fns, fn)
 						}
@@ -576,7 +522,7 @@ func (b *builder) dropTemplates(pkgs []*program.Package) {
 }
 
 func locate(op *program.Operand, err error) error {
-	if op != nil && op.Start != nil {
+	if op.Start != nil {
 		return fmt.Errorf("%d:%d: %w", op.Start.Line, op.Start.Column, err)
 	}
 	return err
@@ -584,20 +530,15 @@ func locate(op *program.Operand, err error) error {
 
 // walkFile calls visit on every call in the file, function bodies included.
 func walkFile(f *program.PackageFile, visit func(*program.FnCall)) {
-	if f == nil {
-		return
-	}
 	for _, a := range f.Assignments {
-		if a != nil {
-			walkOperand(a.Expression, nil, visit)
-		}
+		walkOperand(a.Expression, nil, visit)
 	}
 	for _, r := range f.Returns {
 		walkOperand(r, nil, visit)
 	}
 	for _, ft := range f.FnTypes {
-		for _, g := range ft.GetGroups() {
-			for _, fn := range g.GetFunctions() {
+		for _, g := range ft.Groups {
+			for _, fn := range g.Functions {
 				walkFunction(fn, visit)
 			}
 		}
@@ -605,20 +546,15 @@ func walkFile(f *program.PackageFile, visit func(*program.FnCall)) {
 }
 
 func walkFunction(fn *program.Function, visit func(*program.FnCall)) {
-	if fn == nil {
-		return
-	}
 	for _, a := range fn.Assignments {
-		if a != nil {
-			walkOperand(a.Expression, nil, visit)
-		}
+		walkOperand(a.Expression, nil, visit)
 	}
 	for _, r := range fn.Returns {
 		walkOperand(r, nil, visit)
 	}
 	for _, ft := range fn.FnTypes {
-		for _, g := range ft.GetGroups() {
-			for _, inner := range g.GetFunctions() {
+		for _, g := range ft.Groups {
+			for _, inner := range g.Functions {
 				walkFunction(inner, visit)
 			}
 		}
@@ -627,27 +563,20 @@ func walkFunction(fn *program.Function, visit func(*program.FnCall)) {
 
 // walkOperand calls each operand visitor on op and below, and visit on calls.
 func walkOperand(op *program.Operand, each func(*program.Operand), visit func(*program.FnCall)) {
-	if op == nil {
-		return
-	}
 	if each != nil {
 		each(op)
 	}
 	switch t := op.T.(type) {
 	case *program.Operand_Expression:
-		if t.Expression != nil {
-			for _, o := range t.Expression.Operands {
-				walkOperand(o, each, visit)
-			}
+		for _, o := range t.Expression.Operands {
+			walkOperand(o, each, visit)
 		}
 	case *program.Operand_FnCall:
-		if t.FnCall != nil {
-			if visit != nil {
-				visit(t.FnCall)
-			}
-			for _, a := range t.FnCall.Arguments {
-				walkOperand(a, each, visit)
-			}
+		if visit != nil {
+			visit(t.FnCall)
+		}
+		for _, a := range t.FnCall.Arguments {
+			walkOperand(a, each, visit)
 		}
 	}
 }
