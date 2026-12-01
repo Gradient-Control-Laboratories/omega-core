@@ -41,6 +41,17 @@ from `1.0.0` onward).
 
 ### Added
 
+- Crank counterweights: `shaft.web` takes `shaft.counterweight(swingR, balance, pinDia, pinLen)` as a
+  seventh argument, adding a sector opposite the pin in the web's own planes. Its span is solved so
+  that its first moment about the axis is `balance` times that of the throw's pin side (this web's
+  hull and half the pin), a ratio of moments of one material, so it needs no density and stays
+  balanced as the throw, pin and web sliders move. A `balance` of 1 balances the throw statically,
+  whatever the webs' thicknesses, and its couple too when the webs' centre planes stand equally far
+  from the pin's. The span stops at half a circle when the swing radius cannot reach `balance`;
+  `shaft.minSwingRadius(mainR, pinR, offset, from, to, balance, pinDia, pinLen)` gives the smallest
+  radius that can. Exact outside, and the body's box holds the swing radius. The six-argument `web`
+  is unchanged. `examples/shaft_crank.gsl` now counterweights its webs, with `balance` and `margin`
+  sliders.
 - Emitted `program.SeverityWarning` deprecation diagnostics in `parser/internal/parser2` for
   functional `not(...)`, `and(...)`, and `or(...)` calls advising `!x`, `&&`, `||`, and `gsl fix`,
   and added a 2-argument `atan(y, x)` hint when reserved `atan2` is referenced.
