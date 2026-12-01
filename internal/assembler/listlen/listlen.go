@@ -17,6 +17,7 @@
 package listlen
 
 import (
+	"errors"
 	"fmt"
 	"math"
 	"sort"
@@ -55,7 +56,7 @@ func Transform(prog *program.Program) (bool, error) {
 		}
 	}
 	if len(b.errs) > 0 {
-		return b.modified, b.errs[0]
+		return b.modified, errors.Join(b.errs...)
 	}
 	b.dropTemplates(pkgs)
 	return b.modified, nil
