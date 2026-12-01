@@ -115,7 +115,7 @@ func newHodgeLayout(c HodgeConstants, domain *[6]float64, periodic bool) (Layout
 			Periodic: true,
 		}, nil
 	}
-	l := Layout{Bounds: *domain}
+	l := Layout{Bounds: *domain, Margin: c.CellSize}
 	for a := range 3 {
 		lo, hi := domain[a], domain[a+3]
 		if math.IsNaN(lo) || math.IsNaN(hi) || math.IsInf(lo, 0) || math.IsInf(hi, 0) || hi <= lo {
