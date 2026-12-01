@@ -39,8 +39,9 @@ Breaking or surface-level GSL language changes follow a four-stage rollout:
   pruning (`.featureSize` / `pruneBelow`), stand-ins anywhere (`.simple`), and
   `mechanical/{shaft,bearing,tolerance}`.
 - **Diagnostics & Postfix Modifiers:** Generalized left-to-right postfix modifier chaining (`S1`),
-  surfaced parser/compiler warnings in `gsl viewer` (`S20`, `S21`), and enforced
-  `tool/analyze-deps -rules` in `tool/check.sh` (`S6`).
+  surfaced parser/compiler warnings in `gsl viewer` (`S20`, `S21`), added deprecation warnings and
+  `gsl fix` rules for `import . "omega"` (`S22`) and functional logical calls / `atan2` hint (`S3`),
+  and enforced `tool/analyze-deps -rules` in `tool/check.sh` (`S6`).
 
 ---
 
@@ -66,8 +67,8 @@ Items bridging [gsl_lang_spec_current.md](gsl_lang_spec_current.md) to
   - Retire `uiPoint`, `uiTransform`, and `uiSpline` in favor of `@point`, `@transform`, `@spline`
     (`M3`).
   - Retire legacy `// Scene Size:` and `// Scene Grid:` header comments (`S2`).
-  - Reject legacy `not(...)`, `and(...)`, `or(...)`, `atan2(...)` with migration hints (`S3`) and
-    retire legacy `import . "omega"` (`S22`, `S23`) and prelude alias shims (`S4`).
+  - Retire legacy `not(...)`, `and(...)`, `or(...)` after the warning period, retire legacy
+    `import . "omega"` (`S23`), and remove prelude alias shims (`S4`).
 - **Language & Tooling Ergonomics:**
   - Complete 3-argument `reduce(fn, collection, initial)` and retire legacy argument order (`M4`).
   - Strict lexical declaration-order enforcement in the assembler (`M6`).

@@ -550,10 +550,11 @@ defined in [README.md](../../../README.md):
     legacy comments are parsed, and subsequently delete `legacy_scene.go`.
 
 - [ ] **S3. Reject Legacy `not(...)`, `and(...)`, `or(...)`, and `atan2(...)` Calls with Hints**
-  - Remove `"and"`, `"or"`, and `"not"` from `primitives` in `program/primitive.go` (preserving
-    `Operation_AND`/`OR`/`NOT` for `&&`/`||`/`!`), emit targeted parse diagnostics suggesting `!`,
-    `&&`, `||`, and `atan(y, x)` (when `atan2(y, x)` is called), and add a `cmd/fix` rewriter for
-    legacy functional logical calls.
+  - Done (warning phase): parser `SeverityWarning` diagnostics for `not(...)`, `and(...)`, and
+    `or(...)`, 2-argument `atan(y, x)` hint on `atan2`, and `cmd/fix` `logical` rewriter.
+  - Remaining (error phase): migrate any remaining test fixtures and remove `"and"`, `"or"`, and
+    `"not"` from `primitives` in `program/primitive.go` (preserving `Operation_AND`/`OR`/`NOT` for
+    `&&`/`||`/`!`).
 
 - [ ] **S4. Retire Legacy Prelude Import Alias Shims in Parser & Auto-Import**
   - Update legacy test fixtures across `assembler/`, `parser/`, `internal/eval/`, `eval/`,
@@ -725,8 +726,8 @@ defined in [README.md](../../../README.md):
     - **Delete unreferenced dead helpers:** remove `subdivide8` (`eval/certify.go`), `shadeLit`
       (`eval/litrender.go`), `(*pcg64).uniform` (`program/noise/spinodoid/numpy.go`), `NewSubExpr`
       (`backend/wgsl/internal/wgsl/expression.go`), `VecType` and `NewListVecType`
-      (`internal/fidget/convert/type.go`), `HodgeSpinodoidOracleID`, `RegisterHodgeSpinodoid`, and
-      `HodgeSpinodoidTree` (`internal/fidget/fidget.go`), and `JSONEq`
+      (`internal/fidget/convert/type.go`), `ReferenceGaborSpinodoidOracleID`, `RegisterReferenceGaborSpinodoid`, and
+      `ReferenceGaborSpinodoidTree` (`internal/fidget/fidget.go`), and `JSONEq`
       (`internal/test/assert/json.go`).
     - **Relocate or inline test-only internal exports out of production `.go` files:** move
       test-only wrappers/constructors into `*_test.go` (or call production APIs directly) for

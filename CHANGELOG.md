@@ -52,6 +52,12 @@ from `1.0.0` onward).
   radius that can. Exact outside, and the body's box holds the swing radius. The six-argument `web`
   is unchanged. `examples/shaft_crank.gsl` now counterweights its webs, with `balance` and `margin`
   sliders.
+- Emitted `program.SeverityWarning` deprecation diagnostics in `parser/internal/parser2` for
+  functional `not(...)`, `and(...)`, and `or(...)` calls advising `!x`, `&&`, `||`, and `gsl fix`,
+  and added a 2-argument `atan(y, x)` hint when reserved `atan2` is referenced.
+- Added the `logical` fixer to `gsl fix` (`cmd/fix/internal/fix/logical.go`) to rewrite legacy
+  `not(...)`, `and(...)`, and `or(...)` calls to `!`, `&&`, and `||` with precedence-preserving
+  parenthesization.
 - Migrated GSL compiler architecture, language specification/migration, golden verification, and
   stdlib tolerance-table documentation from `omega-release/doc/` into `doc/`, synced
   `doc/gsl_lang_spec_future.md`, extracted `doc/roadmap.md` from `README.md`, and documented Go
@@ -180,6 +186,12 @@ from `1.0.0` onward).
 
 ### Changed
 
+- Gear teeth and threads keep their detail longer when zooming out: their `featureSize` is four
+  times what it was for gears (`4 * pi * m / 2` for `gears.gearProfile`, so every gear and
+  `shaft.gear`) and eight times for threads (`8 * P / 2` for `thread.basicForm` and `sinForm`, so
+  every thread and `shaft.thread`). A tooth now gives way to the pitch cylinder at a quarter of the
+  screen size it did, and a crest at an eighth, instead of reading as simple while still plainly
+  visible.
 - `coating.levelled` (and every coating laid over a base through it: `clearCoat`, `galvanized`, and
   the `powderCoat`, `wrinkleCoat`, `sandCoat` and `hammertone` overloads) adds the film's `build` to
   the base's build and levels only the base's relief, where it used to level the base's whole
