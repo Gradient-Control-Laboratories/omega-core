@@ -50,4 +50,14 @@ func TestListBuiltinNeedsAConstantLength(t *testing.T) {
 			t.Errorf("missing %q in:\n%s", c.want, msg)
 		}
 	}
+
+	msg := assembleErr(t, "a = list(p.x);\nb = list(2.5);\nreturn a[0] + b[0];")
+	for _, want := range []string{
+		"list's length must be known when the document compiles",
+		"list's length must be a whole number of at least 1",
+	} {
+		if !strings.Contains(msg, want) {
+			t.Errorf("expected all list errors joined, missing %q in:\n%s", want, msg)
+		}
+	}
 }
