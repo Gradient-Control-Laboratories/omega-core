@@ -1,8 +1,8 @@
 // Command vendor-fidget copies the Fidget source trees from a checkout of the
-// pinned fork revision into internal/fidget/vendor, and reports how each fork
+// pinned fork revision into third_party/fidget, and reports how each fork
 // manifest differs from the vendored one.
 //
-// The pin is recorded in internal/fidget/vendor/FIDGET_PIN. The tool refuses a
+// The pin is recorded in third_party/fidget/FIDGET_PIN. The tool refuses a
 // checkout that is not at the pinned commit or that has local changes, so the
 // vendored sources always correspond to a commit anyone can fetch.
 //
@@ -26,7 +26,7 @@ import (
 	"strings"
 )
 
-const defaultVendorDir = "internal/fidget/vendor"
+const defaultVendorDir = "third_party/fidget"
 
 // crates lists the vendored Fidget crates.
 var crates = []string{

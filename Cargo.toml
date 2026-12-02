@@ -1,26 +1,26 @@
 [workspace]
 resolver = "2"
 members = [
-    "internal/fidget/internal/rust",
-    "internal/fidget/internal/tape-core",
-    "internal/fidget/internal/tape-py",
-    "backend/mesh/manifold/internal/rust",
-    "internal/fidget/vendor/fidget",
-    "internal/fidget/vendor/fidget-core",
-    "internal/fidget/vendor/fidget-bytecode",
-    "internal/fidget/vendor/fidget-gui",
-    "internal/fidget/vendor/fidget-jit",
-    "internal/fidget/vendor/fidget-mesh",
-    "internal/fidget/vendor/fidget-raster",
-    "internal/fidget/vendor/fidget-rhai",
-    "internal/fidget/vendor/fidget-shapes",
-    "internal/fidget/vendor/fidget-solver",
-    "internal/fidget/vendor/fidget-wgpu",
-    "internal/fidget/vendor/workspace-hack",
+    "internal/rust/render",
+    "internal/rust/tape-core",
+    "internal/rust/tape-py",
+    "internal/rust/manifold_glue",
+    "third_party/fidget/fidget",
+    "third_party/fidget/fidget-core",
+    "third_party/fidget/fidget-bytecode",
+    "third_party/fidget/fidget-gui",
+    "third_party/fidget/fidget-jit",
+    "third_party/fidget/fidget-mesh",
+    "third_party/fidget/fidget-raster",
+    "third_party/fidget/fidget-rhai",
+    "third_party/fidget/fidget-shapes",
+    "third_party/fidget/fidget-solver",
+    "third_party/fidget/fidget-wgpu",
+    "third_party/fidget/workspace-hack",
 ]
 
 # All of fidget is vendored from our fork, Gradient-Control-Laboratories/fidget
-# (the commit is pinned in internal/fidget/vendor/FIDGET_PIN, and the fork's
+# (the commit is pinned in third_party/fidget/FIDGET_PIN, and the fork's
 # FORK.md lists what it changes), so every fidget crate comes from one revision
 # of mkeeter/fidget, including the all-GPU fidget-wgpu pipeline. Five of them
 # are changed in the fork:
@@ -32,17 +32,17 @@ members = [
 # fixes to its dual-contouring output, and fidget-wgpu adds a channel pass
 # (N unclamped floats per pixel).
 [patch.crates-io]
-fidget = { path = "internal/fidget/vendor/fidget" }
-fidget-core = { path = "internal/fidget/vendor/fidget-core" }
-fidget-bytecode = { path = "internal/fidget/vendor/fidget-bytecode" }
-fidget-gui = { path = "internal/fidget/vendor/fidget-gui" }
-fidget-jit = { path = "internal/fidget/vendor/fidget-jit" }
-fidget-mesh = { path = "internal/fidget/vendor/fidget-mesh" }
-fidget-raster = { path = "internal/fidget/vendor/fidget-raster" }
-fidget-rhai = { path = "internal/fidget/vendor/fidget-rhai" }
-fidget-shapes = { path = "internal/fidget/vendor/fidget-shapes" }
-fidget-solver = { path = "internal/fidget/vendor/fidget-solver" }
-fidget-wgpu = { path = "internal/fidget/vendor/fidget-wgpu" }
+fidget = { path = "third_party/fidget/fidget" }
+fidget-core = { path = "third_party/fidget/fidget-core" }
+fidget-bytecode = { path = "third_party/fidget/fidget-bytecode" }
+fidget-gui = { path = "third_party/fidget/fidget-gui" }
+fidget-jit = { path = "third_party/fidget/fidget-jit" }
+fidget-mesh = { path = "third_party/fidget/fidget-mesh" }
+fidget-raster = { path = "third_party/fidget/fidget-raster" }
+fidget-rhai = { path = "third_party/fidget/fidget-rhai" }
+fidget-shapes = { path = "third_party/fidget/fidget-shapes" }
+fidget-solver = { path = "third_party/fidget/fidget-solver" }
+fidget-wgpu = { path = "third_party/fidget/fidget-wgpu" }
 
 [profile.release]
 strip = "none"

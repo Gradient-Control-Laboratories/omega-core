@@ -1,6 +1,6 @@
 use std::path::{Path, PathBuf};
 
-// Build manifold from backend/mesh/manifold/vendor/manifold as a static lib, then compile our thin
+// Build manifold from third_party/cpp/manifold as a static lib, then compile our thin
 // C-ABI glue (manifold_glue.cpp) and link it all together. The resulting
 // dylib exposes a flat C interface that the Go package calls via cgo.
 //
@@ -13,8 +13,8 @@ fn main() {
     let manifest = PathBuf::from(std::env::var_os("CARGO_MANIFEST_DIR").expect("CARGO_MANIFEST_DIR"));
     let workspace_root = manifest
         .ancestors()
-        .nth(5)
-        .expect("workspace root above backend/mesh/manifold/internal/rust");
+        .nth(3)
+        .expect("workspace root above internal/rust/manifold_glue");
     let vendor = match std::env::var_os("OMEGA_CPP_DEPS_DIR") {
         Some(dir) if !dir.is_empty() => {
             let p = PathBuf::from(dir);
@@ -26,7 +26,7 @@ fn main() {
             }
             p
         }
-        _ => workspace_root.join("backend/mesh/manifold/vendor"),
+        _ => workspace_root.join("third_party/cpp"),
     };
 
     if !vendor.join("manifold").join("CMakeLists.txt").exists() {

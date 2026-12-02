@@ -13,7 +13,7 @@ publish = false
 path = "src/lib.rs"
 
 [dependencies]
-fidget-core = { path = "../../vendor/fidget-core" }
-fidget-raster = { path = "../../vendor/fidget-raster" }
-fidget-wgpu = { path = "../../vendor/fidget-wgpu" }
+fidget-core = { path = "../../../third_party/fidget/fidget-core" }
+fidget-raster = { path = "../../../third_party/fidget/fidget-raster" }
+fidget-wgpu = { path = "../../../third_party/fidget/fidget-wgpu" }
 tape-core = { path = "../tape-core" }

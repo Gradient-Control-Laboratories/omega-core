@@ -5,8 +5,8 @@ fn main() {
     let manifest = PathBuf::from(std::env::var_os("CARGO_MANIFEST_DIR").expect("CARGO_MANIFEST_DIR"));
     let workspace_root = manifest
         .ancestors()
-        .nth(4)
-        .expect("workspace root above internal/fidget/internal/rust");
+        .nth(3)
+        .expect("workspace root above internal/rust/render");
     let vendor = match std::env::var_os("OMEGA_CPP_DEPS_DIR") {
         Some(dir) if !dir.is_empty() => {
             let p = PathBuf::from(dir);
@@ -18,7 +18,7 @@ fn main() {
             }
             p
         }
-        _ => workspace_root.join("internal/fidget/vendor"),
+        _ => workspace_root.join("third_party/cpp"),
     };
 
     if !vendor.join("openvdb").join("CMakeLists.txt").exists() {

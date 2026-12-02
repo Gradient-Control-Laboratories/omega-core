@@ -39,7 +39,7 @@ const ONE_OCTAVE_OFFSET: u32 = 4;
 // this to the exact Bake() output.
 static EMBEDDED_TILE: &[u8] = include_bytes!(concat!(
     env!("CARGO_MANIFEST_DIR"),
-    "/../../../../examples/viewer/render/noise_tile.bin"
+    "/../../../examples/viewer/render/noise_tile.bin"
 ));
 
 /// The active tile, shared by all channels. Defaults to the library-baked tile;

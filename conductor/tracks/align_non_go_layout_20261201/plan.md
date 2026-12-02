@@ -58,46 +58,46 @@ Goal: Atomically move the 6 C++ submodules to `third_party/cpp/`, the vendored `
 `internal/rust/` (leaving Go package `internal/fidget/internal/gpuparity/` untouched), updating all
 Cargo manifests, `build.rs` defaults, and `tool/vendor-fidget` so the checkpoint is 100% green.
 
-- [ ] Task: Move vendored `fidget` fork to `third_party/fidget/` and update `tool/vendor-fidget`:
-  - [ ] Move all 11 `fidget*` crate directories, `workspace-hack/`, `FIDGET_PIN`, and `LICENSE`
+- [x] Task: Move vendored `fidget` fork to `third_party/fidget/` and update `tool/vendor-fidget`:
+  - [x] Move all 11 `fidget*` crate directories, `workspace-hack/`, `FIDGET_PIN`, and `LICENSE`
     from `internal/fidget/vendor/` to `third_party/fidget/` via `git mv` without altering the
     internal `fidget` layout.
-  - [ ] Update `defaultVendorDir` in `tool/vendor-fidget/main.go` and its test in
+  - [x] Update `defaultVendorDir` in `tool/vendor-fidget/main.go` and its test in
     `tool/vendor-fidget/vendor_test.go` to `third_party/fidget`, then run
     `go test ./tool/vendor-fidget/...`.
-- [ ] Task: Move all 6 C++ git submodules to `third_party/cpp/`:
-  - [ ] Run `git mv` for `blosc`, `imath`, `openvdb`, `tbb`, `zlib` (from
+- [x] Task: Move all 6 C++ git submodules to `third_party/cpp/`:
+  - [x] Run `git mv` for `blosc`, `imath`, `openvdb`, `tbb`, `zlib` (from
     `internal/fidget/vendor/`) and `manifold` (from `backend/mesh/manifold/vendor/`) into
     `third_party/cpp/`.
-  - [ ] Rename `.gitmodules` section keys to `third_party/cpp/<name>`, run
+  - [x] Rename `.gitmodules` section keys to `third_party/cpp/<name>`, run
     `git submodule sync --recursive`, and remove empty `internal/fidget/vendor/` and
     `backend/mesh/manifold/vendor/` directories.
-- [ ] Task: Move all 9 internal Rust crates into `internal/rust/` via `git mv`:
-  - [ ] Move workspace members: `internal/fidget/internal/rust` -> `internal/rust/render`,
+- [x] Task: Move all 9 internal Rust crates into `internal/rust/` via `git mv`:
+  - [x] Move workspace members: `internal/fidget/internal/rust` -> `internal/rust/render`,
     `backend/mesh/manifold/internal/rust` -> `internal/rust/manifold_glue`,
     `internal/fidget/internal/tape-core` -> `internal/rust/tape-core`, and
     `internal/fidget/internal/tape-py` -> `internal/rust/tape-py`.
-  - [ ] Move shared/standalone crates: `wgpu-gbuf`, `gpu-eval`, `wgpu-render`, `wasm`, and
+  - [x] Move shared/standalone crates: `wgpu-gbuf`, `gpu-eval`, `wgpu-render`, `wasm`, and
     `wgpu-web` from `internal/fidget/internal/` into `internal/rust/` (preserving separate
     `[workspace]` and `Cargo.lock` boundaries), confirming `internal/fidget/internal/gpuparity/`
     remains in place.
-- [ ] Task: Update Cargo manifests and `build.rs` default paths:
-  - [ ] Update root `Cargo.toml` `members` (`internal/rust/...`) and `[patch.crates-io]`
+- [x] Task: Update Cargo manifests and `build.rs` default paths:
+  - [x] Update root `Cargo.toml` `members` (`internal/rust/...`) and `[patch.crates-io]`
     (`third_party/fidget/...`).
-  - [ ] Update `internal/rust/tape-py/Cargo.toml` from `render = { path = "../rust" }` to
+  - [x] Update `internal/rust/tape-py/Cargo.toml` from `render = { path = "../rust" }` to
     `render = { path = "../render" }`.
-  - [ ] Update `fidget-*` paths in `internal/rust/{wgpu-render,wasm,wgpu-web}/Cargo.toml` to
+  - [x] Update `fidget-*` paths in `internal/rust/{wgpu-render,wasm,wgpu-web}/Cargo.toml` to
     `../../../third_party/fidget/<crate>`.
-  - [ ] Update `ancestors().nth(3)` and default `<workspace_root>/third_party/cpp` +
+  - [x] Update `ancestors().nth(3)` and default `<workspace_root>/third_party/cpp` +
     `<workspace_root>/backend/tape/tape.proto` paths and panic messages in
     `internal/rust/{render,manifold_glue,tape-core}/build.rs`.
-- [ ] Task: Run targeted verification:
-  - [ ] Verify `git diff --exit-code Cargo.lock` (and standalone `Cargo.lock` files) confirm zero
+- [x] Task: Run targeted verification:
+  - [x] Verify `git diff --exit-code Cargo.lock` (and standalone `Cargo.lock` files) confirm zero
     dependency version changes.
-  - [ ] Run `cargo test --workspace` and verify `cargo build --release -p render -p manifold_glue`
+  - [x] Run `cargo test --workspace` and verify `cargo build --release -p render -p manifold_glue`
     succeeds both with default paths and with explicit absolute `OMEGA_CPP_DEPS_DIR` +
     `OMEGA_TAPE_PROTO` overrides.
-- [ ] Task: Phase Verification & Checkpoint (Refer to `workflow.md`).
+- [x] Task: Phase Verification & Checkpoint (Refer to `workflow.md`).
 
 ---
 

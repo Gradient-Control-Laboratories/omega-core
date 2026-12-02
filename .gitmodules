@@ -1,18 +1,18 @@
-[submodule "internal/fidget/vendor/zlib"]
-	path = internal/fidget/vendor/zlib
+[submodule "third_party/cpp/zlib"]
+	path = third_party/cpp/zlib
 	url = https://github.com/madler/zlib.git
-[submodule "internal/fidget/vendor/imath"]
-	path = internal/fidget/vendor/imath
+[submodule "third_party/cpp/imath"]
+	path = third_party/cpp/imath
 	url = https://github.com/AcademySoftwareFoundation/Imath.git
-[submodule "internal/fidget/vendor/blosc"]
-	path = internal/fidget/vendor/blosc
+[submodule "third_party/cpp/blosc"]
+	path = third_party/cpp/blosc
 	url = https://github.com/Blosc/c-blosc.git
-[submodule "internal/fidget/vendor/tbb"]
-	path = internal/fidget/vendor/tbb
+[submodule "third_party/cpp/tbb"]
+	path = third_party/cpp/tbb
 	url = https://github.com/oneapi-src/oneTBB.git
-[submodule "internal/fidget/vendor/openvdb"]
-	path = internal/fidget/vendor/openvdb
+[submodule "third_party/cpp/openvdb"]
+	path = third_party/cpp/openvdb
 	url = https://github.com/AcademySoftwareFoundation/openvdb.git
-[submodule "backend/mesh/manifold/vendor/manifold"]
-	path = backend/mesh/manifold/vendor/manifold
+[submodule "third_party/cpp/manifold"]
+	path = third_party/cpp/manifold
 	url = https://github.com/elalish/manifold.git

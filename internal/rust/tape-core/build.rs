@@ -5,8 +5,8 @@ fn main() {
     let manifest = PathBuf::from(std::env::var_os("CARGO_MANIFEST_DIR").expect("CARGO_MANIFEST_DIR"));
     let workspace_root = manifest
         .ancestors()
-        .nth(4)
-        .expect("workspace root above internal/fidget/internal/tape-core");
+        .nth(3)
+        .expect("workspace root above internal/rust/tape-core");
 
     // Generate Rust types for the omega tape interchange format from the same
     // backend/tape/tape.proto that the Go side compiles — single source of

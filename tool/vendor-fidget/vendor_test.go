@@ -12,8 +12,8 @@ const sha1x = "0123456789abcdef0123456789abcdef01234567"
 const sha2x = "89abcdef0123456789abcdef0123456789abcdef"
 
 func TestDefaultVendorDir(t *testing.T) {
-	if defaultVendorDir != "internal/fidget/vendor" {
-		t.Fatalf("defaultVendorDir = %q, want %q", defaultVendorDir, "internal/fidget/vendor")
+	if defaultVendorDir != "third_party/fidget" {
+		t.Fatalf("defaultVendorDir = %q, want %q", defaultVendorDir, "third_party/fidget")
 	}
 }
 
