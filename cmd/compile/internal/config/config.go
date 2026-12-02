@@ -61,6 +61,8 @@ type Config struct {
 	Light      bool
 	Device     string
 	Algo       string
+	Coatings   bool // the mesh targets': each surface moved by its materials' coatings
+	Relief     bool // and by their relief
 	Time       float64
 	OptLevel   int
 	Standalone bool
@@ -146,6 +148,8 @@ func ParseFlags(args []string) (*Config, error) {
 		subdivision int
 		bboxStr     string
 		algo        string
+		coatings    bool
+		relief      bool
 		timeSec     float64
 		optLevel    int
 		standalone  bool
@@ -180,6 +184,8 @@ func ParseFlags(args []string) (*Config, error) {
 	fs.IntVar(&subdivision, "subdivision", 9, "Octree subdivision depth for mesh polygonization")
 	fs.StringVar(&bboxStr, "bbox", "", "Bounding box as minX,minY,minZ,maxX,maxY,maxZ, or auto: the box the field fills (default: the @scene box, or auto without one)")
 	fs.StringVar(&algo, "algo", "mdc-repair", "Meshing algorithm (mdc-repair, mdc or marching-cubes)")
+	fs.BoolVar(&coatings, "coatings", false, "Mesh each surface moved out by its materials' coatings")
+	fs.BoolVar(&relief, "relief", false, "Mesh each surface moved by its materials' relief")
 	fs.Float64Var(&timeSec, "time", 0.0, "Animation time in seconds")
 	fs.StringVar(&views, "views", "iso", "Cameras for the png target: presets or x,y,z directions, comma-separated")
 	fs.StringVar(&sizeStr, "size", "640x480", "One png panel's size as WxH pixels")
@@ -267,6 +273,8 @@ func ParseFlags(args []string) (*Config, error) {
 		Light:       light,
 		Device:      device,
 		Algo:        algo,
+		Coatings:    coatings,
+		Relief:      relief,
 		Time:        timeSec,
 		OptLevel:    optLevel,
 		Standalone:  standalone,
