@@ -111,14 +111,29 @@ changes what a program computes.
 here.
 
 - Vectors of 2 to 4 components map to WGSL `vec2` to `vec4`. Longer lists are unrolled into scalars or
-  arrays, with swizzles limited to `x` through `w`.
+  arrays, with swizzles limited to `x` through `w`. Arithmetic broadcasts a vector over a list of
+  vectors of the same width.
 - Matrices of up to 4 by 4 map to WGSL `matCxR`; larger ones are unrolled.
 - `internal/lower` turns `+ - * /` and unary minus on vectors and matrices into calls to the `vector` and
   `matrix` helpers, and unrolls `map` and `reduce` over lists of known length.
-- Two passes specialize functions before lowering. `internal/assembler/listlen`, ahead of the closure
+- Three passes specialize functions before lowering. `internal/assembler/listlen`, ahead of the closure
   pass, builds `list(n)` and `list(n, fn)`, cloning a function per constant length it is called with.
   `internal/assembler/listsize`, after typing, clones a function whose fold carries a matrix and indexes
   it by the element index, per list size, so the fold unrolls with constant indices.
+  `internal/assembler/constspec` specializes function calls on constant arguments so compile-time
+  branches and bounds fold cleanly.
+
+## Properties and Return Streams
+
+`property.LowerReturnProperties` ([internal/assembler/property](../internal/assembler/property)) lowers
+geometry return properties into parallel return streams on `program.Program`:
+
+- `ColorReturns` and `MaterialReturns` carry `.color` and `.material` per geometry return.
+- `DisplacedReturns` carries surface displacement from material builds (`buildScale()`) and relief
+  (`displacementScale()`).
+- `ToleranceReturns` carries `.tolerance` working-tolerance intervals propagated via first-order
+  derivatives; `assembler.WithConditionDerivatives` preserves return derivatives across expansion
+  for condition-aware evaluation queries.
 
 ## Audio
 
