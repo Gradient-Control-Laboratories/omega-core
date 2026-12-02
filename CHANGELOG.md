@@ -223,6 +223,9 @@ from `1.0.0` onward).
   path. A host that takes `host.js`'s place can add its own panels to the page without changing
   `main.js`. `host.js` and `host-static.js` add nothing, so `gsl serve`, `gsl viewer` and
   `gsl export` are unchanged.
+- A viewer host can give an error in the editor its own quick fixes: the page passed to `attach`
+  has `setErrorActions(fn)`, where `fn` maps the error's text to `[{ name, apply }]`, shown as
+  links in the error's tooltip. No host here sets any.
 - Emitted `program.SeverityWarning` deprecation diagnostics in `parser/internal/parser2` for
   functional `not(...)`, `and(...)`, and `or(...)` calls advising `!x`, `&&`, `||`, and `gsl fix`,
   and added a 2-argument `atan(y, x)` hint when reserved `atan2` is referenced.

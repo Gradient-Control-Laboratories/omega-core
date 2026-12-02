@@ -9,8 +9,9 @@
 export const editable = true;
 
 // attach is where a host adds to the page. main.js calls it once, when the page's panels are up,
-// with page = { getSource, setSource, compile }: the document's source, a way to replace it, and
-// the compile path. This host adds nothing.
+// with page = { getSource, setSource, compile, setErrorActions }: the document's source, a way to
+// replace it, the compile path, and a way to set the quick fixes an error in the editor offers,
+// as a function from the error's text to [{ name, apply }]. This host adds nothing.
 export function attach(_page) {}
 
 // What the Export panel can offer depends on what the host answers:

@@ -283,6 +283,17 @@ document.addEventListener("click", (e) => {
 
 // ── Error Formatting & Diagnostics ──
 
+// The quick fixes a host offers on an error in the editor: a function from the error's text to
+// [{ name, apply }], which show as links in the error's tooltip. None until a host sets one in
+// its attach (page.setErrorActions).
+let errorActions = null;
+
+// withErrorActions gives each error entry the host's quick fixes.
+function withErrorActions(entries) {
+    if (!errorActions) return entries;
+    return entries.map((e) => ({ ...e, actions: errorActions(e.message) }));
+}
+
 eventManager.addListener("canvas/errors", (payload) => {
     markCompileResolved();
     stopErrorTimer();
@@ -311,7 +322,7 @@ eventManager.addListener("canvas/errors", (payload) => {
     hasActiveError = true;
     currentWarnings = warnings;
     setPendingWarnings("GSL", warningsToEditorEntries(warnings));
-    setPendingError("GSL", entries);
+    setPendingError("GSL", withErrorActions(entries));
     syncWarningBanner();
     showError(joined, false);
 });
@@ -328,12 +339,12 @@ eventManager.addListener("error", (event) => {
     if (!event.wgsl) return;
     const probably = event.message.match(/probably line (\d+)/);
     const line = probably ? +probably[1] : 1;
-    setPendingError("WGSL", [{
+    setPendingError("WGSL", withErrorActions([{
         line, col: 1, length: 1,
         severity: "error",
         message: event.message,
         actions: [],
-    }]);
+    }]));
 });
 
 // ── 3D Gizmos & Shape Picking ──
@@ -1750,8 +1761,9 @@ exampleSelectEl.addEventListener("change", () => {
 
 // A host may add to the page: a panel of its own, say, or an account menu. Its attach is called
 // once, here, with the page's panels up, and given what they are given: the document's source, a
-// way to replace it, and the compile path. Anything else it needs is a module of the viewer,
-// which it imports as this file does. The two hosts here add nothing.
+// way to replace it, and the compile path. It may also set the quick fixes an error in the editor
+// offers (setErrorActions). Anything else it needs is a module of the viewer, which it imports
+// as this file does. The two hosts here add nothing.
 host.attach({
     getSource: getGslSourceForServer,
     setSource: (next) => {
@@ -1764,4 +1776,5 @@ host.attach({
         markDirty();
     },
     compile: compileGsl,
+    setErrorActions: (actions) => { errorActions = actions; },
 });
