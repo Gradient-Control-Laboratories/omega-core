@@ -204,6 +204,28 @@ from `1.0.0` onward).
   radius that can. Exact outside, and the body's box holds the swing radius. The six-argument `web`
   is unchanged. `examples/shaft_crank.gsl` now counterweights its webs, with `balance` and `margin`
   sliders.
+- The viewer can mesh in the browser again, for a host that feeds it. `examples/viewer/mesh/` holds
+  marching cubes on a WebGPU compute device, dual contouring of a tape with fidget-wasm, the
+  Manifold booleans and the 3MF writer. A host says what it answers with three flags beside
+  `editable`: `serverMeshing` (the Server meshers), `meshPlans` (`exportPlan()` slices a document
+  into an export plan, for Browser MC) and `bodyTapes` (`tape()` answers one return's tape over
+  its own box, for Browser DC). `main.js` loads the meshers only for a host with one of the last
+  two, so a page `gsl export` wrote loads none of them. `gsl serve` sets neither yet: its page
+  still offers the Server meshers alone.
+- The viewer shows the Omega mark at the left of its top bar and uses it as the page's icon
+  (`examples/viewer/favicon.svg`).
+- The viewer draws spinodoid documents when its host bakes their tables. It sends the hash of the
+  spinodoid texture it holds with each compile (`spinodoidHash`), takes the texture from the
+  compile answer's `spinodoidBinding` (`{ hash, dims, texelsB64 }`) and binds it as `spinodoidTex`.
+  `gsl serve` bakes none yet, so its own page still cannot draw them.
+- The viewer's hosts export `attach(page)`, which `main.js` calls once the panels are up with
+  `{ getSource, setSource, compile }`: the document's source, a way to replace it and the compile
+  path. A host that takes `host.js`'s place can add its own panels to the page without changing
+  `main.js`. `host.js` and `host-static.js` add nothing, so `gsl serve`, `gsl viewer` and
+  `gsl export` are unchanged.
+- A viewer host can give an error in the editor its own quick fixes: the page passed to `attach`
+  has `setErrorActions(fn)`, where `fn` maps the error's text to `[{ name, apply }]`, shown as
+  links in the error's tooltip. No host here sets any.
 - Emitted `program.SeverityWarning` deprecation diagnostics in `parser/internal/parser2` for
   functional `not(...)`, `and(...)`, and `or(...)` calls advising `!x`, `&&`, `||`, and `gsl fix`,
   and added a 2-argument `atan(y, x)` hint when reserved `atan2` is referenced.

@@ -9,6 +9,12 @@ import { createCaptions } from "./ui/captions.js";
 import {
     updateShader,
     setParts,
+    setSpinodoidBinding,
+    getSpinodoidHash,
+    getCurrentSDFContext,
+    getComputeDevice,
+    getRawGPUDevice,
+    makeExportSdfContext,
     setShapeColor,
     setSelectedShape,
     setFieldEnabled,
@@ -84,8 +90,8 @@ import {
 } from "./editor/editor-tab.js";
 import { initHelpPanel } from "./docs/help-panel.js";
 import { initSliderPanel, renderSliderPanel, sliderAnimTick, previewColor } from "./panels/slider-panel.js";
-import { initMeshImport } from "./panels/mesh-import.js";
-import { initExportPanel, setAudioAvailable } from "./panels/export-panel.js";
+import { initMeshImport, useBrowserMeshing as useImportMeshing } from "./panels/mesh-import.js";
+import { initExportPanel, setAudioAvailable, useBrowserMeshing as useExportMeshing } from "./panels/export-panel.js";
 import { initBodyPanel, setBodies, pickBody, materialVariables, getVisibleBodies, getBodyStates } from "./panels/body-panel.js";
 
 const clientId = (typeof crypto !== "undefined" && crypto.randomUUID)
@@ -277,6 +283,17 @@ document.addEventListener("click", (e) => {
 
 // ── Error Formatting & Diagnostics ──
 
+// The quick fixes a host offers on an error in the editor: a function from the error's text to
+// [{ name, apply }], which show as links in the error's tooltip. None until a host sets one in
+// its attach (page.setErrorActions).
+let errorActions = null;
+
+// withErrorActions gives each error entry the host's quick fixes.
+function withErrorActions(entries) {
+    if (!errorActions) return entries;
+    return entries.map((e) => ({ ...e, actions: errorActions(e.message) }));
+}
+
 eventManager.addListener("canvas/errors", (payload) => {
     markCompileResolved();
     stopErrorTimer();
@@ -305,7 +322,7 @@ eventManager.addListener("canvas/errors", (payload) => {
     hasActiveError = true;
     currentWarnings = warnings;
     setPendingWarnings("GSL", warningsToEditorEntries(warnings));
-    setPendingError("GSL", entries);
+    setPendingError("GSL", withErrorActions(entries));
     syncWarningBanner();
     showError(joined, false);
 });
@@ -322,12 +339,12 @@ eventManager.addListener("error", (event) => {
     if (!event.wgsl) return;
     const probably = event.message.match(/probably line (\d+)/);
     const line = probably ? +probably[1] : 1;
-    setPendingError("WGSL", [{
+    setPendingError("WGSL", withErrorActions([{
         line, col: 1, length: 1,
         severity: "error",
         message: event.message,
         actions: [],
-    }]);
+    }]));
 });
 
 // ── 3D Gizmos & Shape Picking ──
@@ -379,6 +396,8 @@ eventManager.addListener("canvas/update-shader", (event) => {
         currentWGSL = wgsl;
         currentShapeLocations = event.shapeLocations || [];
         setParts(event.parts || []);
+        // The spinodoid tables the shader reads, from a host that bakes them.
+        setSpinodoidBinding(event.spinodoidBinding);
         updateShader(
             wgsl,
             event.shapeCount || 1,
@@ -413,6 +432,8 @@ eventManager.addListener("canvas/update-shader", (event) => {
         applyDuration(event.duration);
 
         const decls = event.meshDecls || [];
+        lastMeshDecls = decls;
+        previewBodies = event.bodies || null;
         const unknowns = syncMeshInstances(decls);
         if (unknowns.length > 0) {
             hasActiveError = true;
@@ -478,7 +499,7 @@ async function compileGsl(source) {
     showNotification(false, "Compiling...");
 
     try {
-        const { ok, status, data } = await host.compile({ id: reqId, clientId, source, analyticNormals });
+        const { ok, status, data } = await host.compile({ id: reqId, clientId, source, analyticNormals, spinodoidHash: getSpinodoidHash() });
         if (reqId !== latestCompileID) return;
 
         if (!ok || (data.errors && data.errors.length > 0)) {
@@ -1018,22 +1039,97 @@ if (host.editable) initMeshImport({
     dropTarget: document.getElementById("canvas-container"),
 });
 
+// A program that returns meshes sends its returns with the compile answer (bodies): each maps
+// to its shader slots and its mesh() placements, which are numbered apart. The last compile's,
+// and its mesh() placements, for the exports below.
+let previewBodies = null;
+let lastMeshDecls = [];
+
+// The bodies an export should mesh: the Bodies panel's visible ones, by 1-based return index, or
+// null when none is hidden and the export takes every body.
+function visibleExportShapes() {
+    const visible = getVisibleBodies().map((b) => b.index);
+    return visible.length === getBodyStates().length ? null : visible;
+}
+
+// The visible bodies with their return index, name, shader slots, mesh() placements and color,
+// so an export can mesh each apart and a 3MF can color it.
+function visibleExportBodies() {
+    return getVisibleBodies().map((b) => ({
+        index: b.index,
+        name: b.name,
+        slots: b.slots,
+        meshDecls: previewBodies ? lastMeshDecls.filter((d) => d.shapeIndex === b.index) : [],
+        color: b.color,
+    }));
+}
+
+// requestExportPlan asks the host to slice the document into an export plan, for the panel's
+// marching cubes in the browser. The panel waits for the plan as a canvas/export-plan event.
+function requestExportPlan(_path, request) {
+    host.exportPlan({ ...request, clientId })
+        .then((plan) => eventManager.dispatchEvent("canvas/export-plan", plan))
+        .catch((err) => eventManager.dispatchEvent("canvas/export-plan", { error: err instanceof Error ? err.message : String(err) }));
+    return true;
+}
+
+// requestBodyTape asks the host for the document's tape, or one return's alone (body) over its
+// own box, for the panel's dual contouring in the browser. levelSets has the tape carry each
+// vdbSdf's baked level set.
+let bodyTapeCount = 0;
+function requestBodyTape({ body = 0, box = null, levelSets = false } = {}) {
+    const source = getGslSourceForServer();
+    if (!source || source.trim() === "") return Promise.reject(new Error("no code to export"));
+    return host.tape({
+        id: `tape-body-${++bodyTapeCount}`,
+        clientId,
+        source,
+        worldExtent: getWorldExtent(),
+        ...(body > 0 ? { body } : {}),
+        ...(box ? { surfaceBbox: box } : {}),
+        ...(levelSets ? { levelSets: true } : {}),
+    });
+}
+
 if (host.editable) initExportPanel({
     getMeshGeometry,
     getWorldExtent,
     getSource: getGslSourceForServer,
     clearError,
-    onServerExport: (detail, surfaceBbox, _bodyBoxes, algo, format, displace) => {
-        return requestStlExport(detail, surfaceBbox, algo, format, displace);
-    },
-    serverMarchingCubes: true,
-    serverFoldRepair: true,
-    serverFormats: true,
+    getVisibleShapes: visibleExportShapes,
+    getExportBodies: visibleExportBodies,
+    // The browser's meshers, where the host can feed them: marching cubes needs the document
+    // sliced into an export plan, dual contouring a tape for each body.
+    ...(host.meshPlans ? {
+        getSdfContext: getCurrentSDFContext,
+        getComputeDevice,
+        getRawGPUDevice,
+        makeSdfContext: makeExportSdfContext,
+        send: requestExportPlan,
+    } : {}),
+    ...(host.bodyTapes ? { getTape: requestBodyTape } : {}),
+    // The server's meshers, where the host has them.
+    ...(host.serverMeshing ? {
+        onServerExport: (detail, surfaceBbox, _bodyBoxes, algo, format, displace) => {
+            return requestStlExport(detail, surfaceBbox, algo, format, displace);
+        },
+        serverMarchingCubes: true,
+        serverFoldRepair: true,
+        serverFormats: true,
+    } : {}),
     onSaveTape: () => saveTape(),
     onSaveTapeJson: () => saveTape("json"),
     onExportPage: exportPage,
     onExportAudio: exportAudio,
 });
+
+// The browser's meshers are loaded only for a host that can feed one of them, and handed to the
+// panels that use them: Export, and Imports for its check that a mesh is manifold.
+if (host.editable && (host.meshPlans || host.bodyTapes)) {
+    const meshing = import("./mesh/browser-meshing.js");
+    useExportMeshing(meshing);
+    useImportMeshing(meshing);
+}
 
 // ── Bodies Panel ──
 // The body list, its colours and the swatch grid live in panels/body-panel.js;
@@ -1070,7 +1166,7 @@ initBodyPanel({
 
 eventManager.addListener("shapes/detected", (event) => {
     const names = event.names || [];
-    setBodies(Array.from({ length: event.count || 0 }, (_, i) => names[i] || ""));
+    setBodies(Array.from({ length: event.count || 0 }, (_, i) => names[i] || ""), previewBodies);
 });
 
 // ── Parameters Panel: Animation Transport & Audio ──
@@ -1660,3 +1756,25 @@ exampleSelectEl.addEventListener("change", () => {
         await loadExample(defaultEx.name);
     }
 })();
+
+// ── The Host's Own Additions ──
+
+// A host may add to the page: a panel of its own, say, or an account menu. Its attach is called
+// once, here, with the page's panels up, and given what they are given: the document's source, a
+// way to replace it, and the compile path. It may also set the quick fixes an error in the editor
+// offers (setErrorActions). Anything else it needs is a module of the viewer, which it imports
+// as this file does. The two hosts here add nothing.
+host.attach({
+    getSource: getGslSourceForServer,
+    setSource: (next) => {
+        if (currentTab !== "GSL") selectTab("GSL");
+        suppressDirty = true;
+        setContent(next);
+        suppressDirty = false;
+        gslSource = next;
+        currentGSL = next;
+        markDirty();
+    },
+    compile: compileGsl,
+    setErrorActions: (actions) => { errorActions = actions; },
+});
