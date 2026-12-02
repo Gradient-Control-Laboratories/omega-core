@@ -69,7 +69,10 @@ func TestTranslatedRectangularDomainPreservesStationaryRealization(t *testing.T)
 			}
 		}
 	}
-	for _, q := range [][3]float64{{979, 0, 0}, {1100, 41, 0}, {1100, 0, 31}} {
+	// The extension starts a Margin past the box, where the table's kernels
+	// run out.
+	m := bounded.Margin
+	for _, q := range [][3]float64{{979 - m, 0, 0}, {1100, 41 + m, 0}, {1100, 0, 31 + m}} {
 		d, g := bounded.Distance(q, 0, true)
 		if d != 1 || math.Abs(dot3(g, g)-1) > 1e-12 {
 			t.Fatalf("outside domain must guide ray marching to its boundary: %g %v", d, g)
@@ -77,7 +80,7 @@ func TestTranslatedRectangularDomainPreservesStationaryRealization(t *testing.T)
 	}
 	// The scene can be much larger than the imported part. The conservative
 	// extension must never step past the domain, even with a nonzero level.
-	q := [3]float64{800, -270, -10}
+	q := [3]float64{800 - m, -270 - m, -10}
 	d, g := bounded.Distance(q, 8, false)
 	if math.Abs(d-300) > 1e-12 || math.Abs(g[0]+.6) > 1e-12 || math.Abs(g[1]+.8) > 1e-12 {
 		t.Fatalf("outside corner distance/gradient: %g %v", d, g)

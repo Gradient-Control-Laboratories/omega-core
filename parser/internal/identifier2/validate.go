@@ -16,6 +16,9 @@ func Validate(name string) error {
 		if name == "auto" {
 			return fmt.Errorf("\"auto\" is reserved and only permitted within .box property assignments")
 		}
+		if name == "atan2" {
+			return fmt.Errorf("identifier 'atan2' is a reserved word; use 2-argument atan(y, x) instead")
+		}
 		return fmt.Errorf("identifier '%s' is a reserved word; try '%s' or another descriptive name", name, suggestRename(name))
 	}
 	if program.BuiltinNamed(name) != nil {

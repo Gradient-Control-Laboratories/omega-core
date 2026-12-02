@@ -246,7 +246,7 @@ fn gsl_remap_27(p: vec3<f32>) -> f32 {
 }
 
 fn gsl_remap_28(p: vec3<f32>) -> f32 {
-  let gsl_simpleWeight = gsl_simpleSized(0.4);
+  let gsl_simpleWeight = gsl_simpleSized(3.2);
   var gsl_simplePart = 1e10;
   if (gsl_simpleWeight > 0.0) {
     let gsl_tmp_290 = 6.2831855 * p.z / 0.8;
@@ -266,7 +266,7 @@ fn gsl_remap_29(p: vec3<f32>) -> f32 {
 }
 
 fn gsl_remap_30(p: vec3<f32>) -> f32 {
-  let gsl_simpleWeight = gsl_simpleSized(0.4);
+  let gsl_simpleWeight = gsl_simpleSized(3.2);
   var gsl_simplePart = 1e10;
   if (gsl_simpleWeight > 0.0) {
     let gsl_tmp_306 = 6.2831855 * p.z / 0.8;
@@ -286,7 +286,7 @@ fn gsl_remap_31(p: vec3<f32>) -> f32 {
 }
 
 fn gsl_remap_32(p: vec3<f32>) -> f32 {
-  let gsl_simpleWeight = gsl_simpleSized(0.4);
+  let gsl_simpleWeight = gsl_simpleSized(3.2);
   var gsl_simplePart = 1e10;
   if (gsl_simpleWeight > 0.0) {
     let gsl_tmp_327 = 6.2831855 * p.z / 0.8;
@@ -306,7 +306,7 @@ fn gsl_remap_33(p: vec3<f32>) -> f32 {
 }
 
 fn gsl_remap_34(p: vec3<f32>) -> f32 {
-  let gsl_simpleWeight = gsl_simpleSized(0.4);
+  let gsl_simpleWeight = gsl_simpleSized(3.2);
   var gsl_simplePart = 1e10;
   if (gsl_simpleWeight > 0.0) {
     let gsl_tmp_344 = 6.2831855 * p.z / 0.8;
@@ -326,7 +326,7 @@ fn gsl_remap_35(p: vec3<f32>) -> f32 {
 }
 
 fn gsl_remap_36(p: vec3<f32>) -> f32 {
-  let gsl_simpleWeight = gsl_simpleSized(0.4);
+  let gsl_simpleWeight = gsl_simpleSized(3.2);
   var gsl_simplePart = 1e10;
   if (gsl_simpleWeight > 0.0) {
     let gsl_tmp_355 = length(p.xy);
@@ -347,7 +347,7 @@ fn gsl_remap_37(p: vec3<f32>) -> f32 {
 }
 
 fn gsl_remap_38(p: vec3<f32>) -> f32 {
-  let gsl_simpleWeight = gsl_simpleSized(0.4);
+  let gsl_simpleWeight = gsl_simpleSized(3.2);
   var gsl_simplePart = 1e10;
   if (gsl_simpleWeight > 0.0) {
     let gsl_tmp_373 = length(p.xy);
@@ -368,7 +368,7 @@ fn gsl_remap_39(p: vec3<f32>) -> f32 {
 }
 
 fn gsl_remap_40(p: vec3<f32>) -> f32 {
-  let gsl_simpleWeight = gsl_simpleSized(0.4);
+  let gsl_simpleWeight = gsl_simpleSized(3.2);
   var gsl_simplePart = 1e10;
   if (gsl_simpleWeight > 0.0) {
     let gsl_tmp_396 = length(p.xy);
@@ -389,7 +389,7 @@ fn gsl_remap_41(p: vec3<f32>) -> f32 {
 }
 
 fn gsl_remap_42(p: vec3<f32>) -> f32 {
-  let gsl_simpleWeight = gsl_simpleSized(0.4);
+  let gsl_simpleWeight = gsl_simpleSized(3.2);
   var gsl_simplePart = 1e10;
   if (gsl_simpleWeight > 0.0) {
     let gsl_tmp_415 = length(p.xy);

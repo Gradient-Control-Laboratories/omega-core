@@ -20,10 +20,10 @@ use fidget_core::{
     types::{Grad, Interval},
 };
 
-/// hodge's own field, over its own slots and leaf ids (hodge.rs). omega's
-/// builds bind only the lattice here; hodge's is for a tape reader that
-/// registers hodge's kernels itself (tape.rs register_hodge_spinodoid).
-pub mod hodge;
+/// the reference field, over its own slots and leaf ids (reference_gabor.rs). omega's
+/// builds bind only the lattice here; the Python reference's is for a tape reader that
+/// registers the reference field's kernels itself (tape.rs register_reference_gabor_spinodoid).
+pub mod reference_gabor;
 
 /// Both tables baked from a field's arguments, for a tape reader that rebuilds
 /// a spinodoid from its payload.
@@ -55,6 +55,18 @@ pub const MAX_SLOTS: u32 = 256;
 
 static NEXT_TABLE_ID: AtomicU64 = AtomicU64::new(1);
 
+/// The box [min xyz, max xyz] grown by `margin` on every side.
+fn grow(b: [f64; 6], margin: f64) -> [f64; 6] {
+    [
+        b[0] - margin,
+        b[1] - margin,
+        b[2] - margin,
+        b[3] + margin,
+        b[4] + margin,
+        b[5] + margin,
+    ]
+}
+
 /// One baked table: a lattice of kernel sites at `spacing`, each a tapered
 /// Gabor kernel reaching `reach` (see common/noise/spinodoid).
 pub struct Table {
@@ -62,7 +74,11 @@ pub struct Table {
     sites: Vec<f64>,
     origin: [i64; 3],
     size: [usize; 3],
-    bounds: [f64; 6],
+    /// Where a bounded table is evaluated: the box it was baked over grown by
+    /// `reach`, since it holds every kernel reaching that box (Go's
+    /// Layout.Margin). Exact inside the box, fading past it; the distance
+    /// extension starts here, never on the box itself.
+    extent: [f64; 6],
     periodic: bool,
     spacing: f64,
     reach: f64,
@@ -129,7 +145,7 @@ impl Table {
             sites,
             origin,
             size,
-            bounds,
+            extent: grow(bounds, reach),
             periodic,
             spacing,
             reach,
@@ -148,14 +164,14 @@ impl Table {
     }
 
     fn contains(&self, q: [f64; 3]) -> bool {
-        self.periodic || (0..3).all(|a| q[a] >= self.bounds[a] && q[a] <= self.bounds[a + 3])
+        self.periodic || (0..3).all(|a| q[a] >= self.extent[a] && q[a] <= self.extent[a + 3])
     }
 
     fn outside(&self, q: [f64; 3]) -> (f64, [f64; 3]) {
         let mut delta = [0.0; 3];
         let mut squared = 0.0;
         for a in 0..3 {
-            delta[a] = q[a] - q[a].clamp(self.bounds[a], self.bounds[a + 3]);
+            delta[a] = q[a] - q[a].clamp(self.extent[a], self.extent[a + 3]);
             squared += delta[a] * delta[a];
         }
         let distance = squared.sqrt();
@@ -441,15 +457,15 @@ impl MeshOracleTrait for SpinodoidOracle {
         let lo = [x.lower() as f64, y.lower() as f64, z.lower() as f64];
         let hi = [x.upper() as f64, y.upper() as f64, z.upper() as f64];
         if !self.table.periodic {
-            if (0..3).any(|a| hi[a] < self.table.bounds[a] || lo[a] > self.table.bounds[a + 3]) {
+            if (0..3).any(|a| hi[a] < self.table.extent[a] || lo[a] > self.table.extent[a + 3]) {
                 if self.comp != component::DISTANCE {
                     return Interval::new(-1.0, 1.0);
                 }
                 let mut lower_squared = 0.0;
                 let mut upper_squared = 0.0;
                 for a in 0..3 {
-                    let min = self.table.bounds[a];
-                    let max = self.table.bounds[a + 3];
+                    let min = self.table.extent[a];
+                    let max = self.table.extent[a + 3];
                     let near = (min - hi[a]).max(lo[a] - max).max(0.0);
                     let far = (lo[a] - lo[a].clamp(min, max))
                         .abs()

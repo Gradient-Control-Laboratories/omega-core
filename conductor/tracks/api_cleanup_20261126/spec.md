@@ -174,10 +174,23 @@ reserved and undocumented in `gsl skill`: it is designed in
 
 ## 9. Open
 
-- **Chamfer-blend list forms (found 2026-11-27).** Under a non-sharp blend, `intersectChamferRound` and
-  `intersectChamferBlend` on a list differ from their two- and three-field forms: the list form blends every
-  edge plane and the vertex planes, the field forms only the binding ones, so the same shapes round
-  differently. Sharp blends agree. The new difference list forms inherit it. Not decided: which is right.
+Nothing is open.
+
+- **Chamfer-blend list forms (found and settled 2026-11-27).** Under a non-sharp blend, `intersectChamferRound`
+  and `intersectChamferBlend` on a list differed from their two- and three-field forms. The cause was not the
+  planes the list form takes, since its strongest edge and vertex planes are the binding ones. It was the
+  filler: `intersectChamferEdges` and `intersectChamferVertices` gave `face` for the slots that hold no plane,
+  so the blend over `[face, edges, vertices]` held the face up to three times, and `intersectRound` sank every
+  face by about 0.42 of its radius, with a gradient of length √3 there. The field forms are right. The filler
+  is now `-nothing`, and the list forms equal the field forms (`assembler/chamfer_list_test.go`); the
+  indices are constants, so the choice folds away before an interval is taken.
+- **`.second` on a sharp chamfer (found and settled 2026-11-27).** With `face` as the filler, the sharp
+  `intersectChamfer`'s `.second` named the surface as its own runner-up. With `-nothing` alone it did not
+  either: `.second` expanded the helpers' ternaries before their constant conditions folded, so each branch's
+  no-second sentinel sat inside a select and later landed in a max as a real 1e30. The `.second` domain now
+  takes a ternary's branch when the build knows its condition, and a select whose branches carry no second
+  carries none. A chamfered box's `.second` is then the next face slab or chamfer plane, with no sentinel
+  (`TestSharpChamferSecondNamesTheRunnerUp`).
 
 Settled on 2026-11-26: the names (N1 `domain`, N2 `multiplyScalar`, N10 `a, b`), the spinodoid's scale (section 6) and the
 `RenderLit` wrappers (section 7).
