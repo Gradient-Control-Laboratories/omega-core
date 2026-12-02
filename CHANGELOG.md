@@ -28,6 +28,7 @@ from `1.0.0` onward).
   baked there and nowhere else. The scene and imported-geometry bounds and the periodic fallback are no
   longer used for spinodoid tables, and the spinodoid builtins take `box` as a 13th argument.
 - **`list` is a builtin**, so a document can no longer declare its own `list` function or variable.
+<<<<<<< HEAD
 - **`gaborSpinodoid` is the reference spinodoid everywhere**: the `gabor*` library forms now evaluate the
   reference field (jittered kernels, untapered envelopes) in the preview, meshing, export and the oracle,
   where every backend used to evaluate the fast field for both names. It is several times slower to
@@ -42,6 +43,11 @@ from `1.0.0` onward).
   `FastGaborTableConstants`), `spinodoid.Baked` has `Fast` and `Reference` fields in place of `Table`, and
   the fidget wrappers and C exports are `RegisterFastGaborSpinodoid` / `register_fast_gabor_spinodoid` and
   likewise. `Baked.GPUTable` packs either kind for a preview.
+=======
+- **`eval.Render` and `eval.RenderFramed` are removed**, with their `RenderGlslResponse` and `RenderInput`
+  types and `internal/fidget`'s `RenderPng`: they drew an unlit grey PNG of the union of the returns. Draw
+  with `eval.RenderLit` and `LitOptions{Device: "fidget"}` for fidget's render, lit.
+>>>>>>> origin/main
 - **Changed Go module path to `github.com/Gradient-Control-Laboratories/omega-core`**: The root
   `go.mod` module declaration and all internal package import paths changed from
   `gradientcontrol.com/omega/core` to `github.com/Gradient-Control-Laboratories/omega-core` so
@@ -71,6 +77,10 @@ from `1.0.0` onward).
 
 ### Added
 
+- **A fidget device for the lit render**: `LitOptions.Device` is `"trace"` (the sphere tracer, the default) or
+  `"fidget"`, fidget's CPU voxel render of each return, merged nearest first, with fidget's ambient occlusion,
+  as the viewer's Fidget device draws in the browser. Colours, materials, glass and lighting are the same
+  for both. `gsl compile -t png --device fidget` and `/api/render-lit`'s `device` field ask for it.
 - **`list(n)` and `list(n, fn)`**: the list `[0, 1, ..., n - 1]`, or `[fn(0), ..., fn(n - 1)]`, with n known when
   the document compiles; a function whose parameter sets a list's length is specialized for each constant
   its calls pass.
@@ -308,6 +318,9 @@ from `1.0.0` onward).
 
 ### Fixed
 
+- **An orthographic lit camera no longer swells every shape**: outside the viewer's march, the lit
+  render's hit tolerance grew with distance as for a perspective camera, so parts far from an
+  orthographic camera drew a few pixels fat; a pixel is now the same size at every distance there.
 - **A round chamfer over a list no longer sinks every face**: `intersectChamferRound`, `unionChamferRound`,
   `differenceChamferRound` and the `…ChamferBlend` forms on a list, and every primitive handed one as its
   blend, blended the face with itself up to three times, so each face moved in: by about 0.42 of the radius

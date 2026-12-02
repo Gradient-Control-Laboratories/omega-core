@@ -40,6 +40,13 @@ func pruneShader(t *testing.T, res *eval.ShaderResult, eye [3]float64, pixel flo
 		fmt.Fprintf(&b, "    gsl_host.%s = %v;\n", s.Uniform, float32(s.Value))
 	}
 	fmt.Fprintf(&b, "    gsl_vanishEye = vec4<f32>(%v, %v, %v, %v);\n", eye[0], eye[1], eye[2], pixel)
+	// Gears and threads prune through their stand-ins (.simple), which a
+	// host keeps whole until it sets the Simple rung: the viewer's default,
+	// 32 pixels. It comes before gsl_vanishView, where standInGPU puts its
+	// own rung, so that one wins.
+	if strings.Contains(res.Code, "var<private> gsl_simpleRung") {
+		b.WriteString("    gsl_simpleRung = 32.0;\n")
+	}
 	b.WriteString("    gsl_vanishView = vec4<f32>(0.0, 1.0, 2.0, 0.0);\n")
 	fmt.Fprintf(&b, "    gsl_out[i] = %s(gsl_points[i].xyz).distance;\n", res.FieldFn)
 	b.WriteString("}\n")
