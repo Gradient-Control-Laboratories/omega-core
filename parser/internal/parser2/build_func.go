@@ -135,7 +135,7 @@ func anonToNamedFunction(buildScope scope.BuilderScope, anonFn *AnonFunction) *N
 	fnAnonCount := 2
 	for {
 		elem := buildScope.NamedElem(fnName)
-		if elem == nil || elem.ContainingScope() != buildScope {
+		if elem == nil || elem.ContainingScope() != unwrapScope(buildScope) {
 			break
 		}
 		fnName = fmt.Sprintf("%s_%d", program.AnonFnPrefix, fnAnonCount)
@@ -218,10 +218,7 @@ func buildFunctionCall(buildScope scope.BuilderScope, fnCall *FunctionCall) (*pr
 				Msg: fmt.Sprintf("cannot import primitive function: %s", fnName),
 			}
 		}
-		if err != nil {
-			return nil, err
-		}
-		return buildPrimitiveCall(primFunc, arguments, pos, endPos)
+		return buildPrimitiveCall(buildScope, primFunc, arguments, pos, endPos)
 	}
 
 	builtin := program.BuiltinNamed(fnName)
@@ -246,7 +243,7 @@ func buildFunctionCall(buildScope scope.BuilderScope, fnCall *FunctionCall) (*pr
 	}
 
 	if pkgName == "" {
-		err := identifier2.Validate(fnName)
+		err := identifier2.ValidateCall(fnName)
 		if err != nil {
 			return nil, &participle.ParseError{
 				Pos: pos,
@@ -254,7 +251,7 @@ func buildFunctionCall(buildScope scope.BuilderScope, fnCall *FunctionCall) (*pr
 			}
 		}
 	} else {
-		err := identifier2.Validate(fnName)
+		err := identifier2.ValidateCall(fnName)
 		if err != nil {
 			return nil, &participle.ParseError{
 				Pos: pos,
@@ -270,8 +267,21 @@ func buildFunctionCall(buildScope scope.BuilderScope, fnCall *FunctionCall) (*pr
 }
 
 func buildPrimitiveCall(
+	buildScope scope.BuilderScope,
 	primFunc *program.PrimitiveFunc, arguments []*program.Operand, pos, endPos lexer.Position,
 ) (*program.Operand, error) {
+
+	// min(list) and max(list) fold one collection: the smallest or largest
+	// element, per component for a list of vectors. The builtin package's
+	// unionSharp and intersectSharp are that fold, named with the package so a
+	// document's own function of that name cannot stand in for it.
+	if len(arguments) == 1 && (primFunc.Op == program.Operation_MIN || primFunc.Op == program.Operation_MAX) {
+		fold := "unionSharp"
+		if primFunc.Op == program.Operation_MAX {
+			fold = "intersectSharp"
+		}
+		return program.NewFnCall("builtin", fold, arguments, posToLocation(pos), posToLocation(endPos)), nil
+	}
 
 	if len(arguments) < primFunc.MinArgs || len(arguments) > primFunc.MaxArgs {
 
@@ -288,6 +298,10 @@ func buildPrimitiveCall(
 			Pos: pos,
 			Msg: fmt.Sprintf("invalid number of arguments for primitive %s: %s, got %d", primFunc.Name, expectedMsg, len(arguments)),
 		}
+	}
+
+	if msg, deprecated := deprecatedLogicalCallWarning(primFunc.Name); deprecated {
+		warnSpan(buildScope, pos, endPos, msg)
 	}
 
 	// GSL atan with 2 arguments maps to the Operation_ATAN2 operation

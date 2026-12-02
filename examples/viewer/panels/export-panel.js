@@ -14,9 +14,9 @@
 // each body an object in its own color, threemf.js; the default), GLB (one
 // binary glTF, each body a node in its own color; the server writes it, so
 // only for a server mesher with serverFormats), STL (one
-// file, or a zip of one per body), Omega Tape (the implicit field itself) or
-// Web page (the viewer and the document as static pages); Detail, the mesher
-// and Clean do not touch the last two. Mesher is where the meshing runs: Browser MC (above),
+// file, or a zip of one per body), Omega Tape (the implicit field itself, as
+// protobuf or as JSON) or Web page (the viewer and the document as static
+// pages); Detail, the mesher and Clean do not touch the last three. Mesher is where the meshing runs: Browser MC (above),
 // Browser DC (fidget-wasm on the server's tape) or Server DC.
 // Clean rebuilds each body through Manifold before it is written; a body
 // Manifold refuses goes out as meshed, and the notification names it. Every
@@ -43,7 +43,8 @@
 //                           server-side export. bodyBoxes maps each visible body's return
 //                           index to its measured box (see measureBodyBoxes),
 //                           or is null when they could not be measured. algo is
-//                           the mesher picked: "mdc" (Server DC) or
+//                           the mesher picked: "mdc" (Server DC),
+//                           "mdc-repair" (Server DC + repair) or
 //                           "marching-cubes" (Server MC). format is the
 //                           format picked ("3mf", "glb" or "stl"), for an
 //                           app with serverFormats. displace is
@@ -56,6 +57,10 @@
 //   serverMarchingCubes     optional; true when onServerExport meshes by the
 //                           algo it is given, so Server MC is offered beside
 //                           Server DC. Without it Server MC is not offered.
+//   serverFoldRepair        optional; true when onServerExport's server
+//                           meshes by "mdc-repair", so Server DC + repair is
+//                           offered. Without it Server DC + repair is not
+//                           offered.
 //                           surfaceBbox is the measured bound on
 //                           the implicit surface as [xmin,ymin,zmin,xmax,ymax,
 //                           zmax], or null when it could not be measured.
@@ -86,6 +91,8 @@
 //                           Browser MC export resolves its imports.
 //   onSaveTape()            optional; tape export, the Omega Tape format.
 //                           Without it Omega Tape is not offered.
+//   onSaveTapeJson()        optional; the same tape saved as JSON, the Omega
+//                           Tape (JSON) format. Without it that is not offered.
 //   onExportPage()          optional; the Web page format: the app downloads
 //                           the viewer and the open document as static web
 //                           pages. Without it Web page is not offered.
@@ -854,7 +861,7 @@ let refreshControls = () => {};
 // which both need a tape from the server, when the server cannot make one, and
 // restores them when it can.
 export function setTapesAvailable(on) {
-    for (const [key, selector] of [['dc', '#export-mesher option[value="dc"]'], ['tape', '#export-format option[value="tape"]']]) {
+    for (const [key, selector] of [['dc', '#export-mesher option[value="dc"]'], ['tape', '#export-format option[value="tape"]'], ['tape-json', '#export-format option[value="tape-json"]']]) {
         const option = document.querySelector(selector);
         if (!option) continue;
         if (!tapeTitles.has(key)) tapeTitles.set(key, option.title);
@@ -967,6 +974,7 @@ export function initExportPanel(hooks) {
     // onServerExport. One the host keeps disabled via serverExportUnavailable
     // or that the server cannot run now (Browser DC without fidget) stays, disabled.
     const mesherOption = (value) => mesherSelect.querySelector(`option[value="${value}"]`);
+    const SERVER_MESHERS = ['server', 'server-dcr', 'server-mc'];
     if (!deps.getSdfContext) mesherOption('mc').remove();
     if (!deps.getTape) mesherOption('dc').remove();
     if (!deps.onServerExport) {
@@ -978,11 +986,14 @@ export function initExportPanel(hooks) {
         }
     }
     if (!deps.onServerExport || !deps.serverMarchingCubes) mesherOption('server-mc').remove();
+    if (!deps.onServerExport || !deps.serverFoldRepair) mesherOption('server-dcr').remove();
     if (!deps.onSaveTape) formatSelect.querySelector('option[value="tape"]').remove();
+    if (!deps.onSaveTapeJson) formatSelect.querySelector('option[value="tape-json"]')?.remove();
     if (!deps.onExportPage) formatSelect.querySelector('option[value="page"]')?.remove();
     if (!deps.onExportAudio) formatSelect.querySelector('option[value="wav"]')?.remove();
     setAudioAvailable(audioAvailable);
     const secondsRow = stlBoundsPanel.querySelector('.export-seconds');
+    const meshRows = stlBoundsPanel.querySelectorAll('.export-mesh');
     const secondsInput = document.getElementById('export-seconds');
     // GLB is written by the server, so only an app whose server writes the
     // format (serverFormats) offers it, and only for a server mesher.
@@ -996,31 +1007,33 @@ export function initExportPanel(hooks) {
     const TAPE_NOT_MESHED = "A tape is the implicit field itself; nothing is meshed";
     const PAGE_NOT_MESHED = "A web page draws the implicit field itself; nothing is meshed";
     const AUDIO_NOT_MESHED = "Audio is the program's sound; nothing is meshed";
-    // The default is dual contouring: the server's where the host has one,
-    // the browser's otherwise, marching cubes only failing both.
+    // The default is dual contouring: the server's with its folds repaired
+    // where the host offers it, the server's plain otherwise, then the
+    // browser's, marching cubes only failing all of them.
     const pickDefaultMesher = () => {
-        const best = ['server', 'dc', 'mc'].map(mesherOption).find((o) => o && !o.disabled);
+        const best = ['server-dcr', 'server', 'dc', 'mc'].map(mesherOption).find((o) => o && !o.disabled);
         if (best) mesherSelect.value = best.value;
     };
     pickDefaultMesher();
     refreshControls = () => {
         // A mesher or format that became unavailable gives way to the default.
         if (mesherSelect.selectedOptions[0]?.disabled) pickDefaultMesher();
-        const serverMesher = mesherSelect.value === 'server' || mesherSelect.value === 'server-mc';
+        const serverMesher = SERVER_MESHERS.includes(mesherSelect.value);
         if (glbOption?.isConnected) {
             const serverWritesGlb = serverMesher && !deps.serverResults;
             glbOption.disabled = !serverWritesGlb;
             glbOption.title = serverWritesGlb ? GLB_TITLE : GLB_SERVER_ONLY;
         }
         if (formatSelect.selectedOptions[0]?.disabled) formatSelect.value = '3mf';
-        // A tape or a web page is not meshed, so Detail, the mesher and Clean
-        // have nothing to do.
+        // A tape, a web page or audio is not meshed, so Detail, the mesher and
+        // Clean have nothing to do: they are hidden.
         const page = formatSelect.value === 'page';
         const wav = formatSelect.value === 'wav';
-        const unmeshed = formatSelect.value === 'tape' || page || wav;
+        const unmeshed = formatSelect.value === 'tape' || formatSelect.value === 'tape-json' || page || wav;
         const NOT_MESHED = page ? PAGE_NOT_MESHED : wav ? AUDIO_NOT_MESHED : TAPE_NOT_MESHED;
         if (secondsRow) secondsRow.hidden = !wav;
-        const onServer = mesherSelect.value === 'server' || mesherSelect.value === 'server-mc';
+        for (const row of meshRows) row.hidden = unmeshed;
+        const onServer = SERVER_MESHERS.includes(mesherSelect.value);
         // A server export the app downloads itself is STL only, unless the
         // server writes the format (serverFormats); either way it is not cleaned.
         const serverDirect = !unmeshed && onServer && !deps.serverResults;
@@ -1029,15 +1042,9 @@ export function initExportPanel(hooks) {
         if (stlOnly) formatSelect.value = 'stl';
         if (stlOnly || serverFormatted) cleanBox.checked = false;
         formatSelect.disabled = stlOnly;
-        stlDepthSlider.disabled = unmeshed;
-        stlDepthSlider.closest('.field-panel-row').classList.toggle('disabled', unmeshed);
-        stlDepthSlider.closest('.field-panel-row').title = unmeshed ? NOT_MESHED : '';
-        document.getElementById('stl-voxel-info').classList.toggle('disabled', unmeshed);
-        mesherSelect.disabled = unmeshed;
-        cleanBox.disabled = stlOnly || serverFormatted || unmeshed;
+        cleanBox.disabled = stlOnly || serverFormatted;
         formatSelect.title = stlOnly ? SERVER_STL_ONLY : '';
-        mesherSelect.title = unmeshed ? NOT_MESHED : '';
-        cleanBox.parentElement.title = stlOnly ? SERVER_STL_ONLY : serverFormatted ? SERVER_NOT_CLEANED : unmeshed ? NOT_MESHED
+        cleanBox.parentElement.title = stlOnly ? SERVER_STL_ONLY : serverFormatted ? SERVER_NOT_CLEANED
             : "Rebuild each body through Manifold: weld its vertices, drop degenerate triangles, close it as a 2-manifold";
         const displaceOff = unmeshed || !onServer;
         for (const box of [coatingsBox, reliefBox]) {
@@ -1060,6 +1067,7 @@ export function initExportPanel(hooks) {
     btnExport.addEventListener('click', async () => {
         if (btnExport.classList.contains('unavailable')) return;
         if (formatSelect.value === 'tape') return deps.onSaveTape();
+        if (formatSelect.value === 'tape-json') return deps.onSaveTapeJson();
         if (formatSelect.value === 'page') return deps.onExportPage();
         if (formatSelect.value === 'wav') {
             const seconds = parseFloat(secondsInput.value);
@@ -1074,6 +1082,7 @@ export function initExportPanel(hooks) {
             case 'mc': return exportBrowserMc(options);
             case 'dc': return exportBrowserDc(options);
             case 'server': return exportServer(options, 'mdc');
+            case 'server-dcr': return exportServer(options, 'mdc-repair');
             case 'server-mc': return exportServer(options, 'marching-cubes');
         }
     });
@@ -1111,12 +1120,12 @@ export function initExportPanel(hooks) {
         }
     }
 
-    // Server DC and Server MC: the server meshes by algo ("mdc" or
-    // "marching-cubes"), and the reply comes back on canvas/stl. The app
-    // downloads an STL reply itself; one to be cleaned or written as 3MF the
-    // app hands to claimServerStl.
+    // Server DC, Server DC + repair and Server MC: the server meshes by algo
+    // ("mdc", "mdc-repair" or "marching-cubes"), and the reply comes back on
+    // canvas/stl. The app downloads an STL reply itself; one to be cleaned or
+    // written as 3MF the app hands to claimServerStl.
     async function exportServer(options, algo) {
-        const mode = algo === 'mdc' ? 'server-dc' : 'server-mc';
+        const mode = { 'mdc': 'server-dc', 'mdc-repair': 'server-dcr' }[algo] || 'server-mc';
         deps.track?.("mesh_export", { mode, resolution: 1 << currentDetail() });
         // The export bar shows the export from here to the server's reply.
         if (deps.serverResults) {

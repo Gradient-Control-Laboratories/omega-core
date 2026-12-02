@@ -180,7 +180,7 @@ func ParseFlags(args []string) (*Config, error) {
 	// Meshing flags
 	fs.IntVar(&subdivision, "subdivision", 9, "Octree subdivision depth for mesh polygonization")
 	fs.StringVar(&bboxStr, "bbox", "", "Bounding box as minX,minY,minZ,maxX,maxY,maxZ, or auto: the box the field fills (default: the @scene box, or auto without one)")
-	fs.StringVar(&algo, "algo", "mdc", "Meshing algorithm (marching-cubes or mdc)")
+	fs.StringVar(&algo, "algo", "mdc-repair", "Meshing algorithm (mdc-repair, mdc or marching-cubes)")
 	fs.BoolVar(&coatings, "coatings", false, "Mesh each surface moved out by its materials' coatings")
 	fs.BoolVar(&relief, "relief", false, "Mesh each surface moved by its materials' relief")
 	fs.Float64Var(&timeSec, "time", 0.0, "Animation time in seconds")

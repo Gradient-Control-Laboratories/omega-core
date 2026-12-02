@@ -84,7 +84,7 @@ the claim's band by the surface's material.reliefDepth.
 "region" is [x0, y0, z0, x1, y1, z1] in mm.
 render's "views" is compile's --views ("iso,top,-1,1,0.6"), its size 640 by 480 unless named.
 mesh's "region" defaults to the box the field fills (compile's --bbox auto), "subdivision" to 9 and "algorithm"
-to "mdc" (or "marching-cubes"); the response's "region" is the box that was meshed. "coatings" and "relief" mesh each
+to "mdc-repair" (or "mdc", "marching-cubes"); the response's "region" is the box that was meshed. "coatings" and "relief" mesh each
 surface moved by its materials' coatings and relief, as compile's --coatings and --relief; a region worked out for the
 part is then grown 3 mm, and the normals are the facets' average.
 shader's "code" has no entry point: a host adds its own, binds a buffer of "blockBytes" to "uniformBlock" and
@@ -691,9 +691,9 @@ func meshFile(ctx context.Context, e *eval.Evaluator, code string, req *request)
 		return nil, malformedf("subdivision %d: zero for the default, or more", req.Subdivision)
 	}
 	switch req.Algorithm {
-	case "", "mdc", "marching-cubes":
+	case "", "mdc-repair", "mdc", "marching-cubes":
 	default:
-		return nil, malformedf("algorithm %q: mdc or marching-cubes", req.Algorithm)
+		return nil, malformedf("algorithm %q: mdc-repair, mdc or marching-cubes", req.Algorithm)
 	}
 	opt := eval.MeshOptions{Subdivision: req.Subdivision, Algorithm: req.Algorithm, Time: req.Time,
 		Coatings: req.Coatings, Relief: req.Relief}

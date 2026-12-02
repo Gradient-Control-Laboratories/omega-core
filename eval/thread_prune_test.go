@@ -13,8 +13,8 @@ import (
 	"github.com/Gradient-Control-Laboratories/omega-core/internal/source"
 )
 
-// Threads simplify to their pitch cylinder via .simple + .featureSize (P / 2,
-// as a gear's is pi m / 2). Far enough away a screw, a tapped hole or a
+// Threads simplify to their pitch cylinder via .simple + .featureSize (8 * P / 2,
+// as a gear's is 4 * pi m / 2). Far enough away a screw, a tapped hole or a
 // shaft.thread reads its pitch cylinder while evaluating the thread form once.
 
 // Every geometric thread in the library opts in: shaft.thread, the threaded
@@ -50,8 +50,8 @@ func TestThreadPrune_LibraryOptsIn(t *testing.T) {
 	}
 }
 
-// A thread's stand-in switches at half a pitch: an M6 x 1's is 0.5.
-func TestThreadPrune_FeatureSizeIsHalfAPitch(t *testing.T) {
+// A thread's stand-in switches at eight half-pitches: an M6 x 1's is 4.0.
+func TestThreadPrune_FeatureSizeIsEightHalfPitches(t *testing.T) {
 	code, err := pruneShader(t, "s = max(thread.male(6.0, 1.0), abs(p.z) - 10.0);\nreturn s;\n")
 	if err != nil {
 		t.Fatal(err)
@@ -61,8 +61,8 @@ func TestThreadPrune_FeatureSizeIsHalfAPitch(t *testing.T) {
 		t.Fatalf("want one literal stand-in size, found %d:\n%s", len(sizes), code)
 	}
 	for _, m := range sizes {
-		if v, _ := strconv.ParseFloat(m[1], 64); math.Abs(v-0.5) > 1e-5 {
-			t.Errorf("a thread stand-in's size is %g, want P / 2 = 0.5", v)
+		if v, _ := strconv.ParseFloat(m[1], 64); math.Abs(v-4.0) > 1e-5 {
+			t.Errorf("a thread stand-in's size is %g, want 8 * P / 2 = 4.0", v)
 		}
 	}
 }

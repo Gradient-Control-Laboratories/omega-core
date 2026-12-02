@@ -517,8 +517,8 @@ async function compileGsl(source) {
     }
 }
 
-// requestStlExport asks the server to mesh the source by algo: "mdc" (the Export panel's Server DC) or
-// "marching-cubes" (Server MC), and to write it as format ("3mf", "glb" or "stl"). Each body the Bodies panel shows
+// requestStlExport asks the server to mesh the source by algo: "mdc" (the Export panel's Server DC), "mdc-repair"
+// (Server DC + repair) or "marching-cubes" (Server MC), and to write it as format ("3mf", "glb" or "stl"). Each body the Bodies panel shows
 // is meshed apart, in the color it shows; an STL of several comes back as a zip of one STL each.
 // DISPLACE_MARGIN is how far, in mm, a measured box is grown for an export with
 // coatings or relief on: the box holds the field as built, and a material's
@@ -666,6 +666,37 @@ async function exportPage() {
         setTimeout(() => URL.revokeObjectURL(url), 1000);
         const note = res.headers.get("X-Export-Note");
         showNotification(false, note ? `Exported ${fileName}. ${note}` : `Exported ${fileName}: unzip it onto any web server`);
+        return true;
+    } catch (err) {
+        const msg = err instanceof Error ? err.message : String(err);
+        showError(`Export failed: ${msg}`, false, true);
+        return false;
+    }
+}
+
+// The Omega Tape formats: the document's tape as the server makes it, saved as <name>.tape, or with
+// format "json" as <name>.tape.json. Like `compile -t tape` it carries the field alone, without each
+// return's colour and material fields.
+async function saveTape(format) {
+    const source = getGslSourceForServer();
+    if (!source || source.trim() === "") {
+        showNotification(true, "Nothing to export");
+        return false;
+    }
+    const json = format === "json";
+    showNotification(false, json ? "Exporting tape (JSON)..." : "Exporting tape...", true);
+    try {
+        const bytes = await host.tape({ id: `tape-${++tapeCount}`, clientId, source, format });
+        const fileName = (currentExampleName || "model.gsl").replace(/\.gsl$/i, "") + (json ? ".tape.json" : ".tape");
+        const url = URL.createObjectURL(new Blob([bytes], { type: json ? "application/json" : "application/octet-stream" }));
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = fileName;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        showNotification(false, `Exported ${fileName}`);
         return true;
     } catch (err) {
         const msg = err instanceof Error ? err.message : String(err);
@@ -996,7 +1027,10 @@ if (host.editable) initExportPanel({
         return requestStlExport(detail, surfaceBbox, algo, format, displace);
     },
     serverMarchingCubes: true,
+    serverFoldRepair: true,
     serverFormats: true,
+    onSaveTape: () => saveTape(),
+    onSaveTapeJson: () => saveTape("json"),
     onExportPage: exportPage,
     onExportAudio: exportAudio,
 });
