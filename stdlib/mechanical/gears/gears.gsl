@@ -126,10 +126,11 @@ gearProfile(numTeeth, moduleVal, pressureAngle, rotOffset, dedendumClearance, kS
   profile = unionRound(toothProfile, dedBody, roundK);
   // Give way to the pitch circle when the teeth are too small to see (builtin
   // simplified): the circle that rolls on its mate's. Drawn, the field is the
-  // profile's unchanged; when the teeth shrink below a tooth thickness,
-  // pi * moduleVal / 2.0, the viewer switches to the pitch disc.
+  // profile's unchanged; the viewer switches to the pitch disc at four tooth
+  // thicknesses, 4 * pi * moduleVal / 2.0, so the teeth stay drawn until they
+  // are a quarter of the size the Detail slider calls too small to see.
   profile.simple = remap(circleXY([0, 0], pitchRadius), [opx, opy, p.z]);
-  profile.featureSize = pi * moduleVal / 2.0;
+  profile.featureSize = 4.0 * pi * moduleVal / 2.0;
   return profile;
 }
 

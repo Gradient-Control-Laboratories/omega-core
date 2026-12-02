@@ -74,7 +74,23 @@ from `1.0.0` onward).
   `RenderLit(prog, view.Options(width, height, extent, time))`.
 - **Shapes and booleans**: `torus(center, ...)` and `octahedron(center, size)`; every difference takes a list
   `[target, tool, ...]` and has an operator form, as unions and intersections do.
-
+- Crank counterweights: `shaft.web` takes `shaft.counterweight(swingR, balance, pinDia, pinLen)` as a
+  seventh argument, adding a sector opposite the pin in the web's own planes. Its span is solved so
+  that its first moment about the axis is `balance` times that of the throw's pin side (this web's
+  hull and half the pin), a ratio of moments of one material, so it needs no density and stays
+  balanced as the throw, pin and web sliders move. A `balance` of 1 balances the throw statically,
+  whatever the webs' thicknesses, and its couple too when the webs' centre planes stand equally far
+  from the pin's. The span stops at half a circle when the swing radius cannot reach `balance`;
+  `shaft.minSwingRadius(mainR, pinR, offset, from, to, balance, pinDia, pinLen)` gives the smallest
+  radius that can. Exact outside, and the body's box holds the swing radius. The six-argument `web`
+  is unchanged. `examples/shaft_crank.gsl` now counterweights its webs, with `balance` and `margin`
+  sliders.
+- Emitted `program.SeverityWarning` deprecation diagnostics in `parser/internal/parser2` for
+  functional `not(...)`, `and(...)`, and `or(...)` calls advising `!x`, `&&`, `||`, and `gsl fix`,
+  and added a 2-argument `atan(y, x)` hint when reserved `atan2` is referenced.
+- Added the `logical` fixer to `gsl fix` (`cmd/fix/internal/fix/logical.go`) to rewrite legacy
+  `not(...)`, `and(...)`, and `or(...)` calls to `!`, `&&`, and `||` with precedence-preserving
+  parenthesization.
 - Migrated GSL compiler architecture, language specification/migration, golden verification, and
   stdlib tolerance-table documentation from `omega-release/doc/` into `doc/`, synced
   `doc/gsl_lang_spec_future.md`, extracted `doc/roadmap.md` from `README.md`, and documented Go
@@ -203,6 +219,12 @@ from `1.0.0` onward).
 
 ### Changed
 
+- Gear teeth and threads keep their detail longer when zooming out: their `featureSize` is four
+  times what it was for gears (`4 * pi * m / 2` for `gears.gearProfile`, so every gear and
+  `shaft.gear`) and eight times for threads (`8 * P / 2` for `thread.basicForm` and `sinForm`, so
+  every thread and `shaft.thread`). A tooth now gives way to the pitch cylinder at a quarter of the
+  screen size it did, and a crest at an eighth, instead of reading as simple while still plainly
+  visible.
 - `coating.levelled` (and every coating laid over a base through it: `clearCoat`, `galvanized`, and
   the `powderCoat`, `wrinkleCoat`, `sandCoat` and `hammertone` overloads) adds the film's `build` to
   the base's build and levels only the base's relief, where it used to level the base's whole

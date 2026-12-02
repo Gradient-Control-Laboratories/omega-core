@@ -317,14 +317,15 @@ sinusoid(major, pitchVal) {
 // external thread's metal, which is the same region as an internal thread's
 // void. Unbounded along z.
 //
-// Stand-in at the pitch diameter when the crests and roots are smaller than a
-// pixel (P / 2, as a gear's is pi m / 2), so a screw, a tapped hole, or a
-// shaft.thread reads as its pitch cylinder when small on screen while keeping
-// the exact isoForm field when drawn or exported.
+// Stand-in at the pitch diameter when the crests and roots are small on
+// screen (8 * P / 2, eight times the crest width; a gear's is 4 * pi m / 2),
+// so a screw, a tapped hole, or a shaft.thread reads as its pitch cylinder
+// when small on screen while keeping the exact isoForm field when drawn or
+// exported.
 basicForm(major, pitchVal) {
   form = isoForm(major, pitchVal);
   form.simple = length(p.xy) - pitchDia(major, pitchVal) / 2.0;
-  form.featureSize = pitchVal / 2.0;
+  form.featureSize = 8.0 * pitchVal / 2.0;
   return form;
 }
 
@@ -335,7 +336,7 @@ basicForm(major, pitchVal) {
 sinForm(major, pitchVal) {
   form = sinusoid(major, pitchVal);
   form.simple = length(p.xy) - pitchDia(major, pitchVal) / 2.0;
-  form.featureSize = pitchVal / 2.0;
+  form.featureSize = 8.0 * pitchVal / 2.0;
   return form;
 }
 
