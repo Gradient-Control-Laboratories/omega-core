@@ -1,0 +1,141 @@
+@scene(160, 10)
+
+// A K5 BEARING SEAT, AS IT IS MADE. A 6205 ball bearing's inner ring turns
+// under load, so it sits on a k5 journal: 25.002 to 25.011 mm (ISO 286), only
+// 9 micrometres of diameter, 4.5 of radius. The seat here is turned on a lathe
+// and may be zinc plated, and both of those move its surface by about as much
+// as the whole zone allows.
+//
+// The lathe leaves a helix of grooves, f^2 / (8 r) deep for a feed f and a
+// tool nose of radius r: their tops are the size the seat is cut to, their
+// bottoms lower. The zinc stands on top of all of it. So the seat is colored
+// by where its surface as made sits in the k5 band: green inside, blue below
+// the minimum, red above the maximum. Far off, the whole seat takes the
+// verdict for its worst point. Zoom in until the grooves show, and each one is
+// colored where it lies, so you can see the groove bottoms fall out of the
+// zone while the tops stay in.
+//
+// Things to try:
+//   - The default finish, a 0.2 mm feed with a 0.8 mm nose, cuts grooves 6.25
+//     micrometres deep, deeper than the zone: the seat is blue. Slow the feed
+//     to 0.1 mm, or switch to grinding, and it holds.
+//   - Grind it, then plate it with 5 micrometres of zinc, and the seat goes
+//     red: the plate stands above the maximum. Undercut the seat by 5
+//     micrometres too, and it comes back. But a plater promises a range, say
+//     4 to 6: slide the zinc across it, and the seat goes red past 5. An
+//     undercut of 6.5 holds the whole range.
+//   - Now turn it instead, at a 0.1 mm feed with a 0.4 mm nose, and look for
+//     an undercut that holds 4 to 6 micrometres of zinc. There isn't one: the
+//     zinc's 2 micrometres of scatter and the 3.1 micrometre grooves are
+//     more than the zone's 4.5.
+//
+// The colors are worked out from the same numbers the surface is drawn
+// with, but they are a picture, not a proof. The proof is certify's: see the
+// claims at the bottom. Lengths are in mm.
+
+designation = 6205.0;
+
+// The turned finish: feed per turn and the tool nose's radius.
+@range(0.05, 0.3) feed = 0.2;
+@range(0.2, 1.6) noseRadius = 0.8;
+// Above 0.5, the seat is ground after turning instead.
+@range(0, 1) ground = 0.0;
+// How far under the k5 maximum the seat is cut, before any plating. Written
+// to four places, so its slider steps by a tenth of a micrometre.
+@range(0, 0.01) undercut = 0.0000;
+// The zinc plate's thickness; 0 leaves the steel bare. Four places, likewise.
+@range(0, 0.008) zincThickness = 0.0000;
+
+// The k5 limits on the seat's radius, from the bearing's bore and the ISO 286
+// table, and the radius the lathe cuts to: the tops of its grooves.
+boreDia = bearing.bore(designation);
+rMax = (boreDia + tolerance.shaftUpper(boreDia, tolerance.k5)) / 2.0;
+rMin = (boreDia + tolerance.shaftLower(boreDia, tolerance.k5)) / 2.0;
+rCut = rMax - undercut;
+
+// --- The shaft end, standing on its shoulder ---
+chamferLeg = 1.0;
+shoulderDia = bearing.shoulderDia(designation);
+seatFrom = 16.0;
+seatTo = 39.0;
+seatDia = 2.0 * rCut;
+bearingAt = seatFrom;
+
+stub = shaft.body([
+  shaft.taper(shoulderDia - 2.0 * chamferLeg, shoulderDia, 0.0, chamferLeg),
+  shaft.diameter(shoulderDia, chamferLeg, seatFrom),
+  shaft.fillet(bearing.filletMax(designation)),
+  shaft.diameter(seatDia, seatFrom, seatTo - chamferLeg),
+  shaft.taper(seatDia, seatDia - 2.0 * chamferLeg, seatTo - chamferLeg, seatTo)
+]);
+
+// --- The finish: turned or ground, then plated or not ---
+isGround = ground > 0.5;
+isPlated = zincThickness > 0.0;
+steelMat, steelColor = metal.steel();
+turnedMat, turnedColor, turnedHeight, turnedSlope = machined.turned(steelMat, steelColor, [0.0, 0.0, 0.0], [0.0, 0.0, 1.0], feed, noseRadius);
+groundMat, groundColor, groundHeight, groundSlope = machined.ground(steelMat, steelColor, [neg(p.y), p.x, 0.0], 0.3);
+finishMat = isGround ? groundMat : turnedMat;
+zincMat, zincColor, zincHeight, zincSlope = plated.zinc(finishMat, 1.0);
+// The plate's look is a blend of 0 or 1 rather than a ? :, so certify can
+// range the zinc's thickness; its surface is the finish's own relief, read
+// once, with the zinc's build on top. (A blend's a + (b - a) t would count
+// the relief twice in certify's interval arithmetic and blur its bounds.)
+lookMat = material.blend(finishMat, zincMat, isPlated ? 1.0 : 0.0);
+stub.material = material.withBuild(material.withDisplacement(lookMat, material.displacement(finishMat)), zincThickness);
+
+// --- Where the surface as made sits in the zone ---
+// The depth below the groove tops at this point along the seat, and at the
+// grooves' bottoms. Grinding leaves no relief the library models: its
+// scratches are a few tenths of a micrometre, far inside the zone.
+grooveDepth = isGround ? 0.0 : machined.nosePitch(fract(p.z / feed), feed, noseRadius);
+deepest = isGround ? 0.0 : noseRadius - sqrt(noseRadius * noseRadius - 0.25 * feed * feed);
+asMade = rCut - grooveDepth + zincThickness;
+highest = rCut + zincThickness;
+lowest = rCut - deepest + zincThickness;
+
+under = [0.20, 0.35, 0.90];
+inside = [0.25, 0.72, 0.32];
+over = [0.90, 0.20, 0.15];
+// A tenth of a micrometre of slack, as the claims below carry: a groove top
+// cut exactly to the maximum is in.
+slack = 0.0001;
+pointTone = asMade > rMax + slack ? over : (asMade < rMin - slack ? under : inside);
+seatTone = highest > rMax + slack ? over : (lowest < rMin - slack ? under : inside);
+
+onSeat = max(seatFrom - p.z, p.z - (seatTo - chamferLeg), length(p.xy) - rMax - 0.5) < 0.0;
+plainTone = isPlated ? zincColor : steelColor;
+stubTone = onSeat ? seatTone : plainTone;
+stubTone.detail = onSeat ? pointTone : plainTone;
+// The grooves show once each is about eight pixels across, before they
+// would alias into moire.
+stubTone.detailSize = 0.25 * feed;
+stub.color = stubTone;
+
+// --- The bearing, pushed down against the shoulder, a quarter cut away ---
+cutQuarter = min(p.x, p.y);
+bearingWhole = bearing.deepGroove(designation, bearingAt);
+ring = max(bearingWhole, cutQuarter);
+ring.material = steelMat;
+ring.color = [0.55, 0.56, 0.58];
+
+// --- The claims certify proves (gsl eval, condition "as-made") ---
+// The surface as made never rises above the maximum (mmcClaim), and never
+// falls below the minimum (lmcClaim). Ask over a thin box at the seat's
+// radius, a few grooves long, with the other sliders pinned by defs and the
+// zinc ranged over what the plater promises:
+//   {"op": "certify", "source": "bearing_seat_k5.gsl", "condition": "as-made",
+//    "defs": "feed = 0.1; noseRadius = 0.4; ground = 0.0; undercut = 0.0065;",
+//    "params": {"zincThickness": [0.004, 0.006]},
+//    "expr": "lmcClaim", "threshold": 0, "tolerance": 0,
+//    "region": [12.495, -0.05, 30, 12.512, 0.05, 30.5]}
+// That one is disproven, and certify hands back the zinc that breaks it. Ask
+// the envelope claim with a tenth of a micrometre of slack, threshold
+// -0.0001: a groove top cut exactly to the maximum can't be proven inside
+// it. A ground seat is the same all along, so a slice 0.02 mm long proves it
+// as well as the whole seat would, and far faster.
+r = length(p.xy);
+mmcClaim = max(rMax - r, stub);
+lmcClaim = max(r - rMin, neg(stub));
+
+return stub, ring;

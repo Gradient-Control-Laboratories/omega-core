@@ -1,0 +1,116 @@
+@scene(600, 40)
+
+// A rocky moon on a Kepler orbit around a planet, solving Kepler's equation
+// each frame with a few Newton steps. The velocity (tangent) and acceleration
+// arrows come from the derivatives of the moon's position with respect to
+// time: nobody wrote the orbital mechanics down for them, and the
+// acceleration still points at the planet the whole way round, as Kepler's
+// second law says it must. Play the time slider to watch the moon speed up
+// near the planet and slow down far away. The orbit's semi-major axis is
+// 150 mm, and ecc sets its eccentricity, from a circle at 0 to an ellipse at
+// 0.6. The planet wears natural.raisedTerrain, Terrain Planet's look.
+// Lengths are in mm.
+
+// Orbit shape: semi-major axis in mm and eccentricity (0 = circle). The
+// closest approach is semiMajor (1 - ecc): 60 mm at ecc 0.6, against the
+// planet's 45 mm radius and the moon's 16 or so with its lumps, so at the very
+// top of the range the moon grazes the planet.
+semiMajor = 150;
+@range(0, 0.6) ecc = 0.20;
+
+// Mean anomaly advances uniformly with time.
+meanAnomaly = time;
+
+// One Newton step on Kepler's equation E - e sin E = M.
+keplerStep(prevE, meanAnom, eccen) {
+  fVal = prevE - eccen * sin(prevE) - meanAnom;
+  fPrime = 1 - eccen * cos(prevE);
+  return prevE - fVal / fPrime;
+}
+
+// Four steps from E = M converge for every eccentricity the slider allows.
+eccAnom0 = meanAnomaly;
+eccAnom1 = keplerStep(eccAnom0, meanAnomaly, ecc);
+eccAnom2 = keplerStep(eccAnom1, meanAnomaly, ecc);
+eccAnom3 = keplerStep(eccAnom2, meanAnomaly, ecc);
+eccAnom4 = keplerStep(eccAnom3, meanAnomaly, ecc);
+eccAnom = eccAnom4;
+
+semiMinor = semiMajor * sqrt(1 - ecc * ecc);
+focusOffset = semiMajor * ecc;
+
+// Position on the ellipse for eccentric anomaly E, with the focus at the origin.
+orbitPos(E) {
+  xc = semiMajor * cos(E);
+  yc = semiMinor * sin(E);
+  return [xc - focusOffset, yc, 0];
+}
+
+center = orbitPos(eccAnom);
+
+// --- The planet at the focus ---
+// Terrain Planet's look at 45 mm radius: continents 22 mm across, snow
+// creeping toward the poles, and mountains up to 3 mm high drawn as
+// render-only relief (natural.raisedTerrain), so the ray march sees a plain
+// sphere and the noise is evaluated only where the surface is shaded.
+planetRadius = 45.0;
+latitude = abs(p.z) / planetRadius;
+polar = 3 * clamp((latitude - 0.72) / 0.28, 0, 1);
+planetMaterial, planetColor = natural.raisedTerrain(22, 3.0, polar);
+planet = sphere(planetRadius);
+planet.material = planetMaterial;
+planet.color = planetColor;
+
+// --- The moon ---
+// A lumpy rock 28 mm across: a sphere roughened by two octaves of
+// Lipschitz-bounded noise that ride along with it, in a matte stone mottled
+// by a little more noise. Adding 2.5 times the noise makes the field change
+// faster than distance (fbmBump2's own bound is 1.5, so up to about 4.75 times
+// as fast in all), and a ray marched on it would step into the lumps; halving
+// the field keeps the renderer's steps short enough. The halving moves no
+// surface: the moon is the same size.
+moonRadius = 14.0;
+moonLocal = sphere(moonRadius) + 2.5 * noise.fbmBump2(9, 0.5, 2.0);
+moon = remap(moonLocal, p - center) * 0.5;
+rockTint = 0.40 + 0.06 * noise.fbm2(4, 0.5, 2.0);
+moon.material = stone.stoneFinish(0.85);
+// The moon is colored by how fast its distance from the planet changes,
+// that distance's time derivative, read straight off the program: blue while
+// it closes in, red while it pulls away, white at the near and far ends of
+// the orbit, where it turns round. The rate is scaled by its peak,
+// semiMajor ecc / sqrt(1 - ecc^2), so the ends of the ramp are the fastest it
+// ever closes and opens, whatever the eccentricity. The rock's mottling still
+// shades it.
+moonDistance = length(center);
+rangeRate = moonDistance.dtime;
+peakRate = semiMajor * ecc / sqrt(1 - ecc * ecc) + 0.001;
+closing = rangeRate / peakRate;
+closingColor = [0.20, 0.35, 0.90];
+turningColor = [0.92, 0.92, 0.92];
+openingColor = [0.90, 0.20, 0.15];
+rangeTone = closing < 0 ? ramp(closing, -1, 0, closingColor, turningColor) : ramp(closing, 0, 1, turningColor, openingColor);
+moon.color = remap(rockTint / 0.40 * rangeTone, p - center);
+
+// Velocity arrow: the position's first time derivative, drawn from the moon.
+tanPoint = center + 0.2 * center.dtime;
+tangent = cylinderRounded(center, tanPoint, 2.5);
+tangent.color = [0.95, 0.75, 0.20];
+
+// Acceleration arrow: the second time derivative; it always points at the planet.
+accPoint = center + 0.15 * center.dtime.dtime;
+acc = cylinderRounded(center, accPoint, 2.5);
+acc.color = [0.90, 0.25, 0.20];
+
+// --- Orbit ellipse path ---
+// Ellipse centered at [-focusOffset, 0, 0], semi-axes semiMajor (X) and semiMinor (Y).
+// Map into normalized space where the ellipse becomes a unit circle, then build a
+// thin ring and rescale by the smaller semi-axis to keep the distance well-behaved.
+ellipsePathRadius = 0.6;
+ellipseSlab = abs(p.z) - 0.6;
+ellipseQ = [(p.x + focusOffset) / semiMajor, p.y / semiMinor];
+ellipseRing = (length(ellipseQ) - 1) * semiMinor;
+ellipseTrack = abs(ellipseRing) - ellipsePathRadius;
+ellipse = max(ellipseTrack, ellipseSlab);
+ellipse.color = [0.55, 0.60, 0.70];
+
+return planet, moon, tangent, acc, ellipse;

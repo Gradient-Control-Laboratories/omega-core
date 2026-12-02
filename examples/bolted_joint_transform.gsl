@@ -1,0 +1,85 @@
+@scene(140, 10)
+
+// A BOLTED JOINT YOU PLACE BY HAND. One @transform gizmo says where an ISO 4762
+// M6 cap screw goes and which way it runs; joint.bolted does the rest. Drag
+// the gizmo across the lid and the counterbore, the ISO 273 clearance hole and
+// the tapped hole in the base, threads and all, come with it, because every
+// one of them is built from that one frame. Turn it, and the screw leans with
+// its holes.
+//
+// The lid is stepped, 14 mm thick on one side and 22 mm on the other. The step's
+// face is a plane of its own, and a second handle, the @direction arrow at the
+// middle of the step, is that plane's normal: the thick side is the side the
+// arrow points to. Swing the arrow and the step turns with it; tilt it and the
+// face leans; point it the other way and the thick side changes sides. The
+// screw seats at the lid's height right under it, worked out from the same
+// plane, so the grip changes as it crosses the step, and joint.bolted picks a
+// new screw: the shortest ISO 4762 length that threads 1.5 diameters into the
+// base past the grip.
+//
+// Only the gizmo's position across the lid (x and y) and its direction are
+// read. The lid and base are cut away in front of the screw to show the
+// joint. Lengths are in mm.
+
+aluminumMat, aluminumColor = metal.aluminum();
+
+d = 6.0;
+fit = fastener.fitMedium;
+cbDepth = 6.5;          // the counterbore takes the 6 tall head half a millimetre down
+thinTop = 14.0;
+thickTop = 22.0;
+halfLength = 45.0;
+halfWidth = 25.0;
+
+// The handle: where the screw goes (the translation) and which way it runs
+// (the frame's -Z). Start it over the thin side of the lid.
+@transform
+place = [[1.0, 0.0, 0.0, 0.0],
+         [0.0, 1.0, 0.0, 0.0],
+         [0.0, 0.0, 1.0, 0.0],
+         [-18.0, 0.0, 14.0, 1.0]];
+
+// The second handle: the step face's normal, pointing to the thick side, at
+// any angle. It stands at the middle of the step, halfway up it.
+stepCenter = [0.0, 0.0, (thinTop + thickTop) / 2.0];
+@direction(stepCenter) toThick = [1.0, 0.0, 0.0];
+
+// The step face: a plane through the middle of the step, square to the arrow.
+// plane() is negative behind its normal, so it is given the reversed normal:
+// negative on the thick side, the side the arrow points to. Tilt the arrow and
+// the face leans: tilted up, the thick side overhangs the thin; tilted down,
+// the step becomes a chamfer.
+stepNormal = normalize(toThick);
+stepWall = plane(stepCenter, neg(stepNormal));
+
+sharp = (fields) { return intersectSharp(fields); };
+thinSlab = box([0.0 - halfLength, 0.0 - halfWidth, 0.0], [halfLength, halfWidth, thinTop], sharp);
+thickSlab = box([0.0 - halfLength, 0.0 - halfWidth, 0.0], [halfLength, halfWidth, thickTop], sharp);
+lidBody = min(thinSlab, max(thickSlab, stepWall));
+baseBody = box([0.0 - halfLength, 0.0 - halfWidth, -30.0], [halfLength, halfWidth, 0.0], sharp);
+
+at = place[3];
+axis = place[2];
+// The lid's height right under the screw. The thick slab is there where it is
+// on the arrow's side of the step face: in the screw's column, the face sits
+// at faceZ, and the thick side is above it when the arrow points up, below it
+// when the arrow points down. The lid is never lower than the thin slab.
+nz = abs(stepNormal[2]) < 0.000001 ? 0.000001 : stepNormal[2];
+faceZ = stepCenter[2] - (stepNormal[0] * (at[0] - stepCenter[0]) + stepNormal[1] * (at[1] - stepCenter[1])) / nz;
+thickColumnTop = nz > 0.0 ? (faceZ <= thickTop ? thickTop : 0.0) : clamp(faceZ, 0.0, thickTop);
+lidTop = max(thinTop, thickColumnTop);
+seat = [at[0], at[1], lidTop - cbDepth];
+shankDir = neg(normalize([axis[0], axis[1], axis[2]]));
+grip = lidTop - cbDepth;
+
+// The base comes back tapped, its material carrying the female thread.
+screw, lidWhole, base = joint.bolted(lidBody, baseBody, seat, shankDir, d, grip, fit);
+
+// Cut the lid and base away in front of the screw's axis.
+cutaway = seat[1] - p.y;
+lid = max(lidWhole, cutaway);
+lid.material = aluminumMat;
+lid.color = aluminumColor;
+baseCut = max(base, cutaway);
+
+return screw, lid, baseCut;
