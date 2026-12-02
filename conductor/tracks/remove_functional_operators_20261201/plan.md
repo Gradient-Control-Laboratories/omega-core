@@ -19,42 +19,44 @@ This plan executes the removal of the 9 legacy functional operator primitives (`
 
 | Metric             | Elapsed Time |
 | :----------------- | :----------- |
-| **Spec Creation**  | `TBD`        |
-| **Plan Creation**  | `TBD`        |
+| **Spec Creation**  | `~19 mins`   |
+| **Plan Creation**  | `~8 mins`    |
 | **Implementation** | `TBD`        |
 | **Code Review**    | `TBD`        |
 | **Effort**         | `TBD tokens` |
 
+<!-- Implementation started: 2026-12-01T22:21:11-05:00 -->
+
 ## Phase 1: Extend `cmd/fix` with Functional Arithmetic / Negation / Modulo Rewriter
 
-- [ ] Task: Record Spec Creation and Plan Creation active interaction times in `plan.md`
-  - [ ] Compute transcript-driven turn delta summation (with 10-minute idle cap) for `spec.md` and
+- [x] Task: Record Spec Creation and Plan Creation active interaction times in `plan.md`
+  - [x] Compute transcript-driven turn delta summation (with 10-minute idle cap) for `spec.md` and
         `plan.md` creation, display turn breakdown in chat, and record active durations and
         implementation start timestamp in `plan.md`.
-- [ ] Task: Write failing unit tests for the `operators` fixer (`cmd/fix/internal/fix/operators_test.go`)
-  - [ ] Cover unary `neg(x)` (including nested `neg(neg(x))`, `neg(a + b)` -> `-(a + b)`,
+- [x] Task: Write failing unit tests for the `operators` fixer (`cmd/fix/internal/fix/operators_test.go`)
+  - [x] Cover unary `neg(x)` (including nested `neg(neg(x))`, `neg(a + b)` -> `-(a + b)`,
         `neg(-x)` -> `-(-x)`, and `neg(x)` inside binary/call/list contexts).
-  - [ ] Cover binary and variadic `add`, `sub`, `mul`, `div`, `mod` with precedence-preserving
+  - [x] Cover binary and variadic `add`, `sub`, `mul`, `div`, `mod` with precedence-preserving
         parenthesization (including right-hand operands of non-associative `-`, `/`, `%`, such as
         `sub(a, b - c)` -> `a - (b - c)` and `div(a, b * c)` -> `a / (b * c)`).
-  - [ ] Cover nested combinations of `neg`, `add`, `sub`, `mul`, `div`, `mod`, `and`, `or`, `not`.
-  - [ ] Cover negative cases: comments, string literals, qualified calls (`pkg.neg(x)`), function
+  - [x] Cover nested combinations of `neg`, `add`, `sub`, `mul`, `div`, `mod`, `and`, `or`, `not`.
+  - [x] Cover negative cases: comments, string literals, qualified calls (`pkg.neg(x)`), function
         declarations (`neg(x) { ... }`), invalid arity (`neg()`, `add(x)`), and idempotency.
-  - [ ] Cover AST equivalence before and after rewriting on representative GSL snippets.
-  - [ ] Run `go test ./cmd/fix/...` and confirm new tests fail (Red phase).
-- [ ] Task: Implement `operatorsFixer` and register it in `cmd/fix`
-  - [ ] Extract any shared tokenization/precedence helpers from `cmd/fix/internal/fix/logical.go`
+  - [x] Cover AST equivalence before and after rewriting on representative GSL snippets.
+  - [x] Run `go test ./cmd/fix/...` and confirm new tests fail (Red phase).
+- [x] Task: Implement `operatorsFixer` and register it in `cmd/fix`
+  - [x] Extract any shared tokenization/precedence helpers from `cmd/fix/internal/fix/logical.go`
         without breaking `-logical` behavior or tests.
-  - [ ] Implement `operatorsFixer` in `cmd/fix/internal/fix/operators.go` and register it in
+  - [x] Implement `operatorsFixer` in `cmd/fix/internal/fix/operators.go` and register it in
         `cmd/fix/internal/fix/fix.go`.
-  - [ ] Update CLI/config tests (`cmd/fix/internal/cli/cli_test.go`,
+  - [x] Update CLI/config tests (`cmd/fix/internal/cli/cli_test.go`,
         `cmd/fix/internal/config/config_test.go`) to cover `-operators` flag and help output.
-  - [ ] Run `go test ./cmd/fix/...` and confirm all tests pass (Green phase) with >80% coverage.
-- [ ] Task: Phase Verification & Checkpoint (Refer to `workflow.md`)
+  - [x] Run `go test ./cmd/fix/...` and confirm all tests pass (Green phase) with >80% coverage.
+- [x] Task: Phase Verification & Checkpoint (Refer to `workflow.md`)
 
 ## Phase 2: Migrate `stdlib/`, `examples/`, and Test Fixtures
 
-- [ ] Task: Migrate `stdlib/` and `examples/` with `gsl fix`
+- [~] Task: Migrate `stdlib/` and `examples/` with `gsl fix`
   - [ ] Build `bin/gsl` via `./tool/build-cli.sh` and run `bin/gsl fix -operators -logical stdlib examples`.
   - [ ] Confirm zero remaining functional calls to `add`, `sub`, `mul`, `div`, `mod`, `neg`, `and`,
         `or`, `not` across `stdlib/**/*.gsl` and `examples/**/*.gsl`.
