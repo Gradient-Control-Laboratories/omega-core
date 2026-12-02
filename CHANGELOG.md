@@ -28,7 +28,6 @@ from `1.0.0` onward).
   baked there and nowhere else. The scene and imported-geometry bounds and the periodic fallback are no
   longer used for spinodoid tables, and the spinodoid builtins take `box` as a 13th argument.
 - **`list` is a builtin**, so a document can no longer declare its own `list` function or variable.
-<<<<<<< HEAD
 - **`gaborSpinodoid` is the reference spinodoid everywhere**: the `gabor*` library forms now evaluate the
   reference field (jittered kernels, untapered envelopes) in the preview, meshing, export and the oracle,
   where every backend used to evaluate the fast field for both names. It is several times slower to
@@ -43,11 +42,9 @@ from `1.0.0` onward).
   `FastGaborTableConstants`), `spinodoid.Baked` has `Fast` and `Reference` fields in place of `Table`, and
   the fidget wrappers and C exports are `RegisterFastGaborSpinodoid` / `register_fast_gabor_spinodoid` and
   likewise. `Baked.GPUTable` packs either kind for a preview.
-=======
 - **`eval.Render` and `eval.RenderFramed` are removed**, with their `RenderGlslResponse` and `RenderInput`
   types and `internal/fidget`'s `RenderPng`: they drew an unlit grey PNG of the union of the returns. Draw
   with `eval.RenderLit` and `LitOptions{Device: "fidget"}` for fidget's render, lit.
->>>>>>> origin/main
 - **Changed Go module path to `github.com/Gradient-Control-Laboratories/omega-core`**: The root
   `go.mod` module declaration and all internal package import paths changed from
   `gradientcontrol.com/omega/core` to `github.com/Gradient-Control-Laboratories/omega-core` so
