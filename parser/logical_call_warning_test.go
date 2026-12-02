@@ -6,32 +6,43 @@ import (
 	"github.com/Gradient-Control-Laboratories/omega-core/internal/test/assert"
 	"github.com/Gradient-Control-Laboratories/omega-core/internal/test/require"
 	"github.com/Gradient-Control-Laboratories/omega-core/parser"
-	"github.com/Gradient-Control-Laboratories/omega-core/program"
 )
 
-func TestParsePackage_LogicalCallWarningsAndCaching(t *testing.T) {
-	cleanSrc := "a = 1.0;\nb = 0.0;\nreturn !a || (a && b);\n"
+func TestParsePackage_RemovedFunctionalOperatorsReturnParseError(t *testing.T) {
+	cleanSrc := "a = 1.0;\nb = 0.0;\nreturn !a || (a && b) + (-a % 2.0);\n"
 	cleanRes, err := parser.ParsePackage([]string{cleanSrc})
 	require.NoError(t, err)
 	assert.Equal(t, 0, len(cleanRes.Diagnostics))
 
-	legacySrc := "a = 1.0;\nb = 0.0;\nreturn or(not(a), and(a, b));\n"
-	res, err := parser.ParsePackage([]string{legacySrc})
-	require.NoError(t, err)
-	require.Equal(t, 3, len(res.Diagnostics))
-	for _, d := range res.Diagnostics {
-		assert.Equal(t, program.SeverityWarning, d.Severity)
-		assert.Contains(t, d.Message, "gsl fix")
+	cases := []struct {
+		name string
+		src  string
+		want string
+	}{
+		{"add", "return add(1.0, 2.0);\n", "a + b (or run 'gsl fix')"},
+		{"sub", "return sub(1.0, 2.0);\n", "a - b (or run 'gsl fix')"},
+		{"mul", "return mul(1.0, 2.0);\n", "a * b (or run 'gsl fix')"},
+		{"div", "return div(1.0, 2.0);\n", "a / b (or run 'gsl fix')"},
+		{"mod", "return mod(1.0, 2.0);\n", "a % b (or run 'gsl fix')"},
+		{"neg", "return neg(1.0);\n", "-x (or run 'gsl fix')"},
+		{"and", "return and(1.0, 0.0);\n", "a && b (or run 'gsl fix')"},
+		{"or", "return or(1.0, 0.0);\n", "a || b (or run 'gsl fix')"},
+		{"not", "return not(1.0);\n", "!x (or run 'gsl fix')"},
 	}
 
 	cp := parser.NewCachingParser()
-	cached1, err := cp.ParsePackage([]string{legacySrc})
-	require.NoError(t, err)
-	assert.Equal(t, 3, len(cached1.Diagnostics))
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			_, err := parser.ParsePackage([]string{tc.src})
+			require.Error(t, err)
+			assert.Contains(t, err.Error(), "reserved word, not a GSL function")
+			assert.Contains(t, err.Error(), tc.want)
 
-	cached2, err := cp.ParsePackage([]string{legacySrc})
-	require.NoError(t, err)
-	assert.Equal(t, 3, len(cached2.Diagnostics))
+			_, cachedErr := cp.ParsePackage([]string{tc.src})
+			require.Error(t, cachedErr)
+			assert.Contains(t, cachedErr.Error(), tc.want)
+		})
+	}
 }
 
 func TestParsePackage_Atan2Hint(t *testing.T) {

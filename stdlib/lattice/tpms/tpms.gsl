@@ -51,13 +51,13 @@ thin(field, t) {
 /// inverse(field, t): the complementary solid network (field >= -t) — the
 /// other labyrinth, the inverse of thick.
 inverse(field, t) {
-  return lattice.solidify(neg(field), t);
+  return lattice.solidify(-field, t);
 }
 
 /// thinInverse(field, t): the complement of the thin sheet — the two voids
 /// either side of the wall, joined where the wall is absent.
 thinInverse(field, t) {
-  return neg(lattice.solidify(field, 0, 2 * t));
+  return -lattice.solidify(field, 0, 2 * t);
 }
 
 /// Gyroid: sin(x)cos(y) + sin(y)cos(z) + sin(z)cos(x). The most common TPMS —

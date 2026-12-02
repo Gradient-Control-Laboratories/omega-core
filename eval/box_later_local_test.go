@@ -23,7 +23,7 @@ func TestBox_ReadsNamesAssignedAfterItsShape(t *testing.T) {
 f(a) {
   form = length(p.xy - [a, 0]) - 3;
   lo, hi = two(a);
-  form.box = [[lo - 9, neg(9), neg(nothing)], [hi + 9, 9, nothing]];
+  form.box = [[lo - 9, -9, -nothing], [hi + 9, 9, nothing]];
   return form;
 }
 solid = f(1);
@@ -33,7 +33,7 @@ return solid;
   form = length(p.xy - [a, 0]) - 3;
   lo = a - 9;
   hi = a + 9;
-  form.box = [[lo, neg(9), neg(nothing)], [hi, 9, nothing]];
+  form.box = [[lo, -9, -nothing], [hi, 9, nothing]];
   return form;
 }
 solid = f(1);
@@ -44,9 +44,9 @@ two(a) {
   return a, a + 1;
 }
 f(a, blend) {
-  form = blend([length(p.xy - [a, 0]) - 3, neg(1000)]);
+  form = blend([length(p.xy - [a, 0]) - 3, -1000]);
   lo, hi = two(a);
-  form.box = [[lo - 9, neg(9), neg(nothing)], [hi + 9, 9, nothing]];
+  form.box = [[lo - 9, -9, -nothing], [hi + 9, 9, nothing]];
   return form;
 }
 solid = f(1, intersectRound(r));
@@ -75,7 +75,7 @@ func TestBox_RefusesAShapeReadBeforeTheNamesItsBoxReads(t *testing.T) {
 	const body = `f(a) {
   form = length(p.xy - [a, 0]) - 3;
   lo = a - 9 + 0 * form;
-  form.box = [[lo, neg(9), neg(nothing)], [a + 9, 9, nothing]];
+  form.box = [[lo, -9, -nothing], [a + 9, 9, nothing]];
   return form;
 }
 solid = f(1);

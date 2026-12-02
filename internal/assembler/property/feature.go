@@ -234,14 +234,9 @@ func checkTakenAway(ops []*program.Operand, featured map[string]bool) error {
 }
 
 func negated(op *program.Operand) (*program.Operand, bool) {
-	switch t := op.GetT().(type) {
-	case *program.Operand_Expression:
-		if t.Expression.GetOperation() == program.Operation_NEG && len(t.Expression.GetOperands()) == 1 {
-			return t.Expression.GetOperands()[0], true
-		}
-	case *program.Operand_FnCall:
-		if t.FnCall.GetReference().GetName() == "neg" && len(t.FnCall.GetArguments()) == 1 {
-			return t.FnCall.GetArguments()[0], true
+	if expr, ok := op.GetT().(*program.Operand_Expression); ok {
+		if expr.Expression.GetOperation() == program.Operation_NEG && len(expr.Expression.GetOperands()) == 1 {
+			return expr.Expression.GetOperands()[0], true
 		}
 	}
 	return nil, false

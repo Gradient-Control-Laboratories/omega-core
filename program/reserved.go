@@ -104,6 +104,7 @@ var reservedMap = map[string]bool{
 	"sub":     true,
 	"mul":     true,
 	"div":     true,
+	"mod":     true,
 	"modulo":  true,
 	"min":     true,
 	"max":     true,

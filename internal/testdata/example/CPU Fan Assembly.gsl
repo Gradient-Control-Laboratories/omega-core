@@ -23,7 +23,7 @@ heatsink(b) {
 
   // Create an infinite series of fins (slabs) along the Z-axis.
   // First, create a repeating coordinate space for Z.
-  p_z_rep = mod(p.z + fin_spacing * 0.5, fin_spacing) - fin_spacing * 0.5;
+  p_z_rep = (p.z + fin_spacing * 0.5) % fin_spacing - fin_spacing * 0.5;
   // Then calculate the distance to these infinite slabs.
   d_fins = abs(p_z_rep) - fin_thickness;
 

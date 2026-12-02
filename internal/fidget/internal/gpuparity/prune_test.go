@@ -70,7 +70,7 @@ func pruneGPU(t *testing.T, doc string, eye [3]float64, pixel float64, pts [][3]
 // A plate 40 x 40 x 10 with a hole 1 across, a feature. With a pixel scale of
 // 0.001, from 50 away the hole is 20 pixels and stays; from 1500 it is 0.67
 // pixels and closes, while the plate, 10 thick, is 6.7 pixels and stays.
-const prunePlateDoc = "plate = box([-20.0, -20.0, -5.0], [20.0, 20.0, 5.0]);\nhole = length(p.xy) - 0.5;\nhole.featureSize = 1.0;\nplated = max(plate, neg(hole));\nreturn plated;\n"
+const prunePlateDoc = "plate = box([-20.0, -20.0, -5.0], [20.0, 20.0, 5.0]);\nhole = length(p.xy) - 0.5;\nhole.featureSize = 1.0;\nplated = max(plate, -hole);\nreturn plated;\n"
 
 func TestGpuPrune_HoleClosesWhenSmall(t *testing.T) {
 	pts := [][3]float32{{0, 0, 0}}

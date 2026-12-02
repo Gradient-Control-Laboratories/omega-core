@@ -48,7 +48,7 @@ bracketProfile() {
     [[heelRadius, 0], [armLength, 0], [armLength, armWidth],
      [armWidth + filletRadius, armWidth], [armWidth, armWidth + filletRadius],
      [armWidth, armLength], [0, armLength], [0, heelRadius]],
-    [0, 0, 0, neg(1 / filletRadius), 0, 0, 0, 1 / heelRadius]);
+    [0, 0, 0, -(1 / filletRadius), 0, 0, 0, 1 / heelRadius]);
 }
 
 // Revolved about the line x = -boreRadius in the sketch plane, pointing up Y:
@@ -57,7 +57,7 @@ bracketProfile() {
 // the sleeve its frame: u the angle round the axis, v the profile's own u.
 // The sleeve is then moved to put its axis at x = -70.
 sleeve = transform.translate(
-  revolve(bracketProfile(), [neg(boreRadius), 0], [0, 1]), [boreRadius - 70, 0, 0]);
+  revolve(bracketProfile(), [-boreRadius, 0], [0, 1]), [boreRadius - 70, 0, 0]);
 sleeve.color = uvChecker(sleeve.u, sleeve.v);
 
 // The rotary axis, and the coordinate about it.

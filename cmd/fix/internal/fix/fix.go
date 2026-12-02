@@ -22,6 +22,7 @@ var registry = []Fixer{
 	omegaImportFixer,
 	domainFixer,
 	logicalFixer,
+	operatorsFixer,
 }
 
 // All returns a slice of all registered fixers in deterministic execution order.

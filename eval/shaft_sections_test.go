@@ -186,7 +186,7 @@ func TestShaftSections_SplineFitsDrillSpline(t *testing.T) {
 	doc := `@scene(140)
 male = shaft.body(shaft.spline(6.0, 16.0, 20.0, 4.0, 0.0, 30.0));
 hole = drill.hole([drill.thru(16.0), drill.spline(6.0, 20.0, 4.0)], 40.0);
-overlap = max(male, neg(hole));
+overlap = max(male, -hole);
 return male, hole, overlap;
 `
 	points := shaftGrid3([3]float64{-11, -11, 2}, [3]float64{11, 11, 28}, 0, 28)

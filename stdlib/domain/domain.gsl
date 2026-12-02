@@ -271,8 +271,8 @@ axisAt(point, axis) {
   s = sz + (1.0 - abs(sz));
   a = -1.0 / (s + n.z);
   b = n.x * n.y * a;
-  t1 = [1.0 + s * n.x * n.x * a, s * b, neg(s * n.x)];
-  t2 = [b, s + n.y * n.y * a, neg(n.y)];
+  t1 = [1.0 + s * n.x * n.x * a, s * b, -(s * n.x)];
+  t2 = [b, s + n.y * n.y * a, -n.y];
   d = p - point;
   return [dot(d, t1), dot(d, t2), dot(d, n)];
 }

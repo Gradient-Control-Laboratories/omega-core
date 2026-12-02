@@ -41,7 +41,7 @@ circleXY(center, radius) {
 
 // The same circle wound clockwise: a hole, solid outside.
 circleHoleXY(center, radius) {
-  k = neg(1 / radius);
+  k = -(1 / radius);
   return profileXY(
     [[center.x + radius, center.y], [center.x, center.y - radius],
      [center.x - radius, center.y], [center.x, center.y + radius]],
@@ -55,8 +55,8 @@ outlineXY() {
   r = cornerRadius;
   k = 1 / r;
   return profileXY(
-    [[neg(w) + r, neg(h)], [w - r, neg(h)], [w, neg(h) + r], [w, h - r],
-     [w - r, h], [neg(w) + r, h], [neg(w), h - r], [neg(w), neg(h) + r]],
+    [[-w + r, -h], [w - r, -h], [w, -h + r], [w, h - r],
+     [w - r, h], [-w + r, h], [-w, h - r], [-w, -h + r]],
     [0, k, 0, k, 0, k, 0, k]);
 }
 
@@ -67,8 +67,8 @@ flangeProfile() {
   cy = halfHeight - cornerRadius;
   return nested([
     outlineXY(),
-    circleHoleXY([cx, cy], boltRadius), circleHoleXY([neg(cx), cy], boltRadius),
-    circleHoleXY([neg(cx), neg(cy)], boltRadius), circleHoleXY([cx, neg(cy)], boltRadius),
+    circleHoleXY([cx, cy], boltRadius), circleHoleXY([-cx, cy], boltRadius),
+    circleHoleXY([-cx, -cy], boltRadius), circleHoleXY([cx, -cy], boltRadius),
     circleHoleXY([0, 0], boreRadius),
     circleXY([0, 0], hubRadius),
     circleHoleXY([0, 0], hubHoleRadius)]);
@@ -79,7 +79,7 @@ flangeProfile() {
 blockWithVoid() {
   corner = abs(p) - [blockHalf, blockHalf, blockHalf];
   block = length(max(corner, 0)) + min(max(corner.x, max(corner.y, corner.z)), 0);
-  hollow = neg(length(p) - voidRadius);
+  hollow = -(length(p) - voidRadius);
   return nested([block, hollow]);
 }
 

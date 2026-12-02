@@ -23,13 +23,13 @@ func TestStandInInsideFeatureIsReadInScope(t *testing.T) {
 		src  string
 	}{
 		{"one tapped hole", `plate = box([-20.0, -20.0, -10.0], [20.0, 20.0, 0.0]);
-tapped = max(plate, neg(drill.hole(drill.tapThreaded(6.0, 1.0, 8.0), 0.0)));
+tapped = max(plate, -drill.hole(drill.tapThreaded(6.0, 1.0, 8.0), 0.0));
 return shrinkToVanish(tapped, [-20.0, -20.0, -10.0], [20.0, 20.0, 0.0], 1);
 `},
 		{"two tapped holes", `plate = box([-30.0, -20.0, -10.0], [30.0, 20.0, 0.0]);
 a = transform.translate(drill.hole(drill.tapThreaded(6.0, 1.0, 8.0), 0.0), [-10.0, 0.0, 0.0]);
 b = transform.translate(drill.hole(drill.tapThreaded(8.0, 1.25, 8.0), 0.0), [10.0, 0.0, 0.0]);
-tapped = max(plate, neg(min(a, b)));
+tapped = max(plate, -min(a, b));
 return shrinkToVanish(tapped, [-30.0, -20.0, -10.0], [30.0, 20.0, 0.0], 1);
 `},
 		// A named value that carries a stand-in, read by a part's shape: the
@@ -45,7 +45,7 @@ bearings = unionSharp([left, right]);
 return shrinkToVanish(bearings, [-80.0, -40.0, -40.0], [80.0, 40.0, 60.0], 1);
 `},
 		{"tapped hole and a threaded stud", `plate = box([-20.0, -20.0, -10.0], [20.0, 20.0, 0.0]);
-tapped = max(plate, neg(drill.hole(drill.tapThreaded(6.0, 1.0, 8.0), 0.0)));
+tapped = max(plate, -drill.hole(drill.tapThreaded(6.0, 1.0, 8.0), 0.0));
 stud = shaft.body([shaft.thread(6.0, 1.0, 0.0, 20.0), shaft.gear(20.0, 1.0, radians(20.0), 0.0, 20.0, 28.0)]);
 return min(tapped, stud);
 `},

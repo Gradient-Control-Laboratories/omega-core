@@ -26,7 +26,7 @@ quadricLow(mi) {
 }
 
 quadricHigh(mi) {
-  down = quadricPositive(neg(mi));
+  down = quadricPositive(-mi);
   return down * (-1 / min(mi, -1e-30)) + (1 - down) * 1e20;
 }
 
@@ -126,10 +126,10 @@ quadricPole(q, m, b, c, mk) {
   same = [1, 1, 1] - [quadricPositive(abs(m.x - mk) - tolerance), quadricPositive(abs(m.y - mk) - tolerance), quadricPositive(abs(m.z - mk) - tolerance)];
   other = [1, 1, 1] - same;
   x = (q - b * ts) / ([1, 1, 1] + m * ts + same) * other;
-  free2 = neg(dot(m * x, x) + 2 * dot(b, x) + c) / divisor;
+  free2 = -(dot(m * x, x) + 2 * dot(b, x) + c) / divisor;
   rest = (q - x) * other;
   along = length(q * same) - sqrt(max(free2, 0));
-  missing = (1 - live) * 1e20 + quadricPositive(neg(free2)) * 1e20;
+  missing = (1 - live) * 1e20 + quadricPositive(-free2) * 1e20;
   return sqrt(dot(rest, rest) + along * along) + missing;
 }
 
@@ -151,7 +151,7 @@ parabolaXY(vertex, focalLength) {
 /// opening toward ±x. Exact signed distance: negative inside either branch, on the side of its focus.
 hyperbolaXY(center, semiAxes) {
   d = p.xy - center;
-  return neg(quadricDistance([d.x, d.y, 0], [1 / (semiAxes.x * semiAxes.x), -1 / (semiAxes.y * semiAxes.y), 0], [0, 0, 0], -1));
+  return -quadricDistance([d.x, d.y, 0], [1 / (semiAxes.x * semiAxes.x), -1 / (semiAxes.y * semiAxes.y), 0], [0, 0, 0], -1);
 }
 
 /// Ellipsoid centered at `center` with semi-axes `radii` (3D) along x, y and z. Exact signed distance: negative

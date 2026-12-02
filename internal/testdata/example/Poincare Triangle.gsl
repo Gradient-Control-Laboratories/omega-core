@@ -70,7 +70,7 @@ ni = 2 * p.y - t * p.x - t;
 // Denominator: it*z + (2 + it) = (-t*zy + 2) + i*(t*zx + t)
 // using it*(zx + i*zy) = -t*zy + i*t*zx
 // then add (2 + it) = (2 + i*t)
-dr = neg(t) * p.y + 2;
+dr = -t * p.y + 2;
 di = t * p.x + t;
 
 denom2 = dr * dr + di * di;

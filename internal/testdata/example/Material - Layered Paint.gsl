@@ -100,7 +100,7 @@ cut = differenceSharp(coat4, cutout);
 
 // A fifth coat, laid after the cut, over the y- half of the stick: on the
 // y- face and over the scoop's floor on that side, covering the bands there.
-side = texture.mask(neg(p.y), 0.0, stepRamp);
+side = texture.mask(-p.y, 0.0, stepRamp);
 coat5Mat = material.blend(coat4Mat, coating.levelled(paintFinish, coat4Mat, coatThickness, sawMarks), side);
 coat5Col = color.mixOklab(coat4Col, [0.46, 0.24, 0.58], side);
 coat5 = cut;

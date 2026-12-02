@@ -41,7 +41,7 @@ pathProfile() {
     [[heelRadius, 0], [armLength, 0], [armLength, armWidth],
      [armWidth + filletRadius, armWidth], [armWidth, armWidth + filletRadius],
      [armWidth, armLength], [0, armLength], [0, heelRadius]],
-    [0, 0, 0, neg(1 / filletRadius), 0, 0, 0, 1 / heelRadius]);
+    [0, 0, 0, -(1 / filletRadius), 0, 0, 0, 1 / heelRadius]);
 }
 
 // The moulding, drawn with x across the path and y up: a rectangle from
@@ -49,9 +49,9 @@ pathProfile() {
 // cove, an arc of negative curvature, cut from its outer top corner.
 sectionProfile() {
   return profileXY(
-    [[neg(reachInside), 0], [reachOutside, 0], [reachOutside, sectionHeight - coveRadius],
-     [reachOutside - coveRadius, sectionHeight], [neg(reachInside), sectionHeight]],
-    [0, 0, neg(1 / coveRadius), 0, 0]);
+    [[-reachInside, 0], [reachOutside, 0], [reachOutside, sectionHeight - coveRadius],
+     [reachOutside - coveRadius, sectionHeight], [-reachInside, sectionHeight]],
+    [0, 0, -(1 / coveRadius), 0, 0]);
 }
 
 path = remap(pathProfile(), p - [-30, -30, 0]);

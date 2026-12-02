@@ -99,7 +99,7 @@ func fixesShader(t *testing.T, doc string) string {
 func TestShaftFixes_TurnedPartBoxGrowsLinearly(t *testing.T) {
 	sizes := make([]int, 4)
 	for depth := 1; depth <= 3; depth++ {
-		shape := "box([neg(r), neg(2.0 * r), neg(3.0 * r)], [r, 2.0 * r, 3.0 * r])"
+		shape := "box([-r, -(2.0 * r), -(3.0 * r)], [r, 2.0 * r, 3.0 * r])"
 		for k, turn := range []string{"rotateX", "rotateY", "rotateZ"}[:depth] {
 			shape = fmt.Sprintf("transform.%s(%s, %s)", turn, shape, []string{"a", "b", "c"}[k])
 		}

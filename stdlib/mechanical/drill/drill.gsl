@@ -498,7 +498,7 @@ phillipsVoid(zRef, m, core, facet, g, ridge, lean, root) {
   zb = zg - ((g - core) / 2.0) * tan(bot);
   return max(r * cos(we) + (zRef - p.z) * sin(we) - (m / 2.0) * cos(we),
              (zPoint - p.z) * cos(bot) + r * sin(bot),
-             neg(phillipsRibs(core, facet, ridge, lean, root, zb)));
+             -phillipsRibs(core, facet, ridge, lean, root, zb));
 }
 
 // splineVoid: `count` straight-sided grooves out to `major`, each `width`
@@ -515,7 +515,7 @@ splineVoid(count, major, width) {
 keywayVoid(width, depth, boreDia) {
   return max(abs(p.y) - width / 2.0,
              length(p.xy) - (boreDia / 2.0 + depth),
-             neg(p.x));
+             -p.x);
 }
 
 // A prismatic section cut to `depth` below the mouth. The section is already
@@ -866,7 +866,7 @@ phillipsGauge(zTip, zTop, core, facet, g, flat, ridge, lean, root) {
              zTip - p.z,
              (zTip - p.z) * cos(ch) + (r - flat / 2.0) * sin(ch),
              p.z - zTop,
-             neg(phillipsRibs(core, facet, ridge, lean, root, zb)));
+             -phillipsRibs(core, facet, ridge, lean, root, zb));
   form.box = [[-reach, -reach, zTip], [reach, reach, zTop]];
   return form;
 }

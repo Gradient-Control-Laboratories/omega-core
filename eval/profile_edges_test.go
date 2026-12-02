@@ -35,7 +35,7 @@ func edgeA(k float64) refEdge    { return refEdge{kind: arcEdge, curvature: k} }
 func edgeB(x, y float64) refEdge { return refEdge{kind: bezierEdge, control: [2]float64{x, y}} }
 func gslNumber(v float64) string {
 	if v < 0 {
-		return fmt.Sprintf("neg(%v)", -v)
+		return fmt.Sprintf("-%v", -v)
 	}
 	return fmt.Sprintf("%v", v)
 }

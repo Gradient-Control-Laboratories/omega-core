@@ -35,22 +35,22 @@
 
 // The S, its first point at (startX, startY) so the rail sits about the
 // origin.
-startX = neg(runLength + 2 * bendRadius) / 2;
-startY = neg(riseLength + 2 * bendRadius) / 2;
+startX = -(runLength + 2 * bendRadius) / 2;
+startY = -(riseLength + 2 * bendRadius) / 2;
 route = [[startX, startY],
          [startX + runLength, startY],
          [startX + runLength + bendRadius, startY + bendRadius],
          [startX + runLength + bendRadius, startY + bendRadius + riseLength],
          [startX + runLength + 2 * bendRadius, startY + 2 * bendRadius + riseLength]];
-bends = [0, 1 / bendRadius, 0, neg(1 / bendRadius)];
+bends = [0, 1 / bendRadius, 0, -(1 / bendRadius)];
 
 // The moulding, drawn with x across the path and y up: a rectangle from
 // reachLeft left of the path to reachRight right of it, with a quarter-round
 // cove, an arc of negative curvature, cut from its right top corner.
 section = profileXY(
-  [[neg(reachLeft), 0], [reachRight, 0], [reachRight, sectionHeight - coveRadius],
-   [reachRight - coveRadius, sectionHeight], [neg(reachLeft), sectionHeight]],
-  [0, 0, neg(1 / coveRadius), 0, 0]);
+  [[-reachLeft, 0], [reachRight, 0], [reachRight, sectionHeight - coveRadius],
+   [reachRight - coveRadius, sectionHeight], [-reachLeft, sectionHeight]],
+  [0, 0, -(1 / coveRadius), 0, 0]);
 
 rail = sweepOpen(section, route, bends);
 rail.color = sin(pi * rail.u / checkerSize) * sin(pi * rail.v / checkerSize) > 0 ? color.gray : color.lightGray;

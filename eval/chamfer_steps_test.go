@@ -116,7 +116,7 @@ func at(rho, z, azimuth float64) [3]float64 {
 // The upper half of a ball of radius 5, its rim chamfered 2 on the flat and 1 on the ball: the
 // cone through the circle of radius 3 on the flat and the ball's circle a chord 1 from the rim.
 func TestChamferSteps_HemisphereTwoDistances(t *testing.T) {
-	doc := stepsDoc("intersectChamferSetbacksSteps(neg(p.z), length(p) - 5, 2, 1, 5)")
+	doc := stepsDoc("intersectChamferSetbacksSteps(-p.z, length(p) - 5, 2, 1, 5)")
 	phi := 2 * math.Asin(1.0/10)
 	for _, az := range []float64{0, 1.3, 4} {
 		a, b, rim := at(3, 0, az), at(5*math.Cos(phi), 5*math.Sin(phi), az), at(5, 0, az)
@@ -127,7 +127,7 @@ func TestChamferSteps_HemisphereTwoDistances(t *testing.T) {
 // The same rim chamfered 1 in on the flat at 45° to it: the cone from the circle of radius 4,
 // rising at 45° toward the rim's side until it meets the ball.
 func TestChamferSteps_HemisphereAngle(t *testing.T) {
-	doc := stepsDoc("intersectChamferAngleSteps(neg(p.z), length(p) - 5, 1, radians(45), 5)")
+	doc := stepsDoc("intersectChamferAngleSteps(-p.z, length(p) - 5, 1, radians(45), 5)")
 	// From (4, 0) along (1, 1)/√2 to the ball: |(4 + s/√2, s/√2)| = 5.
 	s := (-4*math.Sqrt2 + math.Sqrt(32-4*(16-25))) / 2
 	for _, az := range []float64{0, 2.2} {
@@ -184,7 +184,7 @@ func TestChamferSteps_SeedSelectsAnEdge(t *testing.T) {
 // must still be a number, and the solid there the sharp one.
 func TestChamferSteps_FiniteFarFromTheEdge(t *testing.T) {
 	cases := map[string][2]string{
-		"intersection": {"intersectChamferAngleSteps(neg(p.z), length(p) - 5, 1, radians(45), 5)", "max(neg(p.z), length(p) - 5)"},
+		"intersection": {"intersectChamferAngleSteps(-p.z, length(p) - 5, 1, radians(45), 5)", "max(-p.z, length(p) - 5)"},
 		"union": {"unionChamferAngleSteps(max(length(p.xy) - 8, abs(p.z + 3) - 3), length(p) - 5, 2, radians(45), 5)",
 			"min(max(length(p.xy) - 8, abs(p.z + 3) - 3), length(p) - 5)"},
 	}

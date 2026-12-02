@@ -223,7 +223,7 @@ func TestProfileXY_CornerNextToAnArcStaysSharp(t *testing.T) {
 			asked[i] = "cornerFillet(2)"
 		}
 		if k := l.curvatures[i]; k < 0 {
-			ks[i] = fmt.Sprintf("neg(%v)", -k)
+			ks[i] = fmt.Sprintf("-%v", -k)
 		} else {
 			ks[i] = fmt.Sprintf("%v", k)
 		}

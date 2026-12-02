@@ -45,7 +45,7 @@ func (l refLoop) gsl() string {
 	ks := make([]string, len(l.curvatures))
 	for i, k := range l.curvatures {
 		if k < 0 {
-			ks[i] = fmt.Sprintf("neg(%v)", -k)
+			ks[i] = fmt.Sprintf("-%v", -k)
 		} else {
 			ks[i] = fmt.Sprintf("%v", k)
 		}

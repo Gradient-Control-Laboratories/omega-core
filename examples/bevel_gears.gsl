@@ -11,7 +11,7 @@
 // instead of a length. Time turns the pair one tooth per second.
 
 // One tooth of travel per second; gear 1 forward, gear 2 back by the ratio.
-animate = mod(time, 1);
+animate = time % 1;
 
 // Tooth counts, and the module (mm): the tooth size at the outer end.
 @range(14, 30) numTeeth1 = 16;
@@ -82,7 +82,7 @@ gear1 = shaft.body(
   [drill.chamfer(boreDiam1, kSmall), drill.thru(boreDiam1)]);
 
 gear2 = shaft.body(
-  [shaft.bevel(numTeeth2, numTeeth1, moduleVal, pressureAngle, shaftAngle, neg(spiralAngle),
+  [shaft.bevel(numTeeth2, numTeeth1, moduleVal, pressureAngle, shaftAngle, -spiralAngle,
                outerCone2 * faceFraction, backlash, 0, toe2, back2),
    shaft.chamfer(standoffChamfer),
    shaft.diameter(standoffDiam2, back2, back2 + standoffHeight)],

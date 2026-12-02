@@ -37,17 +37,17 @@ bracketProfile() {
     [[heelRadius, 0], [armLength, 0], [armLength, armWidth],
      [armWidth + filletRadius, armWidth], [armWidth, armWidth + filletRadius],
      [armWidth, armLength], [0, armLength], [0, heelRadius]],
-    [0, 0, 0, neg(1 / filletRadius), 0, 0, 0, 1 / heelRadius]);
+    [0, 0, 0, -(1 / filletRadius), 0, 0, 0, 1 / heelRadius]);
 }
 
 // The rectangle, counterclockwise, archRadius out from the axis at x = 0.
 archProfile() {
   return profileXY(
-    [[archRadius, neg(archWidth) / 2], [archRadius + archThickness, neg(archWidth) / 2],
+    [[archRadius, -archWidth / 2], [archRadius + archThickness, -archWidth / 2],
      [archRadius + archThickness, archWidth / 2], [archRadius, archWidth / 2]]);
 }
 
-sleeve = revolve(bracketProfile(), [neg(boreRadius), 0], [0, 1], sweepAngle);
+sleeve = revolve(bracketProfile(), [-boreRadius, 0], [0, 1], sweepAngle);
 sleeve.color = sin(squaresRound / 2 * sleeve.u) * sin(pi * sleeve.v / checkerSize) > 0 ? color.gray : color.lightGray;
 
 arch = revolve(archProfile(), [0, 0], [0, 1], archAngle);

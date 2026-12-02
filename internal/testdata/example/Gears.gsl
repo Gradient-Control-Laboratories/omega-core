@@ -1,7 +1,7 @@
 // Scene Size: 24
 // Scene Grid: 10
 
-animate = mod(time, 1);
+animate = time % 1;
 
 @range(9, 100) numTeeth1 = 20;
 @range(9, 100) numTeeth2 = 26;
