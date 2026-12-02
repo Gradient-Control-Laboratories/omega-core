@@ -3,6 +3,10 @@ package source
 import (
 	"bytes"
 	"errors"
+	"fmt"
+	"io"
+	"os"
+	"path/filepath"
 	"testing"
 
 	"github.com/Gradient-Control-Laboratories/omega-core/assembler/source"
@@ -13,11 +17,11 @@ type errManager struct {
 	assetErr error
 }
 
-func (e *errManager) Sources(path string) ([]string, []string, error) {
+func (e *errManager) Sources(_ string) ([]string, []string, error) {
 	return nil, nil, e.srcErr
 }
 
-func (e *errManager) Asset(pkg, filename string) ([]byte, error) {
+func (e *errManager) Asset(_, _ string) ([]byte, error) {
 	return nil, e.assetErr
 }
 
@@ -68,37 +72,113 @@ func TestMultiSourceManagerSources(t *testing.T) {
 	}
 
 	// Returns ErrPkgNotFound when no manager has the package.
-	_, _, err = multi.Sources("missing/pkg")
-	if !errors.Is(err, source.ErrPkgNotFound) {
-		t.Fatalf("expected ErrPkgNotFound for missing/pkg, got %v", err)
+	srcs, assets, err = multi.Sources("missing/pkg")
+	if err != source.ErrPkgNotFound || srcs != nil || assets != nil {
+		t.Fatalf("expected (nil, nil, ErrPkgNotFound) for missing/pkg, got (%v, %v, %v)", srcs, assets, err)
 	}
 }
 
-func TestMultiSourceManagerAssets(t *testing.T) {
+func TestMultiSourceManagerAssetsStreamingAndLocalPaths(t *testing.T) {
 	localEmpty := NewLocalManager(t.TempDir())
 	mockWithAsset := &MockManager{
 		Assets: map[string]map[string][]byte{
-			"pkg/a": {"part.stl": []byte("stl-bytes")},
+			"pkg/a": {"part.stl": []byte("memory-override-bytes")},
 		},
 	}
+	diskRoot := t.TempDir()
+	diskPkg := filepath.Join(diskRoot, "pkg/a")
+	if err := os.MkdirAll(diskPkg, 0o755); err != nil {
+		t.Fatalf("mkdir diskPkg: %v", err)
+	}
+	diskStl := filepath.Join(diskPkg, "part.stl")
+	if err := os.WriteFile(diskStl, []byte("shadowed-disk-bytes"), 0o644); err != nil {
+		t.Fatalf("write diskStl: %v", err)
+	}
+	diskStep := filepath.Join(diskPkg, "cad.step")
+	if err := os.WriteFile(diskStep, []byte("disk-step-bytes"), 0o644); err != nil {
+		t.Fatalf("write diskStep: %v", err)
+	}
+	localWithAssets := NewLocalManager(diskRoot)
 	stdlib := NewStdLibManager()
 
-	multi := NewMultiSourceManager(localEmpty, mockWithAsset, stdlib)
+	multi := NewMultiSourceManager(localEmpty, mockWithAsset, localWithAssets, stdlib)
 
-	// LocalManager returns (nil, nil) on missing asset; MultiSourceManager continues to mockWithAsset.
+	// Asset and OpenAsset resolve mockWithAsset ahead of localWithAssets.
 	data, err := multi.Asset("pkg/a", "part.stl")
-	if err != nil {
-		t.Fatalf("unexpected error loading asset: %v", err)
+	if err != nil || !bytes.Equal(data, []byte("memory-override-bytes")) {
+		t.Fatalf("Asset(part.stl) = (%q, %v), want memory-override-bytes", data, err)
 	}
-	if !bytes.Equal(data, []byte("stl-bytes")) {
-		t.Fatalf("expected stl-bytes, got %q", data)
+	rc, err := source.OpenAsset(multi, "pkg/a", "part.stl")
+	if err != nil || rc == nil {
+		t.Fatalf("OpenAsset(part.stl) = (%v, %v), want non-nil reader", rc, err)
+	}
+	gotBytes, err := io.ReadAll(rc)
+	_ = rc.Close()
+	if err != nil || !bytes.Equal(gotBytes, []byte("memory-override-bytes")) {
+		t.Fatalf("OpenAsset ReadAll = (%q, %v), want memory-override-bytes", gotBytes, err)
 	}
 
-	// Missing asset across all managers returns ErrPkgNotFound.
-	_, err = multi.Asset("pkg/a", "missing.stl")
-	if !errors.Is(err, source.ErrPkgNotFound) {
-		t.Fatalf("expected ErrPkgNotFound for missing asset, got %v", err)
+	// LocalAssetPath returns ("", nil) when an earlier non-local manager shadows localWithAssets,
+	// including when nested inside another MultiSourceManager.
+	if p, err := source.LocalAssetPath(multi, "pkg/a", "part.stl"); err != nil || p != "" {
+		t.Fatalf("expected shadowed asset to return (\"\", nil), got (%q, %v)", p, err)
 	}
+	nestedMulti := NewMultiSourceManager(NewMultiSourceManager(mockWithAsset), localWithAssets)
+	if p, err := source.LocalAssetPath(nestedMulti, "pkg/a", "part.stl"); err != nil || p != "" {
+		t.Fatalf("expected nested shadowed asset to return (\"\", nil), got (%q, %v)", p, err)
+	}
+
+	// Unshadowed disk asset resolves directly to its local path and streams via *os.File.
+	gotStepPath, err := source.LocalAssetPath(multi, "pkg/a", "cad.step")
+	if err != nil || gotStepPath != diskStep {
+		t.Fatalf("LocalAssetPath(cad.step) = (%q, %v), want (%q, nil)", gotStepPath, err, diskStep)
+	}
+	stepRC, err := source.OpenAsset(multi, "pkg/a", "cad.step")
+	if err != nil || stepRC == nil {
+		t.Fatalf("OpenAsset(cad.step) = (%v, %v), want non-nil reader", stepRC, err)
+	}
+	if _, ok := stepRC.(*os.File); !ok {
+		_ = stepRC.Close()
+		t.Fatalf("expected *os.File for local asset stream, got %T", stepRC)
+	}
+	_ = stepRC.Close()
+
+	// Missing asset across all managers returns bare ErrPkgNotFound.
+	if d, err := multi.Asset("pkg/a", "missing.stl"); err != source.ErrPkgNotFound || d != nil {
+		t.Fatalf("Asset(missing) = (%v, %v), want (nil, ErrPkgNotFound)", d, err)
+	}
+	if r, err := multi.OpenAsset("pkg/a", "missing.stl"); err != source.ErrPkgNotFound || r != nil {
+		t.Fatalf("OpenAsset(missing) = (%v, %v), want (nil, ErrPkgNotFound)", r, err)
+	}
+	if p, err := multi.LocalAssetPath("pkg/a", "missing.stl"); err != source.ErrPkgNotFound || p != "" {
+		t.Fatalf("LocalAssetPath(missing) = (%q, %v), want (\"\", ErrPkgNotFound)", p, err)
+	}
+}
+
+func TestMultiSourceManagerLegacyErrPkgNotFoundFallback(t *testing.T) {
+	legacy := &errManager{
+		srcErr:   fmt.Errorf("wrapped: %w", source.ErrPkgNotFound),
+		assetErr: fmt.Errorf("wrapped: %w", source.ErrPkgNotFound),
+	}
+	fallback := &MockManager{
+		PkgSources: map[string][]string{"pkg/a": {"x = 1;"}},
+		Assets:     map[string]map[string][]byte{"pkg/a": {"part.stl": []byte("ok")}},
+	}
+	multi := NewMultiSourceManager(legacy, fallback)
+
+	srcs, _, err := multi.Sources("pkg/a")
+	if err != nil || len(srcs) != 1 {
+		t.Fatalf("expected legacy ErrPkgNotFound to fall through to fallback Sources, got (%v, %v)", srcs, err)
+	}
+	data, err := multi.Asset("pkg/a", "part.stl")
+	if err != nil || string(data) != "ok" {
+		t.Fatalf("expected legacy ErrPkgNotFound to fall through to fallback Asset, got (%q, %v)", data, err)
+	}
+	rc, err := multi.OpenAsset("pkg/a", "part.stl")
+	if err != nil || rc == nil {
+		t.Fatalf("expected legacy ErrPkgNotFound to fall through to fallback OpenAsset, got (%v, %v)", rc, err)
+	}
+	_ = rc.Close()
 }
 
 func TestMultiSourceManagerPropagatesNonNotFoundError(t *testing.T) {
@@ -113,5 +193,54 @@ func TestMultiSourceManagerPropagatesNonNotFoundError(t *testing.T) {
 	}
 	if _, err := multi.Asset("builtin", "file.stl"); !errors.Is(err, ioErr) {
 		t.Fatalf("expected disk I/O failure to propagate from Asset, got %v", err)
+	}
+	if _, err := multi.OpenAsset("builtin", "file.stl"); !errors.Is(err, ioErr) {
+		t.Fatalf("expected disk I/O failure to propagate from OpenAsset, got %v", err)
+	}
+	if _, err := multi.LocalAssetPath("builtin", "file.stl"); !errors.Is(err, ioErr) {
+		t.Fatalf("expected disk I/O failure to propagate from LocalAssetPath, got %v", err)
+	}
+}
+
+func TestMultiSourceManagerZeroAllocsOnMiss(t *testing.T) {
+	m1 := &MockManager{PkgSources: map[string][]string{}, Assets: map[string]map[string][]byte{}}
+	m2 := &MockManager{PkgSources: map[string][]string{}, Assets: map[string]map[string][]byte{}}
+	stdlib := NewStdLibManager()
+	multi := NewMultiSourceManager(m1, m2, stdlib)
+
+	if allocs := testing.AllocsPerRun(100, func() {
+		srcs, assets, err := multi.Sources("missing/pkg")
+		if err != source.ErrPkgNotFound || srcs != nil || assets != nil {
+			t.Fatalf("unexpected (%v, %v, %v)", srcs, assets, err)
+		}
+	}); allocs != 0 {
+		t.Fatalf("expected 0 allocs on MultiSourceManager.Sources miss, got %v", allocs)
+	}
+
+	if allocs := testing.AllocsPerRun(100, func() {
+		data, err := multi.Asset("pkg/a", "missing.stl")
+		if err != source.ErrPkgNotFound || data != nil {
+			t.Fatalf("unexpected (%v, %v)", data, err)
+		}
+	}); allocs != 0 {
+		t.Fatalf("expected 0 allocs on MultiSourceManager.Asset miss, got %v", allocs)
+	}
+
+	if allocs := testing.AllocsPerRun(100, func() {
+		rc, err := multi.OpenAsset("pkg/a", "missing.stl")
+		if err != source.ErrPkgNotFound || rc != nil {
+			t.Fatalf("unexpected (%v, %v)", rc, err)
+		}
+	}); allocs != 0 {
+		t.Fatalf("expected 0 allocs on MultiSourceManager.OpenAsset miss, got %v", allocs)
+	}
+
+	if allocs := testing.AllocsPerRun(100, func() {
+		p, err := multi.LocalAssetPath("pkg/a", "missing.stl")
+		if err != source.ErrPkgNotFound || p != "" {
+			t.Fatalf("unexpected (%q, %v)", p, err)
+		}
+	}); allocs != 0 {
+		t.Fatalf("expected 0 allocs on MultiSourceManager.LocalAssetPath miss, got %v", allocs)
 	}
 }

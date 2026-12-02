@@ -86,7 +86,16 @@ func Package(primaryPkg *program.Package, srcMgr source.Manager, parsePkg func(s
 					return fmt.Errorf("cyclic package import detected: %s imports %s", path, impPath)
 				}
 				if !visited[impPath] {
-					sources, _, err := srcMgr.Sources(impPath)
+					var sources []string
+					var err error
+					if srcMgr == nil {
+						err = source.ErrPkgNotFound
+					} else {
+						sources, _, err = srcMgr.Sources(impPath)
+						if err == nil && len(sources) == 0 {
+							err = source.ErrPkgNotFound
+						}
+					}
 					if err != nil {
 						if renamed, ok := gsllibs.RenamedPath(impPath); ok {
 							return fmt.Errorf("failed to load package %s: the package was renamed %s, and `gsl fix` rewrites the import: %w", impPath, renamed, err)

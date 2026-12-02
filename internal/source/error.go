@@ -7,10 +7,8 @@ type PackageError struct {
 	Err  error
 }
 
+// Invariant: err is guaranteed non-nil by all callers.
 func wrapError(path string, err error) error {
-	if err == nil {
-		return nil
-	}
 	return &PackageError{
 		Path: path,
 		Err:  err,

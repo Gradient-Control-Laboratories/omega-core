@@ -1,7 +1,6 @@
 package source
 
 import (
-	"errors"
 	"testing"
 
 	"github.com/Gradient-Control-Laboratories/omega-core/assembler/source"
@@ -21,20 +20,44 @@ func TestStdLibManagerSources(t *testing.T) {
 		t.Fatalf("expected zero assets for builtin, got %d", len(assets))
 	}
 
-	_, _, err = mgr.Sources("nonexistent/pkg")
-	if !errors.Is(err, source.ErrPkgNotFound) {
-		t.Fatalf("expected ErrPkgNotFound for unknown package, got %v", err)
+	srcs, assets, err := mgr.Sources("nonexistent/pkg")
+	if err != source.ErrPkgNotFound || srcs != nil || assets != nil {
+		t.Fatalf("expected (nil, nil, ErrPkgNotFound) for unknown package, got (%v, %v, %v)", srcs, assets, err)
 	}
 }
 
-func TestStdLibManagerAsset(t *testing.T) {
+func TestStdLibManagerAssetAndOpenAsset(t *testing.T) {
 	mgr := NewStdLibManager()
 
 	data, err := mgr.Asset("builtin", "part.stl")
-	if data != nil {
-		t.Fatalf("expected nil asset data, got %v", data)
+	if err != source.ErrPkgNotFound || data != nil {
+		t.Fatalf("expected (nil, ErrPkgNotFound) from Asset, got (%v, %v)", data, err)
 	}
-	if !errors.Is(err, source.ErrPkgNotFound) {
-		t.Fatalf("expected ErrPkgNotFound for stdlib asset, got %v", err)
+
+	rc, err := mgr.OpenAsset("builtin", "part.stl")
+	if err != source.ErrPkgNotFound || rc != nil {
+		t.Fatalf("expected (nil, ErrPkgNotFound) from OpenAsset, got (%v, %v)", rc, err)
+	}
+}
+
+func TestStdLibManagerZeroAllocsOnMiss(t *testing.T) {
+	mgr := NewStdLibManager()
+
+	if allocs := testing.AllocsPerRun(100, func() {
+		srcs, assets, err := mgr.Sources("nonexistent/pkg")
+		if err != source.ErrPkgNotFound || srcs != nil || assets != nil {
+			t.Fatalf("unexpected (%v, %v, %v)", srcs, assets, err)
+		}
+	}); allocs != 0 {
+		t.Fatalf("expected 0 allocs on StdLibManager.Sources miss, got %v", allocs)
+	}
+
+	if allocs := testing.AllocsPerRun(100, func() {
+		data, err := mgr.Asset("builtin", "part.stl")
+		if err != source.ErrPkgNotFound || data != nil {
+			t.Fatalf("unexpected (%v, %v)", data, err)
+		}
+	}); allocs != 0 {
+		t.Fatalf("expected 0 allocs on StdLibManager.Asset miss, got %v", allocs)
 	}
 }

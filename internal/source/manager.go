@@ -1,8 +1,8 @@
 package source
 
 import (
+	"io"
 	"os"
-	"path/filepath"
 
 	"github.com/Gradient-Control-Laboratories/omega-core/assembler/source"
 )
@@ -14,7 +14,11 @@ type LocalManager struct {
 	rootPaths []string
 }
 
-var _ source.Manager = &LocalManager{}
+var (
+	_ source.Manager            = (*LocalManager)(nil)
+	_ source.AssetOpener        = (*LocalManager)(nil)
+	_ source.LocalAssetResolver = (*LocalManager)(nil)
+)
 
 // NewLocalManager creates a new instance of the source manager searching rootPaths.
 func NewLocalManager(rootPaths ...string) *LocalManager {
@@ -22,38 +26,71 @@ func NewLocalManager(rootPaths ...string) *LocalManager {
 }
 
 // Sources searches the root paths for the given package.
+// Returns (nil, nil, source.ErrPkgNotFound) when the package is not found in any root path.
 func (m *LocalManager) Sources(path string) ([]string, []string, error) {
+	if path == "" {
+		return nil, nil, source.ErrPkgNotFound
+	}
+	if !isValidLocalSubpath(path) {
+		return nil, nil, wrapError(path, errInvalidSubpath(path))
+	}
 	for _, rootPath := range m.rootPaths {
-		localPath := filepath.Join(rootPath, path)
-		if stat, err := os.Stat(localPath); err == nil && stat.IsDir() {
-			sources, assetNames, err := loadLocalSources(localPath)
-			if err != nil {
-				return nil, nil, wrapError(path, err)
-			}
-			if len(sources) > 0 {
-				return sources, assetNames, nil
-			}
+		sources, assetNames, err := loadLocalPackage(rootPath, path)
+		if err != nil {
+			return nil, nil, wrapError(path, err)
+		}
+		if len(sources) > 0 {
+			return sources, assetNames, nil
 		}
 	}
-	return nil, nil, wrapError(path, source.ErrPkgNotFound)
+	return nil, nil, source.ErrPkgNotFound
+}
+
+// LocalAssetPath searches root paths for the named asset file in the package
+// and returns its clean filesystem path without reading file contents into memory.
+// Returns ("", source.ErrPkgNotFound) when the asset is not found in any root path.
+func (m *LocalManager) LocalAssetPath(pkg, filename string) (string, error) {
+	cand, err := resolveLocalAssetPath(m.rootPaths, pkg, filename)
+	if err != nil {
+		return "", wrapError(pkg, err)
+	}
+	if cand == "" {
+		return "", source.ErrPkgNotFound
+	}
+	return cand, nil
+}
+
+// OpenAsset opens the named asset file in the package for streaming reads
+// without copying its contents into a heap byte slice.
+// Returns (nil, source.ErrPkgNotFound) when the asset is not found in any root path.
+func (m *LocalManager) OpenAsset(pkg, filename string) (io.ReadCloser, error) {
+	cand, err := resolveLocalAssetPath(m.rootPaths, pkg, filename)
+	if err != nil {
+		return nil, wrapError(pkg, err)
+	}
+	if cand == "" {
+		return nil, source.ErrPkgNotFound
+	}
+	f, err := os.Open(cand)
+	if err != nil {
+		return nil, wrapError(pkg, err)
+	}
+	return f, nil
 }
 
 // Asset searches root paths for the given asset file in the package.
+// Returns (nil, source.ErrPkgNotFound) when the asset is not found in any root path.
 func (m *LocalManager) Asset(pkg, filename string) ([]byte, error) {
-	for _, rootPath := range m.rootPaths {
-		candidates := []string{
-			filepath.Join(rootPath, pkg, filename),
-			filepath.Join(rootPath, pkg, "assets", filename),
-		}
-		for _, cand := range candidates {
-			if stat, err := os.Stat(cand); err == nil && !stat.IsDir() {
-				data, err := os.ReadFile(cand)
-				if err != nil {
-					return nil, wrapError(pkg, err)
-				}
-				return data, nil
-			}
-		}
+	cand, err := resolveLocalAssetPath(m.rootPaths, pkg, filename)
+	if err != nil {
+		return nil, wrapError(pkg, err)
 	}
-	return nil, nil
+	if cand == "" {
+		return nil, source.ErrPkgNotFound
+	}
+	data, err := os.ReadFile(cand)
+	if err != nil {
+		return nil, wrapError(pkg, err)
+	}
+	return data, nil
 }

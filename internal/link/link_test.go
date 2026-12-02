@@ -229,6 +229,38 @@ return x;
 	}
 }
 
+type builtinOnlyManager struct {
+	stdlib *internalsource.StdLibManager
+}
+
+func (m *builtinOnlyManager) Sources(path string) ([]string, []string, error) {
+	if path == "builtin" {
+		return m.stdlib.Sources(path)
+	}
+	return nil, nil, nil
+}
+
+func (m *builtinOnlyManager) Asset(_, _ string) ([]byte, error) {
+	return nil, nil
+}
+
+func TestAutoImportMissingDependencyReportsPkgNotFound(t *testing.T) {
+	mgr := &builtinOnlyManager{stdlib: internalsource.NewStdLibManager()}
+	prog, diags, err := collect.Program([]string{"return 1.0;"}, mgr, parser.ParsePackage)
+	assert.NoError(t, err)
+	assert.Empty(t, diags)
+
+	// Simulate assembler.AttachVariants appending a variant return that references an uncollected stdlib package.
+	variantRes, err := parser.ParsePackage([]string{"return ease.inQuad(0.5);"})
+	assert.NoError(t, err)
+	prog.SetReturns(variantRes.Package.Returns())
+
+	_, err = link.ReferencesAndDiagnostics(prog, mgr, parser.ParsePackage)
+	assert.Error(t, err)
+	assert.True(t, strings.Contains(err.Error(), `package "ease": package not found`),
+		"expected package not found error when auto-imported stdlib package is absent from Manager, got: %v", err)
+}
+
 func BenchmarkFastExitSingleOrZeroDotImports(b *testing.B) {
 	src := `
 x = 1.0;
