@@ -316,6 +316,10 @@ func (d *Delegate) buildFunc(
 	}
 
 	if accel.IsAccelerated(wgslName, paramTypes) {
+		if d.accelerated == nil {
+			d.accelerated = map[string]bool{}
+		}
+		d.accelerated[wgslName] = true
 		return finalGlobalRefs, wgslName, nil
 	}
 

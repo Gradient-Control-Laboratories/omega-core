@@ -2,6 +2,7 @@ package wgsl
 
 import (
 	"fmt"
+	"strings"
 
 	"github.com/Gradient-Control-Laboratories/omega-core/internal/build"
 	"github.com/Gradient-Control-Laboratories/omega-core/program"
@@ -60,10 +61,25 @@ func NewSelectRaw(op *program.Operand, cond Expression, falseExpr Expression, tr
 }
 
 func (s *Select2) Codegen(ctx CodegenContext) string {
-	return fmt.Sprintf("select(%s, %s, %s)",
+	return SelectSrc(s.WGSLType(),
 		s.FalseExpr.Codegen(ctx),
 		s.TrueExpr.Codegen(ctx),
 		s.CondExpr.Codegen(ctx))
+}
+
+// SelectSrc writes WGSL's select(falseSrc, trueSrc, condSrc) for a value of type t. WGSL's select
+// takes only scalars and vectors, so a native matrix (a material record is a mat4x4) is selected
+// column by column, under the one condition.
+func SelectSrc(t TypeInfo, falseSrc, trueSrc, condSrc string) string {
+	cols, _, ok := t.MatrixDimensions()
+	if !ok || !t.IsNativeMatrix() {
+		return fmt.Sprintf("select(%s, %s, %s)", falseSrc, trueSrc, condSrc)
+	}
+	columns := make([]string, cols)
+	for i := range columns {
+		columns[i] = fmt.Sprintf("select((%s)[%d], (%s)[%d], %s)", falseSrc, i, trueSrc, i, condSrc)
+	}
+	return fmt.Sprintf("%s(%s)", t.Name, strings.Join(columns, ", "))
 }
 
 func (s *Select2) Reads() []string {

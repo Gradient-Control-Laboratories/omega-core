@@ -49,6 +49,25 @@ func (d *Delegate) BuildFuncCall(
 		info.GlobalRefs(), expressions, info.WGSLReturnType())
 }
 
+// acceleratedCall writes a call to a specialization that was accelerated, and so has no function
+// of its own, when the call's arguments don't fit the operator as they stand. The specialization
+// cache matches a bool argument to one built for an f32 (vector.multiplyScalar's v * s, reached
+// from mix(a, b, t) with a bool t), so each bool is read as 0 or 1, as the function's own body
+// would read it, and the call is accelerated with that.
+func acceleratedCall(fnCallOp *program.Operand, wgslName string, expressions []build.Expression) (build.Expression, error) {
+	converted := make([]build.Expression, len(expressions))
+	for i, e := range expressions {
+		converted[i] = e
+		if we, ok := e.(wgsl.Expression); ok && we.WGSLType().Equal(wgsl.TypeBool) {
+			converted[i] = wgsl.NewCustomBuiltinCall(fnCallOp, "f32", []build.Expression{e}, wgsl.TypeF32)
+		}
+	}
+	if expr, ok, err := accel.BuildCall(fnCallOp, wgslName, converted); ok {
+		return expr, err
+	}
+	return nil, fmt.Errorf("%s has no function of its own, and its arguments do not fit the operator it stands for", wgslName)
+}
+
 func (d *Delegate) buildFuncCall(
 	fnCallOp *program.Operand,
 	wgslName string,
@@ -58,6 +77,9 @@ func (d *Delegate) buildFuncCall(
 ) (build.Expression, error) {
 	if expr, ok, err := accel.BuildCall(fnCallOp, wgslName, expressions); ok {
 		return expr, err
+	}
+	if d.accelerated[wgslName] {
+		return acceleratedCall(fnCallOp, wgslName, expressions)
 	}
 
 	if vanishes(wgslName, len(expressions)) && len(globalRefs) == 0 {

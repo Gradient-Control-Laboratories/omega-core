@@ -112,6 +112,11 @@ type Delegate struct {
 	// remapHelpers maps canonical helper signatures and bodies to the first synthesized function name.
 	remapHelpers map[string]string
 
+	// accelerated names the library specializations written as an operator or
+	// builtin at each call (accel), so never emitted as a function: a call that
+	// reaches one of these names must be accelerated too (acceleratedCall).
+	accelerated map[string]bool
+
 	// colorFieldSrc is the generated gsl_colorField function (empty when the
 	// program authors no color). Built in BuildPackageColorReturns and woven into
 	// the module by BuildPackageReturns, before the struct declarations.
