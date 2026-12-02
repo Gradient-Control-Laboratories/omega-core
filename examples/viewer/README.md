@@ -77,7 +77,13 @@ sliders, gizmos, time, sections and render settings work, since those only set s
 compiles nothing, so the code panel is read-only and Save As, Imports, Export, Materials and Help
 are not offered. Several documents share the one page: the menu lists them, and `?file=can.gsl`
 on the address opens one, and adding `&embed` hides the menu, for a page set into another as a
-frame. Browsers do not load the page from a `file://` address.
+frame. `&play` starts the animation clock as the page opens, and `&play=hover` starts it when the
+pointer first comes over the page; its sound joins at the reader's first click or key, since
+browsers start audio on nothing else. `&transport` puts a video's controls along the bottom of the
+view (play / pause, a scrubber, the time) and keeps the Parameters panel shut,
+`&renderScale=0.5` opens the page at half resolution, and `&fullscreenScale=0.25` draws at a
+quarter while the page is full screen (each one of the Render panel's resolutions). Browsers do not
+load the page from a `file://` address.
 
 The Export panel's `Web page (.zip)` format downloads the same folder for the open document, as the
 editor shows it, saved or not (`POST /api/export`). Unzip it onto a web server.

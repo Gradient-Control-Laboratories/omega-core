@@ -1247,3 +1247,55 @@ body.embedded #editor-top-controls {
     flex-shrink: 0;
     margin: 10px 10px 0;
 }
+
+/* ?transport: a video's controls along the bottom of the view (main.js builds them). */
+#video-transport {
+    position: absolute;
+    left: 50%;
+    bottom: 12px;
+    transform: translateX(-50%);
+    width: min(560px, calc(100% - 180px));
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 6px 12px;
+    background: rgba(20, 20, 20, 0.72);
+    border: 1px solid #3a3a3a;
+    border-radius: 10px;
+    z-index: 10;
+    font: 12px/1 var(--font-mono, "IBM Plex Mono", monospace);
+    color: #ddd;
+}
+
+/* Captions stand clear above the transport. */
+body.video-transport .caption-layer {
+    bottom: calc(6% + 44px);
+}
+
+#video-transport button {
+    flex: 0 0 auto;
+    width: 28px;
+    height: 24px;
+    padding: 0;
+    border: none;
+    border-radius: 6px;
+    background: transparent;
+    color: #eee;
+    cursor: pointer;
+}
+
+#video-transport button:hover,
+#video-transport button:focus-visible {
+    background: #333;
+}
+
+#video-scrub {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+#video-time {
+    flex: 0 0 auto;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
