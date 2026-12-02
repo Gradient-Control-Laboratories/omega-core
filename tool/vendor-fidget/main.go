@@ -1,8 +1,8 @@
 // Command vendor-fidget copies the Fidget source trees from a checkout of the
-// pinned fork revision into internal/fidget/vendor, and reports how each fork
+// pinned fork revision into third_party/fidget, and reports how each fork
 // manifest differs from the vendored one.
 //
-// The pin is recorded in internal/fidget/vendor/FIDGET_PIN. The tool refuses a
+// The pin is recorded in third_party/fidget/FIDGET_PIN. The tool refuses a
 // checkout that is not at the pinned commit or that has local changes, so the
 // vendored sources always correspond to a commit anyone can fetch.
 //
@@ -25,6 +25,8 @@ import (
 	"path/filepath"
 	"strings"
 )
+
+const defaultVendorDir = "third_party/fidget"
 
 // crates lists the vendored Fidget crates.
 var crates = []string{
@@ -51,7 +53,7 @@ func main() {
 func run(args []string, out io.Writer) error {
 	fs := flag.NewFlagSet("vendor-fidget", flag.ContinueOnError)
 	fork := fs.String("fork", "", "path to a checkout of the fork at the pinned commit (required)")
-	vendor := fs.String("vendor", "internal/fidget/vendor", "vendored fidget directory, relative to the repository root")
+	vendor := fs.String("vendor", defaultVendorDir, "vendored fidget directory, relative to the repository root")
 	pinPath := fs.String("pin", "", "pin file (default: FIDGET_PIN inside -vendor)")
 	dryRun := fs.Bool("dry-run", false, "report what would change without writing anything")
 	if err := fs.Parse(args); err != nil {

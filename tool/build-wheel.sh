@@ -24,10 +24,10 @@ PROGRAMS_ONLY=false
 
 fail() { echo "build-wheel: $*" >&2; exit 1; }
 
-for sub in internal/fidget/vendor/openvdb internal/fidget/vendor/tbb internal/fidget/vendor/imath \
-           internal/fidget/vendor/blosc internal/fidget/vendor/zlib; do
-  [ -f "${ROOT_DIR}/${sub}/CMakeLists.txt" ] ||
-    fail "${sub} is empty: run (cd ${ROOT_DIR} && git submodule update --init --recursive)"
+CPP_DEPS_DIR="${OMEGA_CPP_DEPS_DIR:-${ROOT_DIR}/third_party/cpp}"
+for sub in openvdb tbb imath blosc zlib manifold; do
+  [ -f "${CPP_DEPS_DIR}/${sub}/CMakeLists.txt" ] ||
+    fail "${CPP_DEPS_DIR}/${sub} is empty: set OMEGA_CPP_DEPS_DIR or run (cd ${ROOT_DIR} && git submodule update --init --recursive)"
 done
 
 case "$(uname -s)" in

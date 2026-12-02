@@ -48,9 +48,10 @@ confirmOrExit() {
   fi
 }
 
-if [ ! -f "${ROOT_DIR}/backend/mesh/manifold/vendor/manifold/CMakeLists.txt" ]; then
+CPP_DEPS_DIR="${OMEGA_CPP_DEPS_DIR:-${ROOT_DIR}/third_party/cpp}"
+if [ ! -f "${CPP_DEPS_DIR}/manifold/CMakeLists.txt" ]; then
   echo ""
-  echo "backend/mesh/manifold/vendor/manifold appears empty. Run:"
+  echo "${CPP_DEPS_DIR}/manifold appears empty. Run:"
   echo "    (cd ${ROOT_DIR} && git submodule update --init --recursive)"
   confirmOrExit "Continue anyway? (Y/n): "
 fi
@@ -58,7 +59,7 @@ fi
 # Release profile is mandatory for fidget: the meshSdf oracle runs ~13x slower on
 # the hot BSP + Fast GWN loop in debug, and the cgo LDFLAGS point at
 # target/release.
-cd "${ROOT_DIR}/internal/fidget/internal/rust"
+cd "${ROOT_DIR}/internal/rust/render"
 set +e
 cargo build --release --target-dir "${ROOT_DIR}/target"
 RESULT=$?
@@ -72,7 +73,7 @@ echo ""
 
 # gpu-eval: the headless WGSL runner the GPU field-parity test drives
 # (internal/fidget/internal/gpuparity), which skips when the binary is missing.
-cd "${ROOT_DIR}/internal/fidget/internal/gpu-eval"
+cd "${ROOT_DIR}/internal/rust/gpu-eval"
 set +e
 cargo build --release --target-dir "${ROOT_DIR}/target"
 RESULT=$?
@@ -87,7 +88,7 @@ echo ""
 # fidget-wasm and fidget-wgpu-web: browser WebAssembly bundles, built only when
 # --wasm-out <dir> is provided (used by omega web applications).
 if [ -n "$WASM_OUT" ]; then
-  WB_VERSION="$(grep -A1 '^name = "wasm-bindgen"$' "${ROOT_DIR}/internal/fidget/internal/wgpu-web/Cargo.lock" | sed -n 's/version = "\(.*\)"/\1/p')"
+  WB_VERSION="$(grep -A1 '^name = "wasm-bindgen"$' "${ROOT_DIR}/internal/rust/wgpu-web/Cargo.lock" | sed -n 's/version = "\(.*\)"/\1/p')"
   if ! rustup target list --installed 2>/dev/null | grep -q '^wasm32-unknown-unknown$'; then
     echo "WARNING: Rust target 'wasm32-unknown-unknown' is not installed."
     echo "  Skipping fidget-wasm (required for 'Browser DC' mesh export in omega web apps)"
@@ -97,7 +98,7 @@ if [ -n "$WASM_OUT" ]; then
     echo "    rustup target add wasm32-unknown-unknown"
     confirmOrExit "Continue without building WASM targets? (Y/n): "
   else
-    cd "${ROOT_DIR}/internal/fidget/internal/wasm"
+    cd "${ROOT_DIR}/internal/rust/wasm"
     set +e
     cargo build --release --target wasm32-unknown-unknown --target-dir "${ROOT_DIR}/target"
     RESULT=$?
@@ -121,7 +122,7 @@ if [ -n "$WASM_OUT" ]; then
       echo "    cargo install wasm-bindgen-cli --version ${WB_VERSION}"
       confirmOrExit "Continue without fidget-wgpu-web? (Y/n): "
     else
-      cd "${ROOT_DIR}/internal/fidget/internal/wgpu-web"
+      cd "${ROOT_DIR}/internal/rust/wgpu-web"
       set +e
       cargo build --release --target wasm32-unknown-unknown --target-dir "${ROOT_DIR}/target" &&
         wasm-bindgen --target web --out-dir "${WASM_OUT}/fidget-wgpu" --out-name fidget_wgpu \
@@ -140,8 +141,8 @@ fi
 
 # Release profile is mandatory for manifold: backend/mesh/manifold cgo LDFLAGS
 # link against target/release/libmanifold_glue, and build.rs CMake-builds the
-# backend/mesh/manifold/vendor/manifold C++ submodule.
-cd "${ROOT_DIR}/backend/mesh/manifold/internal/rust"
+# third_party/cpp/manifold C++ submodule.
+cd "${ROOT_DIR}/internal/rust/manifold_glue"
 set +e
 cargo build --release --target-dir "${ROOT_DIR}/target"
 RESULT=$?

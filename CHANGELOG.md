@@ -316,6 +316,13 @@ from `1.0.0` onward).
 
 ### Changed
 
+- **Aligned non-Go directory layout (`internal/rust/`, `third_party/fidget/`, `third_party/cpp/`)**:
+  Consolidated all 9 internal Rust crates (`render`, `manifold_glue`, `tape-core`, `tape-py`,
+  `wgpu-gbuf`, `gpu-eval`, `wgpu-render`, `wasm`, `wgpu-web`) under `internal/rust/`, moved the
+  vendored `Gradient-Control-Laboratories/fidget` fork (preserving upstream layout) to
+  `third_party/fidget/`, unified all 6 C++ submodules (`blosc`, `imath`, `manifold`, `openvdb`,
+  `tbb`, `zlib`) under `third_party/cpp/`, and added strict absolute-path `OMEGA_CPP_DEPS_DIR` and
+  `OMEGA_TAPE_PROTO` environment overrides in `build.rs` for offline downstream builds.
 - **Process and coat reliefs are measured down from their peaks**: `sheet.checkerPlateSteel` and
   `stuccoEmbossedAluminum`, `coating.powderCoat`, `wrinkleCoat`, `sandCoat`, `hammertone` and
   `chippedPaint`, `cast.sandCast`, `printed.fdm`, `resin` and `powderBed`, and `molded.leatherGrain`

@@ -1,6 +1,6 @@
 use std::path::{Path, PathBuf};
 
-// Build manifold from backend/mesh/manifold/vendor/manifold as a static lib, then compile our thin
+// Build manifold from third_party/cpp/manifold as a static lib, then compile our thin
 // C-ABI glue (manifold_glue.cpp) and link it all together. The resulting
 // dylib exposes a flat C interface that the Go package calls via cgo.
 //
@@ -9,18 +9,32 @@ use std::path::{Path, PathBuf};
 // disabling MANIFOLD_PAR removes the TBB integration headache. Cross-section
 // (2D) is also off because the boolean composer never touches 2D paths.
 fn main() {
+    println!("cargo:rerun-if-env-changed=OMEGA_CPP_DEPS_DIR");
     let manifest = PathBuf::from(std::env::var_os("CARGO_MANIFEST_DIR").expect("CARGO_MANIFEST_DIR"));
     let workspace_root = manifest
         .ancestors()
-        .nth(5)
-        .expect("workspace root above backend/mesh/manifold/internal/rust");
-    let vendor = workspace_root.join("backend/mesh/manifold/vendor");
+        .nth(3)
+        .expect("workspace root above internal/rust/manifold_glue");
+    let vendor = match std::env::var_os("OMEGA_CPP_DEPS_DIR") {
+        Some(dir) if !dir.is_empty() => {
+            let p = PathBuf::from(dir);
+            if !p.is_absolute() {
+                panic!(
+                    "OMEGA_CPP_DEPS_DIR must be an absolute path, got: {}",
+                    p.display()
+                );
+            }
+            p
+        }
+        _ => workspace_root.join("third_party/cpp"),
+    };
 
     if !vendor.join("manifold").join("CMakeLists.txt").exists() {
         panic!(
-            "backend/mesh/manifold/vendor/manifold submodule not initialized. Run:\n  \
-             git submodule update --init --recursive\n\
+            "manifold C++ dependency not found in {}. Set OMEGA_CPP_DEPS_DIR or run:\n  \
+             git submodule update --init --recursive\n  \
              from {}",
+            vendor.display(),
             workspace_root.display()
         );
     }

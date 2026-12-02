@@ -9,9 +9,9 @@ from, never from a list kept by hand, so a dependency added or bumped is in the 
 - Rust: the standard library, and every crate ``cargo metadata`` resolves as a normal (linked) dependency of
   ``render`` for this machine's target -- each crate's own LICENSE / COPYING / NOTICE files, a ``LICENSES/``
   folder's, and epaint's font licences (``fonts/*.txt``). Build and dev dependencies are not linked and are left out.
-- C/C++: the libraries render.a bundles (internal/fidget/vendor: OpenVDB, oneTBB, Imath, c-blosc, zlib).
+- C/C++: the libraries render.a bundles (third_party/cpp: OpenVDB, oneTBB, Imath, c-blosc, zlib).
 
-A vendored crate's text is its folder's parent's (internal/fidget/vendor/LICENSE, MPL-2.0). A crate published with
+A vendored crate's text is its folder's parent's (third_party/fidget/LICENSE, MPL-2.0). A crate published with
 no licence file at all gets the standard text of a licence its SPDX expression offers -- Apache-2.0 when it does,
 else MIT with the crate's authors as the copyright holders, else MPL-2.0 -- from the Rust toolchain's SPDX texts.
 One that offers none of these stops the build: a wheel never ships a component whose terms it does not carry.
@@ -73,7 +73,7 @@ class Texts:
                  "Everything below is linked into the two programs this wheel ships. Each component names the",
                  "texts that are its terms; each text follows once, with the components it covers. Written by",
                  "omega-core's tool/third_party_licenses.py from the sources the programs were built from. The",
-                 "MPL-2.0 components' source is omega-core's repository (internal/fidget/vendor) and crates.io.", ""]
+                 "MPL-2.0 components' source is omega-core's repository (third_party/fidget) and crates.io.", ""]
         section = None
         for this, component, licence, digests in self.components:
             if this != section:
@@ -138,7 +138,7 @@ def rust(texts: Texts) -> None:
     packages = {p["id"]: p for p in meta["packages"]}
     nodes = {n["id"]: n for n in meta["resolve"]["nodes"]}
     members = set(meta["workspace_members"])
-    vendor = ROOT / "internal/fidget/vendor"
+    vendor = ROOT / "third_party/fidget"
     mpl = (vendor / "LICENSE").read_text()
     standard = standard_texts()
     root = next(i for i, p in packages.items() if p["name"] == "render" and i in members)
@@ -181,7 +181,7 @@ def rust(texts: Texts) -> None:
 
 def native(texts: Texts) -> None:
     for name in NATIVE:
-        folder = ROOT / "internal/fidget/vendor" / name
+        folder = ROOT / "third_party/cpp" / name
         revision = run("git", "-C", str(folder), "describe", "--tags", "--always").strip()
         files = licence_files(folder)
         if not files:
