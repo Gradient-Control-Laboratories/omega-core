@@ -44,8 +44,8 @@ spl = specimen(tpms.splitP(c, 1, 0.5, 0.25), 3 * step,  yTop);
 gf = tpms.gyroid(c);
 vThick   = specimen(lattice.solidify(gf, 0),                -1.5 * step, yMid);
 vThin    = specimen(lattice.solidify(gf, 0, wall),          -0.5 * step, yMid);
-vInverse = specimen(lattice.solidify(neg(gf), 0),            0.5 * step, yMid);
-vThinInv = specimen(neg(lattice.solidify(gf, 0, wall)),      1.5 * step, yMid);
+vInverse = specimen(lattice.solidify(-gf, 0),            0.5 * step, yMid);
+vThinInv = specimen(-lattice.solidify(gf, 0, wall),      1.5 * step, yMid);
 
 // Row 3: a long block grading from gyroid to diamond along X. The blend is 1
 // (gyroid) at the left end and 0 (diamond) at the right.

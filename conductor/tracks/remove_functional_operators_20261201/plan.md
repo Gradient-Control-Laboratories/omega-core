@@ -56,21 +56,21 @@ This plan executes the removal of the 9 legacy functional operator primitives (`
 
 ## Phase 2: Migrate `stdlib/`, `examples/`, and Test Fixtures
 
-- [~] Task: Migrate `stdlib/` and `examples/` with `gsl fix`
-  - [ ] Build `bin/gsl` via `./tool/build-cli.sh` and run `bin/gsl fix -operators -logical stdlib examples`.
-  - [ ] Confirm zero remaining functional calls to `add`, `sub`, `mul`, `div`, `mod`, `neg`, `and`,
+- [x] Task: Migrate `stdlib/` and `examples/` with `gsl fix`
+  - [x] Build `bin/gsl` via `./tool/build-cli.sh` and run `bin/gsl fix -operators -logical stdlib examples`.
+  - [x] Confirm zero remaining functional calls to `add`, `sub`, `mul`, `div`, `mod`, `neg`, `and`,
         `or`, `not` across `stdlib/**/*.gsl` and `examples/**/*.gsl`.
-  - [ ] Rebuild pre-parsed standard library protobufs via `./tool/build-stdlib.sh`.
-- [ ] Task: Migrate remaining test fixtures across `*_test.go` and `testdata/`
-  - [ ] Identify all Go test files and `testdata/` `.gsl` files calling any of the 9 functional
+  - [x] Rebuild pre-parsed standard library protobufs via `./tool/build-stdlib.sh`.
+- [x] Task: Migrate remaining test fixtures across `*_test.go` and `testdata/`
+  - [x] Identify all Go test files and `testdata/` `.gsl` files calling any of the 9 functional
         operators (excluding tests that specifically test `cmd/fix` or the new parse errors).
-  - [ ] Migrate those fixtures to infix/prefix syntax and run `./tool/test-go.sh` to verify 100%
+  - [x] Migrate those fixtures to infix/prefix syntax and run `./tool/test-go.sh` to verify 100%
         green tests.
-- [ ] Task: Phase Verification & Checkpoint (Refer to `workflow.md`)
+- [x] Task: Phase Verification & Checkpoint (Refer to `workflow.md`)
 
 ## Phase 3: Remove Functional Operator Primitives & Add Parse Error Suggestions
 
-- [ ] Task: Write failing parser and identifier validation tests (Red phase)
+- [~] Task: Write failing parser and identifier validation tests (Red phase)
   - [ ] Add unit tests in `parser/internal/identifier2/` verifying `ValidateCall` rejects all 9
         names (`add`, `sub`, `mul`, `div`, `mod`, `neg`, `and`, `or`, `not`) with the exact
         operator replacement and `(or run 'gsl fix')`.

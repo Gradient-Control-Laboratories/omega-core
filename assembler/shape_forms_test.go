@@ -28,8 +28,8 @@ func TestDifferenceListAndOperatorForms(t *testing.T) {
 		// The chamfer-blend families' list forms are not their two-field forms under a
 		// non-sharp blend (the list form blends edge and vertex planes the pair
 		// form leaves out), so these compare with the intersection they are made of.
-		{"differenceChamferRound([" + a + ", " + b + "], 0.7, 0.3)", "intersectChamferRound([" + a + ", neg(" + b + ")], 0.7, 0.3)", "applied(differenceChamferRound(0.7, 0.3), [" + a + ", " + b + "])"},
-		{"differenceChamferBlend([" + a + ", " + b + "], 0.7, intersectRound(0.3))", "intersectChamferBlend([" + a + ", neg(" + b + ")], 0.7, intersectRound(0.3))", "applied(differenceChamferBlend(0.7, intersectRound(0.3)), [" + a + ", " + b + "])"},
+		{"differenceChamferRound([" + a + ", " + b + "], 0.7, 0.3)", "intersectChamferRound([" + a + ", -(" + b + ")], 0.7, 0.3)", "applied(differenceChamferRound(0.7, 0.3), [" + a + ", " + b + "])"},
+		{"differenceChamferBlend([" + a + ", " + b + "], 0.7, intersectRound(0.3))", "intersectChamferBlend([" + a + ", -(" + b + ")], 0.7, intersectRound(0.3))", "applied(differenceChamferBlend(0.7, intersectRound(0.3)), [" + a + ", " + b + "])"},
 		{"differenceRvachev([" + a + ", " + b + "], 0.7)", "differenceRvachev(" + a + ", " + b + ", 0.7)", "applied(differenceRvachev(0.7), [" + a + ", " + b + "])"},
 	} {
 		if d := differenceAtWith(t, prelude, f.list, f.pair, samplePoints); d > 1e-9 {
@@ -41,7 +41,7 @@ func TestDifferenceListAndOperatorForms(t *testing.T) {
 	}
 	// Three fields: the target minus both tools.
 	three := "differenceRound([" + a + ", " + b + ", " + c + "], 0.7)"
-	want := "intersectRound([" + a + ", neg(" + b + "), neg(" + c + ")], 0.7)"
+	want := "intersectRound([" + a + ", -(" + b + "), -(" + c + ")], 0.7)"
 	if d := differenceAt(t, three, want, samplePoints); d > 1e-9 {
 		t.Errorf("%s differs from %s by %g", three, want, d)
 	}

@@ -248,7 +248,7 @@ rain(intensity, @range(1, 4) dropSize) {
   period = 1 / (0.0002 * intensity * cellSize * cellSize);
   base = floor([p.x / cellSize, p.y / cellSize, 0]);
   relief = reduce(0.0, (acc, i) {
-    cell = base + [mod(i, 5) - 2, floor(i / 5) - 2, 0];
+    cell = base + [i % 5 - 2, floor(i / 5) - 2, 0];
     h = noiseHash3([cell.x + 71, cell.y + 13, 0]);
     cycles = time / period + h.x;
     drop = floor(cycles);
@@ -354,7 +354,7 @@ mudPot(@range(2, 20) bubbleSize, @range(0.5, 5) period, @range(0, 1) thinness) {
   cellSize = 3 * bubbleSize;
   base = floor([p.x / cellSize, p.y / cellSize, 0]);
   found = reduce([0.0, 1000], (acc, i) {
-    cell = base + [mod(i, 3) - 1, floor(i / 3) - 1, 0];
+    cell = base + [i % 3 - 1, floor(i / 3) - 1, 0];
     h = noiseHash3([cell.x + 3, cell.y + 97, 0]);
     x = p.x - (cell.x + 0.33 + 0.33 * h.x) * cellSize;
     y = p.y - (cell.y + 0.33 + 0.33 * h.y) * cellSize;

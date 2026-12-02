@@ -18,8 +18,8 @@ gap = 72;      // spacing between the balls
 
 // Each field is a noise measure clipped to a ball at the origin. Naming them
 // lets remap re-derive each under a shifted p to slide it sideways.
-f1    = add(noise.cellular(cell) - 12,        sphere(r));
-f2    = add(-(noise.cellularF2(cell) - 16),   sphere(r));
+f1    = noise.cellular(cell) - 12 + sphere(r);
+f2    = -(noise.cellularF2(cell) - 16) + sphere(r);
 edges = max(noise.cellularEdges(cell) - 2.4, sphere(r));
 walls = max(noise.cellularWalls(cell) - 1.2, sphere(r));
 

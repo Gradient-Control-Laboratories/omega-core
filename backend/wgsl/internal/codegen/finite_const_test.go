@@ -14,7 +14,7 @@ import (
 func TestNonFiniteConstantIsAnError(t *testing.T) {
 	for _, c := range []struct{ name, src, value string }{
 		{"division by zero", "k = 0;\nreturn length(p) - 1 / k;\n", "+Inf"},
-		{"mod by zero", "k = 0;\nreturn length(p) - mod(1, k);\n", "NaN"},
+		{"mod by zero", "k = 0;\nreturn length(p) - 1 % k;\n", "NaN"},
 		{"in a list", "k = 0;\nv = [1, 1 / k];\nreturn length(p) - v.y;\n", "+Inf"},
 	} {
 		t.Run(c.name, func(t *testing.T) {

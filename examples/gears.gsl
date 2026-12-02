@@ -7,7 +7,7 @@
 // pressure angle and the helix angle: each gear stays in mesh as you drag.
 
 // One full tooth of travel per second; both gears advance by this phase.
-animate = mod(time, 1);
+animate = time % 1;
 
 // Tooth counts. The larger count turns more slowly.
 @range(9, 100) numTeeth1 = 20;
@@ -44,7 +44,7 @@ pitchR1 = numTeeth1 * moduleVal / 2;
 pitchR2 = numTeeth2 * moduleVal / 2;
 
 gear1 = shaft.body(
-  [shaft.gear(numTeeth1, moduleVal, pressureAngle, helixAngle, neg(thickness) / 2, thickness / 2,
+  [shaft.gear(numTeeth1, moduleVal, pressureAngle, helixAngle, -thickness / 2, thickness / 2,
               shaft.chamferEnd(kSmall), shaft.chamferEnd(kSmall), backlash),
    shaft.chamfer(standoffChamfer),
    shaft.diameter(standoffDiam1, thickness / 2, standoffHeight)],
@@ -52,7 +52,7 @@ gear1 = shaft.body(
   [drill.chamfer(boreDiam1, kSmall), drill.thru(boreDiam1)]);
 
 gear2 = shaft.body(
-  [shaft.gear(numTeeth2, moduleVal, pressureAngle, neg(helixAngle), neg(thickness) / 2, thickness / 2,
+  [shaft.gear(numTeeth2, moduleVal, pressureAngle, -helixAngle, -thickness / 2, thickness / 2,
               shaft.chamferEnd(kSmall), shaft.chamferEnd(kSmall), backlash),
    shaft.chamfer(standoffChamfer),
    shaft.diameter(standoffDiam2, thickness / 2, standoffHeight)],
@@ -64,5 +64,5 @@ gear2 = shaft.body(
 // tooth on its azimuth pi: a turn of pi (n - 1) / n does it for either parity
 // of its count. Then gear 1 turns forward a tooth per unit of phase and gear 2
 // back by the tooth ratio.
-return transform.translate(transform.rotateZ(gear1, 2 * pi * animate / numTeeth1), [neg(pitchR1), 0, 0]),
+return transform.translate(transform.rotateZ(gear1, 2 * pi * animate / numTeeth1), [-pitchR1, 0, 0]),
        transform.translate(transform.rotateZ(gear2, pi * (numTeeth2 - 1) / numTeeth2 - 2 * pi * animate / numTeeth2), [pitchR2, 0, 0]);

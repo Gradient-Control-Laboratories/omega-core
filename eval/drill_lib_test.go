@@ -38,7 +38,7 @@ h = drill.hole([
 
 thru = drill.hole(drill.thru(6.6));
 block = boxCentered([0, 0, -20], [60, 60, 40]);
-solid = max(block, neg(h));
+solid = max(block, -h);
 return solid;
 `
 
@@ -253,7 +253,7 @@ func TestBoreAxisAt(t *testing.T) {
 	const doc = `
 h = drill.hole(drill.blind(6.0, 10.0), 0.0);
 up = remap(h, drill.axisAt([10.0, 0.0, 0.0], vector.dirZ));
-down = remap(h, drill.axisAt(vector.zero, neg(vector.dirZ)));
+down = remap(h, drill.axisAt(vector.zero, -vector.dirZ));
 alongX = remap(h, drill.axisAt(vector.zero, vector.dirX));
 obl = remap(h, drill.axisAt(vector.zero, [1.0, 1.0, 1.0]));
 return up;

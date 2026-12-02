@@ -70,7 +70,7 @@ revolve(profile, axisPoint, axisDirection) {
 // plane to the right of the direction, where revolve reads its profile, and
 // runs counterclockwise seen from the tip of the direction, so toward -Z.
 revolveAngle(axisPoint, axisDirection) {
-  return atan(neg(p.z), ((p.x - axisPoint.x) * axisDirection.y - (p.y - axisPoint.y) * axisDirection.x) / length(axisDirection));
+  return atan(-p.z, ((p.x - axisPoint.x) * axisDirection.y - (p.y - axisPoint.y) * axisDirection.x) / length(axisDirection));
 }
 
 /// A profile revolved through `angle` about a line in its own plane, as
@@ -108,12 +108,12 @@ revolve(profile, axisPoint, axisDirection, angle) {
   // The sweep as a field, negative inside it: on the swept side of both cap
   // planes (of either, for more than half a turn). Two planes, not an angle,
   // so a box near the axis or a cap is bounded tightly.
-  turn = angle >= 0 ? 1 : neg(1);
-  wedge = abs(angle) <= pi ? max(turn * p.z, neg(turn) * farDepth) : min(turn * p.z, neg(turn) * farDepth);
+  turn = angle >= 0 ? 1 : -1;
+  wedge = abs(angle) <= pi ? max(turn * p.z, -turn * farDepth) : min(turn * p.z, -turn * farDepth);
   reach = min(max(abs(revolved), wedge <= 0 ? 0 : nothing),
               length([p.z, max(profile, 0)]),
               length([farDepth, max(farCap, 0)]));
-  return max(revolved, wedge) < 0 ? neg(reach) : reach;
+  return max(revolved, wedge) < 0 ? -reach : reach;
 }
 
 /// A 2D section swept along a closed path in the XY plane. `path` is any
@@ -175,10 +175,10 @@ sweepOpen(section, points) {
   first = normalize(points[1] - points[0]);
   last = normalize(points[count - 1] - points[count - 2]);
   nearest = min(pools.z, pools.w);
-  across = pools.x <= pools.y ? nearest : neg(nearest);
+  across = pools.x <= pools.y ? nearest : -nearest;
   wall = remap(section, [across, p.z, 0]);
   fromFirst = p.xy - points[0];
-  firstDepth = neg(dot(fromFirst, first));
+  firstDepth = -dot(fromFirst, first);
   firstCap = remap(section, [fromFirst.x * first.y - fromFirst.y * first.x, p.z, 0]);
   fromLast = p.xy - points[count - 1];
   lastDepth = dot(fromLast, last);
@@ -187,7 +187,7 @@ sweepOpen(section, points) {
   reach = min(max(abs(wall), onRay <= 0 ? 0 : nothing),
               length([firstDepth, max(firstCap, 0)]),
               length([lastDepth, max(lastCap, 0)]));
-  return max(wall, onRay) < 0 ? neg(reach) : reach;
+  return max(wall, onRay) < 0 ? -reach : reach;
 }
 
 /// sweepOpen along a chain of lines and circular arcs, each edge bent to a
@@ -200,10 +200,10 @@ sweepOpen(section, points, curvatures) {
   first = profileEdgeTangentsXY(points[0], points[1], curvatures[0]).xy;
   last = profileEdgeTangentsXY(points[count - 2], points[count - 1], curvatures[count - 2]).zw;
   nearest = min(pools.z, pools.w);
-  across = pools.x <= pools.y ? nearest : neg(nearest);
+  across = pools.x <= pools.y ? nearest : -nearest;
   wall = remap(section, [across, p.z, 0]);
   fromFirst = p.xy - points[0];
-  firstDepth = neg(dot(fromFirst, first));
+  firstDepth = -dot(fromFirst, first);
   firstCap = remap(section, [fromFirst.x * first.y - fromFirst.y * first.x, p.z, 0]);
   fromLast = p.xy - points[count - 1];
   lastDepth = dot(fromLast, last);
@@ -212,7 +212,7 @@ sweepOpen(section, points, curvatures) {
   reach = min(max(abs(wall), onRay <= 0 ? 0 : nothing),
               length([firstDepth, max(firstCap, 0)]),
               length([lastDepth, max(lastCap, 0)]));
-  return max(wall, onRay) < 0 ? neg(reach) : reach;
+  return max(wall, onRay) < 0 ? -reach : reach;
 }
 
 /// sweepOpen along a chain of mixed edges, each named by a descriptor in
@@ -226,10 +226,10 @@ sweepOpenEdges(section, points, edges) {
   first = profileAnyEdgeTangentsXY(points[0], points[1], edges[0]).xy;
   last = profileAnyEdgeTangentsXY(points[count - 2], points[count - 1], edges[count - 2]).zw;
   nearest = min(pools.z, pools.w);
-  across = pools.x <= pools.y ? nearest : neg(nearest);
+  across = pools.x <= pools.y ? nearest : -nearest;
   wall = remap(section, [across, p.z, 0]);
   fromFirst = p.xy - points[0];
-  firstDepth = neg(dot(fromFirst, first));
+  firstDepth = -dot(fromFirst, first);
   firstCap = remap(section, [fromFirst.x * first.y - fromFirst.y * first.x, p.z, 0]);
   fromLast = p.xy - points[count - 1];
   lastDepth = dot(fromLast, last);
@@ -238,5 +238,5 @@ sweepOpenEdges(section, points, edges) {
   reach = min(max(abs(wall), onRay <= 0 ? 0 : nothing),
               length([firstDepth, max(firstCap, 0)]),
               length([lastDepth, max(lastCap, 0)]));
-  return max(wall, onRay) < 0 ? neg(reach) : reach;
+  return max(wall, onRay) < 0 ? -reach : reach;
 }

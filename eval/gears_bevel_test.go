@@ -47,7 +47,7 @@ spiralA, spiralB = gears.bevelPair(20.0, 20.0, 2.0, 0.35, 1.5707963267948966, 0.
 ratioA, ratioB = gears.bevelPair(15.0, 25.0, 2.0, 0.35, 1.5707963267948966, 0.0, 9.0, 1.0, 1.0, 0.1, 11.0, 16.0, 3.0, 0.4, 6.0, 8.0, 0.25, 0.05, phase);
 sameA = gears.bevelGear(20.0, 2.0, 0.35, 0.7853981633974483, 0.6, 2 * pi * phase / 20.0, 12.0, 1.0, 1.0, 0.1, 14.0, 4.0, 0.4, 8.0, 0.25, 0.05);
 sameLocal = gears.bevelGear(20.0, 2.0, 0.35, 0.7853981633974483, 0.6, pi * 19.0 / 20.0 - 2 * pi * phase / 20.0, 12.0, 1.0, 1.0, 0.1, 14.0, 4.0, 0.4, 8.0, 0.25, 0.05);
-sameB = remap(sameLocal, [neg(p.z), p.y, p.x]);
+sameB = remap(sameLocal, [-p.z, p.y, p.x]);
 return min(straightA, straightB);
 `
 
@@ -500,7 +500,7 @@ rot1 = 2 * pi * phase / 20.0;
 rot2 = pi * 19.0 / 20.0 - 2 * pi * phase / 20.0;
 f1 = tooth(20.0, 20.0, 1.0, rot1, 14.0, 8.0);
 f2local = tooth(20.0, 20.0, -1.0, rot2, 14.0, 8.0);
-f2 = remap(f2local, [neg(p.z), p.y, p.x]);
+f2 = remap(f2local, [-p.z, p.y, p.x]);
 c1 = coarse(20.0, 20.0, 1.0, rot1, 14.0, 8.0);
 f1.color = [0.8, 0.2, 0.2];
 f2.color = [0.2, 0.4, 0.8];

@@ -43,14 +43,14 @@ unionSharp(fields) {
 
 /// Sharp CSG difference: target minus tool.
 differenceSharp(target, tool) {
-  return max(target, neg(tool));
+  return max(target, -tool);
 }
 
 /// The solid bounded by several surfaces that do not cross or touch: an
 /// outline with its holes, islands inside those holes, separate parts, in any
 /// order. Pass [field1, field2, ...] as one collection, each field negative on
 /// the solid's side of its own surface: a profileXY loop wound counterclockwise
-/// for an outline or an island and clockwise for a hole, or neg() of a solid to
+/// for an outline or an island and clockwise for a hole, or `-solid` to
 /// make it a void. Where each field is an exact distance the result is exact
 /// everywhere: the nearest surface's distance, with that surface's sign.
 /// Nothing checks the winding. A field negative on the wrong side reads as its
@@ -68,7 +68,7 @@ nested(fields) {
   outside = reduce([nothing, 0], (best, field) { return [min(best.x, max(abs(field), field >= 0 ? 0 : nothing)), 0]; }, fields).x;
   inside = reduce([nothing, 0], (best, field) { return [min(best.x, max(abs(field), field < 0 ? 0 : nothing)), 0]; }, fields).x;
   nearest = reduce([nothing, 0], (best, field) { return [min(best.x, abs(field)), 0]; }, fields).x;
-  return outside <= inside ? nearest : neg(nearest);
+  return outside <= inside ? nearest : -nearest;
 }
 
 /// Round CSG intersection with fillet `radius`. The intersection edge
@@ -81,7 +81,7 @@ nested(fields) {
 intersectRound(a, b, radius) {
   inset1 = max(a + radius, 0);
   inset2 = max(b + radius, 0);
-  return min(neg(radius), max(a, b)) + length([inset1, inset2]);
+  return min(-radius, max(a, b)) + length([inset1, inset2]);
 }
 
 /// Round CSG intersection of three SDFs with fillet `radius`. Fillets
@@ -90,7 +90,7 @@ intersectRound(a, b, c, radius) {
   inset1 = max(a + radius, 0);
   inset2 = max(b + radius, 0);
   inset3 = max(c + radius, 0);
-  return min(neg(radius), max(a, b, c)) + length([inset1, inset2, inset3]);
+  return min(-radius, max(a, b, c)) + length([inset1, inset2, inset3]);
 }
 
 /// Round CSG intersection of N SDFs.
@@ -128,20 +128,20 @@ intersectRound(radius) {
 //
 // The same as hg_sdf's fOpUnionRound (https://mercury.sexy/hg_sdf/).
 unionRound(a, b, radius) {
-  return neg(intersectRound(neg(a), neg(b), radius));
+  return -intersectRound(-a, -b, radius);
 }
 
 /// Round CSG union of three SDFs with fillet `radius`.
 unionRound(a, b, c, radius) {
-  return neg(intersectRound(neg(a), neg(b), neg(c), radius));
+  return -intersectRound(-a, -b, -c, radius);
 }
 
 /// Round CSG union of N SDFs.
 unionRound(fields, radius) {
   negated = map((field) {
-    return neg(field);
+    return -field;
   }, fields);
-  return neg(intersectRound(negated, radius));
+  return -intersectRound(negated, radius);
 }
 
 /// Partial application of unionRound: binds the fillet radius and returns the
@@ -155,7 +155,7 @@ unionRound(radius) {
 //
 // The same as hg_sdf's fOpDifferenceRound (https://mercury.sexy/hg_sdf/).
 differenceRound(target, tool, radius) {
-  return intersectRound(target, neg(tool), radius);
+  return intersectRound(target, -tool, radius);
 }
 
 /// Lp-norm blend intersection of a list of SDFs. Interpolates between a sharp
@@ -174,7 +174,7 @@ intersectLp(fields, width, exponent) {
     inset = max(field + width, 0);
     return runningSum + pow(inset / normalizer, exponent);
   }, fields);
-  return min(neg(width), peak) + peakInset * pow(sumOfPowers, 1 / exponent);
+  return min(-width, peak) + peakInset * pow(sumOfPowers, 1 / exponent);
 }
 
 /// Lp-norm blend intersection of two SDFs (see the list form).
@@ -198,9 +198,9 @@ intersectLp(width, exponent) {
 /// (exponent == 2). A larger exponent is sharper; `width` sets the blend width.
 unionLp(fields, width, exponent) {
   negated = map((field) {
-    return neg(field);
+    return -field;
   }, fields);
-  return neg(intersectLp(negated, width, exponent));
+  return -intersectLp(negated, width, exponent);
 }
 
 /// Lp-norm blend union of two SDFs (see the list form).
@@ -222,7 +222,7 @@ unionLp(width, exponent) {
 /// Lp-norm blend difference: target minus tool, with an Lp-blended seam
 /// (see intersectLp).
 differenceLp(target, tool, width, exponent) {
-  return intersectLp([target, neg(tool)], width, exponent);
+  return intersectLp([target, -tool], width, exponent);
 }
 
 /// Exponential (log-sum-exp) blend intersection of a list of SDFs — a smooth
@@ -264,9 +264,9 @@ intersectExponential(width) {
 // Inigo Quilez's exponential smooth minimum (https://iquilezles.org/articles/smin/).
 unionExponential(fields, width) {
   negated = map((field) {
-    return neg(field);
+    return -field;
   }, fields);
-  return neg(intersectExponential(negated, width));
+  return -intersectExponential(negated, width);
 }
 
 /// Exponential blend union of two SDFs (see the list form).
@@ -288,7 +288,7 @@ unionExponential(width) {
 /// Exponential blend difference: target minus tool, with a log-sum-exp seam
 /// (see intersectExponential).
 differenceExponential(target, tool, width) {
-  return intersectExponential([target, neg(tool)], width);
+  return intersectExponential([target, -tool], width);
 }
 
 // Chamfer building blocks over a list of distance fields. In 3D the
@@ -328,17 +328,17 @@ intersectChamferVertices(fields, offset) {
 /// Union counterpart of intersectChamferEdges.
 unionChamferEdges(fields, offset) {
   negated = map((field) {
-    return neg(field);
+    return -field;
   }, fields);
-  return neg(intersectChamferEdges(negated, offset));
+  return -intersectChamferEdges(negated, offset);
 }
 
 /// Union counterpart of intersectChamferVertices.
 unionChamferVertices(fields, offset) {
   negated = map((field) {
-    return neg(field);
+    return -field;
   }, fields);
-  return neg(intersectChamferVertices(negated, offset));
+  return -intersectChamferVertices(negated, offset);
 }
 
 /// Chamfered CSG intersection: the bevel (a + b + offset) / sqrt2 replaces
@@ -389,21 +389,21 @@ intersectChamfer(offset) {
 //
 // The same as hg_sdf's fOpUnionChamfer (https://mercury.sexy/hg_sdf/).
 unionChamfer(a, b, offset) {
-  return neg(intersectChamfer(neg(a), neg(b), offset));
+  return -intersectChamfer(-a, -b, offset);
 }
 
 /// Chamfered CSG union of three SDFs.
 unionChamfer(a, b, c, offset) {
-  return neg(intersectChamfer(neg(a), neg(b), neg(c), offset));
+  return -intersectChamfer(-a, -b, -c, offset);
 }
 
 /// Chamfered CSG union of N SDFs. `offset` is a scalar, or
 /// [edgeOffset, vertexOffset] to set edges and vertices separately.
 unionChamfer(fields, offset) {
   negated = map((field) {
-    return neg(field);
+    return -field;
   }, fields);
-  return neg(intersectChamfer(negated, offset));
+  return -intersectChamfer(negated, offset);
 }
 
 /// Partial application of unionChamfer: binds the chamfer offset and returns
@@ -416,7 +416,7 @@ unionChamfer(offset) {
 //
 // The same as hg_sdf's fOpDifferenceChamfer (https://mercury.sexy/hg_sdf/).
 differenceChamfer(target, tool, offset) {
-  return intersectChamfer(target, neg(tool), offset);
+  return intersectChamfer(target, -tool, offset);
 }
 
 /// Chamfered CSG intersection by depth: the bevel is the plane `depth` in from
@@ -469,7 +469,7 @@ chamferDepthFromWidth(width, normalA, normalB) {
 /// with unit gradient at an edge of any angle. The normals are each solid's
 /// outward ones, as for the intersection.
 unionChamferNormalized(a, b, depth, normalA, normalB) {
-  return neg(intersectChamferNormalized(neg(a), neg(b), depth, neg(normalA), neg(normalB)));
+  return -intersectChamferNormalized(-a, -b, depth, -normalA, -normalB);
 }
 
 /// unionChamferNormalized taking each face's normal from its own field's
@@ -482,7 +482,7 @@ unionChamferNormalized(a, b, depth) {
 /// differenceChamfer's surface with unit gradient at any edge. `toolNormal` is
 /// the tool's own outward normal; the cut's face points the other way.
 differenceChamferNormalized(target, tool, depth, targetNormal, toolNormal) {
-  return intersectChamferNormalized(target, neg(tool), depth, targetNormal, neg(toolNormal));
+  return intersectChamferNormalized(target, -tool, depth, targetNormal, -toolNormal);
 }
 
 /// differenceChamferNormalized taking each face's normal from its own field's
@@ -511,7 +511,7 @@ intersectChamferSetbacks(a, b, setbackA, setbackB, normalA, normalB) {
 /// solid's face, `setbackB` along the second's. The normals are each solid's
 /// outward ones, as for the intersection.
 unionChamferSetbacks(a, b, setbackA, setbackB, normalA, normalB) {
-  return neg(intersectChamferSetbacks(neg(a), neg(b), setbackA, setbackB, neg(normalA), neg(normalB)));
+  return -intersectChamferSetbacks(-a, -b, setbackA, setbackB, -normalA, -normalB);
 }
 
 /// Difference counterpart of intersectChamferSetbacks: target minus tool,
@@ -519,7 +519,7 @@ unionChamferSetbacks(a, b, setbackA, setbackB, normalA, normalB) {
 /// `toolNormal` is the tool's own outward normal; the cut's face points the
 /// other way.
 differenceChamferSetbacks(target, tool, targetSetback, toolSetback, targetNormal, toolNormal) {
-  return intersectChamferSetbacks(target, neg(tool), targetSetback, toolSetback, targetNormal, neg(toolNormal));
+  return intersectChamferSetbacks(target, -tool, targetSetback, toolSetback, targetNormal, -toolNormal);
 }
 
 /// Chamfered intersection whose chamfer planes are joined by a round fillet
@@ -577,7 +577,7 @@ unionChamferRound(offset, radius) {
 /// Chamfered + rounded CSG difference: target minus tool with a chamfered cut
 /// whose planes are joined by a round fillet of `radius`.
 differenceChamferRound(target, tool, offset, radius) {
-  return intersectChamferRound(target, neg(tool), offset, radius);
+  return intersectChamferRound(target, -tool, offset, radius);
 }
 
 /// Chamfered intersection whose chamfer planes are combined by `blend`
@@ -654,7 +654,7 @@ unionChamferBlend(offset, blend) {
 /// Chamfered CSG difference: target minus tool, with the chamfer planes
 /// combined by the intersection operator `blend` (see intersectChamferBlend).
 differenceChamferBlend(target, tool, offset, blend) {
-  return intersectChamferBlend(target, neg(tool), offset, blend);
+  return intersectChamferBlend(target, -tool, offset, blend);
 }
 
 /// Edge-coordinate fillets. For each pair of fields in the list, `profile`
@@ -697,10 +697,10 @@ unionRoundExact(a, b, radius, normalA, normalB) {
 /// normalB: the De Morgan dual of the five-argument
 /// unionRoundExact, which negates the normals along with the fields.
 intersectRoundExact(a, b, radius, normalA, normalB) {
-  return neg(unionRoundExact(
-    neg(a),
-    neg(b),
-    radius, neg(normalA), neg(normalB)));
+  return -unionRoundExact(
+    -a,
+    -b,
+    radius, -normalA, -normalB);
 }
 
 // The least-norm Newton step toward the edge {field1 = 0, field2 = 0} from
@@ -718,7 +718,7 @@ edgeProjectFrom(v1, v2, n1, n2, c) {
   // out of range. It is a clamp, not a rescaling, so that an interval bound
   // over a cell stays as finite as the fields' own.
   reach = 4 * (abs(v1) + abs(v2)) + 0.001;
-  return c - clamp(step, neg(reach), reach);
+  return c - clamp(step, -reach, reach);
 }
 
 // A slide from q along the edge's tangent, the cross product of the fields'
@@ -729,7 +729,7 @@ edgeSlideFrom(q, n1, n2) {
   // the same finite bounds as the step's.
   slide = dot(p - q, t) / max(dot(t, t), 0.000001) * t;
   span = length(p - q);
-  return q + clamp(slide, neg(span), span);
+  return q + clamp(slide, -span, span);
 }
 
 // Whether p is nearest the edge at the point c the steps reached, and the
@@ -836,7 +836,7 @@ cornerStepFrom(v1, v2, v3, n1, n2, n3, c) {
   guarded = (det >= 0 ? 1 : -1) * max(abs(det), 0.000001);
   step = (v1 * c23 + v2 * c31 + v3 * c12) / guarded;
   reach = 4 * (abs(v1) + abs(v2) + abs(v3)) + 0.001;
-  return c - clamp(step, neg(reach), reach);
+  return c - clamp(step, -reach, reach);
 }
 
 // Whether p is nearest the corner at the point c the steps reached, and the
@@ -1029,20 +1029,20 @@ intersectRoundExact(radius) {
 /// the surface a ball of that radius sweeps rolling along the seam, touching
 /// both solids from outside.
 unionRoundExactSteps(a, b, radius, steps) {
-  return neg(intersectRoundExactSteps(neg(a), neg(b), radius, steps));
+  return -intersectRoundExactSteps(-a, -b, radius, steps);
 }
 
 /// Exact rounded union of three fields: the De Morgan dual of the three-field
 /// intersectRoundExactSteps.
 unionRoundExactSteps(a, b, c, radius, steps) {
-  return neg(intersectRoundExactSteps(neg(a), neg(b), neg(c), radius, steps));
+  return -intersectRoundExactSteps(-a, -b, -c, radius, steps);
 }
 
 /// Exact rounded union of a list of fields: the De Morgan dual of the list
 /// intersectRoundExactSteps. Its fillets are concave, so it is exact near each
 /// seam and corner, as the two-field form is.
 unionRoundExactSteps(fields, radius, steps) {
-  return neg(offsetIntersectDistance(fields, -1, radius, steps) - radius);
+  return -(offsetIntersectDistance(fields, -1, radius, steps) - radius);
 }
 
 /// Partial application of unionRoundExactSteps over a list of fields of any
@@ -1122,7 +1122,7 @@ chamferEdgePoint(a, b, iterations, seed) {
 // that the face may curve either way.
 chamferChordPoint(face, c, along, bend, d) {
   q0 = c + along * d;
-  t1 = clamp(neg(chamferRatio(remap(face, q0), dot(remap(face.dp, q0), bend * d))), -1, 1);
+  t1 = clamp(-chamferRatio(remap(face, q0), dot(remap(face.dp, q0), bend * d)), -1, 1);
   q1 = c + (along * cos(t1) + bend * sin(t1)) * d;
   t2 = clamp(t1 - chamferRatio(remap(face, q1), dot(remap(face.dp, q1), (bend * cos(t1) - along * sin(t1)) * d)), -1.5, 1.5);
   q2 = c + (along * cos(t2) + bend * sin(t2)) * d;
@@ -1174,8 +1174,8 @@ intersectChamferSetbacksSteps(a, b, setbackA, setbackB, steps, seed) {
   c = chamferEdgePoint(a, b, steps, seed);
   n1 = chamferUnit(remap(a.dp, c));
   n2 = chamferUnit(remap(b.dp, c));
-  start = chamferChordPoint(a, c, chamferUnit(n1 * dot(n1, n2) - n2), neg(n1), setbackA);
-  end = chamferChordPoint(b, c, chamferUnit(n2 * dot(n1, n2) - n1), neg(n2), setbackB);
+  start = chamferChordPoint(a, c, chamferUnit(n1 * dot(n1, n2) - n2), -n1, setbackA);
+  end = chamferChordPoint(b, c, chamferUnit(n2 * dot(n1, n2) - n1), -n2, setbackB);
   return max(a, b, chamferCut(a, b, c, n1, start, end));
 }
 
@@ -1188,7 +1188,7 @@ intersectChamferSetbacksSteps(a, b, setbackA, setbackB, steps) {
 /// fills the groove, meeting solid 1's face `setbackA` from the seam and solid
 /// 2's `setbackB` from it.
 unionChamferSetbacksSteps(a, b, setbackA, setbackB, steps, seed) {
-  return neg(intersectChamferSetbacksSteps(neg(a), neg(b), setbackA, setbackB, steps, seed));
+  return -intersectChamferSetbacksSteps(-a, -b, setbackA, setbackB, steps, seed);
 }
 
 /// unionChamferSetbacksSteps with the steps started from p.
@@ -1199,7 +1199,7 @@ unionChamferSetbacksSteps(a, b, setbackA, setbackB, steps) {
 /// Difference counterpart of intersectChamferSetbacksSteps: target minus tool,
 /// `targetSetback` along the target's face and `toolSetback` along the cut's.
 differenceChamferSetbacksSteps(target, tool, targetSetback, toolSetback, steps, seed) {
-  return intersectChamferSetbacksSteps(target, neg(tool), targetSetback, toolSetback, steps, seed);
+  return intersectChamferSetbacksSteps(target, -tool, targetSetback, toolSetback, steps, seed);
 }
 
 /// differenceChamferSetbacksSteps with the steps started from p.
@@ -1217,9 +1217,9 @@ intersectChamferAngleSteps(a, b, distance, angle, steps, seed) {
   c = chamferEdgePoint(a, b, steps, seed);
   n1 = chamferUnit(remap(a.dp, c));
   n2 = chamferUnit(remap(b.dp, c));
-  start = chamferChordPoint(a, c, chamferUnit(n1 * dot(n1, n2) - n2), neg(n1), distance);
+  start = chamferChordPoint(a, c, chamferUnit(n1 * dot(n1, n2) - n2), -n1, distance);
   back = chamferUnit(c - start);
-  into = chamferUnit(neg(n1) - back * dot(neg(n1), back));
+  into = chamferUnit(-n1 - back * dot(-n1, back));
   end = chamferLinePoint(b, start, back * cos(angle) + into * sin(angle), distance);
   return max(a, b, chamferCut(a, b, c, n1, start, end));
 }
@@ -1233,7 +1233,7 @@ intersectChamferAngleSteps(a, b, distance, angle, steps) {
 /// starts on solid 1's face `distance` from the seam and fills the groove at
 /// `angle` to that face, turned away from solid 1.
 unionChamferAngleSteps(a, b, distance, angle, steps, seed) {
-  return neg(intersectChamferAngleSteps(neg(a), neg(b), distance, angle, steps, seed));
+  return -intersectChamferAngleSteps(-a, -b, distance, angle, steps, seed);
 }
 
 /// unionChamferAngleSteps with the steps started from p.
@@ -1244,7 +1244,7 @@ unionChamferAngleSteps(a, b, distance, angle, steps) {
 /// Difference counterpart of intersectChamferAngleSteps: target minus tool, the
 /// chamfer starting on the target's face.
 differenceChamferAngleSteps(target, tool, distance, angle, steps, seed) {
-  return intersectChamferAngleSteps(target, neg(tool), distance, angle, steps, seed);
+  return intersectChamferAngleSteps(target, -tool, distance, angle, steps, seed);
 }
 
 /// differenceChamferAngleSteps with the steps started from p.
@@ -1294,8 +1294,8 @@ intersectRvachev(band) {
 
 /// Rvachev R0 union of a list of SDFs (via De Morgan's law).
 unionRvachev(fields, band) {
-  negated = map((field) { return neg(field); }, fields);
-  return neg(intersectRvachev(negated, band));
+  negated = map((field) { return -field; }, fields);
+  return -intersectRvachev(negated, band);
 }
 
 /// Rvachev R0 union of two SDFs (see the list form).
@@ -1316,7 +1316,7 @@ unionRvachev(band) {
 
 /// Rvachev R0 difference: target minus tool.
 differenceRvachev(target, tool, band) {
-  return intersectRvachev([target, neg(tool)], band);
+  return intersectRvachev([target, -tool], band);
 }
 
 // --- difference lists and operators ---

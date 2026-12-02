@@ -9,7 +9,7 @@
 // gear's thickness is. That is why faceWidth here is a fraction of the cone
 // distance instead of a length.
 
-animate = mod(time, 1);
+animate = time % 1;
 
 @range(14, 30) numTeeth1 = 16;
 @range(14, 30) numTeeth2 = 24;

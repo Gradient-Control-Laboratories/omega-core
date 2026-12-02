@@ -645,7 +645,7 @@ rehash(h) {
 // The colony cell that colonyWallsLattice's searches number i, 0 to 26,
 // about base.
 colonyCell(base, i) {
-  return base + [mod(i, 3) - 1, mod(floor(i / 3), 3) - 1, floor(i / 9) - 1];
+  return base + [i % 3 - 1, floor(i / 3) % 3 - 1, floor(i / 9) - 1];
 }
 
 // The one hash of the colony in `cell` that its start, its start time and its
@@ -791,7 +791,7 @@ driftingCellsLattice(q, size, life, velocityFn) {
 // The ith of the nine cells around base in the plane of x and y, the fifth
 // being base itself.
 driftingCellXY(base, i) {
-  return base + [mod(i, 3) - 1, floor(i / 3) - 1, 0];
+  return base + [i % 3 - 1, floor(i / 3) - 1, 0];
 }
 
 // The one hash of a cell in the plane.

@@ -33,7 +33,7 @@
 
 // The plate sits left of the origin: its points and controls are drawn from
 // its corner, so its frame is read where it stands.
-corner = [neg(plateWidth) - 4, neg(plateHeight) / 2];
+corner = [-plateWidth - 4, -plateHeight / 2];
 plateEdges = [edgeLine(),
               edgeBezier(corner + [plateWidth, riseControl]),
               edgeLine(),
@@ -47,8 +47,8 @@ plate = extrude(outline, 0, plateThickness);
 plate.color = sin(pi * outline.u / checkerSize) * sin(pi * p.z / checkerSize) > 0 ? color.gray : color.lightGray;
 
 // The rail: a line, a Bezier bend left, a line and a Bezier bend right.
-section = profileXY([[neg(2), 0], [3, 0], [3, 4], [neg(2), 4]]);
-start = [4, neg(riseLength + 2 * bendReach) / 2];
+section = profileXY([[-2, 0], [3, 0], [3, 4], [-2, 4]]);
+start = [4, -(riseLength + 2 * bendReach) / 2];
 railPoints = [start,
               start + [runLength, 0],
               start + [runLength + bendReach, bendReach],

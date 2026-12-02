@@ -519,8 +519,8 @@ solidWood(@point axisOrigin, @direction(axisOrigin) axisDirection, ringWidth, la
   fileTurn = (atan(local.y, local.x) + 3.14159265) / 6.2831853 * fileCells - 0.5;
   fileBase = floor(fileTurn);
   fileT = fileTurn - fileBase;
-  fileShadeA = fibreFile(mod(fileBase, fileCells), radius, local.z);
-  fileShadeB = fibreFile(mod(fileBase + 1, fileCells), radius, local.z);
+  fileShadeA = fibreFile(fileBase % fileCells, radius, local.z);
+  fileShadeB = fibreFile((fileBase + 1) % fileCells, radius, local.z);
   fibreBlend = fileShadeA + (fileShadeB - fileShadeA) * fileT * fileT * (3 - 2 * fileT);
   // Fine detail (name.detail): its fade reaches 0 by the pixel the viewer
   // stops drawing fine detail at, so the fibre is only worked out where it
@@ -552,7 +552,7 @@ solidWood(@point axisOrigin, @direction(axisOrigin) axisDirection, ringWidth, la
   // it arithmetically.
   rayCells = floor(250 / max(raySize, 0.05) + 0.001);
   turn = (atan(local.y, local.x) + 3.14159265) / 6.2831853 * rayCells;
-  rayIndex = mod(floor(turn), rayCells);
+  rayIndex = floor(turn) % rayCells;
   rayZ = local.z / (12 * raySize) + noiseHash3([rayIndex, rayIndex + 17, 3 * rayIndex + 5]).y;
   rayHash = noiseHash3([rayIndex, floor(rayZ), rayIndex + 401]);
   rayAcross = abs(turn - floor(turn) - 0.2 - 0.6 * rayHash.x) * 6.2831853 * radius / rayCells;
@@ -2917,7 +2917,7 @@ wormAt(local, barkRadius, heartRadius, amount, pins, grubs, fine) {
   found = reduce([0, 0, 1000, 0], (best, o) {
     column = floor(turn) + o.x;
     level = floor(local.z / 100) + o.y;
-    wrapped = mod(column, cells);
+    wrapped = column % cells;
     h = noiseHash3([wrapped, level, wrapped - level + 4099]);
     g = noise.rehash(h);
     pin = h.z < pinShare ? 1 : 0;

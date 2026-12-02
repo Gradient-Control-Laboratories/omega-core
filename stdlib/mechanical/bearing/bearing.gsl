@@ -211,7 +211,7 @@ deepGroove(designation, at) {
   outerRing = roundedRing(pitchR + 0.25 * ball, 0.5 * bigD, at, at + b, rs);
   raceway = length([length(p.xy) - pitchR, p.z - mid]) - 0.52 * ball;
   balls = remap(length([p.x - pitchR, p.y, p.z - mid]) - 0.5 * ball, domain.patternPolarXY(ballCount(designation)));
-  solid = min(max(min(innerRing, outerRing), neg(raceway)), balls);
+  solid = min(max(min(innerRing, outerRing), -raceway), balls);
   solid.box = [[-0.5 * bigD, -0.5 * bigD, at], [0.5 * bigD, 0.5 * bigD, at + b]];
   solid.simple = deepGrooveEnvelope(designation, at);
   return solid;
@@ -223,7 +223,7 @@ deepGroove(designation, at) {
 deepGrooveEnvelope(designation, at) {
   ro = 0.5 * outerDia(designation);
   solid = roundedRing(0.5 * bore(designation), ro, at, at + width(designation), chamfer(designation));
-  solid.box = [[neg(ro), neg(ro), at], [ro, ro, at + width(designation)]];
+  solid.box = [[-ro, -ro, at], [ro, ro, at + width(designation)]];
   return solid;
 }
 
@@ -372,7 +372,7 @@ bushing(boreDia, series, length, at) {
   solid = max(bushingEnvelope(boreDia, series, length, at),
               (ri + c - rho - (p.z - at)) / sqrt2, (ri + c - rho - (top - p.z)) / sqrt2,
               (rho - (ro - c) - (p.z - at)) / sqrt2, (rho - (ro - c) - (top - p.z)) / sqrt2);
-  solid.box = [[neg(ro), neg(ro), at], [ro, ro, top]];
+  solid.box = [[-ro, -ro, at], [ro, ro, top]];
   return solid;
 }
 
@@ -381,7 +381,7 @@ bushing(boreDia, series, length, at) {
 bushingEnvelope(boreDia, series, length, at) {
   ro = 0.5 * bushingOuterDia(boreDia, series);
   solid = roundedRing(0.5 * boreDia, ro, at, at + length, 0.0);
-  solid.box = [[neg(ro), neg(ro), at], [ro, ro, at + length]];
+  solid.box = [[-ro, -ro, at], [ro, ro, at + length]];
   return solid;
 }
 
@@ -405,7 +405,7 @@ flangedBushing(boreDia, series, length, at) {
              // The rim's top chamfer reaches no higher than the flange: above
              // it the tube stands, and the half-plane would cut it.
              min((rho - (rf - c) - (at + bf - p.z)) / sqrt2, at + bf - p.z));
-  solid.box = [[neg(rf), neg(rf), at], [rf, rf, top]];
+  solid.box = [[-rf, -rf, at], [rf, rf, top]];
   return solid;
 }
 
@@ -419,7 +419,7 @@ flangedBushingEnvelope(boreDia, series, length, at) {
   top = at + length;
   solid = remap(profileXY([[ri, at], [rf, at], [rf, at + bf], [ro, at + bf], [ro, top], [ri, top]]),
                 [length(p.xy), p.z, 0.0]);
-  solid.box = [[neg(rf), neg(rf), at], [rf, rf, top]];
+  solid.box = [[-rf, -rf, at], [rf, rf, top]];
   return solid;
 }
 

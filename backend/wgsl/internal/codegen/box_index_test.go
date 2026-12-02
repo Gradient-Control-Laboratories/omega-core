@@ -11,17 +11,17 @@ import (
 )
 
 // boxIndexOutline declares a profile's box from a reduce whose step reads its
-// neighbour by index, points[mod(index + 1, count)], as an exact edge box does.
+// neighbour by index, points[(index + 1) % count], as an exact edge box does.
 const boxIndexOutline = `
 boxIndexOutlineXY(points) {
   count = reduce([0, 0], (sum, point) { return sum + 1; }, points).x;
-  bounds = reduce([nothing, nothing, neg(nothing), neg(nothing)], (box, start, index) {
-    end = points[mod(index + 1, count)];
+  bounds = reduce([nothing, nothing, -nothing, -nothing], (box, start, index) {
+    end = points[(index + 1) % count];
     return [min(box.x, min(start.x, end.x)), min(box.y, min(start.y, end.y)),
             max(box.z, max(start.x, end.x)), max(box.w, max(start.y, end.y))];
   }, points);
   form = length(p.xy) - 1;
-  form.box = [[bounds.x, bounds.y, neg(nothing)], [bounds.z, bounds.w, nothing]];
+  form.box = [[bounds.x, bounds.y, -nothing], [bounds.z, bounds.w, nothing]];
   return form;
 }
 `

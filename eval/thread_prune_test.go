@@ -32,9 +32,9 @@ func TestThreadPrune_LibraryOptsIn(t *testing.T) {
 		{"threadedShank", "s = fastener.threadedShank(6.0, 1.0, 20.0);\nreturn s;\n", 1, 0},
 		{"sinShank", "s = fastener.sinShank(6.0, 1.0, 20.0);\nreturn s;\n", 1, 0},
 		{"nutThreaded", "n = fastener.nutThreaded(6.0);\nreturn n;\n", 1, 0},
-		{"drill.tapThreaded", "plate = box([-20.0, -20.0, -10.0], [20.0, 20.0, 0.0]);\ntapped = max(plate, neg(drill.hole(drill.tapThreaded(6.0, 1.0, 8.0), 0.0)));\nreturn tapped;\n", 1, 1},
+		{"drill.tapThreaded", "plate = box([-20.0, -20.0, -10.0], [20.0, 20.0, 0.0]);\ntapped = max(plate, -drill.hole(drill.tapThreaded(6.0, 1.0, 8.0), 0.0));\nreturn tapped;\n", 1, 1},
 		{"thread.maleSin", "s = max(thread.maleSin(6.0, 1.0), abs(p.z) - 10.0);\nreturn s;\n", 1, 0},
-		{"thread.female", "s = max(box([-10.0, -10.0, -5.0], [10.0, 10.0, 5.0]), neg(thread.female(6.0, 1.0)));\nreturn s;\n", 1, 0},
+		{"thread.female", "s = max(box([-10.0, -10.0, -5.0], [10.0, 10.0, 5.0]), -thread.female(6.0, 1.0));\nreturn s;\n", 1, 0},
 	} {
 		code, err := pruneShader(t, c.doc)
 		if err != nil {
@@ -88,7 +88,7 @@ oldGroove(major, pitchVal) {
   return max(minorR - rad, flank * 0.8660254 * scale);
 }
 oldBasicForm(major, pitchVal) {
-  return max(length(p.xy) - major / 2.0, neg(oldGroove(major, pitchVal)));
+  return max(length(p.xy) - major / 2.0, -oldGroove(major, pitchVal));
 }
 oldSinForm(major, pitchVal) {
   radial = max(length(p.xy), 0.2);

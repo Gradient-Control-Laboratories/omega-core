@@ -24,7 +24,7 @@ screws = max(remap(fastener.shcs(6.0, 20.0), domain.patternRectangularXY([25.0, 
 // bottom every 20 mm; its stand-in is the plain bar. Seen along its length,
 // the near grooves stay and the far ones go.
 groove = max(abs(((p.x % 20.0) + 20.0) % 20.0 - 10.0) - 1.0, 8.5 - abs(p.z));
-bar = max(box([-200.0, 140.0, -10.0], [200.0, 160.0, 10.0]), neg(groove));
+bar = max(box([-200.0, 140.0, -10.0], [200.0, 160.0, 10.0]), -groove);
 bar.simple = box([-200.0, 140.0, -10.0], [200.0, 160.0, 10.0]);
 bar.color = [0.70, 0.62, 0.45];
 

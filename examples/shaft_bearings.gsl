@@ -38,10 +38,10 @@ bush = bearing.flangedBushing(20.0, 1.0, 20.0, 105.0);
 bush.color = [0.72, 0.52, 0.28];
 
 // Laid along X and centred, so the viewer frames the whole shaft.
-laidShaft = transform.translate(transform.rotateY(bearingShaft, neg(pi) / 2.0), [62.5, 0.0, 0.0]);
-laidLeftBearing = transform.translate(transform.rotateY(bearing.deepGroove(6205.0, leftFace), neg(pi) / 2.0), [62.5, 0.0, 0.0]);
-laidRightBearing = transform.translate(transform.rotateY(bearing.deepGroove(6205.0, rightFace), neg(pi) / 2.0), [62.5, 0.0, 0.0]);
+laidShaft = transform.translate(transform.rotateY(bearingShaft, -pi / 2.0), [62.5, 0.0, 0.0]);
+laidLeftBearing = transform.translate(transform.rotateY(bearing.deepGroove(6205.0, leftFace), -pi / 2.0), [62.5, 0.0, 0.0]);
+laidRightBearing = transform.translate(transform.rotateY(bearing.deepGroove(6205.0, rightFace), -pi / 2.0), [62.5, 0.0, 0.0]);
 laidLeftBearing.color = [0.42, 0.50, 0.62];
 laidRightBearing.color = [0.42, 0.50, 0.62];
-laidBush = transform.translate(transform.rotateY(bush, neg(pi) / 2.0), [62.5, 0.0, 0.0]);
+laidBush = transform.translate(transform.rotateY(bush, -pi / 2.0), [62.5, 0.0, 0.0]);
 return laidShaft, laidLeftBearing, laidRightBearing, laidBush;

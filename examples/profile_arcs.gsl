@@ -46,8 +46,8 @@ slotProfile() {
   halfWidth = slotWidth / 2;
   endCurvature = 2 / slotWidth;
   return profileXY(
-    [[neg(halfLength), neg(halfWidth)], [halfLength, neg(halfWidth)],
-     [halfLength, halfWidth], [neg(halfLength), halfWidth]],
+    [[-halfLength, -halfWidth], [halfLength, -halfWidth],
+     [halfLength, halfWidth], [-halfLength, halfWidth]],
     [0, endCurvature, 0, endCurvature]);
 }
 
@@ -60,7 +60,7 @@ bracketProfile() {
     [[heelRadius, 0], [armLength, 0], [armLength, armWidth],
      [armWidth + filletRadius, armWidth], [armWidth, armWidth + filletRadius],
      [armWidth, armLength], [0, armLength], [0, heelRadius]],
-    [0, 0, 0, neg(1 / filletRadius), 0, 0, 0, 1 / heelRadius]);
+    [0, 0, 0, -(1 / filletRadius), 0, 0, 0, 1 / heelRadius]);
 }
 
 // An equilateral triangle with every side an arc of radius equal to the side.
@@ -69,7 +69,7 @@ reuleauxProfile() {
   height = reuleauxWidth * sqrt(3) / 2;
   sideCurvature = 1 / reuleauxWidth;
   return profileXY(
-    [[neg(halfWidth), neg(height) / 3], [halfWidth, neg(height) / 3], [0, height * 2 / 3]],
+    [[-halfWidth, -height / 3], [halfWidth, -height / 3], [0, height * 2 / 3]],
     [sideCurvature, sideCurvature, sideCurvature]);
 }
 
@@ -78,7 +78,7 @@ bentSquareProfile() {
   half = squareSide / 2;
   sideCurvature = 2 * bend / squareSide;
   return profileXY(
-    [[neg(half), neg(half)], [half, neg(half)], [half, half], [neg(half), half]],
+    [[-half, -half], [half, -half], [half, half], [-half, half]],
     [sideCurvature, sideCurvature, sideCurvature, sideCurvature]);
 }
 

@@ -403,10 +403,10 @@ func hexProfileGSL(af float64) string {
 	for _, pt := range hexPolygon(af) {
 		x, y := fmt.Sprintf("%.9f", pt[0]), fmt.Sprintf("%.9f", pt[1])
 		if pt[0] < 0 {
-			x = fmt.Sprintf("neg(%.9f)", -pt[0])
+			x = fmt.Sprintf("-%.9f", -pt[0])
 		}
 		if pt[1] < 0 {
-			y = fmt.Sprintf("neg(%.9f)", -pt[1])
+			y = fmt.Sprintf("-%.9f", -pt[1])
 		}
 		pts = append(pts, "["+x+", "+y+"]")
 	}

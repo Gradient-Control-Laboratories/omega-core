@@ -8,7 +8,7 @@
 // meets there from it; a screw is inserted into an axis, and comes back with
 // the parts it joins finished:
 //
-//   bolt = joint.cylindrical([0.0, 0.0, 10.0], neg(vector.dirZ), 6.0, fastener.fitMedium);
+//   bolt = joint.cylindrical([0.0, 0.0, 10.0], -vector.dirZ, 6.0, fastener.fitMedium);
 //   screw, lid, base = joint.insert(bolt, joint.socketHead, lidBody, baseBody, 7.5);
 //
 // is an ISO 4762 M6 cap screw seated at [0, 0, 10] and driven down, its head in
@@ -128,10 +128,10 @@ insert(iface, head, clamped, threaded, grip) {
   screw.color = thread.reliefColor(steelColor,
                   remap(thread.maleRelief(nominalDia, pitchVal, threadTop, 0.0 - len), at), pitchVal);
 
-  held = max(clamped, neg(remap(head == flatHead ? fastener.countersunkHole(nominalDia, fitSeries)
-                                                 : fastener.shcsHole(nominalDia, fitSeries), at)));
+  held = max(clamped, -remap(head == flatHead ? fastener.countersunkHole(nominalDia, fitSeries)
+                                                 : fastener.shcsHole(nominalDia, fitSeries), at));
 
-  tapped = max(threaded, neg(remap(fastener.tappedHole(nominalDia, len), at)));
+  tapped = max(threaded, -remap(fastener.tappedHole(nominalDia, len), at));
   tapped.material = material.withDisplacement(steelMat,
                       remap(thread.femaleRelief(nominalDia, pitchVal, 0.0 - grip, 0.0 - tapDepth), at));
   tapped.color = thread.reliefColor(steelColor,
@@ -156,7 +156,7 @@ planarFace(point, normal) {
 above(face) {
   r0 = face[0];
   r1 = face[1];
-  return neg(dot(p - r0.xyz, r1.xyz));
+  return -dot(p - r0.xyz, r1.xyz);
 }
 
 /// The half-space behind a planar interface, negative there.
@@ -172,7 +172,7 @@ below(face) {
 /// two returns:
 ///
 ///   guide = joint.prismatic([0.0, 17.5, -4.0], vector.dirX, vector.dirZ, 6.0, 5.0, 0.3);
-///   plate = max(plateBlank, neg(joint.channel(guide)));
+///   plate = max(plateBlank, -joint.channel(guide));
 ///   rail = max(railBlank, joint.envelope(guide));
 prismatic(point, axisDirection, upDir, width, height, clearance) {
   return [[point.x, point.y, point.z, width], [axisDirection.x, axisDirection.y, axisDirection.z, height],
@@ -240,9 +240,9 @@ bolted(clamped, threaded, seatPoint, shankDir, nominalDia, grip, fit) {
   screw.color = thread.reliefColor(steelColor,
                   remap(thread.maleRelief(nominalDia, pitchVal, 0.0, 0.0 - len), at), pitchVal);
 
-  held = max(clamped, neg(remap(fastener.shcsHole(nominalDia, fit), at)));
+  held = max(clamped, -remap(fastener.shcsHole(nominalDia, fit), at));
 
-  tapped = max(threaded, neg(remap(fastener.tappedHole(nominalDia, len), at)));
+  tapped = max(threaded, -remap(fastener.tappedHole(nominalDia, len), at));
   tapped.material = material.withDisplacement(steelMat,
                       remap(thread.femaleRelief(nominalDia, pitchVal, 0.0 - grip, 0.0 - tapDepth), at));
   tapped.color = thread.reliefColor(steelColor,
@@ -292,9 +292,9 @@ countersunk(clamped, threaded, seatPoint, shankDir, nominalDia, grip, fit) {
   screw.color = thread.reliefColor(steelColor,
                   remap(thread.maleRelief(nominalDia, pitchVal, 0.0 - headDepth, 0.0 - len), at), pitchVal);
 
-  held = max(clamped, neg(remap(fastener.countersunkHole(nominalDia, fit), at)));
+  held = max(clamped, -remap(fastener.countersunkHole(nominalDia, fit), at));
 
-  tapped = max(threaded, neg(remap(fastener.tappedHole(nominalDia, len), at)));
+  tapped = max(threaded, -remap(fastener.tappedHole(nominalDia, len), at));
   tapped.material = material.withDisplacement(steelMat,
                       remap(thread.femaleRelief(nominalDia, pitchVal, 0.0 - grip, 0.0 - tapDepth), at));
   tapped.color = thread.reliefColor(steelColor,
@@ -325,7 +325,7 @@ countersunk(clamped, threaded, seatPoint, shankDir, nominalDia, grip, fit) {
 /// face is cut flat on it and neither part can cross it.
 planar(point, normal) {
   d = dot(p - point, normal);
-  return neg(d), d;
+  return -d, d;
 }
 
 /// A PRISMATIC interface: a straight channel along `axisDirection` through `point`,
@@ -335,7 +335,7 @@ planar(point, normal) {
 /// running part's section fits in, both unbounded along the axis:
 ///
 ///   channel, envelope = joint.slide([0.0, 17.5, -4.0], vector.dirX, vector.dirZ, 6.0, 5.0, 0.3);
-///   plate = max(plateBlank, neg(channel));
+///   plate = max(plateBlank, -channel);
 ///   rail = max(railBlank, envelope);
 ///
 /// The clearance is the running clearance the design declares — the play the
@@ -361,8 +361,8 @@ slide(point, axisDirection, upDir, width, height, clearance) {
 //
 //   clears the clamped part      max(screw, lid, joint.boltedSeat(seat, dir, d, fit))
 //   threads only where engaged   max(screw, base, joint.boltedEngaged(seat, dir, d, grip))
-//   the grip is clamped metal    max(joint.boltedGripZone(seat, dir, d, grip, fit), neg(lidBody))
-//   the thread has metal         max(joint.boltedThreadZone(seat, dir, d, grip), neg(baseBody))
+//   the grip is clamped metal    max(joint.boltedGripZone(seat, dir, d, grip, fit), -lidBody)
+//   the thread has metal         max(joint.boltedThreadZone(seat, dir, d, grip), -baseBody)
 //
 // and against everything else in the assembly, the screw with both
 // allowances. The first two are the joint's own fit and hold by construction
@@ -373,7 +373,7 @@ slide(point, axisDirection, upDir, width, height, clearance) {
 // jointZ: the coordinate along the joint's axis, zero on the seat and positive
 // on the head's side.
 jointZ(seatPoint, shankDir) {
-  return neg(dot(p - seatPoint, shankDir));
+  return -dot(p - seatPoint, shankDir);
 }
 
 // jointR: the distance from the joint's axis.
@@ -411,7 +411,7 @@ boltedEngaged(seatPoint, shankDir, nominalDia, grip) {
 /// The GRIP ZONE, negative inside: the ring under the head, from the
 /// clearance out to the head's own diameter, and along the axis the grip inset
 /// from both its faces by the slack (see jointSlack). The clamped part has to
-/// fill it — prove max(zone, neg(clampedBody)) is never negative — or the head
+/// fill it — prove max(zone, -clampedBody) is never negative — or the head
 /// bears on nothing, or the grip the joint was told is not the parts' grip.
 boltedGripZone(seatPoint, shankDir, nominalDia, grip, fit) {
   r = jointR(seatPoint, shankDir);

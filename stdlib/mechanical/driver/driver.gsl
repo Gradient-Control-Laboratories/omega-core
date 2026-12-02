@@ -231,7 +231,7 @@ slotTip(thickness, width, length) {
   ramp = abs(p.y) * 0.96592583 - (p.z - 1.5) * 0.25881905 - thickness / 2.0 * 0.96592583;
   // Both wedges open upward, so the blade is thickest at its top.
   flare = thickness / 2.0 + max(length * 0.08748866, (length - 1.5) * 0.26794919);
-  form = max(min(edge, ramp), abs(p.x) - width / 2.0, neg(p.z), p.z - length);
+  form = max(min(edge, ramp), abs(p.x) - width / 2.0, -p.z, p.z - length);
   form.box = [[-width / 2.0, -flare, 0.0], [width / 2.0, flare, length]];
   return form;
 }
@@ -260,7 +260,7 @@ driveEnd(acrossFlats, zTop) {
 insertShank(zLow, neckR) {
   groove = (3.35 + abs(p.z - 16.8) - length(p.xy)) * 0.70710678;
   form = max(drill.hexXY(6.32), zLow - p.z, p.z - 25.0, neck(zLow, neckR),
-             driveEnd(6.32, 25.0), neg(groove));
+             driveEnd(6.32, 25.0), -groove);
   // The hex bar, flats on x and corners on y.
   form.box = [[-3.16, -3.6488537, zLow], [3.16, 3.6488537, 25.0]];
   return form;
@@ -276,7 +276,7 @@ powerShank(zLow, neckR) {
   hexPart = max(drill.hexXY(6.32), p.z - 50.0, driveEnd(6.32, 50.0),
                 ((length(p.xy) - 2.2) - (p.z - 25.0)) * 0.70710678);
   ball = length([length(p.xy) - 4.75, p.z - 40.5]) - 2.4;
-  form = max(min(torsion, hexPart), neg(ball));
+  form = max(min(torsion, hexPart), -ball);
   // The hex starts 22.8 up at the latest, where its lead-in cone leaves the
   // torsion zone.
   form.box = [[-3.16, -3.6488537, min(zLow, 22.8)], [3.16, 3.6488537, 50.0]];
@@ -330,7 +330,7 @@ screwdriverHandle(zBase, dia, len) {
              min(p.z - (top - r), length([p.x, p.y, p.z - (top - r)]) - r));
   flute = max(length([p.x - 1.1 * r, p.y]) - 0.28 * r,
               (zBase + 0.3 * len) - p.z, p.z - (top - 0.25 * len));
-  form = max(body, neg(remap(flute, domain.patternPolarXY(6))));
+  form = max(body, -remap(flute, domain.patternPolarXY(6)));
   form.box = [[-r, -r, zBase], [r, r, top]];
   return form;
 }

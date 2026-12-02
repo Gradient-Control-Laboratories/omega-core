@@ -23,7 +23,7 @@ involute(radius) {
     ang = atan(p.y, p.x);
     ratioVal = radius / rho;
     invField = tanLen - (acos(ratioVal) + ang) * radius;
-    circumField = neg(ang) * radius;
+    circumField = -ang * radius;
     result = (rho > radius) ? invField : circumField;
     return result;
 }
@@ -40,7 +40,7 @@ involute_radial(radius) {
     // Distance to the line from origin along +x direction (the radial
     // line to the involute source point at (radius, 0)).
     // Signed so that the positive side matches the involute convention.
-    radialField = neg(p.y);
+    radialField = -p.y;
     result = (rho > radius) ? invField : radialField;
     return result;
 }
@@ -49,12 +49,12 @@ involute_radial(radius) {
 intersect_round(a, b, k) {
     ca = max(a + k, 0);
     cb = max(b + k, 0);
-    return min(neg(k), max(a, b)) + sqrt(ca * ca + cb * cb);
+    return min(-k, max(a, b)) + sqrt(ca * ca + cb * cb);
 }
 
 // Rounded union via De Morgan's law
 union_round(a, b, k) {
-    return neg(remap(intersect_round(neg(a), neg(b), k), p));
+    return -remap(intersect_round(-a, -b, k), p);
 }
 
 pitchAngle = PI / numTeeth;
@@ -70,7 +70,7 @@ sinR = sin(rotAngle);
 
 rotInvolute() {
     rx = p.x * cosR + p.y * sinR;
-    ry = neg(p.x) * sinR + p.y * cosR;
+    ry = -p.x * sinR + p.y * cosR;
     return remap(involute_radial(baseRadius), [rx, ry, p.z]);
 }
 

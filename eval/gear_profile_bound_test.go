@@ -37,11 +37,11 @@ oldProfile(numTeeth, moduleVal, pressureAngle, rotOffset, dedendumClearance, kSm
   sinR = sin(rotAngle);
   rotInv() {
     rx = p.x * cosR + p.y * sinR;
-    ry = neg(p.x) * sinR + p.y * cosR;
+    ry = -p.x * sinR + p.y * cosR;
     return remap(gears.involuteRadial(baseRadius), [rx, ry, p.z]);
   }
   reflInv() {
-    return remap(rotInv(), [p.x, neg(p.y), p.z]);
+    return remap(rotInv(), [p.x, -p.y, p.z]);
   }
   singleTooth() {
     return min(rotInv(), reflInv());
@@ -49,7 +49,7 @@ oldProfile(numTeeth, moduleVal, pressureAngle, rotOffset, dedendumClearance, kSm
   cosO = cos(rotOffset);
   sinO = sin(rotOffset);
   opx = p.x * cosO + p.y * sinO;
-  opy = neg(p.x) * sinO + p.y * cosO;
+  opy = -p.x * sinO + p.y * cosO;
   pRho = length([opx, opy]);
   pAngle = atan(opy, opx);
   pAngleShifted = pAngle + pitchAngle;
@@ -62,7 +62,7 @@ oldProfile(numTeeth, moduleVal, pressureAngle, rotOffset, dedendumClearance, kSm
   addClip = remap(circleXY([0, 0], addendumRadius), [opx, opy, p.z]);
   tipRoll = sqrt(addendumRadius * addendumRadius - baseRadius * baseRadius) / baseRadius;
   tipCorner = [cos(tipRoll) + tipRoll * sin(tipRoll), sin(tipRoll) - tipRoll * cos(tipRoll)];
-  tipNormalSum = length([sin(tipRoll), neg(cos(tipRoll))] + tipCorner / length(tipCorner));
+  tipNormalSum = length([sin(tipRoll), -cos(tipRoll)] + tipCorner / length(tipCorner));
   toothProfile = intersectChamfer(repeatedTooth, addClip, kSmall * tipNormalSum);
   dedBody = remap(circleXY([0, 0], dedendumRadius), [opx, opy, p.z]);
   return unionRound(toothProfile, dedBody, roundK);

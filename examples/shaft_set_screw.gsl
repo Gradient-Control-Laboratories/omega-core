@@ -34,8 +34,8 @@ ring = shaft.body(
 ring.color = [0.42, 0.50, 0.62];
 
 // Laid along X and centred, so the viewer frames the whole shaft.
-laidShaft = transform.translate(transform.rotateY(pinnedShaft, neg(pi) / 2.0), [45.0, 0.0, 0.0]);
-laidRing = transform.translate(transform.rotateY(ring, neg(pi) / 2.0), [45.0, 0.0, 0.0]);
-laidScrew = transform.translate(transform.rotateY(shaft.crossPlace(fastener.setScrew(6.0, 8.0, fastener.pointCup, steelMat, fastener.threadIso), 29.0, 46.0, 0.0), neg(pi) / 2.0), [45.0, 0.0, 0.0]);
+laidShaft = transform.translate(transform.rotateY(pinnedShaft, -pi / 2.0), [45.0, 0.0, 0.0]);
+laidRing = transform.translate(transform.rotateY(ring, -pi / 2.0), [45.0, 0.0, 0.0]);
+laidScrew = transform.translate(transform.rotateY(shaft.crossPlace(fastener.setScrew(6.0, 8.0, fastener.pointCup, steelMat, fastener.threadIso), 29.0, 46.0, 0.0), -pi / 2.0), [45.0, 0.0, 0.0]);
 
 return laidShaft, laidRing, laidScrew;
