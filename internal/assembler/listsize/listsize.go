@@ -29,10 +29,9 @@ const maxRounds = 8
 // Transform specializes prog as described above. retype re-links and retypes
 // the program; it is called after each round of clones, so their calls and
 // collections carry their own sizes. It reports whether anything changed.
+// Invariant: prog and its packages, files, functions, statements, and AST nodes
+// are non-nil (guaranteed by the parser and linker).
 func Transform(prog *program.Program, retype func() error) (bool, error) {
-	if prog == nil {
-		return false, nil
-	}
 	// Type inference keeps a top-level expression's type without looking
 	// inside it again, so a call redirected beneath one would never be typed:
 	// each retype starts from the top-level expressions untyped.
@@ -109,24 +108,12 @@ func (s *specializer) index(prog *program.Program) {
 	s.fns = map[fnKey]*fnEntry{}
 	s.byName = map[string]*fnEntry{}
 	for i, pkg := range pkgs(prog) {
-		if pkg == nil {
-			continue
-		}
 		path := pkgPathOf(pkg, i)
 		for _, f := range pkg.Files {
-			if f == nil {
-				continue
-			}
 			for _, ft := range f.FnTypes {
-				if ft == nil {
-					continue
-				}
 				s.taken[path+"."+ft.Name] = true
 				for _, g := range ft.Groups {
-					for _, fn := range g.GetFunctions() {
-						if fn == nil {
-							continue
-						}
+					for _, fn := range g.Functions {
 						e := &fnEntry{file: f, name: ft.Name, fn: fn, path: path}
 						s.fns[fnKey{path, ft.Name, int(g.ParamCount)}] = e
 						s.byName[path+"."+ft.Name] = e
@@ -236,9 +223,6 @@ func (s *specializer) cloneRound(prog *program.Program) bool {
 	s.fresh = map[*program.Function]bool{}
 	changed := false
 	for i, pkg := range pkgs(prog) {
-		if pkg == nil {
-			continue
-		}
 		path := pkgPathOf(pkg, i)
 		for _, f := range pkg.Files {
 			eachCall(f, s.fresh, func(fc *program.FnCall) {
@@ -252,9 +236,6 @@ func (s *specializer) cloneRound(prog *program.Program) bool {
 }
 
 func (s *specializer) redirect(fc *program.FnCall, path string, need map[*program.Function]bool) bool {
-	if fc.Reference == nil {
-		return false
-	}
 	p := fc.Reference.PkgPath
 	if p == "" && fc.Reference.Prefix == "" {
 		p = path
@@ -418,7 +399,7 @@ func (s *specializer) indexParamsOf(fn *program.Function, path string) map[int]b
 			}
 		}
 		fc := op.GetFnCall()
-		if fc == nil || fc.Reference == nil {
+		if fc == nil {
 			return
 		}
 		var callee *program.Function
@@ -454,25 +435,18 @@ func readsEachOnce(cb *program.Function) bool {
 	count := map[string]int{}
 	var walk func(op *program.Operand)
 	walk = func(op *program.Operand) {
-		if op == nil {
-			return
-		}
 		switch t := op.T.(type) {
 		case *program.Operand_Reference:
-			if t.Reference != nil && t.Reference.Prefix == "" {
+			if t.Reference.Prefix == "" {
 				count[t.Reference.Name]++
 			}
 		case *program.Operand_Expression:
-			if t.Expression != nil {
-				for _, o := range t.Expression.Operands {
-					walk(o)
-				}
+			for _, o := range t.Expression.Operands {
+				walk(o)
 			}
 		case *program.Operand_FnCall:
-			if t.FnCall != nil {
-				for _, a := range t.FnCall.Arguments {
-					walk(a)
-				}
+			for _, a := range t.FnCall.Arguments {
+				walk(a)
 			}
 		}
 	}
@@ -492,8 +466,8 @@ func readsEachOnce(cb *program.Function) bool {
 func constEnv(fn *program.Function) map[string]float64 {
 	env := map[string]float64{}
 	for _, a := range fn.Assignments {
-		if a != nil && len(a.Variables) == 1 {
-			if v, ok := a.Expression.GetT().(*program.Operand_Value); ok {
+		if len(a.Variables) == 1 {
+			if v, ok := a.Expression.T.(*program.Operand_Value); ok {
 				env[a.Variables[0].Name] = v.Value
 			}
 		}
@@ -510,9 +484,6 @@ func (s *specializer) bindIndexArgs() bool {
 	for _, e := range s.regionFns() {
 		outer := constEnv(e.fn)
 		eachCallIn(e.fn, func(fc *program.FnCall, host *program.Function) {
-			if fc.Reference == nil {
-				return
-			}
 			p := fc.Reference.PkgPath
 			if p == "" && fc.Reference.Prefix == "" {
 				p = e.path
@@ -533,11 +504,11 @@ func (s *specializer) bindIndexArgs() bool {
 			}
 			bound := map[int]float64{}
 			for i := range s.indexParamsOf(callee.fn, p) {
-				switch a := fc.Arguments[i].GetT().(type) {
+				switch a := fc.Arguments[i].T.(type) {
 				case *program.Operand_Value:
 					bound[i] = a.Value
 				case *program.Operand_Reference:
-					if a.Reference != nil && a.Reference.Prefix == "" {
+					if a.Reference.Prefix == "" {
 						if v, ok := env[a.Reference.Name]; ok {
 							bound[i] = v
 						}
@@ -604,21 +575,14 @@ func (s *specializer) bindIndexArgs() bool {
 func eachOperand(fn *program.Function, visit func(op *program.Operand, host *program.Function)) {
 	var walk func(op *program.Operand, host *program.Function)
 	walk = func(op *program.Operand, host *program.Function) {
-		if op == nil {
-			return
-		}
 		switch t := op.T.(type) {
 		case *program.Operand_Expression:
-			if t.Expression != nil {
-				for _, o := range t.Expression.Operands {
-					walk(o, host)
-				}
+			for _, o := range t.Expression.Operands {
+				walk(o, host)
 			}
 		case *program.Operand_FnCall:
-			if t.FnCall != nil {
-				for _, a := range t.FnCall.Arguments {
-					walk(a, host)
-				}
+			for _, a := range t.FnCall.Arguments {
+				walk(a, host)
 			}
 		}
 		visit(op, host)
@@ -626,19 +590,15 @@ func eachOperand(fn *program.Function, visit func(op *program.Operand, host *pro
 	var fnWalk func(f *program.Function)
 	fnWalk = func(f *program.Function) {
 		for _, a := range f.Assignments {
-			if a != nil {
-				walk(a.Expression, f)
-			}
+			walk(a.Expression, f)
 		}
 		for _, r := range f.Returns {
 			walk(r, f)
 		}
 		for _, ft := range f.FnTypes {
-			for _, g := range ft.GetGroups() {
-				for _, inner := range g.GetFunctions() {
-					if inner != nil {
-						fnWalk(inner)
-					}
+			for _, g := range ft.Groups {
+				for _, inner := range g.Functions {
+					fnWalk(inner)
 				}
 			}
 		}
@@ -659,39 +619,28 @@ func eachCallIn(fn *program.Function, visit func(fc *program.FnCall, host *progr
 func eachExpr(fn *program.Function, visit func(*program.Expression)) {
 	var walk func(op *program.Operand)
 	walk = func(op *program.Operand) {
-		if op == nil {
-			return
-		}
 		switch t := op.T.(type) {
 		case *program.Operand_Expression:
-			if t.Expression != nil {
-				visit(t.Expression)
-				for _, o := range t.Expression.Operands {
-					walk(o)
-				}
+			visit(t.Expression)
+			for _, o := range t.Expression.Operands {
+				walk(o)
 			}
 		case *program.Operand_FnCall:
-			if t.FnCall != nil {
-				for _, a := range t.FnCall.Arguments {
-					walk(a)
-				}
+			for _, a := range t.FnCall.Arguments {
+				walk(a)
 			}
 		}
 	}
 	for _, a := range fn.Assignments {
-		if a != nil {
-			walk(a.Expression)
-		}
+		walk(a.Expression)
 	}
 	for _, r := range fn.Returns {
 		walk(r)
 	}
 	for _, ft := range fn.FnTypes {
-		for _, g := range ft.GetGroups() {
-			for _, inner := range g.GetFunctions() {
-				if inner != nil {
-					eachExpr(inner, visit)
-				}
+		for _, g := range ft.Groups {
+			for _, inner := range g.Functions {
+				eachExpr(inner, visit)
 			}
 		}
 	}
@@ -699,62 +648,48 @@ func eachExpr(fn *program.Function, visit func(*program.Expression)) {
 
 // eachCall calls visit on every call in the file.
 func eachCall(f *program.PackageFile, skip map[*program.Function]bool, visit func(*program.FnCall)) {
-	if f == nil {
-		return
-	}
 	var walk func(op *program.Operand)
 	walk = func(op *program.Operand) {
-		if op == nil {
-			return
-		}
 		switch t := op.T.(type) {
 		case *program.Operand_Expression:
-			if t.Expression != nil {
-				for _, o := range t.Expression.Operands {
-					walk(o)
-				}
+			for _, o := range t.Expression.Operands {
+				walk(o)
 			}
 		case *program.Operand_FnCall:
-			if t.FnCall != nil {
-				for _, a := range t.FnCall.Arguments {
-					walk(a)
-				}
-				visit(t.FnCall)
+			for _, a := range t.FnCall.Arguments {
+				walk(a)
 			}
+			visit(t.FnCall)
 		}
 	}
 	var fnWalk func(fn *program.Function)
 	fnWalk = func(fn *program.Function) {
-		if fn == nil || skip[fn] {
+		if skip[fn] {
 			return
 		}
 		for _, a := range fn.Assignments {
-			if a != nil {
-				walk(a.Expression)
-			}
+			walk(a.Expression)
 		}
 		for _, r := range fn.Returns {
 			walk(r)
 		}
 		for _, ft := range fn.FnTypes {
-			for _, g := range ft.GetGroups() {
-				for _, inner := range g.GetFunctions() {
+			for _, g := range ft.Groups {
+				for _, inner := range g.Functions {
 					fnWalk(inner)
 				}
 			}
 		}
 	}
 	for _, a := range f.Assignments {
-		if a != nil {
-			walk(a.Expression)
-		}
+		walk(a.Expression)
 	}
 	for _, r := range f.Returns {
 		walk(r)
 	}
 	for i := 0; i < len(f.FnTypes); i++ {
-		for _, g := range f.FnTypes[i].GetGroups() {
-			for _, fn := range g.GetFunctions() {
+		for _, g := range f.FnTypes[i].Groups {
+			for _, fn := range g.Functions {
 				fnWalk(fn)
 			}
 		}
@@ -764,11 +699,8 @@ func eachCall(f *program.PackageFile, skip map[*program.Function]bool, visit fun
 // nested is the function named name declared inside fn, at any depth.
 func nested(fn *program.Function, name string) *program.Function {
 	for _, ft := range fn.FnTypes {
-		for _, g := range ft.GetGroups() {
-			for _, inner := range g.GetFunctions() {
-				if inner == nil {
-					continue
-				}
+		for _, g := range ft.Groups {
+			for _, inner := range g.Functions {
 				if ft.Name == name {
 					return inner
 				}
@@ -787,28 +719,21 @@ func substitute(op *program.Operand, args map[string]*program.Operand) *program.
 	out := proto.Clone(op).(*program.Operand)
 	var walk func(o *program.Operand)
 	walk = func(o *program.Operand) {
-		if o == nil {
-			return
-		}
 		switch t := o.T.(type) {
 		case *program.Operand_Reference:
-			if r := t.Reference; r != nil && r.Prefix == "" {
+			if r := t.Reference; r.Prefix == "" {
 				if a, ok := args[r.Name]; ok {
 					o.T = proto.Clone(a).(*program.Operand).T
 					o.Type = a.Type
 				}
 			}
 		case *program.Operand_Expression:
-			if t.Expression != nil {
-				for _, x := range t.Expression.Operands {
-					walk(x)
-				}
+			for _, x := range t.Expression.Operands {
+				walk(x)
 			}
 		case *program.Operand_FnCall:
-			if t.FnCall != nil {
-				for _, x := range t.FnCall.Arguments {
-					walk(x)
-				}
+			for _, x := range t.FnCall.Arguments {
+				walk(x)
 			}
 		}
 	}
@@ -832,7 +757,7 @@ func typeOf(op *program.Operand, host *program.Function) *program.Type {
 		}
 	}
 	for _, a := range host.Assignments {
-		for _, v := range a.GetVariables() {
+		for _, v := range a.Variables {
 			if v.Name == ref.Name {
 				return v.Type
 			}
@@ -846,37 +771,22 @@ func typeOf(op *program.Operand, host *program.Function) *program.Type {
 func clearTopLevelTypes(prog *program.Program) {
 	var clear func(op *program.Operand)
 	clear = func(op *program.Operand) {
-		if op == nil {
-			return
-		}
 		op.Type = nil
 		switch t := op.T.(type) {
 		case *program.Operand_Expression:
-			if t.Expression != nil {
-				for _, o := range t.Expression.Operands {
-					clear(o)
-				}
+			for _, o := range t.Expression.Operands {
+				clear(o)
 			}
 		case *program.Operand_FnCall:
-			if t.FnCall != nil {
-				for _, a := range t.FnCall.Arguments {
-					clear(a)
-				}
+			for _, a := range t.FnCall.Arguments {
+				clear(a)
 			}
 		}
 	}
 	for _, pkg := range pkgs(prog) {
-		if pkg == nil {
-			continue
-		}
 		for _, f := range pkg.Files {
-			if f == nil {
-				continue
-			}
 			for _, a := range f.Assignments {
-				if a != nil {
-					clear(a.Expression)
-				}
+				clear(a.Expression)
 			}
 			for _, r := range f.Returns {
 				clear(r)
