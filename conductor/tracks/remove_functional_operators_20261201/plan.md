@@ -70,36 +70,36 @@ This plan executes the removal of the 9 legacy functional operator primitives (`
 
 ## Phase 3: Remove Functional Operator Primitives & Add Parse Error Suggestions
 
-- [~] Task: Write failing parser and identifier validation tests (Red phase)
-  - [ ] Add unit tests in `parser/internal/identifier2/` verifying `ValidateCall` rejects all 9
+- [x] Task: Write failing parser and identifier validation tests (Red phase)
+  - [x] Add unit tests in `parser/internal/identifier2/` verifying `ValidateCall` rejects all 9
         names (`add`, `sub`, `mul`, `div`, `mod`, `neg`, `and`, `or`, `not`) with the exact
         operator replacement and `(or run 'gsl fix')`.
-  - [ ] Add unit tests verifying `Validate("mod")` rejects `"mod"` as a reserved word.
-  - [ ] Update parser tests (replacing `deprecatedLogicalCallWarning` warning assertions with parse
+  - [x] Add unit tests verifying `Validate("mod")` rejects `"mod"` as a reserved word.
+  - [x] Update parser tests (replacing `deprecatedLogicalCallWarning` warning assertions with parse
         error assertions for `and`, `or`, `not`, plus new parse error assertions for `add`, `sub`,
         `mul`, `div`, `mod`, `neg`).
-  - [ ] Run `go test ./parser/... ./program/...` and confirm the new/updated tests fail.
-- [ ] Task: Remove primitives, reserve `"mod"`, and wire `callReplacements` (Green phase)
-  - [ ] Remove `add`, `sub`, `mul`, `div`, `mod`, `neg`, `and`, `or`, `not` from `primitives` in
+  - [x] Run `go test ./parser/... ./program/...` and confirm the new/updated tests fail.
+- [x] Task: Remove primitives, reserve `"mod"`, and wire `callReplacements` (Green phase)
+  - [x] Remove `add`, `sub`, `mul`, `div`, `mod`, `neg`, `and`, `or`, `not` from `primitives` in
         `program/primitive.go`.
-  - [ ] Add `"mod": true` to `reservedMap` in `program/reserved.go`.
-  - [ ] Add all 9 entries with `(or run 'gsl fix')` to `callReplacements` in
+  - [x] Add `"mod": true` to `reservedMap` in `program/reserved.go`.
+  - [x] Add all 9 entries with `(or run 'gsl fix')` to `callReplacements` in
         `parser/internal/identifier2/validate.go`.
-  - [ ] Remove `deprecatedLogicalCallWarning` from `parser/internal/parser2/diag_scope.go` and its
+  - [x] Remove `deprecatedLogicalCallWarning` from `parser/internal/parser2/diag_scope.go` and its
         call site in `parser/internal/parser2/build_func.go`.
-  - [ ] Run `go test ./parser/... ./program/...` and confirm all tests pass.
-- [ ] Task: Clean up preamble docs and obsolete AST fallbacks
-  - [ ] Set `Operation_AND`, `Operation_OR`, `Operation_NOT`, and `Operation_NEG` to
+  - [x] Run `go test ./parser/... ./program/...` and confirm all tests pass.
+- [x] Task: Clean up preamble docs and obsolete AST fallbacks
+  - [x] Set `Operation_AND`, `Operation_OR`, `Operation_NOT`, and `Operation_NEG` to
         `skipDescription` in `program/preamble/primitives.go` and update any affected
         `program/preamble/*_test.go` tests.
-  - [ ] Remove the obsolete `Operand_FnCall` `"neg"` fallback branch in
+  - [x] Remove the obsolete `Operand_FnCall` `"neg"` fallback branch in
         `internal/assembler/property/feature.go` (`negated()`).
-  - [ ] Run `./tool/test-go.sh` and confirm all Go tests pass.
-- [ ] Task: Phase Verification & Checkpoint (Refer to `workflow.md`)
+  - [x] Run `./tool/test-go.sh` and confirm all Go tests pass.
+- [x] Task: Phase Verification & Checkpoint (Refer to `workflow.md`)
 
 ## Phase 4: Golden Verification, Documentation, Changelog, and Final Verification
 
-- [ ] Task: Golden file equivalence verification (`.agents/skills/golden-verification/SKILL.md`)
+- [~] Task: Golden file equivalence verification (`.agents/skills/golden-verification/SKILL.md`)
   - [ ] Inspect `git status` / `git diff` for any modified golden files (`.wgsl`, `.glsl`, `.js`,
         `.assembled`, etc.).
   - [ ] If any golden files changed, follow the `golden-verification` skill and author

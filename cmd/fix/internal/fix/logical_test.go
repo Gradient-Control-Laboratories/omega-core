@@ -9,8 +9,6 @@ import (
 	"github.com/Gradient-Control-Laboratories/omega-core/internal/test/assert"
 	"github.com/Gradient-Control-Laboratories/omega-core/internal/test/require"
 	"github.com/Gradient-Control-Laboratories/omega-core/parser"
-	"github.com/Gradient-Control-Laboratories/omega-core/program"
-	"google.golang.org/protobuf/proto"
 )
 
 func TestLogicalFixer_Registry(t *testing.T) {
@@ -251,9 +249,9 @@ func TestLogicalFixer_SemanticAndASTEquivalence(t *testing.T) {
 
 	for i, orig := range programs {
 		t.Run(fmt.Sprintf("AST_%d", i), func(t *testing.T) {
-			beforeRes, err := parser.ParsePackage([]string{orig})
-			require.NoError(t, err)
-			require.True(t, len(beforeRes.Diagnostics) > 0, "expected deprecation warnings before fix")
+			_, err := parser.ParsePackage([]string{orig})
+			require.Error(t, err)
+			assert.Contains(t, err.Error(), "gsl fix")
 
 			fixed, changed, err := fix.Apply(orig, nil)
 			require.NoError(t, err)
@@ -263,11 +261,6 @@ func TestLogicalFixer_SemanticAndASTEquivalence(t *testing.T) {
 			require.NoError(t, err)
 			assert.Equal(t, 0, len(afterRes.Diagnostics), "expected zero diagnostics after fix for:\n%s", fixed)
 
-			stripPkgLocations(beforeRes.Package)
-			stripPkgLocations(afterRes.Package)
-			assert.True(t, proto.Equal(beforeRes.Package, afterRes.Package),
-				"AST mismatch after fix!\nbefore:\n%s\nafter:\n%s", orig, fixed)
-
 			asmAfter, err := assembler.Assemble([]string{fixed})
 			require.NoError(t, err)
 			assert.Equal(t, 0, len(asmAfter.Diagnostics))
@@ -276,119 +269,69 @@ func TestLogicalFixer_SemanticAndASTEquivalence(t *testing.T) {
 
 	// Exhaustive truth-table evaluation check across all 16 boolean combinations of (a, b, c, d),
 	// including nested associative calls `and(a, and(b, c))` and `or(a, or(b, c))`.
-	exprs := []string{
-		"not(and(a, or(b, c)))",
-		"and(a, and(b, c), not(d))",
-		"or(a, or(b, and(c, not(d))))",
-		"1 + and(or(a, b), c ? d : not(a)) * 3 - not(not(b))",
-		"(or(a, b) == and(c, d)) ? not(a) : and(b, or(c, d))",
+	b2f := func(v bool) float64 {
+		if v {
+			return 1.0
+		}
+		return 0.0
+	}
+	exprCases := []struct {
+		expr string
+		eval func(a, b, c, d bool) float64
+	}{
+		{
+			expr: "not(and(a, or(b, c)))",
+			eval: func(a, b, c, d bool) float64 { return b2f(!(a && (b || c))) },
+		},
+		{
+			expr: "and(a, and(b, c), not(d))",
+			eval: func(a, b, c, d bool) float64 { return b2f(a && b && c && !d) },
+		},
+		{
+			expr: "or(a, or(b, and(c, not(d))))",
+			eval: func(a, b, c, d bool) float64 { return b2f(a || b || (c && !d)) },
+		},
+		{
+			expr: "1 + and(or(a, b), c ? d : not(a)) * 3 - not(not(b))",
+			eval: func(a, b, c, d bool) float64 {
+				cond := !a
+				if c {
+					cond = d
+				}
+				return 1 + b2f((a || b) && cond)*3 - b2f(b)
+			},
+		},
+		{
+			expr: "(or(a, b) == and(c, d)) ? not(a) : and(b, or(c, d))",
+			eval: func(a, b, c, d bool) float64 {
+				if (a || b) == (c && d) {
+					return b2f(!a)
+				}
+				return b2f(b && (c || d))
+			},
+		},
 	}
 	vals := []float64{0.0, 1.0}
-	for _, expr := range exprs {
+	for _, tc := range exprCases {
 		for _, a := range vals {
 			for _, b := range vals {
 				for _, c := range vals {
 					for _, d := range vals {
-						origSrc := fmt.Sprintf("@scene(10)\na = %g; b = %g; c = %g; d = %g;\nreturn %s;\n", a, b, c, d, expr)
+						origSrc := fmt.Sprintf("@scene(10)\na = %g; b = %g; c = %g; d = %g;\nreturn %s;\n", a, b, c, d, tc.expr)
 						fixedSrc, changed, err := fix.Apply(origSrc, nil)
 						require.NoError(t, err)
 						require.True(t, changed)
 
-						beforeAsm, err := assembler.Assemble([]string{origSrc})
-						require.NoError(t, err)
 						afterAsm, err := assembler.Assemble([]string{fixedSrc})
 						require.NoError(t, err)
 						assert.Equal(t, 0, len(afterAsm.Diagnostics))
 
-						gotBefore := beforeAsm.Program.Primary.Files[0].Returns[0].GetValue()
+						want := tc.eval(a != 0, b != 0, c != 0, d != 0)
 						gotAfter := afterAsm.Program.Primary.Files[0].Returns[0].GetValue()
-						assert.Equal(t, gotBefore, gotAfter, "value mismatch for %s at (%g,%g,%g,%g) -> %s", expr, a, b, c, d, fixedSrc)
+						assert.Equal(t, want, gotAfter, "value mismatch for %s at (%g,%g,%g,%g) -> %s", tc.expr, a, b, c, d, fixedSrc)
 					}
 				}
 			}
-		}
-	}
-}
-
-func stripPkgLocations(pkg *program.Package) {
-	if pkg.Scene != nil {
-		pkg.Scene.Start = nil
-		pkg.Scene.End = nil
-	}
-	for _, f := range pkg.Files {
-		f.Source = ""
-		for _, a := range f.Assignments {
-			stripAssignmentLocations(a)
-		}
-		for _, ft := range f.FnTypes {
-			stripFnTypeLocations(ft)
-		}
-		for _, r := range f.Returns {
-			stripOperandLocations(r)
-		}
-	}
-}
-
-func stripAssignmentLocations(a *program.Assignment) {
-	a.Start = nil
-	a.End = nil
-	if a.Range != nil {
-		a.Range.Start = nil
-		a.Range.End = nil
-		stripOperandLocations(a.Range.Min)
-		stripOperandLocations(a.Range.Max)
-		stripOperandLocations(a.Range.Period)
-	}
-	for _, v := range a.Variables {
-		for _, p := range v.Properties {
-			p.Start = nil
-			p.End = nil
-			stripOperandLocations(p.Expression)
-		}
-	}
-	stripOperandLocations(a.Expression)
-}
-
-func stripFnTypeLocations(ft *program.FnType) {
-	for _, g := range ft.Groups {
-		for _, fn := range g.Functions {
-			for _, p := range fn.Parameters {
-				p.Start = nil
-				if p.Range != nil {
-					p.Range.Start = nil
-					p.Range.End = nil
-					stripOperandLocations(p.Range.Min)
-					stripOperandLocations(p.Range.Max)
-					stripOperandLocations(p.Range.Period)
-				}
-			}
-			for _, a := range fn.Assignments {
-				stripAssignmentLocations(a)
-			}
-			for _, nested := range fn.FnTypes {
-				stripFnTypeLocations(nested)
-			}
-			for _, r := range fn.Returns {
-				stripOperandLocations(r)
-			}
-		}
-	}
-}
-
-func stripOperandLocations(op *program.Operand) {
-	if op == nil {
-		return
-	}
-	op.Start = nil
-	op.End = nil
-	if expr := op.GetExpression(); expr != nil {
-		for _, child := range expr.Operands {
-			stripOperandLocations(child)
-		}
-	}
-	if fc := op.GetFnCall(); fc != nil {
-		for _, arg := range fc.Arguments {
-			stripOperandLocations(arg)
 		}
 	}
 }
