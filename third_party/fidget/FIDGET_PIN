@@ -1,9 +1,9 @@
-# The Fidget revision vendored in this directory.
+# The Fidget revision vendored in third_party/fidget/.
 #
 # The Rust sources under the fidget* crate directories are an in-tree copy of
-# the fork below at "commit". The fork is upstream Fidget plus our commits (see
-# its FORK.md), so "git log <upstream-base>..<commit>" in the fork lists every
-# change we carry.
+# the fork below at "commit" with the exact upstream crate layout preserved.
+# The fork is upstream Fidget plus our commits (see its FORK.md), so
+# "git log <upstream-base>..<commit>" in the fork lists every change we carry.
 #
 # To update: check out the commit you want in the fork, change "commit" here,
 # and from the repository root run

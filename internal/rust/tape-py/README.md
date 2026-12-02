@@ -30,7 +30,7 @@ build works across interpreters (verified: built on 3.14, imported on 3.10).
 With maturin (preferred for packaging):
 
 ```sh
-cd internal/fidget/internal/tape-py
+cd internal/rust/tape-py
 PYO3_USE_ABI3_FORWARD_COMPATIBILITY=1 maturin build --release
 ```
 
@@ -226,7 +226,7 @@ path — there is no separate `omega-core` process and no `.tape`-specific C dep
 To wrap it natively, hodge would:
 
 1. Add a build step that produces the wheel from an `omega-core` checkout
-   (`maturin build --release` in `internal/fidget/internal/tape-py`, or
+   (`maturin build --release` in `internal/rust/tape-py`, or
    `cargo build -p omega-tape --release` + place `libomega_tape.dylib` as
    `omega_tape.so`), pinned to an `omega-core` revision.
 2. Add a thin `hodge` reader, e.g. `hodge.io.read_omega_tape(path) -> Field`,

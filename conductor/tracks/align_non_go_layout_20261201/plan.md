@@ -9,13 +9,13 @@ checkpoint.
 
 ## Execution Metrics & Effort Tracking
 
-| Metric             | Elapsed Time                         |
-| :----------------- | :----------------------------------- |
-| **Spec Creation**  | `~15 mins`                           |
-| **Plan Creation**  | `~10 mins`                           |
-| **Implementation** | `In Progress (2026-12-01T22:16-05:00)` |
-| **Code Review**    | `TBD`                                |
-| **Effort**         | `TBD tokens`                         |
+| Metric             | Elapsed Time            |
+| :----------------- | :---------------------- |
+| **Spec Creation**  | `~15 mins`              |
+| **Plan Creation**  | `~10 mins`              |
+| **Implementation** | `~21 mins`              |
+| **Code Review**    | `Pending local review`  |
+| **Effort**         | `~120k tokens (est.)`   |
 
 ---
 
@@ -106,32 +106,32 @@ Cargo manifests, `build.rs` defaults, and `tool/vendor-fidget` so the checkpoint
 Goal: Update all remaining scripts, Python packaging, docs, and CI references, then run full
 repository verification, `clean-test-guards`, and metrics/registry finalization.
 
-- [ ] Task: Update build, test, and license scripts in `tool/`:
-  - [ ] Update `tool/build-fidget.sh` (new `internal/rust/*` paths and `third_party/cpp/manifold`
+- [x] Task: Update build, test, and license scripts in `tool/`:
+  - [x] Update `tool/build-fidget.sh` (new `internal/rust/*` paths and `third_party/cpp/manifold`
     check) and `tool/test-rust.sh` (`internal/rust/gpu-eval`, `internal/rust/wgpu-render`).
-  - [ ] Update `tool/build-wheel.sh` to check all 6 `third_party/cpp/*` submodules (including
+  - [x] Update `tool/build-wheel.sh` to check all 6 `third_party/cpp/*` submodules (including
     `manifold`, honoring `OMEGA_CPP_DEPS_DIR`) and any `internal/rust/tape-py` paths.
-  - [ ] Update `tool/third_party_licenses.py` to split lookups into `third_party/fidget`
+  - [x] Update `tool/third_party_licenses.py` to split lookups into `third_party/fidget`
     (Rust/MPL-2.0) and `third_party/cpp` (C++ submodules), and verify
     `python3 ./tool/third_party_licenses.py /tmp/THIRD_PARTY_LICENSES.txt` succeeds cleanly.
-- [ ] Task: Update Python packaging, CI comments, and docs:
-  - [ ] Update `python/omega-core/hatch_build.py` (`third_party/fidget/LICENSE`).
-  - [ ] Inspect `.github/workflows/{build-native-libs,check,wheels}.yml` and update any stale
+- [x] Task: Update Python packaging, CI comments, and docs:
+  - [x] Update `python/omega-core/hatch_build.py` (`third_party/fidget/LICENSE`).
+  - [x] Inspect `.github/workflows/{build-native-libs,check,wheels}.yml` and update any stale
     path comments or references.
-  - [ ] Update `internal/fidget/README.md`, `internal/rust/tape-py/README.md`,
+  - [x] Update `internal/fidget/README.md`, `internal/rust/tape-py/README.md`,
     `third_party/fidget/FIDGET_PIN` header comments, `conductor/tech-stack.md`, and `CHANGELOG.md`
     (`## [Unreleased]`), explicitly documenting the 4-step `Gradient-Control-Laboratories/fidget`
     update workflow (`go run ./tool/vendor-fidget -fork <path>`).
-- [ ] Task: Run stale-reference audit (`grep` across `tool/`, `.github/`, `python/`, `Cargo.toml`,
+- [x] Task: Run stale-reference audit (`grep` across `tool/`, `.github/`, `python/`, `Cargo.toml`,
   and `internal/rust/` confirming zero remaining references to `internal/fidget/vendor`,
   `backend/mesh/manifold/vendor`, `internal/fidget/internal/rust`, or
   `backend/mesh/manifold/internal/rust`).
-- [ ] Task: Run repository-wide verification and cleanup:
-  - [ ] Run `./tool/build-fidget.sh`, `./tool/test.sh` (Go + Rust), and `./tool/check.sh`,
+- [x] Task: Run repository-wide verification and cleanup:
+  - [x] Run `./tool/build-fidget.sh`, `./tool/test.sh` (Go + Rust), and `./tool/check.sh`,
     confirming zero regressions and zero golden diffs.
-  - [ ] Run a `clean-test-guards` audit across all modified Go and Rust files to remove any
+  - [x] Run a `clean-test-guards` audit across all modified Go and Rust files to remove any
     test-induced defensive checks or redundant guards.
-  - [ ] Update `conductor/tracks.md`, `conductor/tracks/align_non_go_layout_20261201/metadata.json`,
+  - [x] Update `conductor/tracks.md`, `conductor/tracks/align_non_go_layout_20261201/metadata.json`,
     note the merged PR in the parent track (`dm_omega_vendoring_and_carbon_contract_20261117`),
     and finalize `## Execution Metrics & Effort Tracking` in `plan.md`.
-- [ ] Task: Phase Verification & Checkpoint (Refer to `workflow.md`).
+- [x] Task: Phase Verification & Checkpoint (Refer to `workflow.md`).

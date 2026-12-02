@@ -14,8 +14,8 @@ cargo test --release \
     -p manifold_glue \
     -p fidget-core
 
-cd "${ROOT_DIR}/internal/fidget/internal/gpu-eval"
+cd "${ROOT_DIR}/internal/rust/gpu-eval"
 cargo test --release --target-dir "${ROOT_DIR}/target"
 
-cd "${ROOT_DIR}/internal/fidget/internal/wgpu-render"
+cd "${ROOT_DIR}/internal/rust/wgpu-render"
 cargo test --release --target-dir "${ROOT_DIR}/target" -p wgpu-gbuf -p wgpu-render

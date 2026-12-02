@@ -43,7 +43,7 @@
   tolerances. Follows the Unified Surface Model's D8.
 
 ---
-- [ ] **Track: Align `omega-core` Non-Go Layout (`internal/rust/` & `third_party/`)**
+- [x] **Track: Align `omega-core` Non-Go Layout (`internal/rust/` & `third_party/`)**
   *Link: [index.md](./tracks/align_non_go_layout_20261201/index.md)*
 
 ---
