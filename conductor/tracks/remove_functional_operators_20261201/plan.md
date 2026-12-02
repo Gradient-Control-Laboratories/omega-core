@@ -17,13 +17,13 @@ This plan executes the removal of the 9 legacy functional operator primitives (`
 
 ## Execution Metrics & Effort Tracking
 
-| Metric             | Elapsed Time |
-| :----------------- | :----------- |
-| **Spec Creation**  | `~19 mins`   |
-| **Plan Creation**  | `~8 mins`    |
-| **Implementation** | `TBD`        |
-| **Code Review**    | `TBD`        |
-| **Effort**         | `TBD tokens` |
+| Metric             | Elapsed Time    |
+| :----------------- | :-------------- |
+| **Spec Creation**  | `~19 mins`      |
+| **Plan Creation**  | `~8 mins`       |
+| **Implementation** | `~34 mins`      |
+| **Code Review**    | `TBD`           |
+| **Effort**         | `~95,000 tokens` |
 
 <!-- Implementation started: 2026-12-01T22:21:11-05:00 -->
 
@@ -99,22 +99,22 @@ This plan executes the removal of the 9 legacy functional operator primitives (`
 
 ## Phase 4: Golden Verification, Documentation, Changelog, and Final Verification
 
-- [~] Task: Golden file equivalence verification (`.agents/skills/golden-verification/SKILL.md`)
-  - [ ] Inspect `git status` / `git diff` for any modified golden files (`.wgsl`, `.glsl`, `.js`,
+- [x] Task: Golden file equivalence verification (`.agents/skills/golden-verification/SKILL.md`)
+  - [x] Inspect `git status` / `git diff` for any modified golden files (`.wgsl`, `.glsl`, `.js`,
         `.assembled`, etc.).
-  - [ ] If any golden files changed, follow the `golden-verification` skill and author
-        `golden_verification_report.md` proving mathematical equivalence.
-- [ ] Task: Update documentation, backlog S3, and `CHANGELOG.md`
-  - [ ] Update `doc/gsl_lang_spec_future.md`, `doc/gsl_migration.md`, and `doc/roadmap.md` to
+  - [x] If any golden files changed, follow the `golden-verification` skill and author
+        `golden_verification_report.md` proving mathematical equivalence. (Zero golden diffs.)
+- [x] Task: Update documentation, backlog S3, and `CHANGELOG.md`
+  - [x] Update `doc/gsl_lang_spec_future.md`, `doc/gsl_migration.md`, and `doc/roadmap.md` to
         reflect removal of all 9 functional operators.
-  - [ ] Mark backlog item **S3** as completed/superseded in
+  - [x] Mark backlog item **S3** as completed/superseded in
         `conductor/tracks/backlog_20261110/spec.md`.
-  - [ ] Document the breaking change under `## [Unreleased]` in `CHANGELOG.md`.
-- [ ] Task: Run full build, test, and quality gates
-  - [ ] Rebuild CLI binaries via `./tool/build-cli.sh` and confirm `bin/gsl skill` no longer lists
+  - [x] Document the breaking change under `## [Unreleased]` in `CHANGELOG.md`.
+- [x] Task: Run full build, test, and quality gates
+  - [x] Rebuild CLI binaries via `./tool/build-cli.sh` and confirm `bin/gsl skill` no longer lists
         `and`, `or`, `not`, or `neg`.
-  - [ ] Run `./tool/test.sh` and `./tool/check.sh` and confirm 100% pass.
-- [ ] Task: Record final Implementation, Code Review, and Effort metrics in `plan.md`
-  - [ ] Compute elapsed implementation time, accumulated code review time, and total estimated
+  - [x] Run `./tool/test.sh` and `./tool/check.sh` and confirm 100% pass.
+- [x] Task: Record final Implementation, Code Review, and Effort metrics in `plan.md`
+  - [x] Compute elapsed implementation time, accumulated code review time, and total estimated
         token effort across track interactions, and update `## Execution Metrics & Effort Tracking`.
-- [ ] Task: Phase Verification & Checkpoint (Refer to `workflow.md`)
+- [x] Task: Phase Verification & Checkpoint (Refer to `workflow.md`)

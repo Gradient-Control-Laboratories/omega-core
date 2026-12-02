@@ -12,6 +12,13 @@ from `1.0.0` onward).
 
 ### Breaking
 
+- **Removed legacy functional operator primitives (`add`, `sub`, `mul`, `div`, `mod`, `neg`, `and`, `or`, `not`)**:
+  Calling any of these 9 legacy functional primitives is now a parse error suggesting the equivalent
+  prefix/infix operator (`+`, `-`, `*`, `/`, `%`, unary `-`, `&&`, `||`, `!`) and `gsl fix`
+  (matching `eq`, `ne`, `gt`, `ge`, `lt`, `le`, and `modulo`). `"mod"` is now reserved alongside
+  `"modulo"`, `and`/`or`/`not`/`neg` are no longer listed as callable primitives by `gsl skill`, and
+  all `stdlib/` and `examples/` documents have been migrated. Run `gsl fix` (`-operators` /
+  `-logical`) to migrate existing documents automatically.
 - **`tolerance.shaftDia` / `holeDia` and `bearing.seatDia` / `housingDia` give the size made**: the
   three-argument forms that took a material condition, and `tolerance.maxMaterial` / `minMaterial`,
   are removed. The two-argument forms return the zone's middle, the size a part is made to
@@ -83,6 +90,10 @@ from `1.0.0` onward).
 
 ### Added
 
+- **`gsl fix -operators` rewriter**: Added a default-enabled `operators` fixer to `cmd/fix` that
+  rewrites legacy `neg(...)`, `add(...)`, `sub(...)`, `mul(...)`, `div(...)`, and `mod(...)` calls
+  to unary `-` and infix `+`, `-`, `*`, `/`, `%` with operator-precedence and associativity-preserving
+  parenthesization.
 - **Meshes with their coats on (`--coatings`, `--relief`)**: `gsl compile -t stl|3mf|glb --coatings --relief`,
   `gsl eval`'s mesh op (`"coatings"`, `"relief"`), the server's mesh request (`coatings`, `relief`), the
   viewer's Export panel (Coatings and Relief, for the server meshers) and `mesh.WithDisplacement`

@@ -207,7 +207,7 @@ String             = StringLiteral
   they still must satisfy standard structural rules and reserved prefix restrictions.
 * **Reserved Words**: The compiler enforces a strict list of reserved words
   which cannot be declared as variables, parameters, or functions. The full list includes:
-  - Primitives: `add`, `sub`, `mul`, `div`, `modulo`, `min`, `max`, `and`, `or`, `not`, `square`,
+  - Primitives: `add`, `sub`, `mul`, `div`, `mod`, `modulo`, `min`, `max`, `and`, `or`, `not`, `square`,
     `sqrt`, `floor`, `ceil`, `round`, `neg`, `abs`, `exp`, `ln`, `pow`, `sin`, `cos`, `tan`,
     `asin`, `acos`, `atan`, `atan2`, `gt`, `ge`, `eq`, `ne`, `le`, `lt`, `compare`, `remap`,
     `collect`, `map`, `reduce`, `access`, `select`, `audio`, `auto`
@@ -234,8 +234,9 @@ String             = StringLiteral
     `external`
   - Common foreign languages (Python, C#, C++, Haskell) and graphics shading (GLSL, WGSL)
     built-in type/keyword sequences (e.g. `f32`, `i32`, `u32`, `vec2`, `vec3`, `vec4`, `discard`,
-    `workgroup`, etc.). *Note*: `and`, `or`, and `not` remain reserved words for compatibility
-    and diagnostics, while `&&`, `||`, and `!` are used as expressions.
+    `workgroup`, etc.). *Note*: `add`, `sub`, `mul`, `div`, `mod`, `modulo`, `neg`, `and`, `or`,
+    and `not` remain reserved words for compatibility and diagnostics, while prefix and infix
+    operators (`+`, `-`, `*`, `/`, `%`, unary `-`, `&&`, `||`, `!`) are used as expressions.
 
 ### 4. Types
 
@@ -1004,7 +1005,7 @@ The following single argument numeric primitives and built-ins share these commo
 **Numeric**
 - `square(a)`, `sqrt(a)`: Squares / Square roots.
 - `floor(a)`, `ceil(a)`, `round(a)`: Rounding primitives.
-- `abs(a)`, `neg(a)`: Absolute value and negation.
+- `abs(a)`: Absolute value.
 - `exp(a)`, `ln(a)`: Exponential and natural log.
 - `sin(a)`, `cos(a)`, `tan(a)`, `asin(a)`, `acos(a)`: Trigonometry.
 - `atan(y)`: The single argument version of the arc tangent primitive.
@@ -1190,10 +1191,10 @@ that are outside the formal language specification but used in the current imple
 - **atan2(y, x)**: If the compiler detects `atan2(y, x)`
   it should report an error along with a suggestion that `atan(y,x)` should be used instead.
 
-- **and(...), or(...),
-  and not(...)**: If the compiler detects function calls to `and(...)`, `or(...)`, or `not(...)`, it
-  should report a compilation error along with a suggestion to use `&&`, `||`, or `!` instead (e.g.
-  replace `not(x)` with `!x`, `and(a, b)` with `a && b`, `or(a, b)` with `a || b`).
+- **Legacy Functional Operators (`add`, `sub`, `mul`, `div`, `mod`, `neg`, `and`, `or`, `not`)**:
+  If the compiler detects function calls to any of these removed operator primitives, it reports a
+  parse error suggesting the corresponding prefix or infix operator (`+`, `-`, `*`, `/`, `%`,
+  unary `-`, `&&`, `||`, `!`) and `gsl fix`.
 
 - For language elements of GSL v1 that are removed in GSL v2, the compiler should
   report an error along with a suggestion to change the language element to the GSL v2 equivalent.

@@ -47,6 +47,6 @@
   *Link: [index.md](./tracks/backlog_20261110/index.md)*
 
 ---
-- [~] **Track: Remove Legacy Functional Operator Primitives**
+- [x] **Track: Remove Legacy Functional Operator Primitives**
   *Link: [index.md](./tracks/remove_functional_operators_20261201/index.md)*
 
