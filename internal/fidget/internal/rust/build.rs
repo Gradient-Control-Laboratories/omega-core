@@ -1,18 +1,32 @@
 use std::path::{Path, PathBuf};
 
 fn main() {
+    println!("cargo:rerun-if-env-changed=OMEGA_CPP_DEPS_DIR");
     let manifest = PathBuf::from(std::env::var_os("CARGO_MANIFEST_DIR").expect("CARGO_MANIFEST_DIR"));
     let workspace_root = manifest
         .ancestors()
         .nth(4)
-        .expect("workspace root above agent/fidget/internal/rust");
-    let vendor = workspace_root.join("internal/fidget/vendor");
+        .expect("workspace root above internal/fidget/internal/rust");
+    let vendor = match std::env::var_os("OMEGA_CPP_DEPS_DIR") {
+        Some(dir) if !dir.is_empty() => {
+            let p = PathBuf::from(dir);
+            if !p.is_absolute() {
+                panic!(
+                    "OMEGA_CPP_DEPS_DIR must be an absolute path, got: {}",
+                    p.display()
+                );
+            }
+            p
+        }
+        _ => workspace_root.join("internal/fidget/vendor"),
+    };
 
     if !vendor.join("openvdb").join("CMakeLists.txt").exists() {
         panic!(
-            "internal/fidget/vendor submodules not initialized. Run:\n  \
-             git submodule update --init --recursive\n\
+            "C++ dependencies not found in {}. Set OMEGA_CPP_DEPS_DIR or run:\n  \
+             git submodule update --init --recursive\n  \
              from {}",
+            vendor.display(),
             workspace_root.display()
         );
     }

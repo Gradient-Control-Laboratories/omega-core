@@ -9,13 +9,13 @@ checkpoint.
 
 ## Execution Metrics & Effort Tracking
 
-| Metric             | Elapsed Time |
-| :----------------- | :----------- |
-| **Spec Creation**  | `TBD`        |
-| **Plan Creation**  | `TBD`        |
-| **Implementation** | `TBD`        |
-| **Code Review**    | `TBD`        |
-| **Effort**         | `TBD tokens` |
+| Metric             | Elapsed Time                         |
+| :----------------- | :----------------------------------- |
+| **Spec Creation**  | `~15 mins`                           |
+| **Plan Creation**  | `~10 mins`                           |
+| **Implementation** | `In Progress (2026-12-01T22:16-05:00)` |
+| **Code Review**    | `TBD`                                |
+| **Effort**         | `TBD tokens`                         |
 
 ---
 
@@ -26,28 +26,28 @@ default path unit-testable, and add strict absolute-path `OMEGA_CPP_DEPS_DIR` an
 `OMEGA_TAPE_PROTO` support to all three `build.rs` files while keeping the current layout 100%
 build-green.
 
-- [ ] Task: Record active **Spec Creation** and **Plan Creation** durations in
+- [x] Task: Record active **Spec Creation** and **Plan Creation** durations in
   `## Execution Metrics & Effort Tracking` via transcript turn deltas (displaying turn breakdown in
   chat) and record the implementation start timestamp before modifying code.
-- [ ] Task: Create a feature branch off `origin/main` and initialize all 6 C++ submodules
+- [x] Task: Create a feature branch off `origin/main` and initialize all 6 C++ submodules
   (`git submodule update --init --recursive`), confirming `git submodule status` has no `-`
   entries.
-- [ ] Task: Parameterize `build.rs` scripts for `OMEGA_CPP_DEPS_DIR` and `OMEGA_TAPE_PROTO` (TDD):
-  - [ ] Red: Verify that passing a relative path in `OMEGA_CPP_DEPS_DIR` or `OMEGA_TAPE_PROTO`
+- [x] Task: Parameterize `build.rs` scripts for `OMEGA_CPP_DEPS_DIR` and `OMEGA_TAPE_PROTO` (TDD):
+  - [x] Red: Verify that passing a relative path in `OMEGA_CPP_DEPS_DIR` or `OMEGA_TAPE_PROTO`
     is not yet rejected by `render/build.rs`, `manifold_glue/build.rs`, and `tape-core/build.rs`.
-  - [ ] Green: Add `OMEGA_CPP_DEPS_DIR` resolution (`Path::is_absolute()` check with clear panic on
+  - [x] Green: Add `OMEGA_CPP_DEPS_DIR` resolution (`Path::is_absolute()` check with clear panic on
     relative paths, plus `cargo:rerun-if-env-changed=OMEGA_CPP_DEPS_DIR`) to `render/build.rs` and
     `manifold_glue/build.rs`, and `OMEGA_TAPE_PROTO` resolution (`Path::is_absolute()` +
     `cargo:rerun-if-env-changed=OMEGA_TAPE_PROTO`) to `tape-core/build.rs`.
-  - [ ] Verify: Confirm `OMEGA_CPP_DEPS_DIR=rel cargo check -p render` (and `-p manifold_glue`) and
+  - [x] Verify: Confirm `OMEGA_CPP_DEPS_DIR=rel cargo check -p render` (and `-p manifold_glue`) and
     `OMEGA_TAPE_PROTO=rel cargo check -p tape-core` fail fast with the relative-path error, and
     default builds still pass.
-- [ ] Task: Prepare `tool/vendor-fidget` for in-process default-path testing (TDD):
-  - [ ] Extract `const defaultVendorDir` (or a flag-parsing helper) in `tool/vendor-fidget/main.go`
+- [x] Task: Prepare `tool/vendor-fidget` for in-process default-path testing (TDD):
+  - [x] Extract `const defaultVendorDir` (or a flag-parsing helper) in `tool/vendor-fidget/main.go`
     so `tool/vendor-fidget/vendor_test.go` can assert the default directory in-process without
     `os/exec`.
-  - [ ] Run `go test ./tool/vendor-fidget/...`.
-- [ ] Task: Phase Verification & Checkpoint (Refer to `workflow.md`).
+  - [x] Run `go test ./tool/vendor-fidget/...`.
+- [x] Task: Phase Verification & Checkpoint (Refer to `workflow.md`).
 
 ---
 

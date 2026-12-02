@@ -26,6 +26,8 @@ import (
 	"strings"
 )
 
+const defaultVendorDir = "internal/fidget/vendor"
+
 // crates lists the vendored Fidget crates.
 var crates = []string{
 	"fidget",
@@ -51,7 +53,7 @@ func main() {
 func run(args []string, out io.Writer) error {
 	fs := flag.NewFlagSet("vendor-fidget", flag.ContinueOnError)
 	fork := fs.String("fork", "", "path to a checkout of the fork at the pinned commit (required)")
-	vendor := fs.String("vendor", "internal/fidget/vendor", "vendored fidget directory, relative to the repository root")
+	vendor := fs.String("vendor", defaultVendorDir, "vendored fidget directory, relative to the repository root")
 	pinPath := fs.String("pin", "", "pin file (default: FIDGET_PIN inside -vendor)")
 	dryRun := fs.Bool("dry-run", false, "report what would change without writing anything")
 	if err := fs.Parse(args); err != nil {
