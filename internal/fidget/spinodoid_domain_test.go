@@ -9,7 +9,7 @@ import (
 
 func TestSpinodoidFiniteDomainNativePointsAndIntervals(t *testing.T) {
 	bounds := [6]float64{980, -30, -10, 1260, 40, 30}
-	table, err := spinodoid.Bake(spinodoid.Params{
+	table, err := spinodoid.FastGaborBake(spinodoid.Params{
 		Period: 2, PacketWidth: 3, Impulses: 8, Theta: []float64{math.Pi / 2, math.Pi / 2, math.Pi / 2}, Domain: &bounds,
 		Scale: func(centers [][3]float64) ([]float64, error) {
 			out := make([]float64, len(centers))
@@ -27,10 +27,10 @@ func TestSpinodoidFiniteDomainNativePointsAndIntervals(t *testing.T) {
 	Clear()
 	defer Clear()
 	const level = .3
-	if err := RegisterSpinodoid(0, table, level, true); err != nil {
+	if err := RegisterFastGaborSpinodoid(0, table, level, true); err != nil {
 		t.Fatal(err)
 	}
-	canvas := BuildCanvas(SpinodoidTree(0, SpinodoidDistance))
+	canvas := BuildCanvas(FastGaborSpinodoidTree(0, SpinodoidDistance))
 	// The extension starts a Margin past the box, where the table's kernels
 	// run out.
 	m := float32(table.Margin)
@@ -83,7 +83,7 @@ func TestSpinodoidFiniteDomainNativePointsAndIntervals(t *testing.T) {
 		t.Fatalf("boundary interval must cover both field definitions, got %v", intervals[2])
 	}
 	for axis := range 3 {
-		gradientCanvas := BuildCanvas(SpinodoidTree(0, SpinodoidGradX+uint32(axis)))
+		gradientCanvas := BuildCanvas(FastGaborSpinodoidTree(0, SpinodoidGradX+uint32(axis)))
 		bounds, err := EvalInterval(gradientCanvas, boxes[1:2])
 		if err != nil {
 			t.Fatal(err)
