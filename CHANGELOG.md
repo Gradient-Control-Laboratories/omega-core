@@ -12,6 +12,7 @@ from `1.0.0` onward).
 
 ### Breaking
 
+<<<<<<< HEAD
 - **`tolerance.shaftDia` / `holeDia` and `bearing.seatDia` / `housingDia` give the size made**: the
   three-argument forms that took a material condition, and `tolerance.maxMaterial` / `minMaterial`,
   are removed. The two-argument forms return the zone's middle, the size a part is made to
@@ -21,6 +22,41 @@ from `1.0.0` onward).
   condition's deviation (`(25.0 + tolerance.shaftUpper(25.0, tolerance.k5))`), so a migrated document
   does not move; a condition it cannot read is reported. `examples/shaft_bearings.gsl` now seats its
   bearings at the k5 zone's middle with the zone as the seat's tolerance.
+=======
+- **The `map` package is renamed `domain`**: `map.rotateXY(...)` is now `domain.rotateXY(...)` and
+  `import "map";` is `import "domain";`, so the package no longer shares its name with the
+  `map(fn, list)` primitive. A document that still says `map.` gets an error naming `domain`, and
+  `gsl fix -domain` rewrites the references and imports. `rotateYZ`, `rotateZX` and `eulerAngles`
+  are now documented.
+- **Honeycomb lattices drop the repeated name**: `honeycomb.squareHoneycomb`, `squareDiagonalHoneycomb` and
+  `squareHoneycombReinforced` are `rectangular`, `rectangularDiagonal` and `rectangularReinforced`;
+  `hexagonalHoneycomb`, `triangularHoneycomb` and `octetHoneycomb` are `hexagonal`, `triangular` and
+  `octet`. `gsl fix -stdlib` rewrites them.
+- **`matrix.inverse` inverts any square matrix**: it was the affine 4×4 inverse, now `matrix.inverseAffine`.
+  An affine matrix gets the same result from either; `inverseAffine` is cheaper.
+- **Graded spinodoids take a `box`**: `gaborGraded(..., box)` and the other graded forms end with `box`, the
+  [min, max] corners, in the field's own coordinates, of the region the field is evaluated over; the table is
+  baked there and nowhere else. The scene and imported-geometry bounds and the periodic fallback are no
+  longer used for spinodoid tables, and the spinodoid builtins take `box` as a 13th argument.
+- **`list` is a builtin**, so a document can no longer declare its own `list` function or variable.
+- **`gaborSpinodoid` is the reference spinodoid everywhere**: the `gabor*` library forms now evaluate the
+  reference field (jittered kernels, untapered envelopes) in the preview, meshing, export and the oracle,
+  where every backend used to evaluate the fast field for both names. It is several times slower to
+  evaluate than `fastGabor*`, and a different field pointwise; a document that wants the field it rendered
+  before calls the `fastGabor*` form with the same arguments.
+- **Spinodoid tapes**: each spinodoid leaf loads as the oracle its payload names (`fast` or `reference`).
+  `omega_tape.Tape(..., backend=...)` takes `"fast"` or `"reference"`, tape-wide or per payload, to ask
+  for the other. `omega_tape.register_reference_gabor_spinodoid` and the no-payload spinodoid path are
+  removed, the tape's `SpinodoidParams.levelBias` field is deleted, and a graded spinodoid bake without a
+  box is an error rather than a periodic table.
+- **Spinodoid Go and C names**: the fast table is `spinodoid.FastGaborTable` (`FastGaborBake`,
+  `FastGaborTableConstants`), `spinodoid.Baked` has `Fast` and `Reference` fields in place of `Table`, and
+  the fidget wrappers and C exports are `RegisterFastGaborSpinodoid` / `register_fast_gabor_spinodoid` and
+  likewise. `Baked.GPUTable` packs either kind for a preview.
+- **`eval.Render` and `eval.RenderFramed` are removed**, with their `RenderGlslResponse` and `RenderInput`
+  types and `internal/fidget`'s `RenderPng`: they drew an unlit grey PNG of the union of the returns. Draw
+  with `eval.RenderLit` and `LitOptions{Device: "fidget"}` for fidget's render, lit.
+>>>>>>> origin/main
 - **Changed Go module path to `github.com/Gradient-Control-Laboratories/omega-core`**: The root
   `go.mod` module declaration and all internal package import paths changed from
   `gradientcontrol.com/omega/core` to `github.com/Gradient-Control-Laboratories/omega-core` so
@@ -50,6 +86,7 @@ from `1.0.0` onward).
 
 ### Added
 
+<<<<<<< HEAD
 - **Meshes with their coats on (`--coatings`, `--relief`)**: `gsl compile -t stl|3mf|glb --coatings --relief`,
   `gsl eval`'s mesh op (`"coatings"`, `"relief"`), the server's mesh request (`coatings`, `relief`), the
   viewer's Export panel (Coatings and Relief, for the server meshers) and `mesh.WithDisplacement`
@@ -117,6 +154,29 @@ from `1.0.0` onward).
   envelope. `machined`'s groove finishes declare the tool nose's exact groove depth,
   `r - sqrt(r^2 - f^2 / 4)`, on the finish and its stand-in, and `coating.levelled` the coat's own
   depth plus the share of the depth beneath that it keeps.
+=======
+- **A fidget device for the lit render**: `LitOptions.Device` is `"trace"` (the sphere tracer, the default) or
+  `"fidget"`, fidget's CPU voxel render of each return, merged nearest first, with fidget's ambient occlusion,
+  as the viewer's Fidget device draws in the browser. Colours, materials, glass and lighting are the same
+  for both. `gsl compile -t png --device fidget` and `/api/render-lit`'s `device` field ask for it.
+- **`list(n)` and `list(n, fn)`**: the list `[0, 1, ..., n - 1]`, or `[fn(0), ..., fn(n - 1)]`, with n known when
+  the document compiles; a function whose parameter sets a list's length is specialized for each constant
+  its calls pass.
+- **Matrices of any size**: `matrix.transpose`, `identity(n)`, `determinant` and `inverse` take any size
+  (`determinant` and `inverse` pivot, so a zero on the diagonal works), and a matrix that varies at run
+  time unrolls them. The sized names (`transpose2/3/4`, `identity3/4`, `determinant2/3/4`, `inverse2/3/4`)
+  and `matrix.scale` (now `multiplyScalar`) are deprecated; `gsl fix -stdlib` rewrites them.
+- **Lattices take a boolean**: every beam lattice that joins struts has a `combine` form that blends every
+  junction. `foam.kelvin` and `foam.rhombicDodecahedral` are the Voronoi foams, the duals of `beam.bcc`
+  and `beam.octet`, and each lattice's docs name its dual. `lattice.bcc` is deprecated for
+  `beam.bcc(cellSize, combine) - beamRadius`, which `gsl fix -stdlib` writes.
+- **Go options are all `With…`**: `assembler.WithSourcePaths`, `WithParser`, `WithExtractUI` and the rest,
+  `mesh.WithMeshOracles`, `tape.WithBbox`, `wgsl.WithStandalone`; the bare names are deprecated for a
+  release. `eval.RenderLitSized`, `RenderLitSizedView` and `RenderLitSizedViewRadiance` are deprecated for
+  `RenderLit(prog, view.Options(width, height, extent, time))`.
+- **Shapes and booleans**: `torus(center, ...)` and `octahedron(center, size)`; every difference takes a list
+  `[target, tool, ...]` and has an operator form, as unions and intersections do.
+>>>>>>> origin/main
 - Crank counterweights: `shaft.web` takes `shaft.counterweight(swingR, balance, pinDia, pinLen)` as a
   seventh argument, adding a sector opposite the pin in the web's own planes. Its span is solved so
   that its first moment about the axis is `balance` times that of the throw's pin side (this web's
@@ -357,6 +417,7 @@ from `1.0.0` onward).
 
 ### Fixed
 
+<<<<<<< HEAD
 - **`fract` keeps its interval bounds on the CPU (fidget) path**: it was built as `x - floor(x)`,
   which interval arithmetic bounds by `[-10, 10]` over `x` in `[100, 110]`, so every periodic
   surface built on it (turned grooves, face-mill arcs) lost its bounds and certify, interval
@@ -394,6 +455,23 @@ from `1.0.0` onward).
 - **Relief amplitudes in the docs**: `natural.water`, `lava` and `cloudMaterial` give the heights
   their parameters reach (about 0.06 to 0.08 times the amount times the size, sampled), and
   `glazing.reeded` and `organic.orangePeel` say how their reliefs stand.
+=======
+- **An orthographic lit camera no longer swells every shape**: outside the viewer's march, the lit
+  render's hit tolerance grew with distance as for a perspective camera, so parts far from an
+  orthographic camera drew a few pixels fat; a pixel is now the same size at every distance there.
+- **A round chamfer over a list no longer sinks every face**: `intersectChamferRound`, `unionChamferRound`,
+  `differenceChamferRound` and the `…ChamferBlend` forms on a list, and every primitive handed one as its
+  blend, blended the face with itself up to three times, so each face moved in: by about 0.42 of the radius
+  under a round blend, with the field's gradient √3 long there, and by other amounts under Lp and
+  exponential blends. The list forms now equal their two- and three-field forms. `intersectChamferEdges` and
+  `intersectChamferVertices` give `-nothing`, not the sharp intersection, for a list too short to hold an
+  edge or a vertex.
+- **`.second` of a sharp chamfer names the runner-up**: on `intersectChamfer` over a list, and so on a box
+  with a chamfer blend, `.second` equalled the field itself everywhere, and the no-second sentinel (1e30)
+  reached its mins and maxes, so f32 backends and the Go evaluator disagreed on its gradient. A ternary whose
+  condition the build knows (a library's test on constant list indices) now takes its branch before
+  `.second` is expanded, and `.second` names the next face slab or chamfer plane with that piece's gradient.
+>>>>>>> origin/main
 - `topofold` now evaluates general UI-derived constant expressions via a scoped `ConstEvalFunc`
   fallback (`eval.ConstPkgSlotsAt`) in `assembler`, rejecting non-finite results, and Rust Cargo
   build scripts (`internal/fidget/internal/rust/build.rs`, `internal/fidget/internal/tape-core/build.rs`,

@@ -6,17 +6,20 @@ const GSLDescription = `
 ## **Description**
 The GSL (GCL Shape Language) is a C-like, domain-specific language
 designed for defining Signed Distance Functions (SDFs) and geometric shapes.
-It is a functional, Single Static Assignment (SSA) language that operates primarily on floating-point numbers and vectors.
+It is a functional, Single Static Assignment (SSA) language that operates
+primarily on floating-point numbers and vectors.
 
 ---
 
 ## **Core Concepts**
 
-* **Implicit Point (p):** The variable p is implicitly defined and represents the current point in space (a 3D vector vec3<f32>) being evaluated.
+* **Implicit Point (p):** The variable p is implicitly defined and represents
+the current point in space (a 3D vector vec3<f32>) being evaluated.
 It is implied and should never appear in the list of a function's parameters.
 Use remap (see below) to translate, rotate, and scale shapes by transforming p.
 
-* **Time (time):** The variable time is implicitly defined and represents elapsed time in seconds (f32).
+* **Time (time):** The variable time is implicitly defined and represents
+elapsed time in seconds (f32).
 It is implied and should never appear in the list of a function's parameters.
 Use it to animate shapes by varying distances, positions, or other values over time.
 
@@ -24,8 +27,9 @@ Use it to animate shapes by varying distances, positions, or other values over t
 and the distance a field returns. ` + "`sphere(5)`" + ` is a 5 mm ball, and the viewer's
 scene size, grid spacing, and export resolution are millimeters too.
 When a drawing gives inches, write ` + "`2.0 * inch`" + ` rather than ` + "`50.8`" + `, so the
-drawing's number stays visible in the source (` + "`inch`" + `, ` + "`foot`" + `, and ` + "`meter`" + ` convert
-into millimeters; there is no ` + "`mm`" + `, since ` + "`1.0 * mm`" + ` says nothing that ` + "`1.0`" + ` does not).
+drawing's number stays visible in the source (` + "`inch`" + `, ` + "`foot`" + `, and
+` + "`meter`" + ` convert into millimeters; there is no ` + "`mm`" + `, since
+` + "`1.0 * mm`" + ` says nothing that ` + "`1.0`" + ` does not).
 
 * **Single Static Assignment (SSA):**
 The entire language is built on the concept of Single Static Assignment (SSA)
@@ -45,7 +49,8 @@ x = max(x, 3);
 
 * **Return Values:**
 Functions can return multiple values.
-The top-level function's return values are the parts of an assembly: each value is its own part, and they are not combined.
+The top-level function's return values are the parts of an assembly: each value
+is its own part, and they are not combined.
 Merging them into one solid is only an option when exporting a mesh.
 To get one shape, combine them yourself, for example "return unionSharp(s1, s2);".
 
@@ -71,7 +76,10 @@ Numbers are converted to booleans using the following rules:
     * less than or equal to 0.0 is false
     * greater than 0.0 is true
 
-* **First-Class Functions:** Functions can be named or anonymous, assigned to variables, and passed as arguments.
+* **First-Class Functions:** Functions can be named or anonymous, assigned to
+variables, and passed as arguments.
+
+* **No recursion:** a function cannot call itself, directly or through other functions.
 
 * **Formatting:** Indent nested blocks with **2 spaces** (never tabs, never 4).
 The modeling library and the canonical examples all follow this convention;
@@ -94,9 +102,21 @@ in millimeters, same as every other length in the language.
   ` + "```" + `
 No semicolon follows the directive.
 
+* **Loop length (` + "`@duration`" + `):** ` + "`@duration(seconds)`" + `, beside
+` + "`@scene`" + ` at the top of the first file, loops ` + "`time`" + ` over
+` + "`[0, seconds]`" + `. One positive number; only the primary package's applies.
+
+* **Captions (` + "`@caption`" + `):** ` + "`@caption(\"text\", start, end)`" + ` or
+` + "`@caption(\"text\", start, end, fade)`" + ` at the top level of any file shows
+text between two times in seconds. The fade defaults to 0.5 s or half the
+interval, whichever is shorter, and may be at most half of it; ` + "`\\n`" + `
+breaks the line, overlapping captions stack, and only the primary package's show.
+
 * **Variable Assignment:** ` + "`name = expression;`" + `
-Supports multiple assignment: ` + "`x, y = someFunc();`" + `
-Top-level variables are evaluated in order: declare a name before any line that uses it. Functions may be called before their definition.
+Several names take a function's several returns: ` + "`x, y = someFunc();`" + `.
+That is the only multiple assignment; ` + "`a, b = 1, 2;`" + ` is an error.
+Top-level variables are evaluated in order: declare a name before any line that
+uses it. Functions may be called before their definition.
 
 * **Sliders (` + "`@range`" + `):**
 A top-level variable assigned a single numeric literal becomes a live slider
@@ -178,7 +198,8 @@ color: ` + "`name.material = material.chrome;`" + ` — a record from the
 in mm over which the shape's color comes through
 (` + "`material.translucent(m, transmission, absorptionDistance)`" + `); a displacement
 height in mm, drawn by the renderer only (` + "`material.withDisplacement(m, height)`" + `),
-part of which may be film standing on the surface beneath (` + "`material.withBuild(m, thickness)`" + `);
+part of which may be film standing on the surface beneath
+(` + "`material.withBuild(m, thickness)`" + `);
 and a lay, grooves too fine to see that stretch the highlight along a direction,
 as on brushed or turned metal (` + "`material.withLay(m, direction, anisotropy)`" + `).
 Each ` + "`with…`" + ` modifier returns a copy of ` + "`m`" + ` with one part replaced, and
@@ -216,7 +237,18 @@ through, and parts inside the glass are seen through it.
   return bar;
   ` + "```" + `
 
-* **Surface frame (` + "`name.u`" + `, ` + "`name.v`" + `):** two coordinates of a point on a shape's own surface. The primitives write them, so you rarely do: a cylinder's ` + "`u`" + ` is the angle round its axis in radians and its ` + "`v`" + ` the distance along it in mm, a sphere's are azimuth and polar angle, a box's are the in-plane distances across each face. Read one as ` + "`bar.u`" + ` to hand a material the frame of the shape it is on, rather than a direction you keep in step with the geometry by hand; ` + "`bar.u.dp`" + ` is the direction of increasing angle, round the axis. A shape with no frame reads 0. A sharp union hard-selects the nearer shape's frame, so it flips across an edge; only a blended boolean averages them. An angle jumps by 2 pi where it wraps but its gradient does not, so take ` + "`.dp`" + ` of it rather than indexing by its value. Declare your own with ` + "`name.u = expr;`" + `.
+* **Surface frame (` + "`name.u`" + `, ` + "`name.v`" + `):** two coordinates of
+a point on a shape's own surface. The primitives write them, so you rarely do: a
+cylinder's ` + "`u`" + ` is the angle round its axis in radians and its ` + "`v`" + `
+the distance along it in mm, a sphere's are azimuth and polar angle, a box's are
+the in-plane distances across each face. Read one as ` + "`bar.u`" + ` to hand a
+material the frame of the shape it is on, rather than a direction you keep in
+step with the geometry by hand; ` + "`bar.u.dp`" + ` is the direction of
+increasing angle, round the axis. A shape with no frame reads 0. A sharp union
+hard-selects the nearer shape's frame, so it flips across an edge; only a
+blended boolean averages them. An angle jumps by 2 pi where it wraps but its
+gradient does not, so take ` + "`.dp`" + ` of it rather than indexing by its
+value. Declare your own with ` + "`name.u = expr;`" + `.
 
 * **Shape Box (` + "`name.box`" + `):**
 A declaration property that says where a shape is: ` + "`name.box = [lo, hi];`" + `,
@@ -279,7 +311,10 @@ every measurement use the value itself.
   return plate;
   ` + "```" + `
 
-* **Properties carried out of a function:** a function that builds a shape, sets ` + "`.color`" + `, ` + "`.material`" + ` or ` + "`.simple`" + ` on it and returns it hands those properties to the shape the caller gets, so the caller need not set them again. A property the caller sets on its own name wins.
+* **Properties carried out of a function:** a function that builds a shape, sets
+` + "`.color`" + `, ` + "`.material`" + ` or ` + "`.simple`" + ` on it and
+returns it hands those properties to the shape the caller gets, so the caller
+need not set them again. A property the caller sets on its own name wins.
   ` + "```gsl-fragment" + `
   finished(r) {
     s = sphere(vector.zero, r);
@@ -291,7 +326,10 @@ every measurement use the value itself.
   dull = finished(5);
   dull.color = [0.2, 0.2, 0.9];   // the caller's color wins
   ` + "```" + `
-  A function that returns several shapes keeps each one's own (` + "`a, b = pair();`" + `). The function must return a local variable, or a call to another function that carries; returning an expression built from one, such as ` + "`remap(s, q)`" + `, carries nothing out.
+  A function that returns several shapes keeps each one's own
+  (` + "`a, b = pair();`" + `). The function must return a local variable, or a
+  call to another function that carries; returning an expression built from one,
+  such as ` + "`remap(s, q)`" + `, carries nothing out.
 
 * **Function Definition:**
   ` + "```gsl-fragment" + `
@@ -309,6 +347,28 @@ every measurement use the value itself.
 * **Return Statement:** ` + "`return expr1, expr2;`" + ` (Functions can return multiple values).
 * The return statement can include an optional audio expression as the last element.
 
+### **Imports, Assets & Scope**
+
+* **Imports** come first in a file: ` + "`import \"lattice/beam\";`" + `
+(members as ` + "`beam.cubic`" + `), ` + "`import b \"lattice/beam\";`" + `
+(as ` + "`b.cubic`" + `) or ` + "`import . \"lattice/beam\";`" + ` (bare names).
+A standard library prefix also works without an import. A path has no
+` + "`//`" + `, no leading or trailing ` + "`/`" + `, no ` + "`.`" + ` or
+` + "`..`" + ` segment and no ` + "`.gsl`" + `.
+* **Assets:** ` + "`importMesh 0 \"gear.stl\";`" + ` numbers a mesh as a
+statement (no parentheses; the index a whole number), and
+` + "`g = importMesh \"gear.stl\";`" + ` names it; ` + "`importStep`" + `
+(` + "`.step`" + `, ` + "`.stp`" + `, ` + "`.hodge`" + `) and
+` + "`importWarp`" + ` work alike. A mesh is ` + "`.stl`" + `, beside the document.
+* **Scope:** ` + "`builtin`" + ` is imported into every file, and a declaration
+of yours may shadow it. A name of yours that matches another dot-imported member,
+or two dot-imports declaring one variable, is an error. The files of a package
+share one namespace; functions overload by their number of parameters, across
+files too, and two of one name and arity are an error.
+* **Names** may not start with ` + "`gcl_`" + ` or ` + "`gsl_`" + ` or contain
+` + "`_gcl`" + ` or ` + "`_gsl`" + `, and ` + "`auto`" + ` is reserved outside
+` + "`.box`" + `. Expressions nest at most about 128 deep.
+
 ### **Expressions**
 
 * **Vector Construction:** ` + "`[val1, val2, val3]`" + `
@@ -322,15 +382,43 @@ Supports any combination of components (e.g., ` + "`.xy, .zyx, .xxxx`" + `) up t
 Example: ` + "`v.xy`" + ` returns a vec2; ` + "`v.z`" + ` returns a scalar.
 
 * **Vector Indexing:** Another way to access vector or list components is using ` + "`[index]`" + `.
-Example: ` + "`v[0]`" + ` returns the first component; ` +
-	"`v[1]`" + ` returns the second component. Postfix ` + "`.member`" + ` and ` + "`[index]`" + ` modifiers chain left-to-right (e.g., ` + "`m[0][1]`" + `, ` + "`pts[0].x`" + `, ` + "`body.box[0]`" + `).
+Example: ` + "`v[0]`" + ` returns the first component; ` + "`v[1]`" + ` returns
+the second component. Postfix ` + "`.member`" + ` and ` + "`[index]`" + `
+modifiers chain left-to-right (e.g., ` + "`m[0][1]`" + `, ` + "`pts[0].x`" + `,
+` + "`body.box[0]`" + `).
 
-* **Derivatives:** ` + "`.dtime`" + `, ` + "`.dp`" + ` and ` + "`.d(var)`" + ` compute derivatives of a field by automatic differentiation.
-  * ` + "`f.dtime`" + ` — the rate of change of ` + "`f`" + ` with respect to ` + "`time`" + ` (same shape as ` + "`f`" + `). Composes for higher orders: ` + "`f.dtime.dtime`" + ` is the second time derivative (e.g. velocity, then acceleration).
-  * ` + "`f.dp`" + ` — the spatial gradient of a scalar field ` + "`f`" + ` with respect to the point ` + "`p`" + `, returning a vec3. For a distance field this points along the surface normal; use ` + "`normalize(f.dp)`" + ` for a unit normal.
-  * ` + "`f.d(var)`" + ` — the derivative of ` + "`f`" + ` with respect to a top-level scalar variable ` + "`var`" + `, such as a slider (same shape as ` + "`f`" + `). The variable is taken as independent: its own assignment is not differentiated, and every value written in terms of it follows by the chain rule, so with ` + "`h = budget / r;`" + ` and ` + "`v = pi * r * r * h;`" + `, ` + "`v.d(r)`" + ` differentiates through ` + "`h`" + `. On a distance field, ` + "`-f.d(var) / length(f.dp)`" + ` is the speed of the surface along its normal as ` + "`var`" + ` grows. A vector variable written as a literal ` + "`[..]`" + ` gives one partial per component, collected: a vector for a scalar ` + "`f`" + `, and for a vector ` + "`f`" + ` a list of vectors, the Jacobian by columns (` + "`c = [1, 2, 3]; f = length(p - c); f.d(c)`" + ` is a vec3). ` + "`.d(p)`" + ` and ` + "`.d(time)`" + ` are ` + "`.dp`" + ` and ` + "`.dtime`" + `. Top-level expressions only; ` + "`var`" + ` must be a scalar or a literal vector.
-  * Works in top-level expressions and inside functions (a function using ` + "`.dp`" + ` / ` + "`.dtime`" + ` on a parameter is differentiated at each call site; ` + "`.d(var)`" + ` is top-level only). Chains directly with other postfix accessors and indexing, e.g. ` + "`f.dp.x`" + ` or ` + "`v.d(t)[0]`" + `.
-  Example: ` + "`vel = shape.dtime;`" + ` ` + "`n = normalize(shape.dp);`" + ` ` + "`dVolume = volume.d(radius);`" + `
+* **Derivatives:** ` + "`.dtime`" + `, ` + "`.dp`" + ` and ` + "`.d(var)`" + `
+compute derivatives of a field by automatic differentiation.
+  * ` + "`f.dtime`" + ` — the rate of change of ` + "`f`" + ` with respect to
+  ` + "`time`" + ` (same shape as ` + "`f`" + `). Composes for higher orders:
+  ` + "`f.dtime.dtime`" + ` is the second time derivative (e.g. velocity, then
+  acceleration).
+  * ` + "`f.dp`" + ` — the spatial gradient of a scalar field ` + "`f`" + `
+  with respect to the point ` + "`p`" + `, returning a vec3. For a distance
+  field this points along the surface normal; use ` + "`normalize(f.dp)`" + `
+  for a unit normal.
+  * ` + "`f.d(var)`" + ` — the derivative of ` + "`f`" + ` with respect to a
+  top-level scalar variable ` + "`var`" + `, such as a slider (same shape as
+  ` + "`f`" + `). The variable is taken as independent: its own assignment is
+  not differentiated, and every value written in terms of it follows by the
+  chain rule, so with ` + "`h = budget / r;`" + ` and
+  ` + "`v = pi * r * r * h;`" + `, ` + "`v.d(r)`" + ` differentiates through
+  ` + "`h`" + `. On a distance field, ` + "`-f.d(var) / length(f.dp)`" + ` is
+  the speed of the surface along its normal as ` + "`var`" + ` grows. A vector
+  variable written as a literal ` + "`[..]`" + ` gives one partial per
+  component, collected: a vector for a scalar ` + "`f`" + `, and for a vector
+  ` + "`f`" + ` a list of vectors, the Jacobian by columns
+  (` + "`c = [1, 2, 3]; f = length(p - c); f.d(c)`" + ` is a vec3).
+  ` + "`.d(p)`" + ` and ` + "`.d(time)`" + ` are ` + "`.dp`" + ` and
+  ` + "`.dtime`" + `. Top-level expressions only; ` + "`var`" + ` must be a
+  scalar or a literal vector.
+  * Works in top-level expressions and inside functions (a function using
+  ` + "`.dp`" + ` / ` + "`.dtime`" + ` on a parameter is differentiated at each
+  call site; ` + "`.d(var)`" + ` is top-level only). Chains directly with other
+  postfix accessors and indexing, e.g. ` + "`f.dp.x`" + ` or
+  ` + "`v.d(t)[0]`" + `.
+  Example: ` + "`vel = shape.dtime;`" + ` ` + "`n = normalize(shape.dp);`" + `
+  ` + "`dVolume = volume.d(radius);`" + `
 
 * **Second-closest distance:** ` + "`f.second`" + ` is the distance to the
 SECOND-nearest primitive surface of ` + "`f`" + `, over the surfaces reachable
@@ -355,9 +443,11 @@ read from the builtin primitives (` + "`sphere`" + `, ` + "`box`" + `, ` + "`box
 axis cylinders, ` + "`octahedron`" + `) and carried through ` + "`min`" + ` and the unions (the
 union of the boxes), ` + "`max`" + `, the intersections and the differences (their
 intersection, or the target's box), offsets ` + "`f - r`" + ` (grown by ` + "`r`" + `), scaling
-by a number, a complement ` + "`-f`" + `, ` + "`abs`" + ` and ternaries. A hand-written ` + "`remap`" + ` clears it; to move a
-shape and keep its box, use the ` + "`transform`" + ` library (` + "`transform.translate`" + `,
-` + "`rotateX`" + ` / ` + "`rotateY`" + ` / ` + "`rotateZ`" + `, ` + "`rotate`" + `, ` + "`scale`" + `, ` + "`affine`" + `). An axis
+by a number, a complement ` + "`-f`" + `, ` + "`abs`" + ` and ternaries. A
+hand-written ` + "`remap`" + ` clears it; to move a shape and keep its box, use
+the ` + "`transform`" + ` library (` + "`transform.translate`" + `,
+` + "`rotateX`" + ` / ` + "`rotateY`" + ` / ` + "`rotateZ`" + `,
+` + "`rotate`" + `, ` + "`scale`" + `, ` + "`affine`" + `). An axis
 it cannot bound reads as ` + "`-nothing`" + ` to ` + "`nothing`" + `, and an empty box reads
 with lo > hi. It follows sliders, and works in top-level expressions.
   ` + "```gsl-fragment" + `
@@ -366,12 +456,23 @@ with lo > hi. It follows sliders, and works in top-level expressions.
   proxy = box(placed.box[0], placed.box[1]);   // its bounding box, as geometry
   ` + "```" + `
 
-* **Replacement bounding box:** a field the box analysis cannot follow has no box, so the viewer cannot place the part or draw its stand-in when it is small on screen. Declare one with ` + "`name.box = [lo, hi]`" + ` for:
-  - a ` + "`remap`" + ` that is not a translation, rotation or scale: a warp, bend, twist, shear or taper, such as ` + "`[p.x, p.y + sin(p.x), p.z]`" + `;
-  - a field written out in ` + "`p`" + ` that is not a plane, a distance to a point or a line, or one of those scaled by a number: ` + "`sin(p.x) * 0.1`" + `, ` + "`f + g`" + `, ` + "`f * g`" + `;
+* **Replacement bounding box:** a field the box analysis cannot follow has no
+box, so the viewer cannot place the part or draw its stand-in when it is small
+on screen. Declare one with ` + "`name.box = [lo, hi]`" + ` for:
+  - a ` + "`remap`" + ` that is not a translation, rotation or scale: a warp,
+    bend, twist, shear or taper, such as
+    ` + "`[p.x, p.y + sin(p.x), p.z]`" + `;
+  - a field written out in ` + "`p`" + ` that is not a plane, a distance to a
+    point or a line, or one of those scaled by a number:
+    ` + "`sin(p.x) * 0.1`" + `, ` + "`f + g`" + `, ` + "`f * g`" + `;
   - an offset ` + "`f - r`" + ` where ` + "`r`" + ` depends on ` + "`p`" + `.
 
-  The corners must enclose the surface, because the viewer crops the surface to the box; one that is too large costs only speed. A declared box then flows through ` + "`transform`" + `, the unions, the intersections and the differences like a primitive's, with one catch: it bounds the part's surface but not its solid, so cut holes in a shape first and add the declared part afterwards, as the example does.
+  The corners must enclose the surface, because the viewer crops the surface to
+  the box; one that is too large costs only speed. A declared box then flows
+  through ` + "`transform`" + `, the unions, the intersections and the
+  differences like a primitive's, with one catch: it bounds the part's surface
+  but not its solid, so cut holes in a shape first and add the declared part
+  afterwards, as the example does.
 
 * **map / reduce:** ` + "`map(fn, collection)`" + ` applies ` + "`fn(value, index)`" + `
 to each element and collects the results. A function that returns a vector
@@ -381,10 +482,21 @@ over the elements starting from the initial value; the accumulator may be a vect
 The callback may also take the element's ` + "`index`" + `, and a fold over a list of
 functions a fourth parameter, ` + "`prev`" + `, the element before (the first is handed
 itself), which it can call with constant arguments.
+` + "`list(n)`" + ` is the list ` + "`[0, 1, ..., n - 1]`" + ` and
+` + "`list(n, fn)`" + ` is ` + "`[fn(0), ..., fn(n - 1)]`" + `.
+A list's length is part of its type, so n must be known when the document compiles: a
+literal, a constant, or a parameter every call passes a constant for (the function is
+specialized for each value).
 
 ### **Operators**
 
-All of the math related to vectors in GSL is Hadamard or component-wise vector algebra.
+Vector math is component-wise: ` + "`[1, 2] * [3, 4]`" + ` is
+` + "`[3, 8]`" + `. A matrix (a list of column vectors) is the exception:
+` + "`m * v`" + ` and ` + "`m * n`" + ` are matrix products, ` + "`v * m`" + `
+is an error, ` + "`+`" + ` and ` + "`-`" + ` need matrices of one size, and
+` + "`m[c][r]`" + ` is column c, row r (a matrix has no swizzles). Comparing
+two values of one shape compares them component-wise; comparing a list with a
+scalar is an error.
 
 * **Arithmetic:** ` + "`+, -, *, /`" + `
 * **Modulo:** ` + "`%`" + `
@@ -394,35 +506,66 @@ All of the math related to vectors in GSL is Hadamard or component-wise vector a
   * ` + "`&&`" + ` - logical and
   * ` + "`||`" + ` - logical or
   * ` + "`!`" + ` - logical not
-* **Conditional (Ternary):** ` + "`condition ? trueVal : falseVal`" + ` (the condition is true when it is > 0)
+* **Conditional (Ternary):** ` + "`condition ? trueVal : falseVal`" + `
+(the condition is true when it is > 0)
 * **Extended Conditional:** ` + "`value ? positiveVal : zeroVal : negativeVal`" + `
 Selects result based on whether value is positive, zero, or negative.  
 Use surrounding parentheses when nesting!
 
-* **Booleans (CSG):** combine shapes with ` + "`unionSharp`" + `, ` + "`intersectSharp`" + ` and ` + "`differenceSharp`" + `, each taking the shapes as arguments or as one list: ` + "`differenceSharp(plate, holes)`" + `. To blend the seam instead, change the name and add the blend's parameters as the last arguments: ` + "`unionRound(a, b, 2)`" + ` fillets it with radius 2, and ` + "`Lp`" + `, ` + "`Exponential`" + `, ` + "`Chamfer`" + `, ` + "`ChamferRound`" + ` and ` + "`Rvachev`" + ` do likewise (a radius, a width or an offset), each with a matching ` + "`difference`" + `.
-  * **A blend is a value.** Leave the shapes out and a blend returns the operator itself, which takes a list of shapes: ` + "`intersectRound(2)`" + `. Hand it to anything that wants a blend. ` + "`boxCentered(vector.zero, [20, 20, 20], intersectRound(2))`" + ` rounds every edge of the box, and ` + "`intersectChamferBlend(a, b, offset, blend)`" + ` takes another blend to combine its chamfer planes. Take one as a parameter of your own function and it works with any blend; call it through the parameter's name:
+* **Booleans (CSG):** combine shapes with ` + "`unionSharp`" + `,
+` + "`intersectSharp`" + ` and ` + "`differenceSharp`" + `, each taking the
+shapes as arguments or as one list: ` + "`differenceSharp(plate, holes)`" + `.
+To blend the seam instead, change the name and add the blend's parameters as
+the last arguments: ` + "`unionRound(a, b, 2)`" + ` fillets it with radius 2,
+and ` + "`Lp`" + `, ` + "`Exponential`" + `, ` + "`Chamfer`" + `,
+` + "`ChamferRound`" + ` and ` + "`Rvachev`" + ` do likewise (a radius, a
+width or an offset), each with a matching ` + "`difference`" + `.
+  * **A blend is a value.** Leave the shapes out and a blend returns the
+  operator itself, which takes a list of shapes: ` + "`intersectRound(2)`" + `.
+  Hand it to anything that wants a blend. A difference's list is the target and
+  then its tools, ` + "`differenceRound([plate, hole, slot], 1)`" + `, and its
+  operator ` + "`differenceRound(1)`" + ` takes the same list.
+  ` + "`boxCentered(vector.zero, [20, 20, 20], intersectRound(2))`" + ` rounds
+  every edge of the box, and ` + "`intersectChamferBlend(a, b, offset, blend)`" + `
+  takes another blend to combine its chamfer planes. Take one as a parameter of
+  your own function and it works with any blend; call it through the
+  parameter's name:
   ` + "```gsl-fragment" + `
   joined(blend) { return blend([sphere(vector.zero, 10), sphere([8, 0, 0], 10)]); }
   fused = joined(unionRound(2));
   ` + "```" + `
-  * A parameter may share a built-in's name. In ` + "`f(length) { return length(p) - length; }`" + ` the call ` + "`length(p)`" + ` is still the built-in and the bare ` + "`length`" + ` is the parameter.
+  * A parameter may share a built-in's name. In
+  ` + "`f(length) { return length(p) - length; }`" + ` the call
+  ` + "`length(p)`" + ` is still the built-in and the bare ` + "`length`" + ` is
+  the parameter.
   * The sharp ones are ` + "`min`" + `, ` + "`max`" + ` and ` + "`max(a, -b)`" + ` underneath.
-  * **Chamfer by size.** ` + "`Chamfer`" + `'s offset is a setback along each face only at a square edge. To size a chamfer at an edge of any angle, give ` + "`intersectChamferNormalized(a, b, depth)`" + ` the depth, the distance from the edge to the bevel. To chamfer by a setback along each face or by the bevel's width, convert: ` + "`intersectChamferNormalized(a, b, chamferDepthFromWidth(3, na, nb), na, nb)`" + `, with ` + "`na`" + ` and ` + "`nb`" + ` the faces' unit normals at the edge (` + "`normalize(a.dp)`" + `), and ` + "`chamferDepthFromSetback`" + ` likewise. ` + "`intersectChamferSetbacks(a, b, 1, 2, na, nb)`" + ` sets back 1 along ` + "`a`" + `'s face and 2 along ` + "`b`" + `'s. Each has a ` + "`union`" + ` and a ` + "`difference`" + `.
+  * **Chamfer by size.** ` + "`Chamfer`" + `'s offset is a setback along each
+  face only at a square edge. To size a chamfer at an edge of any angle, give
+  ` + "`intersectChamferNormalized(a, b, depth)`" + ` the depth, the distance
+  from the edge to the bevel. To chamfer by a setback along each face or by the
+  bevel's width, convert:
+  ` + "`intersectChamferNormalized(a, b, chamferDepthFromWidth(3, na, nb), na, nb)`" + `,
+  with ` + "`na`" + ` and ` + "`nb`" + ` the faces' unit normals at the edge
+  (` + "`normalize(a.dp)`" + `), and ` + "`chamferDepthFromSetback`" + `
+  likewise. ` + "`intersectChamferSetbacks(a, b, 1, 2, na, nb)`" + ` sets back
+  1 along ` + "`a`" + `'s face and 2 along ` + "`b`" + `'s. Each has a
+  ` + "`union`" + ` and a ` + "`difference`" + `.
 
 ### **Operator Precedence**
 
 | Precedence   | Operators                                   | Description                                                        |
 | :---         | :---                                        | :---                                                               |
 | 1  (Highest) | ` + "`(), f(), x, p.x`" + `                 | Parentheses, function calls, literals, references, property access |
-| 2            | ` + "`!, +, -`" + `                         | Unary logical NOT, unary plus/minus                                |
+| 2            | ` + "`!, -`" + `                            | Unary logical NOT, unary minus                                     |
 | 3            | ` + "`*, /, %`" + `                         | Multiplication, division, modulo                                   |
 | 4            | ` + "`+, -`" + `                            | Addition, subtraction                                              |
 | 5            | ` + "`<, <=, >, >=, <=>`" + `               | Relational comparison, spaceship                                   |
 | 6            | ` + "`==, !=`" + `                          | Equality                                                           |
 | 7            | ` + "`&&`" + `                              | Logical AND                                                        |
 | 8            | ` + "`\\|\\|`" + `                          | Logical OR                                                         |
-| 9            | ` + "`?:, ?::`" + `                         | Conditional (ternary / extended ternary)                           |
-| 10 (Lowest)  | ` + "`=`" + `                               | Assignment                                                         |
+| 9  (Lowest)  | ` + "`?:, ?::`" + `                         | Conditional (ternary / extended ternary)                           |
+
+Assignment is a statement, not an operator.
 
 ---
 
@@ -465,5 +608,13 @@ body = unionSharp(drilled, ribOnPlate);
 return body;
 ` + "```" + `
 
-**Prefer the library.** Combine shapes with ` + "`unionSharp`" + `, ` + "`intersectSharp`" + ` and ` + "`differenceSharp`" + ` rather than ` + "`min`" + `, ` + "`max`" + ` and ` + "`max(a, -b)`" + `, and move them with ` + "`transform.translate`" + `, ` + "`rotateX`" + ` / ` + "`rotateY`" + ` / ` + "`rotateZ`" + `, ` + "`rotate`" + `, ` + "`scale`" + ` and ` + "`affine`" + ` rather than ` + "`remap`" + `. Each gives the same field as the hand-written form, says what you mean, and keeps the shape's bounding box. Write ` + "`min`" + `, ` + "`max`" + ` or ` + "`remap`" + ` yourself only for something the library has no function for.
+**Prefer the library.** Combine shapes with ` + "`unionSharp`" + `,
+` + "`intersectSharp`" + ` and ` + "`differenceSharp`" + ` rather than
+` + "`min`" + `, ` + "`max`" + ` and ` + "`max(a, -b)`" + `, and move them with
+` + "`transform.translate`" + `, ` + "`rotateX`" + ` / ` + "`rotateY`" + ` /
+` + "`rotateZ`" + `, ` + "`rotate`" + `, ` + "`scale`" + ` and
+` + "`affine`" + ` rather than ` + "`remap`" + `. Each gives the same field as
+the hand-written form, says what you mean, and keeps the shape's bounding box.
+Write ` + "`min`" + `, ` + "`max`" + ` or ` + "`remap`" + ` yourself only for
+something the library has no function for.
 `

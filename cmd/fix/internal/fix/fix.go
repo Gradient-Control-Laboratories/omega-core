@@ -20,6 +20,7 @@ var registry = []Fixer{
 	rangeFixer,
 	stdlibFixer,
 	omegaImportFixer,
+	domainFixer,
 	logicalFixer,
 }
 

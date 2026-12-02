@@ -18,7 +18,7 @@ func TestGradedDomainContinuesPastFormerWrapBoundary(t *testing.T) {
 		}
 		return out, nil
 	}
-	table, err := Bake(p)
+	table, err := FastGaborBake(p)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -45,16 +45,16 @@ func TestTranslatedRectangularDomainPreservesStationaryRealization(t *testing.T)
 		}
 		return out, nil
 	}
-	bounded, err := Bake(p)
+	bounded, err := FastGaborBake(p)
 	if err != nil {
 		t.Fatal(err)
 	}
 	p.Scale, p.Domain = nil, nil
-	stationary, err := Bake(p)
+	stationary, err := FastGaborBake(p)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if bounded.Origin[0] <= 0 || bounded.Size[0] <= TableSites || bounded.Size[1] >= TableSites || bounded.Size[2] >= TableSites {
+	if bounded.Origin[0] <= 0 || bounded.Size[0] <= FastGaborTableSites || bounded.Size[1] >= FastGaborTableSites || bounded.Size[2] >= FastGaborTableSites {
 		t.Fatalf("expected shifted rectangular table, got %+v", bounded.Layout)
 	}
 	for _, q := range [][3]float64{{981.5, 0, 0}, {1100.25, 20.1, 10.2}, {1259.5, 39, 29}} {
@@ -69,7 +69,10 @@ func TestTranslatedRectangularDomainPreservesStationaryRealization(t *testing.T)
 			}
 		}
 	}
-	for _, q := range [][3]float64{{979, 0, 0}, {1100, 41, 0}, {1100, 0, 31}} {
+	// The extension starts a Margin past the box, where the table's kernels
+	// run out.
+	m := bounded.Margin
+	for _, q := range [][3]float64{{979 - m, 0, 0}, {1100, 41 + m, 0}, {1100, 0, 31 + m}} {
 		d, g := bounded.Distance(q, 0, true)
 		if d != 1 || math.Abs(dot3(g, g)-1) > 1e-12 {
 			t.Fatalf("outside domain must guide ray marching to its boundary: %g %v", d, g)
@@ -77,7 +80,7 @@ func TestTranslatedRectangularDomainPreservesStationaryRealization(t *testing.T)
 	}
 	// The scene can be much larger than the imported part. The conservative
 	// extension must never step past the domain, even with a nonzero level.
-	q := [3]float64{800, -270, -10}
+	q := [3]float64{800 - m, -270 - m, -10}
 	d, g := bounded.Distance(q, 8, false)
 	if math.Abs(d-300) > 1e-12 || math.Abs(g[0]+.6) > 1e-12 || math.Abs(g[1]+.8) > 1e-12 {
 		t.Fatalf("outside corner distance/gradient: %g %v", d, g)
@@ -93,7 +96,7 @@ func TestRectangularTexturePackingAndLimits(t *testing.T) {
 		}
 		return out, nil
 	}
-	table, err := Bake(p)
+	table, err := FastGaborBake(p)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -113,18 +116,18 @@ func TestRectangularTexturePackingAndLimits(t *testing.T) {
 		}
 	}
 	huge := [6]float64{-10000, -10000, -10000, 10000, 10000, 10000}
-	if _, err := NewLayout(table.Constants, &huge, false); err == nil {
+	if _, err := NewLayout(table.FastGaborConstants, &huge, false); err == nil {
 		t.Fatal("unbounded allocation accepted")
 	}
 	bad := [6]float64{0, 0, 0, math.Inf(1), 1, 1}
-	if _, err := NewLayout(table.Constants, &bad, false); err == nil {
+	if _, err := NewLayout(table.FastGaborConstants, &bad, false); err == nil {
 		t.Fatal("nonfinite bounds accepted")
 	}
 }
 
-func TestConstantAndHeaderlessTablesKeepLegacyPeriodicity(t *testing.T) {
+func TestStationaryTablesArePeriodicAndGradedOnesNeedABox(t *testing.T) {
 	p := domainParams([6]float64{1000, 1000, 1000, 1001, 1001, 1001})
-	table, err := Bake(p)
+	table, err := FastGaborBake(p)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -139,11 +142,10 @@ func TestConstantAndHeaderlessTablesKeepLegacyPeriodicity(t *testing.T) {
 		}
 		return out, nil
 	}
-	table, err = Bake(p)
-	if err != nil {
-		t.Fatal(err)
+	if _, err := FastGaborBake(p); err == nil {
+		t.Fatal("a graded fast table without a box baked")
 	}
-	if !table.Periodic {
-		t.Fatal("headerless compatibility domain must remain periodic")
+	if _, err := ReferenceGaborBake(p); err == nil {
+		t.Fatal("a graded reference table without a box baked")
 	}
 }

@@ -11,13 +11,20 @@ import (
 const MaxTableSites = 1 << 20
 
 // Layout describes the actual world-space kernel centres stored in a table.
-// Stationary and legacy headerless tables are periodic. Bounded driven tables
+// Stationary tables are periodic. Driven tables are bounded: they
 // cover Bounds, with enough extra sites for every kernel reaching that domain,
 // and never wrap drivers.
+//
+// Bounds is the box the call passed. The table also holds every kernel
+// reaching that box, so the field is evaluated out to Bounds grown by Margin
+// (the kernel's reach): exact inside Bounds, fading past it as kernels run
+// out. The distance extension starts only there, never on the box itself, so a
+// part whose face lies on the box has no wall there.
 type Layout struct {
 	Origin   [3]int
 	Size     [3]int
 	Bounds   [6]float64
+	Margin   float64
 	Periodic bool
 }
 
@@ -29,21 +36,22 @@ func (l Layout) Contains(q [3]float64) bool {
 		return true
 	}
 	for a := range 3 {
-		if q[a] < l.Bounds[a] || q[a] > l.Bounds[a+3] {
+		if q[a] < l.Bounds[a]-l.Margin || q[a] > l.Bounds[a+3]+l.Margin {
 			return false
 		}
 	}
 	return true
 }
 
-// Outside returns distance to the finite domain and its outward unit gradient.
-// This conservative extension lets a ray marcher reach the domain from the
-// surrounding scene instead of jumping over the part with an infinite value.
+// Outside returns distance to the finite domain (Bounds grown by Margin) and
+// its outward unit gradient. This conservative extension lets a ray marcher
+// reach the domain from the surrounding scene instead of jumping over the part
+// with an infinite value.
 func (l Layout) Outside(q [3]float64) (float64, [3]float64) {
 	var g [3]float64
 	var squared float64
 	for a := range 3 {
-		g[a] = q[a] - max(l.Bounds[a], min(q[a], l.Bounds[a+3]))
+		g[a] = q[a] - max(l.Bounds[a]-l.Margin, min(q[a], l.Bounds[a+3]+l.Margin))
 		squared += g[a] * g[a]
 	}
 	d := math.Sqrt(squared)
@@ -72,11 +80,14 @@ func (l Layout) index(x, y, z int64) (int, bool) {
 	return (local[2]*l.Size[1]+local[1])*l.Size[0] + local[0], true
 }
 
-func NewLayout(c Constants, domain *[6]float64, periodic bool) (Layout, error) {
-	if periodic || domain == nil {
-		return Layout{Origin: [3]int{tableOrigin, tableOrigin, tableOrigin}, Size: [3]int{TableSites, TableSites, TableSites}, Periodic: true}, nil
+func NewLayout(c FastGaborConstants, domain *[6]float64, periodic bool) (Layout, error) {
+	if !periodic && domain == nil {
+		return Layout{}, errNoBox
 	}
-	l := Layout{Bounds: *domain}
+	if periodic {
+		return Layout{Origin: [3]int{fastGaborTableOrigin, fastGaborTableOrigin, fastGaborTableOrigin}, Size: [3]int{FastGaborTableSites, FastGaborTableSites, FastGaborTableSites}, Periodic: true}, nil
+	}
+	l := Layout{Bounds: *domain, Margin: c.Reach}
 	count := 1
 	for a := range 3 {
 		lo, hi := domain[a], domain[a+3]
@@ -98,17 +109,5 @@ func NewLayout(c Constants, domain *[6]float64, periodic bool) (Layout, error) {
 	return l, nil
 }
 
-// SceneDomain reads the canvas's geometry domain or falls back to the authored
-// scene cube. A caller without either retains the legacy periodic table: an
-// arbitrary headerless analytical shape has no known finite sampling domain.
-func SceneDomain(bounds []float64, sceneSize float64) *[6]float64 {
-	if len(bounds) == 6 {
-		domain := [6]float64(bounds)
-		return &domain
-	}
-	if sceneSize > 0 && !math.IsInf(sceneSize, 0) {
-		half := sceneSize / 2
-		return &[6]float64{-half, -half, -half, half, half, half}
-	}
-	return nil
-}
+// errNoBox is what either baker says to a graded field without a box.
+var errNoBox = fmt.Errorf("a graded spinodoid needs a box: the region its drivers are baked over")

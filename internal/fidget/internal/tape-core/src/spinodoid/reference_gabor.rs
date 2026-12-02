@@ -1,5 +1,5 @@
-//! the reference Gabor spinodoid (the Python reference's spinodoid.py, spinodoid_gabor) as
-//! fidget oracles over a kernel table the host bakes.
+//! The reference spinodoid (gaborSpinodoid; the Python reference's spinodoid.py,
+//! spinodoid_gabor) as fidget oracles over a kernel table the host bakes.
 //!
 //! The Python reference generates kernels on demand from an integer hash and a numpy-drawn
 //! direction pool, and samples its scale and orientation drivers at each kernel
@@ -14,11 +14,11 @@
 //! unwrapped cell, so the wrap is seamless. A bounded one, which the Go baker
 //! makes for a driven field over a known domain, holds the cells covering that
 //! domain, hashed on their true indices, and reads as the distance to the
-//! domain outside it, as the lattice table beside it (super) does.
+//! domain outside it, as the fast table beside it (super::fast_gabor) does.
 //!
-//! Its own slots and oracle-leaf block are separate from the lattice's. omega's
-//! builds bind only the lattice; these are registered by a tape reader
-//! (tape.rs register_reference_gabor_spinodoid). The parent's interval helpers are shared.
+//! Its own slots and oracle-leaf block are separate from the fast one's: omega
+//! binds these for gaborSpinodoid, and a tape reader binds them from a
+//! payload (tape.rs). The parent's interval helpers are shared.
 
 use std::cell::RefCell;
 use std::collections::HashMap;
@@ -36,7 +36,7 @@ use fidget_core::{
 use super::{component, distance_envelope, next_down, next_up, MAX_SLOTS};
 
 /// Reserved fidget mesh-oracle id block for the reference tables, one 0x1000 step
-/// above the lattice's (super::SPINODOID_ORACLE_ID_BASE) and clear of the
+/// above the fast one's (super::fast_gabor::FAST_GABOR_ORACLE_ID_BASE) and clear of the
 /// noise tile's and the cellular oracles' blocks.
 pub const REFERENCE_GABOR_ORACLE_ID_BASE: u32 = 0xE0_5B2_000;
 
@@ -56,6 +56,11 @@ pub struct Table {
     origin: [i64; 3],
     size: [usize; 3],
     bounds: [f64; 6],
+    /// Where a bounded table is evaluated: `bounds` grown by one cell, the
+    /// envelope's reach, since the table holds every kernel reaching `bounds`
+    /// (Go's Layout.Margin). The distance extension starts here, never on the
+    /// box itself.
+    extent: [f64; 6],
     periodic: bool,
     impulses: usize,
     cell_size: f64,
@@ -127,6 +132,7 @@ impl Table {
             origin,
             size,
             bounds,
+            extent: super::grow(bounds, cell_size),
             periodic,
             impulses,
             cell_size,
@@ -168,17 +174,17 @@ impl Table {
 
     /// Whether q is inside the table's domain (always, when periodic).
     pub fn contains(&self, q: [f64; 3]) -> bool {
-        self.periodic || (0..3).all(|a| q[a] >= self.bounds[a] && q[a] <= self.bounds[a + 3])
+        self.periodic || (0..3).all(|a| q[a] >= self.extent[a] && q[a] <= self.extent[a + 3])
     }
 
     /// Distance to the finite domain and its outward unit gradient, the same
-    /// conservative extension the lattice table carries: a ray marcher can
+    /// conservative extension the fast table carries: a ray marcher can
     /// reach the part instead of stepping over it.
     pub fn outside(&self, q: [f64; 3]) -> (f64, [f64; 3]) {
         let mut delta = [0.0; 3];
         let mut squared = 0.0;
         for a in 0..3 {
-            delta[a] = q[a] - q[a].clamp(self.bounds[a], self.bounds[a + 3]);
+            delta[a] = q[a] - q[a].clamp(self.extent[a], self.extent[a + 3]);
             squared += delta[a] * delta[a];
         }
         let distance = squared.sqrt();
@@ -426,15 +432,15 @@ impl MeshOracleTrait for ReferenceGaborOracle {
             // Wholly outside the domain the field is the distance to it, whose
             // interval over the box is [nearest, farthest]. Mirrors the lattice
             // oracle, so a bounded field of either kind marches the same.
-            if (0..3).any(|a| hi[a] < self.table.bounds[a] || lo[a] > self.table.bounds[a + 3]) {
+            if (0..3).any(|a| hi[a] < self.table.extent[a] || lo[a] > self.table.extent[a + 3]) {
                 if self.comp != component::DISTANCE {
                     return Interval::new(-1.0, 1.0);
                 }
                 let mut lower_squared = 0.0;
                 let mut upper_squared = 0.0;
                 for a in 0..3 {
-                    let min = self.table.bounds[a];
-                    let max = self.table.bounds[a + 3];
+                    let min = self.table.extent[a];
+                    let max = self.table.extent[a + 3];
                     let near = (min - hi[a]).max(lo[a] - max).max(0.0);
                     let far = (lo[a] - lo[a].clamp(min, max))
                         .abs()
