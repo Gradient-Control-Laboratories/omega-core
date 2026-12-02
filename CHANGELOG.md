@@ -94,6 +94,17 @@ from `1.0.0` onward).
   rewrites legacy `neg(...)`, `add(...)`, `sub(...)`, `mul(...)`, `div(...)`, and `mod(...)` calls
   to unary `-` and infix `+`, `-`, `*`, `/`, `%` with operator-precedence and associativity-preserving
   parenthesization.
+- **`mdc-repair` as default mesher**: Made `mdc-repair` (Manifold Dual Contouring with fold repair
+  against the field) the default meshing algorithm across `gsl compile`, `gsl eval`, and the viewer
+  Export panel.
+- **Server-side Manifold mesh booleans**: Composed multi-body mesh plans server-side using Manifold
+  CSG booleans, with static Manifold linking in the Python wheel.
+- **Omega tape export (protobuf & JSON)**: Added Export panel support for saving compiled omega
+  tapes as binary protobuf or JSON.
+- **Vector-over-list broadcast & single-list `min`/`max`**: Supported broadcasting a vector over a
+  list of vectors of the same width, and single-list `min(list)` / `max(list)` reductions.
+- **GSL diagnostic improvements**: Added did-you-mean suggestions with inline documentation,
+  reserved-name call replacements, `remap` point checks, and inline `@range` error diagnostics.
 - **Meshes with their coats on (`--coatings`, `--relief`)**: `gsl compile -t stl|3mf|glb --coatings --relief`,
   `gsl eval`'s mesh op (`"coatings"`, `"relief"`), the server's mesh request (`coatings`, `relief`), the
   viewer's Export panel (Coatings and Relief, for the server meshers) and `mesh.WithDisplacement`
@@ -429,6 +440,10 @@ from `1.0.0` onward).
 
 ### Fixed
 
+- **Stand-in (`.simple`) scope resolution**: Fixed variable scoping when emitting stand-in proxy
+  expressions in WGSL codegen so stand-ins declared in nested scopes resolve cleanly.
+- **Feature-weight shadowing**: Fixed variable shadowing in feature-pruning weight calculations so
+  pruned features do not collide with outer-scope bindings.
 - **`fract` keeps its interval bounds on the CPU (fidget) path**: it was built as `x - floor(x)`,
   which interval arithmetic bounds by `[-10, 10]` over `x` in `[100, 110]`, so every periodic
   surface built on it (turned grooves, face-mill arcs) lost its bounds and certify, interval
