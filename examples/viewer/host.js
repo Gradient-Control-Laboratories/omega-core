@@ -8,6 +8,29 @@
 // editable is true when the host compiles: the document can be edited, saved and meshed.
 export const editable = true;
 
+// attach is where a host adds to the page. main.js calls it once, when the page's panels are up,
+// with page = { getSource, setSource, compile, setErrorActions }: the document's source, a way to
+// replace it, the compile path, and a way to set the quick fixes an error in the editor offers,
+// as a function from the error's text to [{ name, apply }]. This host adds nothing.
+export function attach(_page) {}
+
+// What the Export panel can offer depends on what the host answers:
+//   serverMeshing  mesh() meshes on the server: Server DC, Server MC and their formats.
+//   meshPlans      exportPlan() slices a document into an export plan: Browser MC.
+//   bodyTapes      tape() takes { body, surfaceBbox, levelSets } and answers one return's tape over
+//                  its own box: Browser DC.
+// This host has the server's meshers, and feeds neither of the browser's yet.
+export const serverMeshing = true;
+export const meshPlans = false;
+export const bodyTapes = false;
+
+// exportPlan slices request's document ({ source, document, clientId }) into an export plan: the
+// tree of its mesh booleans, with a shader for each analytical leaf, which the browser marches
+// and composes. Only a host with meshPlans answers it.
+export function exportPlan(_request) {
+    return Promise.reject(new Error("this host slices no export plan"));
+}
+
 async function jsonOrThrow(res) {
     const data = await res.json();
     if (!res.ok || data.error) {
@@ -38,6 +61,9 @@ export async function saveExample(name, source) {
 
 // compile compiles request ({ id, clientId, source }) and answers { ok, status, data }, where
 // data is the field bundle: the WGSL and what the viewer draws it with, or the document's errors.
+// The request also carries spinodoidHash, the hash of the spinodoid texture the viewer holds: a
+// host that bakes spinodoid tables answers with data.spinodoidBinding ({ hash, dims, texelsB64 })
+// and may leave the texels out when the hash is unchanged. This host bakes none.
 export async function compile(request) {
     const res = await fetch("/api/compile", {
         method: "POST",
