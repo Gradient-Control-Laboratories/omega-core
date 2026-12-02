@@ -2,7 +2,7 @@
 // module speaks plain exports over linear memory; this worker copies inputs
 // in, calls, and copies results out. See fidget-wasm.js for the messages.
 
-const WASM_URL = new URL("../vendor/fidget-wasm/fidget.wasm", import.meta.url);
+const WASM_URL = new URL("../lib/fidget-wasm/fidget.wasm", import.meta.url);
 
 let fw = null;
 
@@ -19,7 +19,7 @@ async function instance() {
       `  1. Install the Rust WebAssembly target:\n` +
       `       rustup target add wasm32-unknown-unknown\n` +
       `  2. Build the Fidget WASM bundle from the omega-core repository root:\n` +
-      `       ./tool/build-fidget.sh --wasm-out "$PWD/examples/viewer/vendor"\n` +
+      `       ./tool/build-fidget.sh --wasm-out "$PWD/examples/viewer/lib"\n` +
       `  3. Reload this page.`
     );
     throw new Error(`fidget-wasm is not built (${response.status} for ${WASM_URL.pathname}); see browser console for build instructions`);

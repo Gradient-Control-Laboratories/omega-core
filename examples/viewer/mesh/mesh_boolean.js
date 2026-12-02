@@ -4,11 +4,11 @@ const isNode =
   process.type !== "renderer";
 
 const THREE = isNode
-  ? await import("../vendor/three/three.core.js")
+  ? await import("../lib/three/three.core.js")
   : await import("three");
 
 const ManifoldModule = isNode
-  ? (await import("../vendor/manifold/manifold.js")).default
+  ? (await import("../lib/manifold/manifold.js")).default
   : (await import("manifold-3d")).default;
 
 // The three ops an export plan can carry. The names match the plan's `op`
@@ -27,7 +27,7 @@ export async function getManifoldModule() {
     return manifoldWasm;
   }
 
-  const wasmUrl = new URL("../vendor/manifold/manifold.wasm", import.meta.url).href;
+  const wasmUrl = new URL("../lib/manifold/manifold.wasm", import.meta.url).href;
   manifoldWasm = await ManifoldModule({
     locateFile: () => wasmUrl,
   });
