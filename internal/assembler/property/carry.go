@@ -510,7 +510,7 @@ func findCarriers(pkg *program.Package, pkgPath string, carriers map[carrierKey]
 						continue
 					}
 					slotsOf[fn] = slots
-					c := carrier{multi: len(fn.Returns) > 1, slots: make([][]string, len(slots))}
+					c := carrier{multi: len(slots) > 1, slots: make([][]string, len(slots))}
 					for i, props := range slots {
 						for _, prop := range carriedProperties {
 							if _, ok := props[prop]; ok {
@@ -565,9 +565,9 @@ func addCompanions(pkg *program.Package, pkgPath string, slotsOf map[*program.Fu
 					}
 					written[fn] = true
 					added = true
-					multi := len(fn.Returns) > 1
+					multi := len(slots) > 1
 					for i, props := range slots {
-						if _, ok := props[simplePropName]; ok {
+						if _, ok := props[simplePropName]; ok && i < len(fn.Returns) {
 							dropReturnedSimple(fn, i)
 						}
 					}
@@ -656,6 +656,23 @@ func companionFor(name, prop string, i int, multi bool) string {
 func returnedSlots(fn *program.Function, pkgPath string, carriers map[carrierKey]carrier) []map[string]*program.Operand {
 	if fn == nil || len(fn.Returns) == 0 {
 		return nil
+	}
+	if len(fn.Returns) == 1 {
+		if fc, ok := fn.Returns[0].T.(*program.Operand_FnCall); ok {
+			if c, ok := carrierIn(fc.FnCall, pkgPath, carriers); ok && c.multi {
+				slots := make([]map[string]*program.Operand, len(c.slots))
+				for i, props := range c.slots {
+					if len(props) == 0 {
+						continue
+					}
+					slots[i] = make(map[string]*program.Operand, len(props))
+					for _, prop := range props {
+						slots[i][prop] = companionCall(fc.FnCall, prop, i, true)
+					}
+				}
+				return slots
+			}
+		}
 	}
 	slots := make([]map[string]*program.Operand, len(fn.Returns))
 	carries := false
