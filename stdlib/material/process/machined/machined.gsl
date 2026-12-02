@@ -81,14 +81,9 @@ nosePitch(s, spacing, radius) {
 /// round the axis, f^2 / (8 r) deep: the highlight streaks along the axis and
 /// the grooves show where they are big enough to see. Returns material,
 /// color, height and slope.
-<<<<<<< HEAD
 /// Relief: measured (the tool nose and feed), down from the cusps; declares its depth.
-turned(baseMaterial, @color baseColor, @point axisOrigin, @direction(axisOrigin) axisDir, @range(0.05, 0.3) feed, @range(0.2, 1.6) noseRadius) {
-  axis = normalize(axisDir);
-=======
 turned(baseMaterial, @color baseColor, @point axisOrigin, @direction(axisOrigin) axisDirection, @range(0.05, 0.3) feed, @range(0.2, 1.6) noseRadius) {
   axis = normalize(axisDirection);
->>>>>>> origin/main
   offset = p - axisOrigin;
   s = fract(dot(offset, axis) / feed);
   return grooveFinish(baseMaterial, cross(axis, offset), s, feed, noseRadius), baseColor, 0, 0;
@@ -99,14 +94,9 @@ turned(baseMaterial, @color baseColor, @point axisOrigin, @direction(axisOrigin)
 /// same grooves as turned, as rings round the axis every `feed` mm, and the
 /// highlight streaked across them, a fan of light from the centre. Returns
 /// material, color, height and slope.
-<<<<<<< HEAD
 /// Relief: measured (the tool nose and feed), down from the cusps; declares its depth.
-faced(baseMaterial, @color baseColor, @point axisOrigin, @direction(axisOrigin) axisDir, @range(0.05, 0.3) feed, @range(0.2, 1.6) noseRadius) {
-  axis = normalize(axisDir);
-=======
 faced(baseMaterial, @color baseColor, @point axisOrigin, @direction(axisOrigin) axisDirection, @range(0.05, 0.3) feed, @range(0.2, 1.6) noseRadius) {
   axis = normalize(axisDirection);
->>>>>>> origin/main
   offset = p - axisOrigin;
   radial = offset - axis * dot(offset, axis);
   s = fract(length(radial) / feed);

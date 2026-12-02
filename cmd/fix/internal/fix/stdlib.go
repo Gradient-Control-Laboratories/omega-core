@@ -91,12 +91,9 @@ func applyStdlibFix(src string) (string, bool, []Note, error) {
 			break
 		}
 		edits := collectRoundExactEdits(curr, res.Package.Files[0])
-<<<<<<< HEAD
+		edits = append(edits, collectLatticeBccEdits(curr, res.Package.Files[0])...)
 		conditionEdits, _ := collectConditionEdits(curr, res.Package.Files[0])
 		edits = append(edits, conditionEdits...)
-=======
-		edits = append(edits, collectLatticeBccEdits(curr, res.Package.Files[0])...)
->>>>>>> origin/main
 		if len(edits) == 0 {
 			break
 		}

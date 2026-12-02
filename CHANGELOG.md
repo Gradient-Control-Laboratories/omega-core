@@ -12,7 +12,6 @@ from `1.0.0` onward).
 
 ### Breaking
 
-<<<<<<< HEAD
 - **`tolerance.shaftDia` / `holeDia` and `bearing.seatDia` / `housingDia` give the size made**: the
   three-argument forms that took a material condition, and `tolerance.maxMaterial` / `minMaterial`,
   are removed. The two-argument forms return the zone's middle, the size a part is made to
@@ -22,7 +21,6 @@ from `1.0.0` onward).
   condition's deviation (`(25.0 + tolerance.shaftUpper(25.0, tolerance.k5))`), so a migrated document
   does not move; a condition it cannot read is reported. `examples/shaft_bearings.gsl` now seats its
   bearings at the k5 zone's middle with the zone as the seat's tolerance.
-=======
 - **The `map` package is renamed `domain`**: `map.rotateXY(...)` is now `domain.rotateXY(...)` and
   `import "map";` is `import "domain";`, so the package no longer shares its name with the
   `map(fn, list)` primitive. A document that still says `map.` gets an error naming `domain`, and
@@ -56,7 +54,6 @@ from `1.0.0` onward).
 - **`eval.Render` and `eval.RenderFramed` are removed**, with their `RenderGlslResponse` and `RenderInput`
   types and `internal/fidget`'s `RenderPng`: they drew an unlit grey PNG of the union of the returns. Draw
   with `eval.RenderLit` and `LitOptions{Device: "fidget"}` for fidget's render, lit.
->>>>>>> origin/main
 - **Changed Go module path to `github.com/Gradient-Control-Laboratories/omega-core`**: The root
   `go.mod` module declaration and all internal package import paths changed from
   `gradientcontrol.com/omega/core` to `github.com/Gradient-Control-Laboratories/omega-core` so
@@ -86,7 +83,6 @@ from `1.0.0` onward).
 
 ### Added
 
-<<<<<<< HEAD
 - **Meshes with their coats on (`--coatings`, `--relief`)**: `gsl compile -t stl|3mf|glb --coatings --relief`,
   `gsl eval`'s mesh op (`"coatings"`, `"relief"`), the server's mesh request (`coatings`, `relief`), the
   viewer's Export panel (Coatings and Relief, for the server meshers) and `mesh.WithDisplacement`
@@ -154,7 +150,6 @@ from `1.0.0` onward).
   envelope. `machined`'s groove finishes declare the tool nose's exact groove depth,
   `r - sqrt(r^2 - f^2 / 4)`, on the finish and its stand-in, and `coating.levelled` the coat's own
   depth plus the share of the depth beneath that it keeps.
-=======
 - **A fidget device for the lit render**: `LitOptions.Device` is `"trace"` (the sphere tracer, the default) or
   `"fidget"`, fidget's CPU voxel render of each return, merged nearest first, with fidget's ambient occlusion,
   as the viewer's Fidget device draws in the browser. Colours, materials, glass and lighting are the same
@@ -176,7 +171,6 @@ from `1.0.0` onward).
   `RenderLit(prog, view.Options(width, height, extent, time))`.
 - **Shapes and booleans**: `torus(center, ...)` and `octahedron(center, size)`; every difference takes a list
   `[target, tool, ...]` and has an operator form, as unions and intersections do.
->>>>>>> origin/main
 - Crank counterweights: `shaft.web` takes `shaft.counterweight(swingR, balance, pinDia, pinLen)` as a
   seventh argument, adding a sector opposite the pin in the web's own planes. Its span is solved so
   that its first moment about the axis is `balance` times that of the throw's pin side (this web's
@@ -417,7 +411,6 @@ from `1.0.0` onward).
 
 ### Fixed
 
-<<<<<<< HEAD
 - **`fract` keeps its interval bounds on the CPU (fidget) path**: it was built as `x - floor(x)`,
   which interval arithmetic bounds by `[-10, 10]` over `x` in `[100, 110]`, so every periodic
   surface built on it (turned grooves, face-mill arcs) lost its bounds and certify, interval
@@ -455,7 +448,6 @@ from `1.0.0` onward).
 - **Relief amplitudes in the docs**: `natural.water`, `lava` and `cloudMaterial` give the heights
   their parameters reach (about 0.06 to 0.08 times the amount times the size, sampled), and
   `glazing.reeded` and `organic.orangePeel` say how their reliefs stand.
-=======
 - **An orthographic lit camera no longer swells every shape**: outside the viewer's march, the lit
   render's hit tolerance grew with distance as for a perspective camera, so parts far from an
   orthographic camera drew a few pixels fat; a pixel is now the same size at every distance there.
@@ -471,7 +463,6 @@ from `1.0.0` onward).
   reached its mins and maxes, so f32 backends and the Go evaluator disagreed on its gradient. A ternary whose
   condition the build knows (a library's test on constant list indices) now takes its branch before
   `.second` is expanded, and `.second` names the next face slab or chamfer plane with that piece's gradient.
->>>>>>> origin/main
 - `topofold` now evaluates general UI-derived constant expressions via a scoped `ConstEvalFunc`
   fallback (`eval.ConstPkgSlotsAt`) in `assembler`, rejecting non-finite results, and Rust Cargo
   build scripts (`internal/fidget/internal/rust/build.rs`, `internal/fidget/internal/tape-core/build.rs`,

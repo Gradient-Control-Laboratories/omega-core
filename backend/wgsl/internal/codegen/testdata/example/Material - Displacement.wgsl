@@ -222,16 +222,11 @@ fn gsl_heights(p: vec3<f32>, time: f32, noiseTex: texture_3d<f32>) -> array<vec2
   let material_plastic = mat4x4<f32>(vec4<f32>(0.35, 0.0, 1.46, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0));
   let gsl_tmp_1 = p / 1.5;
   let pebble = (gsl_cellularScan(gsl_tmp_1, 1, noiseTex).f2 - gsl_cellularScan(gsl_tmp_1, 1, noiseTex).f1) * 1.5;
-<<<<<<< HEAD
-  let rings = map_triangleWave(p.z, 0.6, noiseTex);
+  let rings = domain_triangleWave(p.z, 0.6, noiseTex);
   let gsl_v1 = material_withDisplacement(material_plastic, pebble * 0.2, noiseTex)[2];
   let gsl_v2 = material_withDisplacement(material_plastic, pebble * 0.6, noiseTex)[2];
   let gsl_v3 = material_withDisplacement(mat4x4<f32>(vec4<f32>(0.35, 1.0, 1.5, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)), rings, noiseTex)[2];
   return array<vec2<f32>, 4>(vec2<f32>(0.0, 0.0), vec2<f32>(gsl_v1.z, gsl_v1.w), vec2<f32>(gsl_v2.z, gsl_v2.w), vec2<f32>(gsl_v3.z, gsl_v3.w));
-=======
-  let rings = domain_triangleWave(p.z, 0.6, noiseTex);
-  return array<f32, 4>(0.0, material_withDisplacement(material_plastic, pebble * 0.2, noiseTex)[2].z, material_withDisplacement(material_plastic, pebble * 0.6, noiseTex)[2].z, material_withDisplacement(mat4x4<f32>(vec4<f32>(0.35, 1.0, 1.5, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)), rings, noiseTex)[2].z);
->>>>>>> origin/main
 }
 
 fn gsl_sdShapeDisplaced(p: vec3<f32>, time: f32, gsl_dispK: f32, gsl_buildK: f32, noiseTex: texture_3d<f32>) -> gsl_shape {

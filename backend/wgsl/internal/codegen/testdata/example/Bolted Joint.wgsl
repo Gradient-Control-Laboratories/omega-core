@@ -550,13 +550,8 @@ var<private> gsl_simpleDetail: f32 = 1.0;
 
 var<private> gsl_dispDrawn: f32 = 0.0;
 
-<<<<<<< HEAD
 fn gsl_heights(p: vec3<f32>, time: f32) -> array<vec2<f32>, 6> {
-  let at1 = map_axisAt(p, vec3<f32>(-22.0, 0.0, 0.0), vec3<f32>(-0.0, -0.0, 1.0));
-=======
-fn gsl_heights(p: vec3<f32>, time: f32) -> array<f32, 6> {
   let at1 = domain_axisAt(p, vec3<f32>(-22.0, 0.0, 0.0), vec3<f32>(-0.0, -0.0, 1.0));
->>>>>>> origin/main
   let mechanical_fastener_fitMedium = 2.0;
   let gslCarry2 = joint_bolted__material__0(p, gsl_remap(at1, mechanical_fastener_fitMedium), gsl_remap_2(at1, mechanical_fastener_fitMedium), vec3<f32>(-22.0, 0.0, 0.0), vec3<f32>(0.0, 0.0, -1.0), 6.0, 7.5, 2.0);
   let vector_zero = vec3<f32>(0.0, 0.0, 0.0);
@@ -571,17 +566,12 @@ fn gsl_heights(p: vec3<f32>, time: f32) -> array<f32, 6> {
   let gsl_result_2 = joint_bolted(p, vector_zero, vector_dirZ, gsl_remap_3(domain_axisAt(p, vec3<f32>(27.75, 0.0, 6.4951906), vec3<f32>(0.5, 0.0, 0.8660254)), mechanical_fastener_fitMedium, vector_zero, vector_dirZ), block, vec3<f32>(27.75, 0.0, 6.4951906), vec3<f32>(-0.5, -0.0, -0.8660254), 6.0, 7.5, 2.0);
   let baseWhole2 = gsl_result_2.v_3;
   let base2 = max(baseWhole2, cutaway);
-<<<<<<< HEAD
-  let tapped2 = base2 - max(baseWhole2 - gsl_remap_4(map_axisAt(p, vec3<f32>(27.75, 0.0, 6.4951906), vec3<f32>(0.5, 0.0, 0.8660254)), mechanical_fastener_fitMedium, vector_zero, vector_dirZ), cutaway);
+  let tapped2 = base2 - max(baseWhole2 - gsl_remap_4(domain_axisAt(p, vec3<f32>(27.75, 0.0, 6.4951906), vec3<f32>(0.5, 0.0, 0.8660254)), mechanical_fastener_fitMedium, vector_zero, vector_dirZ), cutaway);
   let gsl_v0 = gslCarry2[2];
   let gsl_v2 = material_withDisplacement(mat4x4<f32>(vec4<f32>(0.45, 1.0, 1.5, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)), tapped1)[2];
   let gsl_v3 = gslCarry6[2];
   let gsl_v5 = material_withDisplacement(mat4x4<f32>(vec4<f32>(0.45, 1.0, 1.5, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)), tapped2)[2];
   return array<vec2<f32>, 6>(vec2<f32>(gsl_v0.z, gsl_v0.w), vec2<f32>(0.0, 0.0), vec2<f32>(gsl_v2.z, gsl_v2.w), vec2<f32>(gsl_v3.z, gsl_v3.w), vec2<f32>(0.0, 0.0), vec2<f32>(gsl_v5.z, gsl_v5.w));
-=======
-  let tapped2 = base2 - max(baseWhole2 - gsl_remap_4(domain_axisAt(p, vec3<f32>(27.75, 0.0, 6.4951906), vec3<f32>(0.5, 0.0, 0.8660254)), mechanical_fastener_fitMedium, vector_zero, vector_dirZ), cutaway);
-  return array<f32, 6>(gslCarry2[2].z, 0.0, material_withDisplacement(mat4x4<f32>(vec4<f32>(0.45, 1.0, 1.5, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)), tapped1)[2].z, gslCarry6[2].z, 0.0, material_withDisplacement(mat4x4<f32>(vec4<f32>(0.45, 1.0, 1.5, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)), tapped2)[2].z);
->>>>>>> origin/main
 }
 
 fn gsl_sdShapeDisplaced(p: vec3<f32>, time: f32, gsl_dispK: f32, gsl_buildK: f32) -> gsl_shape {
