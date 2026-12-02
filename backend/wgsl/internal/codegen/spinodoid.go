@@ -31,6 +31,11 @@ const spinodoidTexParam = spinodoidTexName + ": texture_2d<f32>"
 // the GPU's texture-height limit (spinodoid.GPUMaxRows).
 const spinodoidMaxSlots = 256
 
+// spinodoidHeaderWGSL reads a slot's header. A bounded table's texels hold
+// the box it was baked over; it also holds every kernel reaching that box, so
+// the field is evaluated out to the box grown by the kernel's reach
+// (spinodoid.Layout.Margin), and the distance extension OUTSIDE starts only
+// there, never on the box itself.
 func spinodoidHeaderWGSL(outside string) string {
 	return fmt.Sprintf(`  let originRow = textureLoad(tex, vec2<i32>(slot * %[1]d, 0), 0);
   let sizePeriodic = textureLoad(tex, vec2<i32>(slot * %[1]d + 1, 0), 0);
@@ -39,8 +44,8 @@ func spinodoidHeaderWGSL(outside string) string {
   let row = i32(originRow.w);
   let periodic = sizePeriodic.w > 0.5;
   if (!periodic) {
-    let domainMin = textureLoad(tex, vec2<i32>(slot * %[1]d + 2, 0), 0).xyz;
-    let domainMax = textureLoad(tex, vec2<i32>(slot * %[1]d + 3, 0), 0).xyz;
+    let domainMin = textureLoad(tex, vec2<i32>(slot * %[1]d + 2, 0), 0).xyz - vec3<f32>(reach);
+    let domainMax = textureLoad(tex, vec2<i32>(slot * %[1]d + 3, 0), 0).xyz + vec3<f32>(reach);
     if (any(q < domainMin) || any(q > domainMax)) {
       let outsideDelta = q - clamp(q, domainMin, domainMax);
       return %[2]s;

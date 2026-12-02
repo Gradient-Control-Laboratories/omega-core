@@ -714,7 +714,8 @@ mod tests {
     }
 
     // Field drivers over a bounded domain: both tables hold true cells, and
-    // the point at x = 30 is outside, where both read the distance to it.
+    // the point at x = 30 is past the box but within a reach of it, where both
+    // read the field of the kernels they hold.
     #[test]
     fn driven_matches_go() {
         let p = Params {
@@ -755,7 +756,7 @@ mod tests {
                 (0.86395264880181899, 0.44457195544755918),
                 (-0.22853634702410267, -0.28181459383269619),
                 (0.22820537611315125, 0.065064948031209421),
-                (10.0, 10.0),
+                (-0.12863938146786005, 0.94310270521498518),
             ],
             true,
         );

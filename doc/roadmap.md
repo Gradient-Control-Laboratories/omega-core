@@ -6,8 +6,9 @@ For the full, chronological record of shipped features, breaking changes, and fi
 
 ## Reference Documents
 
-- [Current GSL Language Specification](gsl_lang_spec_current.md) — what the compiler implements today
+- [Current GSL Language Specification](../program/preamble/gsl_description.go) - current GSL v1 design (`gsl skill`)
 - [Future GSL Language Specification](gsl_lang_spec_future.md) — target GSL v2 design
+- [GSL Compiler Notes](gsl_lang_spec_current.md) — how the compiler parses, types and lowers GSL
 - [Changelog](../CHANGELOG.md) — completed releases and unreleased changes on `main`
 - [Master Backlog Spec](../conductor/tracks/backlog_20261110/spec.md) — detailed engineering backlog
   (`L1`–`L10`, `M1`–`M18`, `S1`–`S24`)
