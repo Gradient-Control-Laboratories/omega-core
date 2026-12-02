@@ -99,5 +99,5 @@ editor shows it, saved or not (`POST /api/export`). Unzip it onto a web server.
   `tooltip`).
 - `editor/`: CodeMirror 6 GSL/WGSL editor, syntax diagnostics, search panel, and buffer tabs.
 - `docs/`: Built-in GSL language guide and standard library reference viewer.
-- `vendor/`: Bundled browser dependencies (Three.js WebGPU/TSL, CodeMirror 6, `three-mesh-bvh`,
+- `lib/`: Bundled browser dependencies (Three.js WebGPU/TSL, CodeMirror 6, `three-mesh-bvh`,
   Manifold).

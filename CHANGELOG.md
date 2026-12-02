@@ -365,6 +365,11 @@ from `1.0.0` onward).
   changes. Reads at a surface point pack four to a remap, so a coat's height and build share one and
   the march evaluates as many remaps as before; the *Material - Layered Paint* and
   *Material - Machined* WGSL goldens change in text only.
+- The viewer's bundled libraries moved from `examples/viewer/vendor/` to `examples/viewer/lib/`
+  (three.js, CodeMirror, Manifold, and the fidget bundles `tool/build-fidget.sh --wasm-out` writes).
+  Go leaves every `vendor/` directory out of a module, so a project that takes the viewer from the
+  omega-core module got it without them. Build the browser Fidget bundle with
+  `--wasm-out examples/viewer/lib`.
 - Gear teeth and threads keep their detail longer when zooming out: their `featureSize` is four
   times what it was for gears (`4 * pi * m / 2` for `gears.gearProfile`, so every gear and
   `shaft.gear`) and eight times for threads (`8 * P / 2` for `thread.basicForm` and `sinForm`, so
