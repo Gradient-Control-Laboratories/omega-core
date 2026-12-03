@@ -126,6 +126,13 @@ in GitHub Actions) and pass their directory via `CGO_LDFLAGS` and `LD_LIBRARY_PA
 
 ## Building the Toolchain
 
+If you are building native libraries (`./tool/build-fidget.sh`) from a fresh clone, initialize and
+populate the Git submodules (`third_party/cpp/*` and `third_party/fidget`) first:
+
+```bash
+git submodule update --init --recursive
+```
+
 Compile the `gsl`, `compile`, `serve`, and `fix` binaries into `bin/`:
 
 ```bash
