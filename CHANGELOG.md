@@ -85,9 +85,11 @@ from `1.0.0` onward).
 
 - **Embedded viewer options for articles**: on a `gsl export` page opened with `?embed`, `&play` starts
   the animation clock as the page opens and `&play=hover` when the pointer first comes over it, its
-  sound joining at the reader's first click or key (browsers start audio on nothing else);
+  sound playing at once if the reader has already clicked on the page and otherwise joining at
+  their first click or key (browsers start audio on nothing else);
   `&transport` puts a video's controls along the bottom of the view (play / pause, a scrubber, the
-  time) and keeps the Parameters panel shut; `&renderScale=0.5` opens at that resolution and
+  time, and for a program with sound a speaker that turns it on or mutes it) and keeps the
+  Parameters panel shut; `&renderScale=0.5` opens at that resolution and
   `&fullscreenScale=0.25` draws at that one while full screen, each one of the Render panel's.
 - **Examples for the omega-core announcement**: `kepler_planet.gsl` (a lumpy moon on a Kepler orbit
   round Terrain Planet, its velocity and acceleration arrows read off `center.dtime`, the moon colored

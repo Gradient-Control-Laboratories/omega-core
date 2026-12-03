@@ -78,9 +78,11 @@ compiles nothing, so the code panel is read-only and Save As, Imports, Export, M
 are not offered. Several documents share the one page: the menu lists them, and `?file=can.gsl`
 on the address opens one, and adding `&embed` hides the menu, for a page set into another as a
 frame. `&play` starts the animation clock as the page opens, and `&play=hover` starts it when the
-pointer first comes over the page; its sound joins at the reader's first click or key, since
-browsers start audio on nothing else. `&transport` puts a video's controls along the bottom of the
-view (play / pause, a scrubber, the time) and keeps the Parameters panel shut,
+pointer first comes over the page. Browsers start audio only after a click, tap or key press, so
+the sound plays at once if the reader has already clicked somewhere on the page, and otherwise
+joins at their first click or key. `&transport` puts a video's controls along the bottom of the
+view (play / pause, a scrubber, the time, and a speaker for a program with sound, which turns the
+sound on or mutes it) and keeps the Parameters panel shut,
 `&renderScale=0.5` opens the page at half resolution, and `&fullscreenScale=0.25` draws at a
 quarter while the page is full screen (each one of the Render panel's resolutions). Browsers do not
 load the page from a `file://` address.
