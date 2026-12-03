@@ -90,6 +90,13 @@ from `1.0.0` onward).
 
 ### Added
 
+- **Streaming and zero-copy local asset resolution (`assembler/source`)**: Added optional
+  `AssetOpener` (`OpenAsset`) and `LocalAssetResolver` (`LocalAssetPath`) interfaces plus fallback
+  helpers `source.OpenAsset` and `source.LocalAssetPath` so large `.stl`/`.step`/`.vdb` assets can
+  stream or resolve directly to local paths without copying into heap `[]byte`. Eliminated heap
+  allocations on `ErrPkgNotFound` lookup misses across `internal/source` managers, added
+  shadowing-aware `MultiSourceManager.LocalAssetPath`, and hardened `LocalManager` against path
+  traversal and symlink escapes.
 - **`gsl fix -operators` rewriter**: Added a default-enabled `operators` fixer to `cmd/fix` that
   rewrites legacy `neg(...)`, `add(...)`, `sub(...)`, `mul(...)`, `div(...)`, and `mod(...)` calls
   to unary `-` and infix `+`, `-`, `*`, `/`, `%` with operator-precedence and associativity-preserving
