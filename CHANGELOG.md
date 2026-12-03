@@ -90,6 +90,10 @@ from `1.0.0` onward).
 
 ### Added
 
+- **`gsl fix -texture` rewriter**: Added a default-enabled `texture` fixer to `cmd/fix` that
+  migrates references and imports after splitting stdlib `"texture"` into `"pattern"` and
+  `"material/texture"` (rewriting moved pattern symbols from `texture.*` to `pattern.*` while
+  keeping `material/texture` symbols under `texture.*`).
 - **45 more examples in `examples/`**: the documents omega-release's web application offered and
   this folder lacked (`glass_block_blends.gsl`, `gyroid_tpms.gsl`, `violin.gsl`, `water_waves.gsl`,
   the three `ai_*` documents and 23 `material_*` documents among them), under this folder's
