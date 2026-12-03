@@ -160,9 +160,16 @@ func SourcesHash(sources []string) [HashSize]byte {
 //     order under `sources:`,
 //   - Or <importPath> contains a single .gsl file named <dirname>.gsl.
 func LoadSources(fsys fs.FS, importPath string) ([]string, error) {
+	_, sources, err := LoadNamedSources(fsys, importPath)
+	return sources, err
+}
+
+// LoadNamedSources is LoadSources with each source's file name, in the same
+// order: names[i] is the file sources[i] was read from.
+func LoadNamedSources(fsys fs.FS, importPath string) (names, sources []string, err error) {
 	dirEntries, err := fs.ReadDir(fsys, importPath)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 
 	var gslFiles []string
@@ -182,45 +189,45 @@ func LoadSources(fsys fs.FS, importPath string) ([]string, error) {
 	if hasPkgYaml {
 		yamlBytes, err := fs.ReadFile(fsys, path.Join(importPath, "package.yaml"))
 		if err != nil {
-			return nil, err
+			return nil, nil, err
 		}
 		var cfg struct {
 			Sources []string `yaml:"sources"`
 		}
 		if err := yaml.Unmarshal(yamlBytes, &cfg); err != nil {
-			return nil, fmt.Errorf("parsing package.yaml: %w", err)
+			return nil, nil, fmt.Errorf("parsing package.yaml: %w", err)
 		}
 		if len(cfg.Sources) == 0 {
-			return nil, errors.New("package.yaml lists no sources")
+			return nil, nil, errors.New("package.yaml lists no sources")
 		}
 		listed := make(map[string]bool, len(cfg.Sources))
-		sources := make([]string, 0, len(cfg.Sources))
+		sources = make([]string, 0, len(cfg.Sources))
 		for _, name := range cfg.Sources {
 			if listed[name] {
-				return nil, fmt.Errorf("package.yaml lists duplicate source %q", name)
+				return nil, nil, fmt.Errorf("package.yaml lists duplicate source %q", name)
 			}
 			listed[name] = true
 			data, err := fs.ReadFile(fsys, path.Join(importPath, name))
 			if err != nil {
-				return nil, fmt.Errorf("reading %q from package.yaml: %w", name, err)
+				return nil, nil, fmt.Errorf("reading %q from package.yaml: %w", name, err)
 			}
 			sources = append(sources, string(data))
 		}
 		for _, f := range gslFiles {
 			if !listed[f] {
-				return nil, fmt.Errorf("unlisted .gsl file %q alongside package.yaml", f)
+				return nil, nil, fmt.Errorf("unlisted .gsl file %q alongside package.yaml", f)
 			}
 		}
-		return sources, nil
+		return cfg.Sources, sources, nil
 	}
 
 	wantName := path.Base(importPath) + ".gsl"
 	if len(gslFiles) != 1 || gslFiles[0] != wantName {
-		return nil, fmt.Errorf("expected single source file %q (or package.yaml), found %v", wantName, gslFiles)
+		return nil, nil, fmt.Errorf("expected single source file %q (or package.yaml), found %v", wantName, gslFiles)
 	}
 	data, err := fs.ReadFile(fsys, path.Join(importPath, wantName))
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
-	return []string{string(data)}, nil
+	return []string{wantName}, []string{string(data)}, nil
 }

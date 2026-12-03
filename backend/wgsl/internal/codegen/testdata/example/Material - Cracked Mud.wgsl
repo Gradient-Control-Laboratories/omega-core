@@ -6,8 +6,43 @@ fn ease_cubic(t: f32, noiseTex: texture_3d<f32>) -> f32 {
   return t * t * t * (t * (t * 6.0 - 15.0) + 10.0);
 }
 
+fn noise_cellHash3(cell: vec3<f32>, noiseTex: texture_3d<f32>) -> vec3<f32> {
+  return fract(textureLoad(noiseTex, vec3<i32>(floor(cell)) & vec3<i32>(63), 0).rgb + textureLoad(noiseTex, vec3<i32>(floor((cell) / 64.0)) & vec3<i32>(63), 0).rgb);
+}
+
+fn noise_cornerGradient(cell: vec3<f32>, noiseTex: texture_3d<f32>) -> vec3<f32> {
+  return normalize(noise_cellHash3(cell, noiseTex) * 2.0 - 1.0);
+}
+
+fn noise_gradientLattice_gsl_anon(pi: vec3<f32>, pf: vec3<f32>, u: f32, v: f32, w: f32, acc: f32, o: vec3<f32>, noiseTex: texture_3d<f32>) -> f32 {
+  let wx = o.x * u + (1.0 - o.x) * (1.0 - u);
+  let wy = o.y * v + (1.0 - o.y) * (1.0 - v);
+  let wz = o.z * w + (1.0 - o.z) * (1.0 - w);
+  let g = noise_cornerGradient(pi + o, noiseTex);
+  let d = pf - o;
+  return acc + wx * wy * wz * dot(g, d);
+}
+
+fn noise_gradientLattice(q: vec3<f32>, noiseTex: texture_3d<f32>) -> f32 {
+  let pi = floor(q);
+  let pf = q - pi;
+  let u = ease_cubic(pf.x, noiseTex);
+  let v = ease_cubic(pf.y, noiseTex);
+  let w = ease_cubic(pf.z, noiseTex);
+  var gsl_fold = 0.0;
+  for (var gsl_i = 0; gsl_i < 8; gsl_i = gsl_i + 1) {
+    gsl_fold = noise_gradientLattice_gsl_anon(pi, pf, u, v, w, gsl_fold, gsl_foldK[gsl_i], noiseTex);
+  }
+  return gsl_fold;
+}
+
 fn ease_quadratic(t: f32, noiseTex: texture_3d<f32>) -> f32 {
   return t * t * (3.0 - 2.0 * t);
+}
+
+fn pattern_mask(field: f32, edge: f32, width: f32, noiseTex: texture_3d<f32>) -> f32 {
+  let t = clamp((field - edge) / width * 0.5 + 0.5, 0.0, 1.0);
+  return ease_quadratic(t, noiseTex);
 }
 
 fn builtin_intersectSharp(fields: vec3<f32>, noiseTex: texture_3d<f32>) -> f32 {
@@ -81,43 +116,8 @@ fn color_mixOklab(a: vec3<f32>, b: vec3<f32>, t: f32, noiseTex: texture_3d<f32>)
   return color_oklab2rgb(la + (lb - la) * t, noiseTex);
 }
 
-fn noise_cellHash3(cell: vec3<f32>, noiseTex: texture_3d<f32>) -> vec3<f32> {
-  return fract(textureLoad(noiseTex, vec3<i32>(floor(cell)) & vec3<i32>(63), 0).rgb + textureLoad(noiseTex, vec3<i32>(floor((cell) / 64.0)) & vec3<i32>(63), 0).rgb);
-}
-
-fn noise_cornerGradient(cell: vec3<f32>, noiseTex: texture_3d<f32>) -> vec3<f32> {
-  return normalize(noise_cellHash3(cell, noiseTex) * 2.0 - 1.0);
-}
-
-fn noise_gradientLattice_gsl_anon(pi: vec3<f32>, pf: vec3<f32>, u: f32, v: f32, w: f32, acc: f32, o: vec3<f32>, noiseTex: texture_3d<f32>) -> f32 {
-  let wx = o.x * u + (1.0 - o.x) * (1.0 - u);
-  let wy = o.y * v + (1.0 - o.y) * (1.0 - v);
-  let wz = o.z * w + (1.0 - o.z) * (1.0 - w);
-  let g = noise_cornerGradient(pi + o, noiseTex);
-  let d = pf - o;
-  return acc + wx * wy * wz * dot(g, d);
-}
-
-fn noise_gradientLattice(q: vec3<f32>, noiseTex: texture_3d<f32>) -> f32 {
-  let pi = floor(q);
-  let pf = q - pi;
-  let u = ease_cubic(pf.x, noiseTex);
-  let v = ease_cubic(pf.y, noiseTex);
-  let w = ease_cubic(pf.z, noiseTex);
-  var gsl_fold = 0.0;
-  for (var gsl_i = 0; gsl_i < 8; gsl_i = gsl_i + 1) {
-    gsl_fold = noise_gradientLattice_gsl_anon(pi, pf, u, v, w, gsl_fold, gsl_foldK[gsl_i], noiseTex);
-  }
-  return gsl_fold;
-}
-
-fn texture_mask(field: f32, edge: f32, width: f32, noiseTex: texture_3d<f32>) -> f32 {
-  let t = clamp((field - edge) / width * 0.5 + 0.5, 0.0, 1.0);
-  return ease_quadratic(t, noiseTex);
-}
-
 fn texture_paint(field: f32, edge: f32, width: f32, colorA: vec3<f32>, colorB: vec3<f32>, noiseTex: texture_3d<f32>) -> vec3<f32> {
-  return color_mixOklab(colorA, colorB, texture_mask(field, edge, width, noiseTex), noiseTex);
+  return color_mixOklab(colorA, colorB, pattern_mask(field, edge, width, noiseTex), noiseTex);
 }
 
 fn sdShape(p: vec3<f32>, time: f32, noiseTex: texture_3d<f32>) -> gsl_shape {
@@ -145,7 +145,7 @@ fn sdShape(p: vec3<f32>, time: f32, noiseTex: texture_3d<f32>) -> gsl_shape {
 fn gsl_colorField(p: vec3<f32>, time: f32, gsl_colorIdx: u32, noiseTex: texture_3d<f32>) -> vec4<f32> {
   if (gsl_colorIdx == 1u) {
     let walls = gsl_cellularWallScan(p / 14.0, 1, noiseTex).wall * 14.0;
-    let plate = color_mixOklab(vec3<f32>(0.543, 0.378, 0.3336), vec3<f32>(0.7278824, 0.55116194, 0.50334877), texture_mask(p.z + 0.2 * noise_gradientLattice(p / 6.0, noiseTex), 0.2, 0.3, noiseTex), noiseTex);
+    let plate = color_mixOklab(vec3<f32>(0.543, 0.378, 0.3336), vec3<f32>(0.7278824, 0.55116194, 0.50334877), pattern_mask(p.z + 0.2 * noise_gradientLattice(p / 6.0, noiseTex), 0.2, 0.3, noiseTex), noiseTex);
     return vec4<f32>(texture_paint(walls, 0.4, 0.25, vec3<f32>(0.047742378, -0.006692655, -0.0029882735), plate, noiseTex), 1.0);
   }
   return vec4<f32>(0.0, 0.0, 0.0, 0.0);

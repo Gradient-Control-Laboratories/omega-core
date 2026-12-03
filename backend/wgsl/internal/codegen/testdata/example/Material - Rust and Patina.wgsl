@@ -2,8 +2,17 @@ fn ease_cubic(t: f32, noiseTex: texture_3d<f32>) -> f32 {
   return t * t * t * (t * (t * 6.0 - 15.0) + 10.0);
 }
 
+fn noise_cellularF1Lattice(q: vec3<f32>, noiseTex: texture_3d<f32>) -> f32 {
+  return gsl_cellularScan(q, 1, noiseTex).f1;
+}
+
 fn ease_quadratic(t: f32, noiseTex: texture_3d<f32>) -> f32 {
   return t * t * (3.0 - 2.0 * t);
+}
+
+fn pattern_mask(field: f32, edge: f32, width: f32, noiseTex: texture_3d<f32>) -> f32 {
+  let t = clamp((field - edge) / width * 0.5 + 0.5, 0.0, 1.0);
+  return ease_quadratic(t, noiseTex);
 }
 
 fn color_srgbToLinearChannel(s: f32, noiseTex: texture_3d<f32>) -> f32 {
@@ -95,21 +104,12 @@ fn noise_gradientLattice(q: vec3<f32>, noiseTex: texture_3d<f32>) -> f32 {
   return gsl_fold;
 }
 
-fn noise_cellularF1Lattice(q: vec3<f32>, noiseTex: texture_3d<f32>) -> f32 {
-  return gsl_cellularScan(q, 1, noiseTex).f1;
-}
-
-fn texture_mask(field: f32, edge: f32, width: f32, noiseTex: texture_3d<f32>) -> f32 {
-  let t = clamp((field - edge) / width * 0.5 + 0.5, 0.0, 1.0);
-  return ease_quadratic(t, noiseTex);
-}
-
 fn texture_paint(field: f32, edge: f32, width: f32, colorA: vec3<f32>, colorB: vec3<f32>, noiseTex: texture_3d<f32>) -> vec3<f32> {
-  return color_mixOklab(colorA, colorB, texture_mask(field, edge, width, noiseTex), noiseTex);
+  return color_mixOklab(colorA, colorB, pattern_mask(field, edge, width, noiseTex), noiseTex);
 }
 
 fn texture_paintMaterial(field: f32, edge: f32, width: f32, matA: mat4x4<f32>, matB: mat4x4<f32>, noiseTex: texture_3d<f32>) -> mat4x4<f32> {
-  return material_blend(matA, matB, texture_mask(field, edge, width, noiseTex), noiseTex);
+  return material_blend(matA, matB, pattern_mask(field, edge, width, noiseTex), noiseTex);
 }
 
 fn sdShape(p: vec3<f32>, time: f32, noiseTex: texture_3d<f32>) -> gsl_shape {
@@ -143,7 +143,7 @@ fn gsl_materialField(p: vec3<f32>, time: f32, gsl_materialIdx: u32, noiseTex: te
     let blotches = noise_gradientLattice(p / 12.0, noiseTex) + 0.5 * noise_gradientLattice(p / 6.0, noiseTex) + 0.25 * noise_gradientLattice(p / 3.0, noiseTex) + 0.1;
     let nearPit = noise_cellularF1Lattice(p / 1.5, noiseTex) * 1.5 / 1.5;
     let rusted = blotches - 0.3 * (1.0 - clamp(nearPit, 0.0, 1.0));
-    let rustAmount = texture_mask(rusted, 0.0, 0.15, noiseTex);
+    let rustAmount = pattern_mask(rusted, 0.0, 0.15, noiseTex);
     let pitDepth = -0.25 * rustAmount * max(0.0, 1.0 - nearPit / 0.35);
     let gsl_m = material_withDisplacement(texture_paintMaterial(rusted, 0.0, 0.15, mat4x4<f32>(vec4<f32>(0.3, 1.0, 1.5, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)), mat4x4<f32>(vec4<f32>(1.0, 0.0, 1.5, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)), noiseTex), pitDepth, noiseTex); return gsl_material(gsl_m[0], gsl_m[1], gsl_m[2], gsl_m[3], 1.0);
   }

@@ -111,7 +111,7 @@ statement above. Provided as is, without warranty.
 - **Inigo Quilez** — signed-distance primitives, Bezier distance, Voronoi-edge
   distance, ambient occlusion, capsule intersection and cosine-palette code in
   `stdlib/` (`builtin/2d.gsl`, `builtin/3d.gsl`,
-  `builtin/booleans.gsl`, `builtin/sweep.gsl`, `builtin/quad_bezier_curves.gsl`,
+  `builtin/booleans_basic.gsl`, `builtin/sweep.gsl`, `builtin/quad_bezier_curves.gsl`,
   `noise/noise.gsl`, `material/bulk/wood/wood.gsl`), the viewer renderer and the
   Fidget mesher are adapted from his articles and Shadertoy shaders
   (<https://iquilezles.org/articles/distfunctions/>, `/distfunctions2d/`,
@@ -119,7 +119,7 @@ statement above. Provided as is, without warranty.
   algorithm or technique under the MIT License. Copyright (c) Inigo Quilez
   (Appendix D, MIT text).
 - **hg_sdf** (Mercury Demogroup, <https://mercury.sexy/hg_sdf/>) — the round
-  and chamfer boolean operators on two fields in `stdlib/builtin/booleans.gsl`
+  and chamfer boolean operators on two fields in `stdlib/builtin/booleans_basic.gsl`
   (`intersectRound`, `unionRound`, `differenceRound`, `intersectChamfer`,
   `unionChamfer`, `differenceChamfer`) are hg_sdf's `fOpIntersectionRound`,
   `fOpUnionRound`, `fOpDifferenceRound` and the three Chamfer operators.

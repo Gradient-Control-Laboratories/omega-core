@@ -17,7 +17,8 @@
 // Doc convention follows builtin/base.gsl: `///` lines are public docs.
 
 import "material";
-import "texture";
+import "material/texture";
+import "pattern";
 import "noise";
 import "color";
 import "domain";
@@ -47,17 +48,17 @@ textured(baseMaterial, @color baseColor, @range(12, 45) vdiGrade) {
 leatherGrain(baseMaterial, @color baseColor, @range(0.5, 4) grainSize, @range(0.02, 0.2) depth) {
   f1, f2, cell = noise.cellularCell(grainSize);
   dome = 1 - clamp(f1 / (0.6 * grainSize), 0, 1);
-  crease = 1 - texture.mask(f2 - f1, 0.12 * grainSize, 0.06 * grainSize);
+  crease = 1 - pattern.mask(f2 - f1, 0.12 * grainSize, 0.06 * grainSize);
   // Measured down from the domes' tops, half the depth above the crease
   // network's zero at each cell's centre; the creases reach the depth below.
   crest = 0.5 * depth;
   full = material.reliefDepth(baseMaterial) + 1.5 * depth;
-  relief = depth * (0.5 * dome * dome - crease) * texture.fadeDetail(grainSize) - crest;
+  relief = depth * (0.5 * dome * dome - crease) * pattern.fadeDetail(grainSize) - crest;
   alpha = texture.reliefRoughness(0.49, 0.5 * depth / (0.1 * grainSize), grainSize);
   skin = material.withReliefDepth(material.addDisplacement(material.withLay(material.withRoughness(baseMaterial, sqrt(alpha)), [0, 0, 0], 0), relief), full);
   skin.simple = material.withReliefDepth(material.addDisplacement(material.withLay(material.withRoughness(baseMaterial, sqrt(sqrt(0.24 + 0.25 * depth * depth / (0.01 * grainSize * grainSize)))), [0, 0, 0], 0), -crest), full);
   // The creases cover about a fifth of the grain (judged).
-  tone = baseColor * texture.fadeTo(1 - 0.15 * crease, 0.97, grainSize);
+  tone = baseColor * pattern.fadeTo(1 - 0.15 * crease, 0.97, grainSize);
   tone.simple = baseColor * 0.97;
   return skin, tone, 0, 0;
 }

@@ -334,7 +334,7 @@ filmKeeps(wavelength, build) {
 /// into the lobe as roughness rather than drawn as displacement: all of it
 /// where the renderer draws no displacement, and all of it for a stand-in
 /// (standIn 1), which has no surface to draw on. `fade` is how far the relief
-/// is too small to see, as texture.fadeDetail(size) gives it; it comes in as
+/// is too small to see, as pattern.fadeDetail(size) gives it; it comes in as
 /// an argument because texture imports this library, so this one cannot call
 /// it back.
 hiddenShare(fade, standIn) {

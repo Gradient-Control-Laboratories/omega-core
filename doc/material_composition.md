@@ -1136,6 +1136,6 @@ and are indistinguishable by eye.
 
 It cost 52 lines of golden movement — no numeric literal changed in either
 file — plus two emitted functions and a `length()` per sample in every turned
-or faced shader. If the detail thresholds in `texture.fadeDetail` ever move, or
+or faced shader. If the detail thresholds in `pattern.fadeDetail` ever move, or
 a renderer draws grooves differently, this becomes visible and the fix above is
 the whole of it.

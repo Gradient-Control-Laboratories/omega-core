@@ -55,10 +55,10 @@ oak.color = oakCol;
 // laid where x is past its step, and is the coat beneath elsewhere.
 paintFinish = material.make(coating.glossRoughness(75.0), 0, 1.5);
 stepRamp = 0.05;
-in1 = texture.mask(p.x, halfLen - offset1, stepRamp);
-in2 = texture.mask(p.x, halfLen - offset2, stepRamp);
-in3 = texture.mask(p.x, halfLen - offset3, stepRamp);
-in4 = texture.mask(p.x, halfLen - offset4, stepRamp);
+in1 = pattern.mask(p.x, halfLen - offset1, stepRamp);
+in2 = pattern.mask(p.x, halfLen - offset2, stepRamp);
+in3 = pattern.mask(p.x, halfLen - offset3, stepRamp);
+in4 = pattern.mask(p.x, halfLen - offset4, stepRamp);
 
 coat1Mat = material.blend(oakMat, coating.levelled(paintFinish, oakMat, coatThickness, sawMarks), in1);
 coat1Col = color.mixOklab(oakCol, [0.80, 0.18, 0.15], in1);
@@ -100,7 +100,7 @@ cut = differenceSharp(coat4, cutout);
 
 // A fifth coat, laid after the cut, over the y- half of the stick: on the
 // y- face and over the scoop's floor on that side, covering the bands there.
-side = texture.mask(-p.y, 0.0, stepRamp);
+side = pattern.mask(-p.y, 0.0, stepRamp);
 coat5Mat = material.blend(coat4Mat, coating.levelled(paintFinish, coat4Mat, coatThickness, sawMarks), side);
 coat5Col = color.mixOklab(coat4Col, [0.46, 0.24, 0.58], side);
 coat5 = cut;

@@ -411,7 +411,7 @@ func TestRealViewerAndExamplesIntegration(t *testing.T) {
 			return walkErr
 		}
 		if info.IsDir() {
-			if info.Name() == "vendor" {
+			if info.Name() == "lib" {
 				return filepath.SkipDir
 			}
 			return nil
