@@ -15,7 +15,8 @@
 // Doc convention follows builtin/base.gsl: `///` lines are public docs.
 
 import "material";
-import "texture";
+import "material/texture";
+import "pattern";
 import "noise";
 import "color";
 import "material/bulk/metal";
@@ -105,7 +106,7 @@ sandImprint(size) {
   k = 0.04;
   bowls = -k * ln(exp(-q1 * q1 / k) + exp(-q2 * q2 / k));
   bowl = 0;
-  bowl.detail = (bowls - 0.30) * texture.fadeDetail(size);
+  bowl.detail = (bowls - 0.30) * pattern.fadeDetail(size);
   bowl.detailSize = size;
   return bowl;
 }
@@ -117,9 +118,9 @@ sandImprint(size) {
 sandBeads(size, share) {
   f1, f2, cell = noise.cellularCell(size);
   pick = noiseHash3(cell + [23, 61, 7]);
-  bead = pick.x < share ? (0.5 + pick.y) * (1 - texture.mask(f1, 0.3 * size, 0.06 * size)) : 0;
+  bead = pick.x < share ? (0.5 + pick.y) * (1 - pattern.mask(f1, 0.3 * size, 0.06 * size)) : 0;
   beads = sandBeadMean * share;
-  beads.detail = texture.fadeTo(bead, sandBeadMean * share, size);
+  beads.detail = pattern.fadeTo(bead, sandBeadMean * share, size);
   beads.detailSize = size;
   return beads;
 }
@@ -136,7 +137,7 @@ sandPits(size, share) {
   r = 0.075 + 0.125 * pick.y;
   s = clamp(f1 / r, 0, 1);
   pit = 0;
-  pit.detail = texture.fadeTo(pick.x < share ? 1 - s * s : 0, 0, 0.3);
+  pit.detail = pattern.fadeTo(pick.x < share ? 1 - s * s : 0, 0, 0.3);
   pit.detailSize = 0.3;
   return pit;
 }
@@ -152,7 +153,7 @@ dieCast(baseMaterial, @color baseColor, @direction direction) {
   stretched = p - flow * dot(p, flow) * 0.92;
   streak = noise.gradientLattice(stretched / 1.5 + [5, 11, 17]);
   shade = 1;
-  shade.detail = texture.fadeTo(1 + 0.04 * streak, 1, 1.5);
+  shade.detail = pattern.fadeTo(1 + 0.04 * streak, 1, 1.5);
   shade.detailSize = 1.5;
   tint = baseColor * 0.95 * shade;
   tint.simple = baseColor * 0.95;
@@ -180,7 +181,7 @@ forgeScaleColor = [0.17, 0.16, 0.16];
 forged(baseMaterial, @color baseColor, @range(0, 1) scale) {
   s = clamp(scale, 0, 1);
   blotch = noise.fbmBump4(30, 0.5, 2.0) / 2.5 + noise.gradient(6) * 0.15;
-  kept = texture.mask(blotch, 1.1 - 2.2 * s, 0.15);
+  kept = pattern.mask(blotch, 1.1 - 2.2 * s, 0.15);
   bare = material.withLay(material.withRoughness(baseMaterial, 0.6), [0, 0, 0], 0);
   scaled = material.withRoughness(material.withMetallic(bare, 0), 0.8);
   skin = material.blend(bare, scaled, kept);

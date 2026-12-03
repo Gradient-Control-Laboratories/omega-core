@@ -21,7 +21,7 @@ mud = intersectSharp(block, p.z - top);
 
 dry = color.lighten(clayColor, 0.15);
 damp = color.darken(clayColor, 0.45);
-plate = color.mixOklab(clayColor, dry, texture.mask(p.z + 0.2 * noise.gradient(6), 0.2, 0.3));
+plate = color.mixOklab(clayColor, dry, pattern.mask(p.z + 0.2 * noise.gradient(6), 0.2, 0.3));
 mud.material = clayMat;
 mud.color = texture.paint(walls, 0.4, 0.25, damp, plate);
 

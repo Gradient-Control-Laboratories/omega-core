@@ -85,7 +85,7 @@ func TestFilteredFractalsKeepTheirRanges(t *testing.T) {
 		"noise.ridged(10, 6, 0.5, 2, 1)",
 		"noise.hybrid(10, 6, 0.5, 2, 0.7)",
 		"length(noise.warp(10, 3) - p)",
-		"texture.bands(6, [1, 0, 0], 0, 0.5, 3)",
+		"pattern.bands(6, [1, 0, 0], 0, 0.5, 3)",
 	}
 	lo := []float64{-1, -1, 0, 0, 0, 0, 0}
 	hi := []float64{1, 1, 1, 1, 1, 3.3, 1}
@@ -120,9 +120,9 @@ func TestFbmOfOneOctaveIsTheLattice(t *testing.T) {
 // puts all the weight on the plane facing it.
 func TestTriplanarWeights(t *testing.T) {
 	s := scalarSamples(t, []string{
-		"texture.triplanarWeights([0.3, -0.5, 0.8], 4).x + texture.triplanarWeights([0.3, -0.5, 0.8], 4).y + texture.triplanarWeights([0.3, -0.5, 0.8], 4).z",
-		"texture.triplanarWeights([0, 0, 2], 4).z",
-		"texture.triplanarWeights([0, -1, 0], 4).y",
+		"pattern.triplanarWeights([0.3, -0.5, 0.8], 4).x + pattern.triplanarWeights([0.3, -0.5, 0.8], 4).y + pattern.triplanarWeights([0.3, -0.5, 0.8], 4).z",
+		"pattern.triplanarWeights([0, 0, 2], 4).z",
+		"pattern.triplanarWeights([0, -1, 0], 4).y",
 	}, [][3]float64{{0, 0, 0}})
 	if math.Abs(s[0][0]-1) > 1e-5 || math.Abs(s[1][0]-1) > 1e-5 || math.Abs(s[2][0]-1) > 1e-5 {
 		t.Errorf("triplanar weights: sum %g, +Z face %g, -Y face %g; want 1 each", s[0][0], s[1][0], s[2][0])

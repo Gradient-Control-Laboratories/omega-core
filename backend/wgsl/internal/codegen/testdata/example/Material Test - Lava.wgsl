@@ -2,14 +2,14 @@ fn ease_quadratic(t: f32, noiseTex: texture_3d<f32>) -> f32 {
   return t * t * (3.0 - 2.0 * t);
 }
 
-fn texture_mask(field: f32, edge: f32, width: f32, noiseTex: texture_3d<f32>) -> f32 {
+fn pattern_mask(field: f32, edge: f32, width: f32, noiseTex: texture_3d<f32>) -> f32 {
   let t = clamp((field - edge) / width * 0.5 + 0.5, 0.0, 1.0);
   return ease_quadratic(t, noiseTex);
 }
 
-fn texture_coverageLine(gsl_var_distance: f32, width: f32, noiseTex: texture_3d<f32>) -> f32 {
+fn pattern_coverageLine(gsl_var_distance: f32, width: f32, noiseTex: texture_3d<f32>) -> f32 {
   let half = max(0.5 * width, 0.5 * gsl_pw);
-  return (1.0 - texture_mask(gsl_var_distance, half, 0.25 * half, noiseTex)) * 0.5 * width / half;
+  return (1.0 - pattern_mask(gsl_var_distance, half, 0.25 * half, noiseTex)) * 0.5 * width / half;
 }
 
 fn ease_cubic(t: f32, noiseTex: texture_3d<f32>) -> f32 {
@@ -168,7 +168,7 @@ fn gsl_colorField(p: vec3<f32>, time: f32, gsl_colorIdx: u32, noiseTex: texture_
   if (gsl_colorIdx == 1u) {
     var gsl_simpleValue = vec3<f32>(0.24472311, 0.14130184, 0.101101294);
     if (gsl_simpleDetail > 0.0) {
-      let gsl_tmp_1 = texture_coverageLine(gsl_cellularWallScan(p / 15.0, 1, noiseTex).wall * 15.0, 0.9, noiseTex);
+      let gsl_tmp_1 = pattern_coverageLine(gsl_cellularWallScan(p / 15.0, 1, noiseTex).wall * 15.0, 0.9, noiseTex);
       gsl_simpleValue = mix(gsl_simpleValue, color_mixOklab(vec3<f32>(0.12, 0.09, 0.08), vec3<f32>(1.0, 0.4, 0.05), gsl_tmp_1, noiseTex), gsl_simpleDetail);
     }
     var gsl_simpleValue_2 = vec3<f32>(0.24472311, 0.14130184, 0.101101294);
@@ -184,13 +184,13 @@ fn gsl_materialField(p: vec3<f32>, time: f32, gsl_materialIdx: u32, noiseTex: te
   if (gsl_materialIdx == 1u) {
     var gsl_simpleValue_3 = mat4x4<f32>(vec4<f32>(0.8348, 0.0, 1.5, 0.0), vec4<f32>(0.163, 0.0652, 0.00815, 0.326), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0));
     if (gsl_simpleDetail > 0.0) {
-      let gsl_tmp_1 = texture_coverageLine(gsl_cellularWallScan(p / 15.0, 1, noiseTex).wall * 15.0, 0.9, noiseTex);
+      let gsl_tmp_1 = pattern_coverageLine(gsl_cellularWallScan(p / 15.0, 1, noiseTex).wall * 15.0, 0.9, noiseTex);
       let gsl_simpleFull = material_blend(mat4x4<f32>(vec4<f32>(0.9, 0.0, 1.5, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)), material_glowing(vec3<f32>(1.0, 0.4, 0.05), 4.0 * (noise_gradientLattice4(vec4<f32>(p.x / 30.0, p.y / 30.0, p.z / 30.0, time / 5.0), noiseTex) * 0.5 + 0.5), noiseTex), gsl_tmp_1, noiseTex);
       gsl_simpleValue_3 = mat4x4<f32>(mix(gsl_simpleValue_3[0], gsl_simpleFull[0], gsl_simpleDetail), mix(gsl_simpleValue_3[1], gsl_simpleFull[1], gsl_simpleDetail), mix(gsl_simpleValue_3[2], gsl_simpleFull[2], gsl_simpleDetail), mix(gsl_simpleValue_3[3], gsl_simpleFull[3], gsl_simpleDetail));
     }
     var gsl_simpleValue_4 = mat4x4<f32>(vec4<f32>(0.8348, 0.0, 1.5, 0.0), vec4<f32>(0.163, 0.0652, 0.00815, 0.326), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0));
     if (gsl_simpleDetail > 0.0) {
-      let gsl_simpleFull_2 = material_withDisplacement(gsl_simpleValue_3, 0.1 * noise_gradientLattice(p / 7.5, noiseTex) * 7.5 / 4.0 * (1.0 - texture_mask(gsl_pw, 2.8125, 0.9375, noiseTex)), noiseTex);
+      let gsl_simpleFull_2 = material_withDisplacement(gsl_simpleValue_3, 0.1 * noise_gradientLattice(p / 7.5, noiseTex) * 7.5 / 4.0 * (1.0 - pattern_mask(gsl_pw, 2.8125, 0.9375, noiseTex)), noiseTex);
       gsl_simpleValue_4 = mat4x4<f32>(mix(gsl_simpleValue_4[0], gsl_simpleFull_2[0], gsl_simpleDetail), mix(gsl_simpleValue_4[1], gsl_simpleFull_2[1], gsl_simpleDetail), mix(gsl_simpleValue_4[2], gsl_simpleFull_2[2], gsl_simpleDetail), mix(gsl_simpleValue_4[3], gsl_simpleFull_2[3], gsl_simpleDetail));
     }
     let lavaMat = gsl_simpleValue_4;

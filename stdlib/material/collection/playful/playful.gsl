@@ -15,17 +15,18 @@ import "noise";
 import "domain";
 import "color";
 import "material";
-import "texture";
+import "material/texture";
+import "pattern";
 
 /// checkerboard(cellSize, colorA, colorB): a sharp 3D checkerboard, colorA on
 /// the cells of domain.checker's even parity. Each axis's squares are averaged
-/// over the pixel (texture.squareWave) and the three combined as the chance
+/// over the pixel (pattern.squareWave) and the three combined as the chance
 /// their parity is odd, so the edges blur by what a pixel sees and a board
 /// too fine to resolve settles to the two colours' even mix.
 checkerboard(@range(0.5, 100) cellSize, @color colorA, @color colorB) {
-  x = texture.squareWave(p.x, 2 * cellSize);
-  y = texture.squareWave(p.y, 2 * cellSize);
-  z = texture.squareWave(p.z, 2 * cellSize);
+  x = pattern.squareWave(p.x, 2 * cellSize);
+  y = pattern.squareWave(p.y, 2 * cellSize);
+  z = pattern.squareWave(p.z, 2 * cellSize);
   xy = x + y - 2 * x * y;
   odd = xy + z - 2 * xy * z;
   board = color.mixOklab(colorA, colorB, odd);
@@ -44,8 +45,8 @@ checkerboard(@range(0.5, 100) cellSize, @color colorA, @color colorB) {
 checkerboard(@range(0.5, 100) cellSize, @color colorA, @color colorB, frame, @range(4, 200) diameter) {
   count = 2 * max(floor(3.14159265 * diameter / (2 * cellSize) + 0.5), 1);
   around = frame.x / 6.2831853 * count * cellSize;
-  x = texture.squareWave(around, 2 * cellSize);
-  y = texture.squareWave(frame.y, 2 * cellSize);
+  x = pattern.squareWave(around, 2 * cellSize);
+  y = pattern.squareWave(frame.y, 2 * cellSize);
   board = color.mixOklab(colorA, colorB, x + y - 2 * x * y);
   board.simple = color.mixOklab(colorA, colorB, 0.5);
   return board;
@@ -71,15 +72,15 @@ polkaFrame(direction) {
 // polkaPlane: the dots in the XY plane, as columns along z.
 polkaPlane(spacing, dotRadius, share, baseColor, dotColor) {
   cellP = domain.patternHexagonalXY(spacing);
-  disc = texture.coverageDisc(length(cellP.xy), dotRadius);
-  return color.mixOklab(baseColor, dotColor, texture.fadeTo(disc, share, spacing));
+  disc = pattern.coverageDisc(length(cellP.xy), dotRadius);
+  return color.mixOklab(baseColor, dotColor, pattern.fadeTo(disc, share, spacing));
 }
 
 /// polkaDot(spacing, dotRatio, direction, baseColor, dotColor): a
 /// hexagonally-packed dot pattern in the plane facing `direction`, dots
 /// `spacing` mm apart with a radius `dotRatio` of that (0.25 for dots half as
 /// wide as they are apart; at 0.5 they touch) — domain.patternHexagonalXY gives
-/// the offset to the nearest dot center, and texture.coverageDisc draws the
+/// the offset to the nearest dot center, and pattern.coverageDisc draws the
 /// dot there, a pixel soft at its edge. Dots too small or too close to resolve
 /// settle to their share of the honeycomb, pi r^2 over 3 sqrt(3) / 4 spacing^2.
 polkaDot(@range(0.5, 50) spacing, @range(0.05, 0.5) dotRatio, @direction direction, @color baseColor, @color dotColor) {
@@ -144,11 +145,11 @@ glitterShare(density) {
 }
 
 // How much of a point is flake, 0 to 1, a distance f1 from the nearest flake's
-// centre: a disc `density` of a cell across (texture.coverageDisc), settling
+// centre: a disc `density` of a cell across (pattern.coverageDisc), settling
 // to the share of the surface flakes cover once they are too small to resolve,
 // 1 - exp(-4/3 pi density^3), the share of a slice through balls one to a cell.
 glitterFlakes(f1, flakeCellSize, density) {
-  return texture.fadeTo(texture.coverageDisc(f1, density * flakeCellSize), glitterShare(density), flakeCellSize);
+  return pattern.fadeTo(pattern.coverageDisc(f1, density * flakeCellSize), glitterShare(density), flakeCellSize);
 }
 
 /// rainbowSheen(scale, cmapFn): a rainbow swept along Z, one period every
@@ -184,7 +185,7 @@ cellSkin(@range(0.5, 50) size, @range(0.1, 2) zBandRatio, @color colorA, @color 
   edges = noise.cellularEdgesZBlend(size, zBandRatio * size);
   // The walls, colorA, as lines a fifth of a cell wide, settling to the 22.8%
   // of the skin they cover, measured, once the cells are too small to resolve.
-  wall = texture.fadeTo(texture.coverageLine(edges, 0.2 * size), 0.228, size);
+  wall = pattern.fadeTo(pattern.coverageLine(edges, 0.2 * size), 0.228, size);
   skin = color.mixOklab(colorB, colorA, wall);
   skin.simple = color.mixOklab(colorB, colorA, 0.228);
   return skin;
@@ -207,7 +208,7 @@ glitterTwinkle(baseMaterial, @color baseColor, @range(0.2, 10) flakeCellSize, @c
   halfway = normalize([sin(0.7 * time), cos(0.49 * time), sin(0.91 * time + 1)]);
   // A glint averages 1/402 over every way a flake can face, which is what the
   // flakes under a pixel too coarse to single them out add up to.
-  glint = texture.fadeTo(pow(max(dot(facing, halfway), 0), 200), 1 / 402, flakeCellSize) * flake;
+  glint = pattern.fadeTo(pow(max(dot(facing, halfway), 0), 200), 1 / 402, flakeCellSize) * flake;
   flakeMaterial = material.withRoughness(material.withMetallic(baseMaterial, 1), 0.08);
   share = glitterShare(density);
   mat = material.withEmissive(material.blend(baseMaterial, flakeMaterial, flake), flakeColor, sparkle * glint);
@@ -323,8 +324,8 @@ polkaDot(@range(0.5, 50) spacing, @range(0.05, 0.5) dotRatio, @point origin, @di
 stripes(@range(1, 100) width, @direction direction, @color a, @color b) {
   along = dot(p, normalize(direction));
   phase = along / (2 * width) - floor(along / (2 * width));
-  band = texture.mask(abs(phase - 0.5), 0.25, max(0.01, 0.25 * pixelSize() / width));
-  tone = color.mixOklab(a, b, texture.fadeTo(band, 0.5, width));
+  band = pattern.mask(abs(phase - 0.5), 0.25, max(0.01, 0.25 * pixelSize() / width));
+  tone = color.mixOklab(a, b, pattern.fadeTo(band, 0.5, width));
   tone.simple = color.mixOklab(a, b, 0.5);
   return material.make(0.5, 0, 1.5), tone, 0, 0;
 }
@@ -335,8 +336,8 @@ stripes(@range(1, 100) width, @direction direction, @color a, @color b) {
 candyStripes(@range(1, 100) width, @direction direction, @color ground, @color stripe, @range(0.1, 0.9) share) {
   along = dot(p, normalize(direction));
   phase = along / width - floor(along / width);
-  band = texture.mask(abs(phase - 0.5), 0.5 - 0.5 * share, max(0.01, 0.5 * pixelSize() / width));
-  tone = color.mixOklab(stripe, ground, texture.fadeTo(band, 1 - share, width));
+  band = pattern.mask(abs(phase - 0.5), 0.5 - 0.5 * share, max(0.01, 0.5 * pixelSize() / width));
+  tone = color.mixOklab(stripe, ground, pattern.fadeTo(band, 1 - share, width));
   tone.simple = color.mixOklab(stripe, ground, 1 - share);
   return material.make(0.5, 0, 1.5), tone, 0, 0;
 }
@@ -365,8 +366,8 @@ chevrons(@range(5, 200) width, @point origin, @direction(origin) normal, @direct
   y = dot(p - origin, cross(n, u));
   s = (x + abs(y)) / (2 * width);
   phase = s - floor(s);
-  band = texture.mask(abs(phase - 0.5), 0.25, max(0.01, 0.25 * pixelSize() / width));
-  tone = color.mixOklab(a, b, texture.fadeTo(band, 0.5, width));
+  band = pattern.mask(abs(phase - 0.5), 0.25, max(0.01, 0.25 * pixelSize() / width));
+  tone = color.mixOklab(a, b, pattern.fadeTo(band, 0.5, width));
   tone.simple = color.mixOklab(a, b, 0.5);
   return material.make(0.5, 0, 1.5), tone, 0, 0;
 }
@@ -382,9 +383,9 @@ camouflage(@range(20, 200) blobSize, @color a, @color b, @color c, @color d) {
   // One mix per line: the recursion guard misreads a mix nested in a mix.
   firstMean = color.mixOklab(a, b, 0.45);
   secondMean = color.mixOklab(firstMean, c, 0.3);
-  first = color.mixOklab(a, b, texture.mask(coarse, 0.1, soft));
-  second = color.mixOklab(first, c, texture.mask(fine, 0.35, soft));
-  tone = color.mixOklab(second, d, texture.mask(coarse + fine, 1.1, soft));
+  first = color.mixOklab(a, b, pattern.mask(coarse, 0.1, soft));
+  second = color.mixOklab(first, c, pattern.mask(fine, 0.35, soft));
+  tone = color.mixOklab(second, d, pattern.mask(coarse + fine, 1.1, soft));
   tone.simple = color.mixOklab(secondMean, d, 0.15);
   return material.make(0.85, 0, 1.5), tone, 0, 0;
 }
@@ -396,9 +397,9 @@ camouflage(@range(20, 200) blobSize, @color a, @color b, @color c, @color d) {
 leopard(@range(5, 60) spotSize, @color coat, @color ring, @color spot) {
   f1 = noise.cellular(0.9 * spotSize);
   soft = max(0.03 * spotSize, pixelSize());
-  core = texture.mask(0.22 * spotSize - f1, 0, soft);
-  halo = texture.mask(f1 - 0.26 * spotSize, 0, soft) * texture.mask(0.42 * spotSize - f1, 0, soft);
-  broken = texture.mask(noise.gradient(0.3 * spotSize), -0.05, 0.1);
+  core = pattern.mask(0.22 * spotSize - f1, 0, soft);
+  halo = pattern.mask(f1 - 0.26 * spotSize, 0, soft) * pattern.mask(0.42 * spotSize - f1, 0, soft);
+  broken = pattern.mask(noise.gradient(0.3 * spotSize), -0.05, 0.1);
   centred = color.mixOklab(coat, spot, core);
   centredMean = color.mixOklab(coat, spot, 0.06);
   tone = color.mixOklab(centred, ring, halo * broken);
@@ -413,7 +414,7 @@ leopard(@range(5, 60) spotSize, @color coat, @color ring, @color spot) {
 zebra(@range(5, 60) stripeWidth, @direction direction, @color a, @color b, @range(0, 30) wobble) {
   along = dot(p, normalize(direction)) + wobble * noise.gradient(4 * stripeWidth);
   phase = along / (2 * stripeWidth) - floor(along / (2 * stripeWidth));
-  band = texture.mask(abs(phase - 0.5), 0.25, max(0.01, 0.25 * pixelSize() / stripeWidth));
+  band = pattern.mask(abs(phase - 0.5), 0.25, max(0.01, 0.25 * pixelSize() / stripeWidth));
   tone = color.mixOklab(a, b, band);
   tone.simple = color.mixOklab(a, b, 0.5);
   return material.make(0.6, 0, 1.5), tone, 0, 0;
@@ -425,8 +426,8 @@ zebra(@range(5, 60) stripeWidth, @direction direction, @color a, @color b, @rang
 giraffe(@range(10, 120) patchSize, @color coat, @color seam) {
   f1, f2, cell = noise.cellularCell(patchSize);
   pick = noiseHash3(cell + [53, 7, 31]);
-  wall = 1 - texture.mask(f2 - f1, 0.1 * patchSize, max(0.02 * patchSize, pixelSize()));
-  tone = color.mixOklab(coat * (1 + 0.06 * (2 * pick.x - 1)), seam, texture.fadeTo(wall, giraffeSeamShare, patchSize));
+  wall = 1 - pattern.mask(f2 - f1, 0.1 * patchSize, max(0.02 * patchSize, pixelSize()));
+  tone = color.mixOklab(coat * (1 + 0.06 * (2 * pick.x - 1)), seam, pattern.fadeTo(wall, giraffeSeamShare, patchSize));
   tone.simple = color.mixOklab(coat, seam, giraffeSeamShare);
   return material.make(0.6, 0, 1.5), tone, 0, 0;
 }
@@ -462,8 +463,8 @@ halftone(@point origin, @direction(origin) normal, @direction(origin) along, @ra
   cy = (floor(y / pitch) + 0.5) * pitch;
   shade = 0.5 + 0.5 * remap(noise.gradient(20 * pitch), [cx, cy, 0]);
   radius = 0.5642 * pitch * sqrt(shade);
-  dot_ = texture.mask(radius - length([x - cx, y - cy]), 0, max(0.03 * pitch, 0.5 * pixelSize()));
-  tone = color.mixOklab(paper, ink, texture.fadeTo(dot_, 0.5, pitch));
+  dot_ = pattern.mask(radius - length([x - cx, y - cy]), 0, max(0.03 * pitch, 0.5 * pixelSize()));
+  tone = color.mixOklab(paper, ink, pattern.fadeTo(dot_, 0.5, pitch));
   tone.simple = color.mixOklab(paper, ink, 0.5);
   return material.make(0.85, 0, 1.5), tone, 0, 0;
 }
@@ -475,12 +476,12 @@ halftone(@point origin, @direction(origin) normal, @direction(origin) along, @ra
 hexGrid(@point origin, @direction(origin) normal, @direction(origin) along, @range(2, 50) across, @range(0.05, 0.5) lineShare, @color line, @color ground) {
   n = normalize(normal);
   u = normalize(along - n * dot(along, n));
-  cellP, toEdge = texture.hexCells(dot(p - origin, u), dot(p - origin, cross(n, u)), across);
-  ruled = 1 - texture.mask(toEdge, 0.5 * lineShare * across, max(0.02 * across, 0.5 * pixelSize()));
+  cellP, toEdge = pattern.hexCells(dot(p - origin, u), dot(p - origin, cross(n, u)), across);
+  ruled = 1 - pattern.mask(toEdge, 0.5 * lineShare * across, max(0.02 * across, 0.5 * pixelSize()));
   // A line of that width along a hexagon's edges covers about twice its
   // share of the width, less the corners.
   share = min(1, 1.9 * lineShare);
-  tone = color.mixOklab(ground, line, texture.fadeTo(ruled, share, across));
+  tone = color.mixOklab(ground, line, pattern.fadeTo(ruled, share, across));
   tone.simple = color.mixOklab(ground, line, share);
   return material.make(0.4, 0, 1.5), tone, 0, 0;
 }
@@ -608,14 +609,14 @@ sprinkles(@direction direction, @range(0.5, 3) width, @range(4, 20) cellSize, @c
   along = clamp(dot(rel, axis), -3 * width, 3 * width);
   toStrand = length(rel - axis * along);
   radius = 0.5 * width;
-  strand = texture.mask(radius - toStrand, 0, max(0.1 * width, 0.5 * pixelSize()));
+  strand = pattern.mask(radius - toStrand, 0, max(0.1 * width, 0.5 * pixelSize()));
   crown = radius * sqrt(max(0, 1 - toStrand * toStrand / (radius * radius)));
   hue = noiseHash3([iy + 29, ix + 17, 7]).x;
   strandColor = hue < 0.25 ? a : (hue < 0.5 ? b : (hue < 0.75 ? c : d));
   share = (6 * width * width + 0.7854 * radius * radius) / (cellSize * cellSize);
-  tone = color.mixOklab(icing, strandColor, texture.fadeTo(strand, share, width));
+  tone = color.mixOklab(icing, strandColor, pattern.fadeTo(strand, share, width));
   tone.simple = color.mixOklab(icing, (a + b + c + d) / 4, share);
-  sugar = material.withDisplacement(material.make(0.35 - 0.2 * strand, 0, 1.5), crown * texture.fadeDetail(width));
+  sugar = material.withDisplacement(material.make(0.35 - 0.2 * strand, 0, 1.5), crown * pattern.fadeDetail(width));
   sugar.simple = material.withDisplacement(material.make(0.35 - 0.2 * share, 0, 1.5), 0.7854 * radius * share);
   return sugar, tone, 0, 0;
 }
@@ -636,11 +637,11 @@ studs(@point origin, @direction(origin) normal, @direction(origin) along, @range
   r = length([x - cx, y - cy]);
   radius = 0.4 * pitch;
   cap = height * max(0, 1 - r * r / (radius * radius));
-  stud = texture.mask(radius - r, 0, max(0.03 * pitch, 0.5 * pixelSize()));
-  tone = studColor * (1 - 0.08 * texture.fadeTo(stud, 0.503, pitch));
+  stud = pattern.mask(radius - r, 0, max(0.03 * pitch, 0.5 * pixelSize()));
+  tone = studColor * (1 - 0.08 * pattern.fadeTo(stud, 0.503, pitch));
   tone.simple = studColor * (1 - 0.08 * 0.503);
   // A cap's mean over its disc is half its height; the disc is 0.503 of the cell.
-  studded = material.withDisplacement(material.make(0.2, 0, 1.5), cap * texture.fadeDetail(pitch));
+  studded = material.withDisplacement(material.make(0.2, 0, 1.5), cap * pattern.fadeDetail(pitch));
   studded.simple = material.withDisplacement(material.make(0.2, 0, 1.5), 0.5 * height * 0.503);
   return studded, tone, 0, 0;
 }
@@ -650,14 +651,14 @@ studs(@point origin, @direction(origin) normal, @direction(origin) along, @range
 /// is wide, in a clear film tinted `tint`; glossy and transmissive.
 /// Returns material, color, height and slope.
 bubbleWrap(@range(5, 30) bubble, @color tint) {
-  cellP, toEdge = texture.hexCells(p.x, p.y, 1.1 * bubble);
+  cellP, toEdge = pattern.hexCells(p.x, p.y, 1.1 * bubble);
   r = length(cellP.xy);
   radius = 0.5 * bubble;
   height = min(3, 0.25 * bubble);
   dome = height * max(0, 1 - r * r / (radius * radius));
   film = material.withTransmission(material.make(0.08, 0, 1.5), 0.85, 20);
   // A disc of the bubble's size is 0.75 of its cell, and a cap's mean is half its height.
-  wrapped = material.withDisplacement(film, dome * texture.fadeDetail(bubble));
+  wrapped = material.withDisplacement(film, dome * pattern.fadeDetail(bubble));
   wrapped.simple = material.withDisplacement(film, 0.5 * height * 0.75);
   return wrapped, tint, 0, 0;
 }
@@ -681,16 +682,16 @@ scales(@point origin, @direction(origin) normal, @direction(origin) along, @rang
   aheadCx = (floor((x - aheadOff) / scale) + 0.5) * scale + aheadOff;
   ownR = length([x - ownCx, y - row * half]);
   aheadR = length([x - aheadCx, y - (row + 1) * half]);
-  covered = texture.mask(half - aheadR, 0, max(0.03 * scale, 0.5 * pixelSize()));
+  covered = pattern.mask(half - aheadR, 0, max(0.03 * scale, 0.5 * pixelSize()));
   // The visible scale and the distance to its free edge.
   seedX = covered > 0.5 ? aheadCx : ownCx;
   seedRow = covered > 0.5 ? row + 1 : row;
   edge = half - (covered > 0.5 ? aheadR : ownR);
   pick = noiseHash3([floor(seedX / scale) + 7, seedRow + 3, 0]);
   base = color.mixOklab(a, b, pick.x);
-  tone = base * (0.75 + 0.25 * texture.mask(edge, 0.1 * scale, 0.1 * scale));
+  tone = base * (0.75 + 0.25 * pattern.mask(edge, 0.1 * scale, 0.1 * scale));
   tone.simple = color.mixOklab(a, b, 0.5) * 0.93;
-  lapped = material.withDisplacement(material.make(0.2, 0, 1.5), 0.05 * scale * texture.mask(edge, 0.03 * scale, 0.03 * scale) * texture.fadeDetail(scale));
+  lapped = material.withDisplacement(material.make(0.2, 0, 1.5), 0.05 * scale * pattern.mask(edge, 0.03 * scale, 0.03 * scale) * pattern.fadeDetail(scale));
   lapped.simple = material.withDisplacement(material.make(0.2, 0, 1.5), 0.05 * scale * 0.9);
   return lapped, tone, 0, 0;
 }
@@ -705,7 +706,7 @@ wrinkle(@range(5, 50) scale, @range(0.2, 3) depth, @color cloth) {
   relief = depth * (0.6 * folds - 0.4 * creases + 0.2);
   tone = cloth * (1 - 0.15 * creases);
   tone.simple = cloth * 0.96;
-  crumpled = material.withDisplacement(material.make(0.7, 0, 1.5), relief * texture.fadeDetail(scale / 3));
+  crumpled = material.withDisplacement(material.make(0.7, 0, 1.5), relief * pattern.fadeDetail(scale / 3));
   crumpled.simple = material.withDisplacement(material.make(0.7, 0, 1.5), 0.1 * depth);
   return crumpled, tone, 0, 0;
 }

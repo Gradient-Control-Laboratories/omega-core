@@ -36,17 +36,17 @@ fn ease_quadratic(t: f32, noiseTex: texture_3d<f32>) -> f32 {
   return t * t * (3.0 - 2.0 * t);
 }
 
-fn texture_mask(field: f32, edge: f32, width: f32, noiseTex: texture_3d<f32>) -> f32 {
+fn pattern_mask(field: f32, edge: f32, width: f32, noiseTex: texture_3d<f32>) -> f32 {
   let t = clamp((field - edge) / width * 0.5 + 0.5, 0.0, 1.0);
   return ease_quadratic(t, noiseTex);
 }
 
-fn texture_fadeDetail(size: f32, noiseTex: texture_3d<f32>) -> f32 {
-  return 1.0 - texture_mask(gsl_pw, 0.375 * size, 0.125 * size, noiseTex);
+fn pattern_fadeDetail(size: f32, noiseTex: texture_3d<f32>) -> f32 {
+  return 1.0 - pattern_mask(gsl_pw, 0.375 * size, 0.125 * size, noiseTex);
 }
 
-fn texture_fadeTo(gsl_var_value: f32, mean: f32, size: f32, noiseTex: texture_3d<f32>) -> f32 {
-  return mean + (gsl_var_value - mean) * texture_fadeDetail(size, noiseTex);
+fn pattern_fadeTo(gsl_var_value: f32, mean: f32, size: f32, noiseTex: texture_3d<f32>) -> f32 {
+  return mean + (gsl_var_value - mean) * pattern_fadeDetail(size, noiseTex);
 }
 
 fn color_srgbToLinearChannel(s: f32, noiseTex: texture_3d<f32>) -> f32 {
@@ -103,12 +103,12 @@ fn builtin_sphere(p: vec3<f32>, radius: f32, noiseTex: texture_3d<f32>) -> f32 {
   return length(p) - radius;
 }
 
-fn texture_flowMix(a: f32, b: f32, weight: f32, noiseTex: texture_3d<f32>) -> f32 {
+fn pattern_flowMix(a: f32, b: f32, weight: f32, noiseTex: texture_3d<f32>) -> f32 {
   return (weight * a + (1.0 - weight) * b) / sqrt(weight * weight + (1.0 - weight) * (1.0 - weight));
 }
 
 fn texture_reliefRoughness(roughness: f32, slope: f32, size: f32, noiseTex: texture_3d<f32>) -> f32 {
-  return sqrt(roughness * roughness + (1.0 - texture_fadeDetail(size, noiseTex) * gsl_dispDrawn) * slope * slope);
+  return sqrt(roughness * roughness + (1.0 - pattern_fadeDetail(size, noiseTex) * gsl_dispDrawn) * slope * slope);
 }
 
 fn builtin_intersectSharp(fields: vec3<f32>, noiseTex: texture_3d<f32>) -> f32 {
@@ -217,8 +217,8 @@ fn gsl_colorField(p: vec3<f32>, time: f32, gsl_colorIdx: u32, gsl_param_12_27: f
       let gsl_tmp_97 = sqrt(0.0 + 0.5 * 0.1124366 / (8.60337 / windSpeed * 8.60337 / windSpeed) * 0.1124366 / (8.60337 / windSpeed * 8.60337 / windSpeed) + 0.5 * 0.17901805 / (8.60337 / windSpeed * 8.60337 / windSpeed) * 0.17901805 / (8.60337 / windSpeed * 8.60337 / windSpeed) + 0.5 * 0.2083856 / (8.60337 / windSpeed * 8.60337 / windSpeed) * 0.2083856 / (8.60337 / windSpeed * 8.60337 / windSpeed) + 0.5 * 0.23366776 / (8.60337 / windSpeed * 8.60337 / windSpeed) * 0.23366776 / (8.60337 / windSpeed * 8.60337 / windSpeed) + 0.5 * 0.2449585 / (8.60337 / windSpeed * 8.60337 / windSpeed) * 0.2449585 / (8.60337 / windSpeed * 8.60337 / windSpeed) + 0.5 * 0.22878098 / (8.60337 / windSpeed * 8.60337 / windSpeed) * 0.22878098 / (8.60337 / windSpeed * 8.60337 / windSpeed) + 0.5 * 0.18190278 / (8.60337 / windSpeed * 8.60337 / windSpeed) * 0.18190278 / (8.60337 / windSpeed * 8.60337 / windSpeed) + 0.5 * 0.11966067 / (8.60337 / windSpeed * 8.60337 / windSpeed) * 0.11966067 / (8.60337 / windSpeed * 8.60337 / windSpeed)) * gsl_tmp_92;
       let gsl_tmp_98 = 3.0819025 / (8.60337 / windSpeed * 8.60337 / windSpeed) * gsl_tmp_92;
       let gsl_tmp_112 = sqrt(-2.0 * log(clamp(clamp(0.00000384 * pow(windSpeed, 3.41), 0.000001, 0.5), 0.000001, 0.5)));
-      let gsl_tmp_99 = texture_mask(gsl_tmp_96 + 0.6 * gsl_tmp_97 * texture_fadeTo(noise_gradientLattice((p - normalize(wind) * 9.81 / (8.60337 / windSpeed) * gsl_tmp_92 * time) / gsl_tmp_98 + vec3<f32>(13.0, 71.0, 5.0), noiseTex), 0.0, gsl_tmp_98, noiseTex), gsl_tmp_97 * (gsl_tmp_112 - (2.515517 + 0.802853 * gsl_tmp_112 + 0.010328 * gsl_tmp_112 * gsl_tmp_112) / (1.0 + 1.432788 * gsl_tmp_112 + 0.189269 * gsl_tmp_112 * gsl_tmp_112 + 0.001308 * gsl_tmp_112 * gsl_tmp_112 * gsl_tmp_112)), 0.3 * gsl_tmp_97, noiseTex);
-      gsl_simpleValue = mix(gsl_simpleValue, color_mixOklab(color_mixOklab(vec3<f32>(0.04, 0.16, 0.29), vec3<f32>(0.1, 0.42, 0.44), 0.5 * texture_mask(gsl_tmp_96, gsl_tmp_97, gsl_tmp_97, noiseTex), noiseTex), vec3<f32>(0.92, 0.94, 0.94), gsl_tmp_99, noiseTex), gsl_simpleDetail);
+      let gsl_tmp_99 = pattern_mask(gsl_tmp_96 + 0.6 * gsl_tmp_97 * pattern_fadeTo(noise_gradientLattice((p - normalize(wind) * 9.81 / (8.60337 / windSpeed) * gsl_tmp_92 * time) / gsl_tmp_98 + vec3<f32>(13.0, 71.0, 5.0), noiseTex), 0.0, gsl_tmp_98, noiseTex), gsl_tmp_97 * (gsl_tmp_112 - (2.515517 + 0.802853 * gsl_tmp_112 + 0.010328 * gsl_tmp_112 * gsl_tmp_112) / (1.0 + 1.432788 * gsl_tmp_112 + 0.189269 * gsl_tmp_112 * gsl_tmp_112 + 0.001308 * gsl_tmp_112 * gsl_tmp_112 * gsl_tmp_112)), 0.3 * gsl_tmp_97, noiseTex);
+      gsl_simpleValue = mix(gsl_simpleValue, color_mixOklab(color_mixOklab(vec3<f32>(0.04, 0.16, 0.29), vec3<f32>(0.1, 0.42, 0.44), 0.5 * pattern_mask(gsl_tmp_96, gsl_tmp_97, gsl_tmp_97, noiseTex), noiseTex), vec3<f32>(0.92, 0.94, 0.94), gsl_tmp_99, noiseTex), gsl_simpleDetail);
     }
     let seaColor = gsl_simpleValue;
     return vec4<f32>(seaColor, 1.0);
@@ -239,8 +239,8 @@ fn gsl_colorField(p: vec3<f32>, time: f32, gsl_colorIdx: u32, gsl_param_12_27: f
       let gsl_tmp_26 = fract(gsl_tmp_25);
       let gsl_tmp_27 = floor(gsl_tmp_25);
       let gsl_tmp_28 = floor(gsl_tmp_25 + 0.5);
-      let gsl_tmp_29 = texture_flowMix(noise_gradientLattice((p - gsl_tmp_24 * 4.0 * gsl_tmp_26 + vec3<f32>(gsl_tmp_27 * 37.3, gsl_tmp_27 * 11.9, gsl_tmp_27 * 23.1)) / 3.0 + vec3<f32>(7.0, 3.0, 11.0), noiseTex), noise_gradientLattice((p - gsl_tmp_24 * 4.0 * fract(gsl_tmp_25 + 0.5) + vec3<f32>(gsl_tmp_28 * 37.3 + 17.7, gsl_tmp_28 * 11.9 + 5.3, gsl_tmp_28 * 23.1 + 29.9)) / 3.0 + vec3<f32>(7.0, 3.0, 11.0), noiseTex), 1.0 - abs(1.0 - 2.0 * gsl_tmp_26), noiseTex);
-      let gsl_tmp_30 = texture_mask(gsl_tmp_29, 0.35, 0.15, noiseTex);
+      let gsl_tmp_29 = pattern_flowMix(noise_gradientLattice((p - gsl_tmp_24 * 4.0 * gsl_tmp_26 + vec3<f32>(gsl_tmp_27 * 37.3, gsl_tmp_27 * 11.9, gsl_tmp_27 * 23.1)) / 3.0 + vec3<f32>(7.0, 3.0, 11.0), noiseTex), noise_gradientLattice((p - gsl_tmp_24 * 4.0 * fract(gsl_tmp_25 + 0.5) + vec3<f32>(gsl_tmp_28 * 37.3 + 17.7, gsl_tmp_28 * 11.9 + 5.3, gsl_tmp_28 * 23.1 + 29.9)) / 3.0 + vec3<f32>(7.0, 3.0, 11.0), noiseTex), 1.0 - abs(1.0 - 2.0 * gsl_tmp_26), noiseTex);
+      let gsl_tmp_30 = pattern_mask(gsl_tmp_29, 0.35, 0.15, noiseTex);
       gsl_simpleValue_2 = mix(gsl_simpleValue_2, color_mixOklab(gsl_tmp_36, color_mixOklab(gsl_tmp_36, vec3<f32>(0.45, 0.4, 0.3), 0.5, noiseTex), 0.3 * gsl_tmp_30, noiseTex), gsl_simpleDetail);
     }
     let riverColor = gsl_simpleValue_2;
@@ -265,7 +265,7 @@ fn gsl_materialField(p: vec3<f32>, time: f32, gsl_materialIdx: u32, gsl_param_12
       let gsl_tmp_97 = sqrt(0.0 + 0.5 * 0.1124366 / (8.60337 / windSpeed * 8.60337 / windSpeed) * 0.1124366 / (8.60337 / windSpeed * 8.60337 / windSpeed) + 0.5 * 0.17901805 / (8.60337 / windSpeed * 8.60337 / windSpeed) * 0.17901805 / (8.60337 / windSpeed * 8.60337 / windSpeed) + 0.5 * 0.2083856 / (8.60337 / windSpeed * 8.60337 / windSpeed) * 0.2083856 / (8.60337 / windSpeed * 8.60337 / windSpeed) + 0.5 * 0.23366776 / (8.60337 / windSpeed * 8.60337 / windSpeed) * 0.23366776 / (8.60337 / windSpeed * 8.60337 / windSpeed) + 0.5 * 0.2449585 / (8.60337 / windSpeed * 8.60337 / windSpeed) * 0.2449585 / (8.60337 / windSpeed * 8.60337 / windSpeed) + 0.5 * 0.22878098 / (8.60337 / windSpeed * 8.60337 / windSpeed) * 0.22878098 / (8.60337 / windSpeed * 8.60337 / windSpeed) + 0.5 * 0.18190278 / (8.60337 / windSpeed * 8.60337 / windSpeed) * 0.18190278 / (8.60337 / windSpeed * 8.60337 / windSpeed) + 0.5 * 0.11966067 / (8.60337 / windSpeed * 8.60337 / windSpeed) * 0.11966067 / (8.60337 / windSpeed * 8.60337 / windSpeed)) * gsl_tmp_92;
       let gsl_tmp_98 = 3.0819025 / (8.60337 / windSpeed * 8.60337 / windSpeed) * gsl_tmp_92;
       let gsl_tmp_112 = sqrt(-2.0 * log(clamp(clamp(0.00000384 * pow(windSpeed, 3.41), 0.000001, 0.5), 0.000001, 0.5)));
-      let gsl_tmp_99 = texture_mask(gsl_tmp_96 + 0.6 * gsl_tmp_97 * texture_fadeTo(noise_gradientLattice((p - normalize(wind) * 9.81 / (8.60337 / windSpeed) * gsl_tmp_92 * time) / gsl_tmp_98 + vec3<f32>(13.0, 71.0, 5.0), noiseTex), 0.0, gsl_tmp_98, noiseTex), gsl_tmp_97 * (gsl_tmp_112 - (2.515517 + 0.802853 * gsl_tmp_112 + 0.010328 * gsl_tmp_112 * gsl_tmp_112) / (1.0 + 1.432788 * gsl_tmp_112 + 0.189269 * gsl_tmp_112 * gsl_tmp_112 + 0.001308 * gsl_tmp_112 * gsl_tmp_112 * gsl_tmp_112)), 0.3 * gsl_tmp_97, noiseTex);
+      let gsl_tmp_99 = pattern_mask(gsl_tmp_96 + 0.6 * gsl_tmp_97 * pattern_fadeTo(noise_gradientLattice((p - normalize(wind) * 9.81 / (8.60337 / windSpeed) * gsl_tmp_92 * time) / gsl_tmp_98 + vec3<f32>(13.0, 71.0, 5.0), noiseTex), 0.0, gsl_tmp_98, noiseTex), gsl_tmp_97 * (gsl_tmp_112 - (2.515517 + 0.802853 * gsl_tmp_112 + 0.010328 * gsl_tmp_112 * gsl_tmp_112) / (1.0 + 1.432788 * gsl_tmp_112 + 0.189269 * gsl_tmp_112 * gsl_tmp_112 + 0.001308 * gsl_tmp_112 * gsl_tmp_112 * gsl_tmp_112)), 0.3 * gsl_tmp_97, noiseTex);
       let gsl_simpleFull = material_blend(mat4x4<f32>(vec4<f32>(sqrt(0.003 + 0.00512 * windSpeed), 0.0, 1.34, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)), mat4x4<f32>(vec4<f32>(0.7, 0.0, 1.33, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)), gsl_tmp_99, noiseTex);
       gsl_simpleValue_3 = mat4x4<f32>(mix(gsl_simpleValue_3[0], gsl_simpleFull[0], gsl_simpleDetail), mix(gsl_simpleValue_3[1], gsl_simpleFull[1], gsl_simpleDetail), mix(gsl_simpleValue_3[2], gsl_simpleFull[2], gsl_simpleDetail), mix(gsl_simpleValue_3[3], gsl_simpleFull[3], gsl_simpleDetail));
     }
@@ -281,8 +281,8 @@ fn gsl_materialField(p: vec3<f32>, time: f32, gsl_materialIdx: u32, gsl_param_12
       let gsl_tmp_26 = fract(gsl_tmp_25);
       let gsl_tmp_27 = floor(gsl_tmp_25);
       let gsl_tmp_28 = floor(gsl_tmp_25 + 0.5);
-      let gsl_tmp_29 = texture_flowMix(noise_gradientLattice((p - gsl_tmp_24 * 4.0 * gsl_tmp_26 + vec3<f32>(gsl_tmp_27 * 37.3, gsl_tmp_27 * 11.9, gsl_tmp_27 * 23.1)) / 3.0 + vec3<f32>(7.0, 3.0, 11.0), noiseTex), noise_gradientLattice((p - gsl_tmp_24 * 4.0 * fract(gsl_tmp_25 + 0.5) + vec3<f32>(gsl_tmp_28 * 37.3 + 17.7, gsl_tmp_28 * 11.9 + 5.3, gsl_tmp_28 * 23.1 + 29.9)) / 3.0 + vec3<f32>(7.0, 3.0, 11.0), noiseTex), 1.0 - abs(1.0 - 2.0 * gsl_tmp_26), noiseTex);
-      let gsl_tmp_30 = texture_mask(gsl_tmp_29, 0.35, 0.15, noiseTex);
+      let gsl_tmp_29 = pattern_flowMix(noise_gradientLattice((p - gsl_tmp_24 * 4.0 * gsl_tmp_26 + vec3<f32>(gsl_tmp_27 * 37.3, gsl_tmp_27 * 11.9, gsl_tmp_27 * 23.1)) / 3.0 + vec3<f32>(7.0, 3.0, 11.0), noiseTex), noise_gradientLattice((p - gsl_tmp_24 * 4.0 * fract(gsl_tmp_25 + 0.5) + vec3<f32>(gsl_tmp_28 * 37.3 + 17.7, gsl_tmp_28 * 11.9 + 5.3, gsl_tmp_28 * 23.1 + 29.9)) / 3.0 + vec3<f32>(7.0, 3.0, 11.0), noiseTex), 1.0 - abs(1.0 - 2.0 * gsl_tmp_26), noiseTex);
+      let gsl_tmp_30 = pattern_mask(gsl_tmp_29, 0.35, 0.15, noiseTex);
       let gsl_tmp_32 = 0.02 + 0.13 * (1.0 - gsl_tmp_30);
       let gsl_tmp_19 = gsl_tmp_17 * 2.0;
       let gsl_tmp_20 = time / 1.5;
@@ -291,7 +291,7 @@ fn gsl_materialField(p: vec3<f32>, time: f32, gsl_materialIdx: u32, gsl_param_12
       let gsl_tmp_23 = floor(gsl_tmp_20 + 0.5);
       let gsl_tmp_18 = max(length(gsl_tmp_17), 0.01);
       let gsl_tmp_31 = 6.2831855 * gsl_tmp_18 * gsl_tmp_18 / 9.81 * 2.0;
-      let gsl_simpleFull_2 = material_withDisplacement(material_make(sqrt(texture_reliefRoughness(gsl_tmp_32 * gsl_tmp_32, 0.3 * (1.0 - gsl_tmp_30), 0.3, noiseTex)), 0.0, 1.33, noiseTex), 0.04 * (1.0 - gsl_tmp_30) * texture_flowMix(animated_riverRipple(p - gsl_tmp_19 * 1.5 * gsl_tmp_21 + vec3<f32>(gsl_tmp_22 * 37.3, gsl_tmp_22 * 11.9, gsl_tmp_22 * 23.1), 0.3, noiseTex), animated_riverRipple(p - gsl_tmp_19 * 1.5 * fract(gsl_tmp_20 + 0.5) + vec3<f32>(gsl_tmp_23 * 37.3 + 17.7, gsl_tmp_23 * 11.9 + 5.3, gsl_tmp_23 * 23.1 + 29.9), 0.3, noiseTex), 1.0 - abs(1.0 - 2.0 * gsl_tmp_21), noiseTex) * (1.0 - texture_mask(gsl_pw, 0.1125, 0.0375, noiseTex)) + 0.2 * gsl_tmp_29 * gsl_tmp_30 + 0.06 * gsl_tmp_31 * texture_mask(gsl_tmp_18, 2.0, 0.5, noiseTex) * texture_mask(noise_gradientLattice(p / (3.0 * gsl_tmp_31) + vec3<f32>(13.0, 5.0, 29.0), noiseTex), 0.0, 0.3, noiseTex) * sin(6.2831855 * dot(p, gsl_tmp_17 / gsl_tmp_18) / gsl_tmp_31), noiseTex);
+      let gsl_simpleFull_2 = material_withDisplacement(material_make(sqrt(texture_reliefRoughness(gsl_tmp_32 * gsl_tmp_32, 0.3 * (1.0 - gsl_tmp_30), 0.3, noiseTex)), 0.0, 1.33, noiseTex), 0.04 * (1.0 - gsl_tmp_30) * pattern_flowMix(animated_riverRipple(p - gsl_tmp_19 * 1.5 * gsl_tmp_21 + vec3<f32>(gsl_tmp_22 * 37.3, gsl_tmp_22 * 11.9, gsl_tmp_22 * 23.1), 0.3, noiseTex), animated_riverRipple(p - gsl_tmp_19 * 1.5 * fract(gsl_tmp_20 + 0.5) + vec3<f32>(gsl_tmp_23 * 37.3 + 17.7, gsl_tmp_23 * 11.9 + 5.3, gsl_tmp_23 * 23.1 + 29.9), 0.3, noiseTex), 1.0 - abs(1.0 - 2.0 * gsl_tmp_21), noiseTex) * (1.0 - pattern_mask(gsl_pw, 0.1125, 0.0375, noiseTex)) + 0.2 * gsl_tmp_29 * gsl_tmp_30 + 0.06 * gsl_tmp_31 * pattern_mask(gsl_tmp_18, 2.0, 0.5, noiseTex) * pattern_mask(noise_gradientLattice(p / (3.0 * gsl_tmp_31) + vec3<f32>(13.0, 5.0, 29.0), noiseTex), 0.0, 0.3, noiseTex) * sin(6.2831855 * dot(p, gsl_tmp_17 / gsl_tmp_18) / gsl_tmp_31), noiseTex);
       gsl_simpleValue_4 = mat4x4<f32>(mix(gsl_simpleValue_4[0], gsl_simpleFull_2[0], gsl_simpleDetail), mix(gsl_simpleValue_4[1], gsl_simpleFull_2[1], gsl_simpleDetail), mix(gsl_simpleValue_4[2], gsl_simpleFull_2[2], gsl_simpleDetail), mix(gsl_simpleValue_4[3], gsl_simpleFull_2[3], gsl_simpleDetail));
     }
     let riverMat = gsl_simpleValue_4;
@@ -338,7 +338,7 @@ fn gsl_heights(p: vec3<f32>, time: f32, gsl_param_12_27: f32, gsl_param_13_31: f
   let gsl_tmp_97 = sqrt(0.0 + 0.5 * 0.1124366 / (8.60337 / windSpeed * 8.60337 / windSpeed) * 0.1124366 / (8.60337 / windSpeed * 8.60337 / windSpeed) + 0.5 * 0.17901805 / (8.60337 / windSpeed * 8.60337 / windSpeed) * 0.17901805 / (8.60337 / windSpeed * 8.60337 / windSpeed) + 0.5 * 0.2083856 / (8.60337 / windSpeed * 8.60337 / windSpeed) * 0.2083856 / (8.60337 / windSpeed * 8.60337 / windSpeed) + 0.5 * 0.23366776 / (8.60337 / windSpeed * 8.60337 / windSpeed) * 0.23366776 / (8.60337 / windSpeed * 8.60337 / windSpeed) + 0.5 * 0.2449585 / (8.60337 / windSpeed * 8.60337 / windSpeed) * 0.2449585 / (8.60337 / windSpeed * 8.60337 / windSpeed) + 0.5 * 0.22878098 / (8.60337 / windSpeed * 8.60337 / windSpeed) * 0.22878098 / (8.60337 / windSpeed * 8.60337 / windSpeed) + 0.5 * 0.18190278 / (8.60337 / windSpeed * 8.60337 / windSpeed) * 0.18190278 / (8.60337 / windSpeed * 8.60337 / windSpeed) + 0.5 * 0.11966067 / (8.60337 / windSpeed * 8.60337 / windSpeed) * 0.11966067 / (8.60337 / windSpeed * 8.60337 / windSpeed)) * gsl_tmp_92;
   let gsl_tmp_98 = 3.0819025 / (8.60337 / windSpeed * 8.60337 / windSpeed) * gsl_tmp_92;
   let gsl_tmp_112 = sqrt(-2.0 * log(clamp(clamp(0.00000384 * pow(windSpeed, 3.41), 0.000001, 0.5), 0.000001, 0.5)));
-  let gsl_tmp_99 = texture_mask(gsl_tmp_96 + 0.6 * gsl_tmp_97 * texture_fadeTo(noise_gradientLattice((p - normalize(wind) * 9.81 / (8.60337 / windSpeed) * gsl_tmp_92 * time) / gsl_tmp_98 + vec3<f32>(13.0, 71.0, 5.0), noiseTex), 0.0, gsl_tmp_98, noiseTex), gsl_tmp_97 * (gsl_tmp_112 - (2.515517 + 0.802853 * gsl_tmp_112 + 0.010328 * gsl_tmp_112 * gsl_tmp_112) / (1.0 + 1.432788 * gsl_tmp_112 + 0.189269 * gsl_tmp_112 * gsl_tmp_112 + 0.001308 * gsl_tmp_112 * gsl_tmp_112 * gsl_tmp_112)), 0.3 * gsl_tmp_97, noiseTex);
+  let gsl_tmp_99 = pattern_mask(gsl_tmp_96 + 0.6 * gsl_tmp_97 * pattern_fadeTo(noise_gradientLattice((p - normalize(wind) * 9.81 / (8.60337 / windSpeed) * gsl_tmp_92 * time) / gsl_tmp_98 + vec3<f32>(13.0, 71.0, 5.0), noiseTex), 0.0, gsl_tmp_98, noiseTex), gsl_tmp_97 * (gsl_tmp_112 - (2.515517 + 0.802853 * gsl_tmp_112 + 0.010328 * gsl_tmp_112 * gsl_tmp_112) / (1.0 + 1.432788 * gsl_tmp_112 + 0.189269 * gsl_tmp_112 * gsl_tmp_112 + 0.001308 * gsl_tmp_112 * gsl_tmp_112 * gsl_tmp_112)), 0.3 * gsl_tmp_97, noiseTex);
   var gsl_simpleValue_5 = mat4x4<f32>(gsl_tmp_100[0] + (vec4<f32>(0.7, 0.0, 1.33, 0.0) - gsl_tmp_100[0]) * 0.58 * clamp(0.00000384 * pow(windSpeed, 3.41), 0.000001, 0.5), gsl_tmp_100[1] + (vec4<f32>(0.0, 0.0, 0.0, 0.0) - gsl_tmp_100[1]) * 0.58 * clamp(0.00000384 * pow(windSpeed, 3.41), 0.000001, 0.5), gsl_tmp_100[2] + (vec4<f32>(0.0, 0.0, 0.0, 0.0) - gsl_tmp_100[2]) * 0.58 * clamp(0.00000384 * pow(windSpeed, 3.41), 0.000001, 0.5), gsl_tmp_100[3] + (vec4<f32>(0.0, 0.0, 0.0, 0.0) - gsl_tmp_100[3]) * 0.58 * clamp(0.00000384 * pow(windSpeed, 3.41), 0.000001, 0.5));
   if (gsl_simpleDetail > 0.0) {
     let gsl_simpleFull_3 = material_blend(mat4x4<f32>(vec4<f32>(sqrt(0.003 + 0.00512 * windSpeed), 0.0, 1.34, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)), mat4x4<f32>(vec4<f32>(0.7, 0.0, 1.33, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)), gsl_tmp_99, noiseTex);
@@ -351,8 +351,8 @@ fn gsl_heights(p: vec3<f32>, time: f32, gsl_param_12_27: f32, gsl_param_13_31: f
   let gsl_tmp_26 = fract(gsl_tmp_25);
   let gsl_tmp_27 = floor(gsl_tmp_25);
   let gsl_tmp_28 = floor(gsl_tmp_25 + 0.5);
-  let gsl_tmp_29 = texture_flowMix(noise_gradientLattice((p - gsl_tmp_24 * 4.0 * gsl_tmp_26 + vec3<f32>(gsl_tmp_27 * 37.3, gsl_tmp_27 * 11.9, gsl_tmp_27 * 23.1)) / 3.0 + vec3<f32>(7.0, 3.0, 11.0), noiseTex), noise_gradientLattice((p - gsl_tmp_24 * 4.0 * fract(gsl_tmp_25 + 0.5) + vec3<f32>(gsl_tmp_28 * 37.3 + 17.7, gsl_tmp_28 * 11.9 + 5.3, gsl_tmp_28 * 23.1 + 29.9)) / 3.0 + vec3<f32>(7.0, 3.0, 11.0), noiseTex), 1.0 - abs(1.0 - 2.0 * gsl_tmp_26), noiseTex);
-  let gsl_tmp_30 = texture_mask(gsl_tmp_29, 0.35, 0.15, noiseTex);
+  let gsl_tmp_29 = pattern_flowMix(noise_gradientLattice((p - gsl_tmp_24 * 4.0 * gsl_tmp_26 + vec3<f32>(gsl_tmp_27 * 37.3, gsl_tmp_27 * 11.9, gsl_tmp_27 * 23.1)) / 3.0 + vec3<f32>(7.0, 3.0, 11.0), noiseTex), noise_gradientLattice((p - gsl_tmp_24 * 4.0 * fract(gsl_tmp_25 + 0.5) + vec3<f32>(gsl_tmp_28 * 37.3 + 17.7, gsl_tmp_28 * 11.9 + 5.3, gsl_tmp_28 * 23.1 + 29.9)) / 3.0 + vec3<f32>(7.0, 3.0, 11.0), noiseTex), 1.0 - abs(1.0 - 2.0 * gsl_tmp_26), noiseTex);
+  let gsl_tmp_30 = pattern_mask(gsl_tmp_29, 0.35, 0.15, noiseTex);
   let gsl_tmp_32 = 0.02 + 0.13 * (1.0 - gsl_tmp_30);
   let gsl_tmp_19 = gsl_tmp_17 * 2.0;
   let gsl_tmp_20 = time / 1.5;
@@ -363,7 +363,7 @@ fn gsl_heights(p: vec3<f32>, time: f32, gsl_param_12_27: f32, gsl_param_13_31: f
   let gsl_tmp_31 = 6.2831855 * gsl_tmp_18 * gsl_tmp_18 / 9.81 * 2.0;
   var gsl_simpleValue_6 = mat4x4<f32>(vec4<f32>(0.5268227, 0.0, 1.33, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0));
   if (gsl_simpleDetail > 0.0) {
-    let gsl_simpleFull_4 = material_withDisplacement(material_make(sqrt(texture_reliefRoughness(gsl_tmp_32 * gsl_tmp_32, 0.3 * (1.0 - gsl_tmp_30), 0.3, noiseTex)), 0.0, 1.33, noiseTex), 0.04 * (1.0 - gsl_tmp_30) * texture_flowMix(animated_riverRipple(p - gsl_tmp_19 * 1.5 * gsl_tmp_21 + vec3<f32>(gsl_tmp_22 * 37.3, gsl_tmp_22 * 11.9, gsl_tmp_22 * 23.1), 0.3, noiseTex), animated_riverRipple(p - gsl_tmp_19 * 1.5 * fract(gsl_tmp_20 + 0.5) + vec3<f32>(gsl_tmp_23 * 37.3 + 17.7, gsl_tmp_23 * 11.9 + 5.3, gsl_tmp_23 * 23.1 + 29.9), 0.3, noiseTex), 1.0 - abs(1.0 - 2.0 * gsl_tmp_21), noiseTex) * (1.0 - texture_mask(gsl_pw, 0.1125, 0.0375, noiseTex)) + 0.2 * gsl_tmp_29 * gsl_tmp_30 + 0.06 * gsl_tmp_31 * texture_mask(gsl_tmp_18, 2.0, 0.5, noiseTex) * texture_mask(noise_gradientLattice(p / (3.0 * gsl_tmp_31) + vec3<f32>(13.0, 5.0, 29.0), noiseTex), 0.0, 0.3, noiseTex) * sin(6.2831855 * dot(p, gsl_tmp_17 / gsl_tmp_18) / gsl_tmp_31), noiseTex);
+    let gsl_simpleFull_4 = material_withDisplacement(material_make(sqrt(texture_reliefRoughness(gsl_tmp_32 * gsl_tmp_32, 0.3 * (1.0 - gsl_tmp_30), 0.3, noiseTex)), 0.0, 1.33, noiseTex), 0.04 * (1.0 - gsl_tmp_30) * pattern_flowMix(animated_riverRipple(p - gsl_tmp_19 * 1.5 * gsl_tmp_21 + vec3<f32>(gsl_tmp_22 * 37.3, gsl_tmp_22 * 11.9, gsl_tmp_22 * 23.1), 0.3, noiseTex), animated_riverRipple(p - gsl_tmp_19 * 1.5 * fract(gsl_tmp_20 + 0.5) + vec3<f32>(gsl_tmp_23 * 37.3 + 17.7, gsl_tmp_23 * 11.9 + 5.3, gsl_tmp_23 * 23.1 + 29.9), 0.3, noiseTex), 1.0 - abs(1.0 - 2.0 * gsl_tmp_21), noiseTex) * (1.0 - pattern_mask(gsl_pw, 0.1125, 0.0375, noiseTex)) + 0.2 * gsl_tmp_29 * gsl_tmp_30 + 0.06 * gsl_tmp_31 * pattern_mask(gsl_tmp_18, 2.0, 0.5, noiseTex) * pattern_mask(noise_gradientLattice(p / (3.0 * gsl_tmp_31) + vec3<f32>(13.0, 5.0, 29.0), noiseTex), 0.0, 0.3, noiseTex) * sin(6.2831855 * dot(p, gsl_tmp_17 / gsl_tmp_18) / gsl_tmp_31), noiseTex);
     gsl_simpleValue_6 = mat4x4<f32>(mix(gsl_simpleValue_6[0], gsl_simpleFull_4[0], gsl_simpleDetail), mix(gsl_simpleValue_6[1], gsl_simpleFull_4[1], gsl_simpleDetail), mix(gsl_simpleValue_6[2], gsl_simpleFull_4[2], gsl_simpleDetail), mix(gsl_simpleValue_6[3], gsl_simpleFull_4[3], gsl_simpleDetail));
   }
   let riverMat = gsl_simpleValue_6;

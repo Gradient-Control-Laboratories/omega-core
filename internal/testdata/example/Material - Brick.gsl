@@ -47,7 +47,7 @@ alongBrick = shifted - brickMid;
 brickHash = noiseHash3([brickMid, course, brickMid + course]);
 upBrick = p.z - (course + 0.5) * courseHeight - (brickHash.z - 0.5) * 3;
 toJoint = min((brickEnd - brickStart) * 0.5 - abs(alongBrick), courseHeight * 0.5 - abs(upBrick));
-inJoint = 1 - texture.mask(toJoint, jointHalf, 0.8);
+inJoint = 1 - pattern.mask(toJoint, jointHalf, 0.8);
 proud = (brickHash.x - 0.5) * 2 + (brickHash.y - 0.5) * 2.4 * alongBrick / brickLength;
 
 // Front face at y = -50, pushed back by the recess wherever there is mortar
@@ -59,14 +59,14 @@ tone = remap(noise.gradient(37), brickCentre);
 mottle = noise.gradient(6);
 darkBrick = [0.38, 0.20, 0.15];
 lightBrick = [0.66, 0.45, 0.36];
-brickTone = color.mixOklab(brickColor, darkBrick, texture.mask(tone, 0.05, 0.2));
-brickFace = color.mixOklab(brickTone, lightBrick, 0.35 * texture.mask(mottle, 0.1, 0.3));
+brickTone = color.mixOklab(brickColor, darkBrick, pattern.mask(tone, 0.05, 0.2));
+brickFace = color.mixOklab(brickTone, lightBrick, 0.35 * pattern.mask(mottle, 0.1, 0.3));
 mortarColor = color.mixOklab(concreteColor, sandColor, 0.3);
 
 // Render-only relief: the mottle roughens each face by a few tenths of a
 // millimetre and chips the edges back up to a millimetre where it runs low;
 // the mortar is grainy, one sand grain per 0.8 mm cell.
-chipped = (1 - texture.mask(toJoint, jointHalf + 3.5, 2)) * (1 - texture.mask(mottle, -0.2, 0.2));
+chipped = (1 - pattern.mask(toJoint, jointHalf + 3.5, 2)) * (1 - pattern.mask(mottle, -0.2, 0.2));
 brickRelief = 0.35 * mottle - 1.0 * chipped;
 mortarRelief = 0.25 * (noiseHash3(floor(p / 0.8) + [7, 0, 0]).x - 0.5);
 relief = brickRelief + (mortarRelief - brickRelief) * inJoint;

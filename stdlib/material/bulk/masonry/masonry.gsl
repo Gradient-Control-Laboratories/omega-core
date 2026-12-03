@@ -18,7 +18,8 @@
 // Doc convention follows builtin/base.gsl: `///` lines are public docs.
 
 import "material";
-import "texture";
+import "material/texture";
+import "pattern";
 import "noise";
 import "color";
 import "material/coat/coating";
@@ -48,7 +49,7 @@ jointShare(sizeU, sizeV, joint) {
 // `recess` mm down, the step fading out below `soft` mm; `share` is the
 // grout's share, for the stand-in.
 glazedTile(face, share, recess, soft) {
-  m = material.withDisplacement(material.make(0.15 + 0.7 * (1 - face), 0, 1.5), -recess * (1 - face) * texture.fadeDetail(soft));
+  m = material.withDisplacement(material.make(0.15 + 0.7 * (1 - face), 0, 1.5), -recess * (1 - face) * pattern.fadeDetail(soft));
   m.simple = material.withDisplacement(material.make(0.15 + 0.7 * share, 0, 1.5), -recess * share);
   return m;
 }
@@ -67,13 +68,13 @@ glazedTile(face, share, recess, soft) {
 brick(@point origin, @direction(origin) normal, @direction(origin) along, @range(100, 400) length, @range(0.2, 0.5) height, @range(5, 20) joint, @range(0, 5) recess, @range(0, 0.5) bond, @color brickColor, @color mortarColor) {
   pitchU = length + joint;
   pitchV = height * length + joint;
-  cell, toJoint = texture.tiles(faceX(origin, normal, along), faceY(origin, normal, along), pitchU, pitchV, joint, bond);
+  cell, toJoint = pattern.tiles(faceX(origin, normal, along), faceY(origin, normal, along), pitchU, pitchV, joint, bond);
   pick = noiseHash3(cell + [31, 17, 5]);
-  face = texture.mask(toJoint, 0, max(0.5, 0.5 * pixelSize()));
+  face = pattern.mask(toJoint, 0, max(0.5, 0.5 * pixelSize()));
   share = jointShare(pitchU, pitchV, joint);
   tone = color.mixOklab(mortarColor, brickColor * (1 + 0.08 * (2 * pick.x - 1)), face);
   tone.simple = color.mixOklab(mortarColor, brickColor, 1 - share);
-  raked = material.withDisplacement(material.make(0.8 + 0.1 * (1 - face), 0, 1.5), -recess * (1 - face) * texture.fadeDetail(joint));
+  raked = material.withDisplacement(material.make(0.8 + 0.1 * (1 - face), 0, 1.5), -recess * (1 - face) * pattern.fadeDetail(joint));
   raked.simple = material.withDisplacement(material.make(0.8 + 0.1 * share, 0, 1.5), -recess * share);
   return raked, tone, 0, 0;
 }
@@ -89,8 +90,8 @@ brick(@point origin, @direction(origin) normal, @direction(origin) along, @range
 subwayTile(@point origin, @direction(origin) normal, @direction(origin) along, @range(50, 300) length, @range(1, 5) grout, @range(0, 0.5) bond, @color tileColor, @color groutColor) {
   pitchU = length + grout;
   pitchV = 0.5 * length + grout;
-  cell, toJoint = texture.tiles(faceX(origin, normal, along), faceY(origin, normal, along), pitchU, pitchV, grout, bond);
-  face = texture.mask(toJoint, 0, max(0.3, 0.5 * pixelSize()));
+  cell, toJoint = pattern.tiles(faceX(origin, normal, along), faceY(origin, normal, along), pitchU, pitchV, grout, bond);
+  face = pattern.mask(toJoint, 0, max(0.3, 0.5 * pixelSize()));
   share = jointShare(pitchU, pitchV, grout);
   tone = color.mixOklab(groutColor, tileColor, face);
   tone.simple = color.mixOklab(groutColor, tileColor, 1 - share);
@@ -103,9 +104,9 @@ subwayTile(@point origin, @direction(origin) normal, @direction(origin) along, @
 /// 4%. Returns material, color, height and slope.
 hexTile(@point origin, @direction(origin) normal, @direction(origin) along, @range(20, 150) across, @range(1, 5) grout, @color tileColor, @color groutColor) {
   pitch = across + grout;
-  cellP, toEdge = texture.hexCells(faceX(origin, normal, along), faceY(origin, normal, along), pitch);
+  cellP, toEdge = pattern.hexCells(faceX(origin, normal, along), faceY(origin, normal, along), pitch);
   pick = noiseHash3(floor(([faceX(origin, normal, along), faceY(origin, normal, along), 0] - cellP) / (0.1 * pitch)) + [7, 3, 1]);
-  face = texture.mask(toEdge - 0.5 * grout, 0, max(0.3, 0.5 * pixelSize()));
+  face = pattern.mask(toEdge - 0.5 * grout, 0, max(0.3, 0.5 * pixelSize()));
   // A hexagon's joint share, from its inradius.
   share = 1 - across * across / (pitch * pitch);
   tone = color.mixOklab(groutColor, tileColor * (1 + 0.04 * (2 * pick.x - 1)), face);
@@ -118,9 +119,9 @@ hexTile(@point origin, @direction(origin) normal, @direction(origin) along, @ran
 /// packed on a honeycomb a tenth wider, in grout, glazed. Returns material,
 /// color, height and slope.
 pennyTile(@point origin, @direction(origin) normal, @direction(origin) along, @range(10, 40) diameter, @color tileColor, @color groutColor) {
-  cellP, toEdge = texture.hexCells(faceX(origin, normal, along), faceY(origin, normal, along), 1.1 * diameter);
+  cellP, toEdge = pattern.hexCells(faceX(origin, normal, along), faceY(origin, normal, along), 1.1 * diameter);
   toRim = 0.5 * diameter - length(cellP.xy);
-  face = texture.mask(toRim, 0, max(0.3, 0.5 * pixelSize()));
+  face = pattern.mask(toRim, 0, max(0.3, 0.5 * pixelSize()));
   // A disc's share of its honeycomb cell, pi r^2 over 2 sqrt(3) r^2 at a
   // tenth wider: 0.75.
   share = 0.25;
@@ -137,8 +138,8 @@ pennyTile(@point origin, @direction(origin) normal, @direction(origin) along, @r
 /// material, color, height and slope.
 herringboneTile(@point origin, @direction(origin) normal, @direction(origin) along, @range(30, 150) width, @range(2, 6) aspect, @range(1, 5) grout, @color tileColor, @color groutColor) {
   pitch = width + grout;
-  cell, toJoint, way, a, b = texture.herringbone(faceX(origin, normal, along), faceY(origin, normal, along), pitch, aspect, grout);
-  face = texture.mask(toJoint, 0, max(0.3, 0.5 * pixelSize()));
+  cell, toJoint, way, a, b = pattern.herringbone(faceX(origin, normal, along), faceY(origin, normal, along), pitch, aspect, grout);
+  face = pattern.mask(toJoint, 0, max(0.3, 0.5 * pixelSize()));
   share = jointShare(round(aspect) * pitch, pitch, grout);
   tone = color.mixOklab(groutColor, tileColor, face);
   tone.simple = color.mixOklab(groutColor, tileColor, 1 - share);
@@ -158,7 +159,7 @@ parquet(@point origin, @direction(origin) normal, @direction(origin) along, @ran
   n = normalize(normal);
   u = normalize(along - n * dot(along, n));
   v = cross(n, u);
-  cell, toJoint, way, a, b = texture.herringbone(dot(p - origin, u), dot(p - origin, v), width, aspect, 0.4);
+  cell, toJoint, way, a, b = pattern.herringbone(dot(p - origin, u), dot(p - origin, v), width, aspect, 0.4);
   pick = noiseHash3(cell + [19, 43, 7]);
   // The block's way on the face, and its centre.
   d = way > 0.5 ? normalize(u + v) : normalize(v - u);
@@ -171,7 +172,7 @@ parquet(@point origin, @direction(origin) normal, @direction(origin) along, @ran
   m, c = wood.species(wood.whiteOakNumber, stem, d, wood.defaultLook, -1, 0, n, wood.sanded(180), wood.noStain, wood.oilPolyurethane(gloss));
   shade = 1 + 0.08 * (2 * pick.x - 1);
   shade.simple = 1;
-  line = 0.55 + 0.45 * texture.mask(toJoint, 0, max(0.2, 0.5 * pixelSize()));
+  line = 0.55 + 0.45 * pattern.mask(toJoint, 0, max(0.2, 0.5 * pixelSize()));
   line.simple = 1 - 0.45 * jointShare(blockLength, width, 0.4);
   return m, c * shade * line, 0, 0;
 }
@@ -189,15 +190,15 @@ parquet(@point origin, @direction(origin) normal, @direction(origin) along, @ran
 concreteBlock(@point origin, @direction(origin) normal, @direction(origin) along, @range(300, 500) length, @range(5, 20) joint, @range(0, 5) recess, @color blockColor, @color mortarColor) {
   pitchU = length + joint;
   pitchV = 0.5 * pitchU;
-  cell, toJoint = texture.tiles(faceX(origin, normal, along), faceY(origin, normal, along), pitchU, pitchV, joint, 0.5);
+  cell, toJoint = pattern.tiles(faceX(origin, normal, along), faceY(origin, normal, along), pitchU, pitchV, joint, 0.5);
   pick = noiseHash3(cell + [5, 29, 11]);
-  face = texture.mask(toJoint, 0, max(0.5, 0.5 * pixelSize()));
+  face = pattern.mask(toJoint, 0, max(0.5, 0.5 * pixelSize()));
   share = jointShare(pitchU, pitchV, joint);
   coarse = texture.grainShade(2, 0.12) * (1 - 0.35 * texture.grainSpecks(1.5, 0.12));
   tone = color.mixOklab(mortarColor, blockColor * (1 + 0.05 * (2 * pick.x - 1)), face) * coarse;
   tone.simple = color.mixOklab(mortarColor, blockColor, 1 - share) * (1 - 0.35 * 0.12);
   pits = -texture.grainRelief(2, 0.3);
-  tooled = material.withDisplacement(material.make(0.95, 0, 1.5), pits - recess * (1 - face) * texture.fadeDetail(joint));
+  tooled = material.withDisplacement(material.make(0.95, 0, 1.5), pits - recess * (1 - face) * pattern.fadeDetail(joint));
   tooled.simple = material.withDisplacement(material.make(0.95, 0, 1.5), -recess * share);
   return tooled, tone, 0, 0;
 }
@@ -216,7 +217,7 @@ terrazzo(@range(2, 25) chipSize, @color chipA, @color chipB, @color chipC, @colo
   f1, f2, cell = noise.cellularCell(chipSize);
   pick = noiseHash3(cell + [37, 11, 53]);
   chipColor = pick.x < 0.3333 ? chipA : (pick.x < 0.6667 ? chipB : chipC);
-  chip = texture.fadeTo(texture.mask(f2 - f1, 0.1 * chipSize, max(0.04 * chipSize, pixelSize())), terrazzoChipShare, chipSize);
+  chip = pattern.fadeTo(pattern.mask(f2 - f1, 0.1 * chipSize, max(0.04 * chipSize, pixelSize())), terrazzoChipShare, chipSize);
   tone = color.mixOklab(matrixColor, chipColor, chip);
   tone.simple = color.mixOklab(matrixColor, (chipA + chipB + chipC) / 3, terrazzoChipShare);
   rough = coating.glossRoughness(gloss);
@@ -256,7 +257,7 @@ sparseSpecks(size, share) {
   f1, f2, cell = noise.cellularCell(size);
   pick = noiseHash3(cell + [29, 83, 13]);
   specks = share;
-  specks.detail = texture.fadeTo(pick.x + pick.y / 255 < share ? 1 : 0, share, size);
+  specks.detail = pattern.fadeTo(pick.x + pick.y / 255 < share ? 1 : 0, share, size);
   specks.detailSize = size;
   return specks;
 }
@@ -292,8 +293,8 @@ boardFormed(@point origin, @direction(origin) normal, @direction(origin) along, 
   // its own place in the noise, and the fin at its edge.
   level = step * (pick.x - 0.5);
   grain = 0.15 * remap(noise.gradient(3), [0.08 * x, y + 1000 * pick.y, 0]);
-  fin = 0.6 * (1 - texture.mask(toEdge, 1, 0.5));
-  relief = level + grain * texture.fadeDetail(3) + fin * texture.fadeDetail(2);
+  fin = 0.6 * (1 - pattern.mask(toEdge, 1, 0.5));
+  relief = level + grain * pattern.fadeDetail(3) + fin * pattern.fadeDetail(2);
   // The color, in Oklab, along the board from its own place in the noise.
   n = normalize(normal);
   u = normalize(along - n * dot(along, n));
@@ -319,10 +320,10 @@ boardFormed(@point origin, @direction(origin) normal, @direction(origin) along, 
   // The form release leached off in blotches drawn out along the board,
   // flaking along its grain, rusty where deepest; and the seam.
   blot = remap(noise.anisotropic(35, u, 3, 4), remap(noise.warp(10, 4), q + [0, 0, 91]));
-  leach = texture.mask(blot + 0.9 * (weathered - 0.6), 0.1, 0.12);
+  leach = pattern.mask(blot + 0.9 * (weathered - 0.6), 0.1, 0.12);
   flake = remap(noise.anisotropic(3, u, 8, 4), q + [0, 0, 211]);
-  rust = texture.mask(remap(noise.fbm(30, 3, 0.6, 2), q + [0, 0, 173]), 0.2, 0.2) * leach;
-  seam = 1 - texture.mask(toEdge, 1.5, 1);
+  rust = pattern.mask(remap(noise.fbm(30, 3, 0.6, 2), q + [0, 0, 173]), 0.2, 0.2) * leach;
+  seam = 1 - pattern.mask(toEdge, 1.5, 1);
   // Lightness is zero-mean, each term's mean taken out; the leaching and
   // the rust warm the color, and the stand-in takes their shares.
   dL = boardL + 0.012 * imprint + 0.016 * streak + 0.02 * band + 0.02 * cloud + 0.035 * grime + 0.016 * sand - 0.15 * (pits - 0.0015) + 0.06 * (leach * (0.5 + 1.4 * flake) - 0.5 * boardLeachShare) - 0.01 * (rust - boardRustShare) - 0.03 * (seam - 3 / boardWidth);
@@ -353,11 +354,11 @@ exposedAggregate(@range(5, 25) stoneSize, @color stoneA, @color stoneB, @color m
   radius = 0.55 * stoneSize;
   pick = noiseHash3(cell + [41, 9, 27]);
   dome = max(0, 1 - f1 * f1 / (radius * radius));
-  stone = texture.mask(radius - f1, 0, max(0.03 * stoneSize, pixelSize()));
+  stone = pattern.mask(radius - f1, 0, max(0.03 * stoneSize, pixelSize()));
   stoneColor = color.mixOklab(stoneA, stoneB, pick.x) * (1 + 0.1 * (2 * pick.y - 1));
   tone = color.mixOklab(matrixColor, stoneColor, stone) * texture.grainShade(0.5, 0.1);
   tone.simple = color.mixOklab(matrixColor, color.mixOklab(stoneA, stoneB, 0.5), exposedStoneShare);
-  washed = material.withDisplacement(material.make(0.95 - 0.45 * stone, 0, 1.5), exposure * dome * texture.fadeDetail(stoneSize) - texture.grainRelief(0.5, 0.1));
+  washed = material.withDisplacement(material.make(0.95 - 0.45 * stone, 0, 1.5), exposure * dome * pattern.fadeDetail(stoneSize) - texture.grainRelief(0.5, 0.1));
   washed.simple = material.withDisplacement(material.make(0.95 - 0.45 * exposedStoneShare, 0, 1.5), exposure * exposedDomeMean);
   return washed, tone, 0, 0;
 }
@@ -380,12 +381,12 @@ polishedConcrete(@range(5, 25) stoneSize, @range(0, 100) gloss, @range(0, 1) exp
   f1, f2, cell = noise.cellularCell(stoneSize);
   radius = 0.5 * stoneSize * exposure;
   pick = noiseHash3(cell + [13, 57, 3]);
-  stone = texture.mask(radius - f1, 0, max(0.03 * stoneSize, pixelSize()));
+  stone = pattern.mask(radius - f1, 0, max(0.03 * stoneSize, pixelSize()));
   // The share cut through rises as the cube of the depth: 0.44 of the face
   // at half the spacing, measured, and 3.5 (r / spacing)^3 fits the rest.
   share = 0.4375 * exposure * exposure * exposure;
   stoneColor = color.mixOklab([0.45, 0.43, 0.4], [0.6, 0.6, 0.58], pick.x) * (1 + 0.08 * (2 * pick.y - 1));
-  tone = color.mixOklab(concreteSkin(concreteColor, 80), stoneColor, texture.fadeTo(stone, share, stoneSize));
+  tone = color.mixOklab(concreteSkin(concreteColor, 80), stoneColor, pattern.fadeTo(stone, share, stoneSize));
   tone.simple = color.mixOklab(concreteColor * (1 - 0.5 * 0.03), [0.525, 0.515, 0.49], share);
   return material.make(coating.glossRoughness(gloss), 0, 1.5), tone, 0, 0;
 }
@@ -404,7 +405,7 @@ plaster(@color color, @range(50, 400) trowel, @range(0, 100) burnish) {
   tone = color * (1 + 0.07 * blotch + 0.04 * layered);
   tone.simple = color;
   pressed = clamp(0.6 + 0.4 * layered, 0, 1);
-  trowelled = material.withDisplacement(material.make(coating.glossRoughness(burnish * pressed), 0, 1.5), 0.08 * noise.gradient(0.12 * trowel) * texture.fadeDetail(0.12 * trowel));
+  trowelled = material.withDisplacement(material.make(coating.glossRoughness(burnish * pressed), 0, 1.5), 0.08 * noise.gradient(0.12 * trowel) * pattern.fadeDetail(0.12 * trowel));
   trowelled.simple = material.make(coating.glossRoughness(0.6 * burnish), 0, 1.5);
   return trowelled, tone, 0, 0;
 }
@@ -422,12 +423,12 @@ asphalt(@range(5, 20) stoneSize, @range(0, 1) wear) {
   radius = 0.45 * stoneSize;
   pick = noiseHash3(cell + [3, 71, 19]);
   dome = max(0, 1 - f1 * f1 / (radius * radius));
-  stone = texture.mask(radius - f1, 0, max(0.03 * stoneSize, pixelSize()));
+  stone = pattern.mask(radius - f1, 0, max(0.03 * stoneSize, pixelSize()));
   bare = wear * dome * stone;
   stoneColor = [0.5, 0.49, 0.47] * (1 + 0.12 * (2 * pick.x - 1));
   tone = color.mixOklab(asphaltBinder, stoneColor, bare) * texture.grainShade(1, 0.08);
   tone.simple = color.mixOklab(asphaltBinder, [0.5, 0.49, 0.47], wear * asphaltDomeMean);
-  worn = material.withDisplacement(material.make(0.5 + 0.4 * wear, 0, 1.6), 0.8 * wear * dome * texture.fadeDetail(stoneSize) - wear * texture.grainRelief(1, 0.15));
+  worn = material.withDisplacement(material.make(0.5 + 0.4 * wear, 0, 1.6), 0.8 * wear * dome * pattern.fadeDetail(stoneSize) - wear * texture.grainRelief(1, 0.15));
   worn.simple = material.withDisplacement(material.make(0.5 + 0.4 * wear, 0, 1.6), 0.8 * wear * asphaltDomeMean);
   return worn, tone, 0, 0;
 }

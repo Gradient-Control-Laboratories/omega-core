@@ -14,7 +14,7 @@ blotches = noise.fbm3(12, 0.5, 2.0) + 0.1;
 pitSize = 1.5;
 nearPit = noise.cellular(pitSize) / pitSize;
 rusted = blotches - 0.3 * (1 - clamp(nearPit, 0, 1));
-rustAmount = texture.mask(rusted, 0, 0.15);
+rustAmount = pattern.mask(rusted, 0, 0.15);
 pitDepth = -0.25 * rustAmount * max(0, 1 - nearPit / 0.35);
 
 ball = sphere(25);
