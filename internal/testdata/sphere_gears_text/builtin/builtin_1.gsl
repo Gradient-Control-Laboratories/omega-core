@@ -1,5 +1,3 @@
-import vector "vector";
-
 intersectRound(a, b, radius) {
    inset1 = max((a + radius), 0)
    inset2 = max((b + radius), 0)
@@ -24,11 +22,4 @@ unionChamfer(a, b, offset) {
 
 differenceChamfer(target, tool, offset) {
    return intersectChamfer(target, neg(tool), offset);
-}
-
-intersectChamferNormalized(a, b, depth, normalA, normalB) {
-   face = max(a, b)
-   edge = (((a + b) / max(length(vector.addVector(normalA, normalB)), 1e-06)) + depth)
-
-   return max(face, edge);
 }
