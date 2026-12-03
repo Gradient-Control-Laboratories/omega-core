@@ -40,7 +40,7 @@ func (m *MockManager) Asset(pkg, filename string) ([]byte, error) {
 			return data, nil
 		}
 	}
-	return nil, source.ErrPkgNotFound
+	return nil, source.ErrAssetNotFound
 }
 
 func (m *MockManager) OpenAsset(pkg, filename string) (io.ReadCloser, error) {
@@ -49,5 +49,5 @@ func (m *MockManager) OpenAsset(pkg, filename string) (io.ReadCloser, error) {
 			return io.NopCloser(bytes.NewReader(data)), nil
 		}
 	}
-	return nil, source.ErrPkgNotFound
+	return nil, source.ErrAssetNotFound
 }

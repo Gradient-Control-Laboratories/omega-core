@@ -48,28 +48,28 @@ func (m *LocalManager) Sources(path string) ([]string, []string, error) {
 
 // LocalAssetPath searches root paths for the named asset file in the package
 // and returns its clean filesystem path without reading file contents into memory.
-// Returns ("", source.ErrPkgNotFound) when the asset is not found in any root path.
+// Returns ("", source.ErrAssetNotFound) when the asset is not found in any root path.
 func (m *LocalManager) LocalAssetPath(pkg, filename string) (string, error) {
 	cand, err := resolveLocalAssetPath(m.rootPaths, pkg, filename)
 	if err != nil {
 		return "", wrapError(pkg, err)
 	}
 	if cand == "" {
-		return "", source.ErrPkgNotFound
+		return "", source.ErrAssetNotFound
 	}
 	return cand, nil
 }
 
 // OpenAsset opens the named asset file in the package for streaming reads
 // without copying its contents into a heap byte slice.
-// Returns (nil, source.ErrPkgNotFound) when the asset is not found in any root path.
+// Returns (nil, source.ErrAssetNotFound) when the asset is not found in any root path.
 func (m *LocalManager) OpenAsset(pkg, filename string) (io.ReadCloser, error) {
 	cand, err := resolveLocalAssetPath(m.rootPaths, pkg, filename)
 	if err != nil {
 		return nil, wrapError(pkg, err)
 	}
 	if cand == "" {
-		return nil, source.ErrPkgNotFound
+		return nil, source.ErrAssetNotFound
 	}
 	f, err := os.Open(cand)
 	if err != nil {
@@ -79,14 +79,14 @@ func (m *LocalManager) OpenAsset(pkg, filename string) (io.ReadCloser, error) {
 }
 
 // Asset searches root paths for the given asset file in the package.
-// Returns (nil, source.ErrPkgNotFound) when the asset is not found in any root path.
+// Returns (nil, source.ErrAssetNotFound) when the asset is not found in any root path.
 func (m *LocalManager) Asset(pkg, filename string) ([]byte, error) {
 	cand, err := resolveLocalAssetPath(m.rootPaths, pkg, filename)
 	if err != nil {
 		return nil, wrapError(pkg, err)
 	}
 	if cand == "" {
-		return nil, source.ErrPkgNotFound
+		return nil, source.ErrAssetNotFound
 	}
 	data, err := os.ReadFile(cand)
 	if err != nil {

@@ -31,6 +31,10 @@ func NewMultiSourceManager(managers ...source.Manager) *MultiSourceManager {
 	return &MultiSourceManager{managers: filtered}
 }
 
+func isAssetNotFound(err error) bool {
+	return errors.Is(err, source.ErrAssetNotFound) || errors.Is(err, source.ErrPkgNotFound)
+}
+
 // Sources queries each Manager in order until a package is found or an I/O error occurs.
 // Returns (nil, nil, source.ErrPkgNotFound) when no Manager contains the package.
 func (m *MultiSourceManager) Sources(path string) ([]string, []string, error) {
@@ -50,12 +54,12 @@ func (m *MultiSourceManager) Sources(path string) ([]string, []string, error) {
 }
 
 // Asset queries each Manager in order until the asset is found or an I/O error occurs.
-// Returns (nil, source.ErrPkgNotFound) when no Manager contains the asset.
+// Returns (nil, source.ErrAssetNotFound) when no Manager contains the asset.
 func (m *MultiSourceManager) Asset(pkg, filename string) ([]byte, error) {
 	for _, mgr := range m.managers {
 		data, err := mgr.Asset(pkg, filename)
 		if err != nil {
-			if errors.Is(err, source.ErrPkgNotFound) {
+			if isAssetNotFound(err) {
 				continue
 			}
 			return nil, err
@@ -64,19 +68,19 @@ func (m *MultiSourceManager) Asset(pkg, filename string) ([]byte, error) {
 			return data, nil
 		}
 	}
-	return nil, source.ErrPkgNotFound
+	return nil, source.ErrAssetNotFound
 }
 
 // OpenAsset queries each Manager in order to open a streaming reader for the asset.
 // Managers implementing source.AssetOpener stream directly without copying into a
 // byte slice; other Managers fall back to wrapping their Asset slice.
-// Returns (nil, source.ErrPkgNotFound) when no Manager contains the asset.
+// Returns (nil, source.ErrAssetNotFound) when no Manager contains the asset.
 func (m *MultiSourceManager) OpenAsset(pkg, filename string) (io.ReadCloser, error) {
 	for _, mgr := range m.managers {
 		if opener, ok := mgr.(source.AssetOpener); ok {
 			rc, err := opener.OpenAsset(pkg, filename)
 			if err != nil {
-				if errors.Is(err, source.ErrPkgNotFound) {
+				if isAssetNotFound(err) {
 					continue
 				}
 				return nil, err
@@ -88,7 +92,7 @@ func (m *MultiSourceManager) OpenAsset(pkg, filename string) (io.ReadCloser, err
 		}
 		data, err := mgr.Asset(pkg, filename)
 		if err != nil {
-			if errors.Is(err, source.ErrPkgNotFound) {
+			if isAssetNotFound(err) {
 				continue
 			}
 			return nil, err
@@ -97,13 +101,13 @@ func (m *MultiSourceManager) OpenAsset(pkg, filename string) (io.ReadCloser, err
 			return io.NopCloser(bytes.NewReader(data)), nil
 		}
 	}
-	return nil, source.ErrPkgNotFound
+	return nil, source.ErrAssetNotFound
 }
 
 // LocalAssetPath queries each Manager in order for a local filesystem path to the asset.
 // If an earlier non-local Manager owns the asset (shadowing any later local Manager),
 // LocalAssetPath returns ("", nil) so callers fall back to streaming via OpenAsset.
-// Returns ("", source.ErrPkgNotFound) when no Manager contains the asset.
+// Returns ("", source.ErrAssetNotFound) when no Manager contains the asset.
 func (m *MultiSourceManager) LocalAssetPath(pkg, filename string) (string, error) {
 	path, shadowed, err := m.resolveLocalAssetPath(pkg, filename)
 	if err != nil {
@@ -113,7 +117,7 @@ func (m *MultiSourceManager) LocalAssetPath(pkg, filename string) (string, error
 		return "", nil
 	}
 	if path == "" {
-		return "", source.ErrPkgNotFound
+		return "", source.ErrAssetNotFound
 	}
 	return path, nil
 }
@@ -135,7 +139,7 @@ func (m *MultiSourceManager) resolveLocalAssetPath(pkg, filename string) (string
 		case *LocalManager:
 			path, err := typed.LocalAssetPath(pkg, filename)
 			if err != nil {
-				if errors.Is(err, source.ErrPkgNotFound) {
+				if isAssetNotFound(err) {
 					continue
 				}
 				return "", false, err
@@ -149,7 +153,7 @@ func (m *MultiSourceManager) resolveLocalAssetPath(pkg, filename string) (string
 			if resolver, ok := mgr.(source.LocalAssetResolver); ok {
 				path, err := resolver.LocalAssetPath(pkg, filename)
 				if err != nil {
-					if errors.Is(err, source.ErrPkgNotFound) {
+					if isAssetNotFound(err) {
 						continue
 					}
 					return "", false, err
@@ -160,7 +164,7 @@ func (m *MultiSourceManager) resolveLocalAssetPath(pkg, filename string) (string
 			}
 			rc, err := source.OpenAsset(mgr, pkg, filename)
 			if err != nil {
-				if errors.Is(err, source.ErrPkgNotFound) {
+				if isAssetNotFound(err) {
 					continue
 				}
 				return "", false, err

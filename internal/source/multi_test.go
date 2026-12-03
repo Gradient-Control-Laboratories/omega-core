@@ -143,15 +143,15 @@ func TestMultiSourceManagerAssetsStreamingAndLocalPaths(t *testing.T) {
 	}
 	_ = stepRC.Close()
 
-	// Missing asset across all managers returns bare ErrPkgNotFound.
-	if d, err := multi.Asset("pkg/a", "missing.stl"); err != source.ErrPkgNotFound || d != nil {
-		t.Fatalf("Asset(missing) = (%v, %v), want (nil, ErrPkgNotFound)", d, err)
+	// Missing asset across all managers returns bare ErrAssetNotFound.
+	if d, err := multi.Asset("pkg/a", "missing.stl"); err != source.ErrAssetNotFound || d != nil {
+		t.Fatalf("Asset(missing) = (%v, %v), want (nil, ErrAssetNotFound)", d, err)
 	}
-	if r, err := multi.OpenAsset("pkg/a", "missing.stl"); err != source.ErrPkgNotFound || r != nil {
-		t.Fatalf("OpenAsset(missing) = (%v, %v), want (nil, ErrPkgNotFound)", r, err)
+	if r, err := multi.OpenAsset("pkg/a", "missing.stl"); err != source.ErrAssetNotFound || r != nil {
+		t.Fatalf("OpenAsset(missing) = (%v, %v), want (nil, ErrAssetNotFound)", r, err)
 	}
-	if p, err := multi.LocalAssetPath("pkg/a", "missing.stl"); err != source.ErrPkgNotFound || p != "" {
-		t.Fatalf("LocalAssetPath(missing) = (%q, %v), want (\"\", ErrPkgNotFound)", p, err)
+	if p, err := multi.LocalAssetPath("pkg/a", "missing.stl"); err != source.ErrAssetNotFound || p != "" {
+		t.Fatalf("LocalAssetPath(missing) = (%q, %v), want (\"\", ErrAssetNotFound)", p, err)
 	}
 }
 
@@ -219,7 +219,7 @@ func TestMultiSourceManagerZeroAllocsOnMiss(t *testing.T) {
 
 	if allocs := testing.AllocsPerRun(100, func() {
 		data, err := multi.Asset("pkg/a", "missing.stl")
-		if err != source.ErrPkgNotFound || data != nil {
+		if err != source.ErrAssetNotFound || data != nil {
 			t.Fatalf("unexpected (%v, %v)", data, err)
 		}
 	}); allocs != 0 {
@@ -228,7 +228,7 @@ func TestMultiSourceManagerZeroAllocsOnMiss(t *testing.T) {
 
 	if allocs := testing.AllocsPerRun(100, func() {
 		rc, err := multi.OpenAsset("pkg/a", "missing.stl")
-		if err != source.ErrPkgNotFound || rc != nil {
+		if err != source.ErrAssetNotFound || rc != nil {
 			t.Fatalf("unexpected (%v, %v)", rc, err)
 		}
 	}); allocs != 0 {
@@ -237,7 +237,7 @@ func TestMultiSourceManagerZeroAllocsOnMiss(t *testing.T) {
 
 	if allocs := testing.AllocsPerRun(100, func() {
 		p, err := multi.LocalAssetPath("pkg/a", "missing.stl")
-		if err != source.ErrPkgNotFound || p != "" {
+		if err != source.ErrAssetNotFound || p != "" {
 			t.Fatalf("unexpected (%q, %v)", p, err)
 		}
 	}); allocs != 0 {

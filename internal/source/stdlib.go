@@ -30,14 +30,14 @@ func (m *StdLibManager) Sources(path string) ([]string, []string, error) {
 	return nil, nil, source.ErrPkgNotFound
 }
 
-// Asset returns (nil, source.ErrPkgNotFound) because standard library packages do not contain binary assets.
+// Asset returns (nil, source.ErrAssetNotFound) because standard library packages do not contain binary assets.
 func (m *StdLibManager) Asset(_, _ string) ([]byte, error) {
-	return nil, source.ErrPkgNotFound
+	return nil, source.ErrAssetNotFound
 }
 
-// OpenAsset returns (nil, source.ErrPkgNotFound) because standard library packages do not contain binary assets.
+// OpenAsset returns (nil, source.ErrAssetNotFound) because standard library packages do not contain binary assets.
 func (m *StdLibManager) OpenAsset(_, _ string) (io.ReadCloser, error) {
-	return nil, source.ErrPkgNotFound
+	return nil, source.ErrAssetNotFound
 }
 
 func embeddedSources(path string) ([]string, bool) {

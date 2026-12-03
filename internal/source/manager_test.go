@@ -101,14 +101,14 @@ func TestLocalManagerMissesReturnErrPkgNotFound(t *testing.T) {
 	if srcs, assets, err := mgr.Sources(""); err != source.ErrPkgNotFound || srcs != nil || assets != nil {
 		t.Fatalf("Sources(\"\") = (%v, %v, %v), want (nil, nil, ErrPkgNotFound)", srcs, assets, err)
 	}
-	if data, err := mgr.Asset("missing/pkg", "part.stl"); err != source.ErrPkgNotFound || data != nil {
-		t.Fatalf("Asset miss = (%v, %v), want (nil, ErrPkgNotFound)", data, err)
+	if data, err := mgr.Asset("missing/pkg", "part.stl"); err != source.ErrAssetNotFound || data != nil {
+		t.Fatalf("Asset miss = (%v, %v), want (nil, ErrAssetNotFound)", data, err)
 	}
-	if rc, err := mgr.OpenAsset("missing/pkg", "part.stl"); err != source.ErrPkgNotFound || rc != nil {
-		t.Fatalf("OpenAsset miss = (%v, %v), want (nil, ErrPkgNotFound)", rc, err)
+	if rc, err := mgr.OpenAsset("missing/pkg", "part.stl"); err != source.ErrAssetNotFound || rc != nil {
+		t.Fatalf("OpenAsset miss = (%v, %v), want (nil, ErrAssetNotFound)", rc, err)
 	}
-	if p, err := mgr.LocalAssetPath("missing/pkg", "part.stl"); err != source.ErrPkgNotFound || p != "" {
-		t.Fatalf("LocalAssetPath miss = (%q, %v), want (\"\", ErrPkgNotFound)", p, err)
+	if p, err := mgr.LocalAssetPath("missing/pkg", "part.stl"); err != source.ErrAssetNotFound || p != "" {
+		t.Fatalf("LocalAssetPath miss = (%q, %v), want (\"\", ErrAssetNotFound)", p, err)
 	}
 }
 

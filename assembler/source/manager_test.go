@@ -57,7 +57,7 @@ func (m *streamingManager) OpenAsset(pkg, filename string) (io.ReadCloser, error
 			return io.NopCloser(bytes.NewReader(data)), nil
 		}
 	}
-	return nil, source.ErrPkgNotFound
+	return nil, source.ErrAssetNotFound
 }
 
 func (m *streamingManager) LocalAssetPath(pkg, filename string) (string, error) {
@@ -69,14 +69,14 @@ func (m *streamingManager) LocalAssetPath(pkg, filename string) (string, error) 
 			return p, nil
 		}
 	}
-	return "", source.ErrPkgNotFound
+	return "", source.ErrAssetNotFound
 }
 
 func TestOpenAsset(t *testing.T) {
-	t.Run("nil manager returns ErrPkgNotFound", func(t *testing.T) {
+	t.Run("nil manager returns ErrAssetNotFound", func(t *testing.T) {
 		rc, err := source.OpenAsset(nil, "pkg", "part.stl")
-		if !errors.Is(err, source.ErrPkgNotFound) || rc != nil {
-			t.Fatalf("OpenAsset(nil) = (%v, %v), want (nil, ErrPkgNotFound)", rc, err)
+		if !errors.Is(err, source.ErrAssetNotFound) || rc != nil {
+			t.Fatalf("OpenAsset(nil) = (%v, %v), want (nil, ErrAssetNotFound)", rc, err)
 		}
 	})
 
@@ -134,10 +134,10 @@ func TestOpenAsset(t *testing.T) {
 		}
 		defer emptyRC.Close()
 
-		// Missing asset returns (nil, ErrPkgNotFound).
+		// Missing asset returns (nil, ErrAssetNotFound).
 		missRC, err := source.OpenAsset(mgr, "pkg", "missing.stl")
-		if !errors.Is(err, source.ErrPkgNotFound) || missRC != nil {
-			t.Fatalf("OpenAsset(missing.stl) = (%v, %v), want (nil, ErrPkgNotFound)", missRC, err)
+		if !errors.Is(err, source.ErrAssetNotFound) || missRC != nil {
+			t.Fatalf("OpenAsset(missing.stl) = (%v, %v), want (nil, ErrAssetNotFound)", missRC, err)
 		}
 	})
 
@@ -157,8 +157,8 @@ func TestOpenAsset(t *testing.T) {
 }
 
 func TestLocalAssetPath(t *testing.T) {
-	if p, err := source.LocalAssetPath(nil, "pkg", "part.step"); !errors.Is(err, source.ErrPkgNotFound) || p != "" {
-		t.Fatalf("LocalAssetPath(nil) = (%q, %v), want (\"\", ErrPkgNotFound)", p, err)
+	if p, err := source.LocalAssetPath(nil, "pkg", "part.step"); !errors.Is(err, source.ErrAssetNotFound) || p != "" {
+		t.Fatalf("LocalAssetPath(nil) = (%q, %v), want (\"\", ErrAssetNotFound)", p, err)
 	}
 
 	nonLocal := &bytesOnlyManager{
@@ -177,8 +177,8 @@ func TestLocalAssetPath(t *testing.T) {
 	if err != nil || p != "/tmp/pkg/part.step" {
 		t.Fatalf("LocalAssetPath = (%q, %v), want (\"/tmp/pkg/part.step\", nil)", p, err)
 	}
-	if p, err := source.LocalAssetPath(localMgr, "pkg", "missing.step"); !errors.Is(err, source.ErrPkgNotFound) || p != "" {
-		t.Fatalf("LocalAssetPath(missing) = (%q, %v), want (\"\", ErrPkgNotFound)", p, err)
+	if p, err := source.LocalAssetPath(localMgr, "pkg", "missing.step"); !errors.Is(err, source.ErrAssetNotFound) || p != "" {
+		t.Fatalf("LocalAssetPath(missing) = (%q, %v), want (\"\", ErrAssetNotFound)", p, err)
 	}
 
 	ioErr := errors.New("stat failed")
@@ -195,7 +195,7 @@ func TestMissLookupsZeroAllocs(t *testing.T) {
 	}
 	allocsOpen := testing.AllocsPerRun(100, func() {
 		rc, err := source.OpenAsset(mgr, "missing/pkg", "part.stl")
-		if err != source.ErrPkgNotFound || rc != nil {
+		if err != source.ErrAssetNotFound || rc != nil {
 			t.Fatalf("unexpected (%v, %v)", rc, err)
 		}
 	})
@@ -205,7 +205,7 @@ func TestMissLookupsZeroAllocs(t *testing.T) {
 
 	allocsPath := testing.AllocsPerRun(100, func() {
 		p, err := source.LocalAssetPath(mgr, "missing/pkg", "part.stl")
-		if err != source.ErrPkgNotFound || p != "" {
+		if err != source.ErrAssetNotFound || p != "" {
 			t.Fatalf("unexpected (%q, %v)", p, err)
 		}
 	})

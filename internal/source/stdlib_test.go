@@ -30,13 +30,13 @@ func TestStdLibManagerAssetAndOpenAsset(t *testing.T) {
 	mgr := NewStdLibManager()
 
 	data, err := mgr.Asset("builtin", "part.stl")
-	if err != source.ErrPkgNotFound || data != nil {
-		t.Fatalf("expected (nil, ErrPkgNotFound) from Asset, got (%v, %v)", data, err)
+	if err != source.ErrAssetNotFound || data != nil {
+		t.Fatalf("expected (nil, ErrAssetNotFound) from Asset, got (%v, %v)", data, err)
 	}
 
 	rc, err := mgr.OpenAsset("builtin", "part.stl")
-	if err != source.ErrPkgNotFound || rc != nil {
-		t.Fatalf("expected (nil, ErrPkgNotFound) from OpenAsset, got (%v, %v)", rc, err)
+	if err != source.ErrAssetNotFound || rc != nil {
+		t.Fatalf("expected (nil, ErrAssetNotFound) from OpenAsset, got (%v, %v)", rc, err)
 	}
 }
 
@@ -54,7 +54,7 @@ func TestStdLibManagerZeroAllocsOnMiss(t *testing.T) {
 
 	if allocs := testing.AllocsPerRun(100, func() {
 		data, err := mgr.Asset("builtin", "part.stl")
-		if err != source.ErrPkgNotFound || data != nil {
+		if err != source.ErrAssetNotFound || data != nil {
 			t.Fatalf("unexpected (%v, %v)", data, err)
 		}
 	}); allocs != 0 {
