@@ -90,6 +90,13 @@ from `1.0.0` onward).
 
 ### Added
 
+- **45 more examples in `examples/`**: the documents omega-release's web application offered and
+  this folder lacked (`glass_block_blends.gsl`, `gyroid_tpms.gsl`, `violin.gsl`, `water_waves.gsl`,
+  the three `ai_*` documents and 23 `material_*` documents among them), under this folder's
+  snake_case names. Their text is the copy in `internal/testdata/example/`; `material_brick.gsl`,
+  `material_concrete.gsl` and `material_test_no_displacement.gsl` take the larger `@scene` that
+  omega-release gave them so the scene holds all their geometry. omega-release then needs no
+  examples of its own.
 - **`gsl fix -operators` rewriter**: Added a default-enabled `operators` fixer to `cmd/fix` that
   rewrites legacy `neg(...)`, `add(...)`, `sub(...)`, `mul(...)`, `div(...)`, and `mod(...)` calls
   to unary `-` and infix `+`, `-`, `*`, `/`, `%` with operator-precedence and associativity-preserving
@@ -363,6 +370,13 @@ from `1.0.0` onward).
 
 ### Changed
 
+- **The example fixtures declare their scene with `@scene`**: `gsl fix` was run over
+  `internal/testdata/example/` and the three `gallery_*.gsl` documents in
+  `backend/wgsl/internal/codegen/testdata/`, replacing their legacy `// Scene Size:` and
+  `// Scene Grid:` comments (the only thing it changed). Where two comment lines became one
+  directive, the lines below moved up by one, and 21 goldens in
+  `backend/wgsl/internal/codegen/testdata/example/` follow: a generated parameter name carries its
+  source line (`gsl_param_7_28` is now `gsl_param_6_28`), and nothing else in them changed.
 - **Aligned non-Go directory layout (`internal/rust/`, `third_party/fidget/`, `third_party/cpp/`)**:
   Consolidated all 9 internal Rust crates (`render`, `manifold_glue`, `tape-core`, `tape-py`,
   `wgpu-gbuf`, `gpu-eval`, `wgpu-render`, `wasm`, `wgpu-web`) under `internal/rust/`, moved the
