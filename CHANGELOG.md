@@ -90,7 +90,6 @@ from `1.0.0` onward).
 
 ### Added
 
-<<<<<<< HEAD
 - **Streaming and zero-copy local asset resolution (`assembler/source`)**: Added optional
   `AssetOpener` (`OpenAsset`) and `LocalAssetResolver` (`LocalAssetPath`) interfaces, fallback
   helpers `source.OpenAsset` and `source.LocalAssetPath`, and sentinel `source.ErrAssetNotFound`
@@ -100,7 +99,6 @@ from `1.0.0` onward).
   `ErrAssetNotFound` lookup misses across `internal/source` managers, added shadowing-aware
   `MultiSourceManager.LocalAssetPath`, and hardened `LocalManager` against path traversal and
   symlink escapes.
-=======
 - **45 more examples in `examples/`**: the documents omega-release's web application offered and
   this folder lacked (`glass_block_blends.gsl`, `gyroid_tpms.gsl`, `violin.gsl`, `water_waves.gsl`,
   the three `ai_*` documents and 23 `material_*` documents among them), under this folder's
@@ -108,7 +106,6 @@ from `1.0.0` onward).
   `material_concrete.gsl` and `material_test_no_displacement.gsl` take the larger `@scene` that
   omega-release gave them so the scene holds all their geometry. omega-release then needs no
   examples of its own.
->>>>>>> origin/main
 - **`gsl fix -operators` rewriter**: Added a default-enabled `operators` fixer to `cmd/fix` that
   rewrites legacy `neg(...)`, `add(...)`, `sub(...)`, `mul(...)`, `div(...)`, and `mod(...)` calls
   to unary `-` and infix `+`, `-`, `*`, `/`, `%` with operator-precedence and associativity-preserving
