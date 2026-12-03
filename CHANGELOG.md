@@ -440,6 +440,10 @@ from `1.0.0` onward).
 
 ### Fixed
 
+- **Multi-return tail-forwarding across properties and derivatives**: Fixed functions that
+  tail-forward a multi-return call (`return fn(...);`) so `.color`, `.material`, `.dp`
+  differentiation, and carried properties unwrap and propagate cleanly without requiring manual
+  destructuring (`m, c = fn(...); return m, c;`).
 - **Stand-in (`.simple`) scope resolution**: Fixed variable scoping when emitting stand-in proxy
   expressions in WGSL codegen so stand-ins declared in nested scopes resolve cleanly.
 - **Feature-weight shadowing**: Fixed variable shadowing in feature-pruning weight calculations so
