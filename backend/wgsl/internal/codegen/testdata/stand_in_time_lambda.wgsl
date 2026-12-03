@@ -1,12 +1,12 @@
-fn texture_squareWaveIntegral(x: f32, period: f32) -> f32 {
+fn pattern_squareWaveIntegral(x: f32, period: f32) -> f32 {
   let whole = floor(x / period);
   return whole * 0.5 * period + max(x - whole * period - 0.5 * period, 0.0);
 }
 
-fn texture_squareWave(x: f32, period: f32) -> f32 {
+fn pattern_squareWave(x: f32, period: f32) -> f32 {
   let exact = select(1.0, 0.0, fract(x / period) < 0.5);
   let width = gsl_pw;
-  let averaged = (texture_squareWaveIntegral(x + 0.5 * width, period) - texture_squareWaveIntegral(x - 0.5 * width, period)) / max(width, 0.000001);
+  let averaged = (pattern_squareWaveIntegral(x + 0.5 * width, period) - pattern_squareWaveIntegral(x - 0.5 * width, period)) / max(width, 0.000001);
   return select(exact, averaged, width > 0.0001 * period);
 }
 
@@ -109,10 +109,10 @@ fn gsl_colorField(p: vec3<f32>, time: f32, gsl_colorIdx: u32) -> vec4<f32> {
     if (gsl_simpleDetail > 0.0) {
       let color_white = vec3<f32>(1.0, 1.0, 1.0);
       let color_black = vec3<f32>(0.0, 0.0, 0.0);
-      let gsl_tmp_8 = texture_squareWave(p.x, 20.0);
-      let gsl_tmp_9 = texture_squareWave(p.y, 20.0);
+      let gsl_tmp_8 = pattern_squareWave(p.x, 20.0);
+      let gsl_tmp_9 = pattern_squareWave(p.y, 20.0);
       let gsl_tmp_11 = gsl_tmp_8 + gsl_tmp_9 - 2.0 * gsl_tmp_8 * gsl_tmp_9;
-      let gsl_tmp_10 = texture_squareWave(p.z, 20.0);
+      let gsl_tmp_10 = pattern_squareWave(p.z, 20.0);
       gsl_simpleValue = mix(gsl_simpleValue, color_mixOklab(color_white, color_black, gsl_tmp_11 + gsl_tmp_10 - 2.0 * gsl_tmp_11 * gsl_tmp_10), gsl_simpleDetail);
     }
     return vec4<f32>(gsl_simpleValue, 1.0);

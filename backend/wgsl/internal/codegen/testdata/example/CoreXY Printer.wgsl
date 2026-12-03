@@ -214,7 +214,7 @@ fn noise_gradientLattice(q: vec3<f32>, noiseTex: texture_3d<f32>) -> f32 {
   return gsl_fold;
 }
 
-fn texture_mask(field: f32, edge: f32, width: f32, noiseTex: texture_3d<f32>) -> f32 {
+fn pattern_mask(field: f32, edge: f32, width: f32, noiseTex: texture_3d<f32>) -> f32 {
   let t = clamp((field - edge) / width * 0.5 + 0.5, 0.0, 1.0);
   return ease_quadratic(t, noiseTex);
 }
@@ -2277,7 +2277,7 @@ fn gsl_colorField(p: vec3<f32>, time: f32, gsl_colorIdx: u32, gsl_param_47_34: f
   if (gsl_colorIdx == 7u) { return vec4<f32>(vec3<f32>(0.9593, 0.8952, 0.6822), 1.0); }
   if (gsl_colorIdx == 8u) { return vec4<f32>(vec3<f32>(0.05, 0.32, 0.14), 1.0); }
   if (gsl_colorIdx == 9u) {
-    let speck = noise_gradientLattice(p / 0.5, noiseTex) * (1.0 - texture_mask(gsl_pw, 0.1875, 0.0625, noiseTex));
+    let speck = noise_gradientLattice(p / 0.5, noiseTex) * (1.0 - pattern_mask(gsl_pw, 0.1875, 0.0625, noiseTex));
     return vec4<f32>(vec3<f32>(0.8, 0.58, 0.24) * (1.0 + 0.2 * speck), 1.0);
   }
   if (gsl_colorIdx == 10u) { return vec4<f32>(vec3<f32>(0.45, 0.72, 1.0), 1.0); }
@@ -2303,7 +2303,7 @@ fn gsl_materialField(p: vec3<f32>, time: f32, gsl_materialIdx: u32, gsl_param_47
   }
   if (gsl_materialIdx == 9u) {
     let material_plastic = mat4x4<f32>(vec4<f32>(0.35, 0.0, 1.46, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0));
-    let speck = noise_gradientLattice(p / 0.5, noiseTex) * (1.0 - texture_mask(gsl_pw, 0.1875, 0.0625, noiseTex));
+    let speck = noise_gradientLattice(p / 0.5, noiseTex) * (1.0 - pattern_mask(gsl_pw, 0.1875, 0.0625, noiseTex));
     let gsl_m = material_withDisplacement(mat4x4<f32>(vec4<f32>(0.75, 0.0, 1.46, 0.0), material_plastic[1], material_plastic[2], material_plastic[3]), 0.05 * speck, noiseTex); return gsl_material(gsl_m[0], gsl_m[1], gsl_m[2], gsl_m[3], 1.0);
   }
   if (gsl_materialIdx == 10u) { let gsl_m = mat4x4<f32>(vec4<f32>(0.5, 0.0, 1.5, 0.0), vec4<f32>(0.45, 0.72, 1.0, 3.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)); return gsl_material(gsl_m[0], gsl_m[1], gsl_m[2], gsl_m[3], 1.0); }

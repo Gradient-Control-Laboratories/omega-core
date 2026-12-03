@@ -21,7 +21,8 @@
 // Doc convention follows builtin/base.gsl: `///` lines are public docs.
 
 import "material";
-import "texture";
+import "material/texture";
+import "pattern";
 import "noise";
 import "color";
 import "material/bulk/metal";
@@ -161,10 +162,10 @@ powderCoat(@color coatColor, @range(0, 100) glossUnits, @range(0, 1) peel) {
   // about 0.0056).
   crest = 0.009 * amount;
   shortWave = 0;
-  shortWave.detail = noise.gradient(0.3) * 0.0006 * amount * texture.fadeDetail(0.3);
+  shortWave.detail = noise.gradient(0.3) * 0.0006 * amount * pattern.fadeDetail(0.3);
   shortWave.detailSize = 0.3;
   waves = -crest;
-  waves.detail = (noise.gradient(1.5) + 0.5 * noise.gradient(0.65) * texture.fadeDetail(0.65)) * 0.0065 * amount * texture.fadeDetail(1.5) + shortWave - crest;
+  waves.detail = (noise.gradient(1.5) + 0.5 * noise.gradient(0.65) * pattern.fadeDetail(0.65)) * 0.0065 * amount * pattern.fadeDetail(1.5) + shortWave - crest;
   waves.detailSize = 1.5;
   rough = glossRoughness(glossUnits);
   alpha = rough * rough;
@@ -189,7 +190,7 @@ wrinkleCoat(@color coatColor, @range(0.3, 1) size) {
   // 1.31, 0.161 size below it.
   crest = 0.0351 * size;
   relief = -crest;
-  relief.detail = (0.234 - noise.turbulence2(size, 0.5, 2.1)) * 0.15 * size * texture.fadeDetail(size) - crest;
+  relief.detail = (0.234 - noise.turbulence2(size, 0.5, 2.1)) * 0.15 * size * pattern.fadeDetail(size) - crest;
   relief.detailSize = size;
   alpha = texture.reliefRoughness(0.2, 0.5, size);
   coat = material.withReliefDepth(material.withDisplacement(material.make(sqrt(alpha), 0, 1.5), relief), 0.196 * size);
@@ -226,10 +227,10 @@ hammertone(@color coatColor, @range(2, 6) cellSize) {
   // reach 0.422 x 0.06 cellSize above their mean and 0.578 x it below.
   crest = 0.02532 * cellSize;
   relief = -crest;
-  relief.detail = (bowl * bowl - 0.578) * 0.06 * cellSize * texture.fadeDetail(cellSize) - crest;
+  relief.detail = (bowl * bowl - 0.578) * 0.06 * cellSize * pattern.fadeDetail(cellSize) - crest;
   relief.detailSize = cellSize;
   shade = 1;
-  shade.detail = texture.fadeTo(0.85 + 0.3 * noiseHash3(dimpleCell + [41, 7, 13]).x, 1, cellSize);
+  shade.detail = pattern.fadeTo(0.85 + 0.3 * noiseHash3(dimpleCell + [41, 7, 13]).x, 1, cellSize);
   shade.detailSize = cellSize;
   // The dimples' slopes, 0.09 root mean square at any size (measured).
   alpha = texture.reliefRoughness(0.12, 0.09, cellSize);
@@ -334,7 +335,7 @@ chipUnion(reach, extra) {
 chipKept(z, i, reach, extra, perShare, shown) {
   edge = chipEdge(i, reach, extra);
   target = 1 - exp(perShare * normalTail(edge));
-  return 1 - target - (texture.mask(z, edge, 0.04) - target) * shown;
+  return 1 - target - (pattern.mask(z, edge, 0.04) - target) * shown;
 }
 
 // The share lost to the chips of all five octaves at a point.
@@ -356,11 +357,11 @@ chipLayer(z0, z1, z2, z3, z4, w0, w1, w2, w3, w4, reach, extra) {
 // as paint breaks. The noise's spread, 0.189, is measured over 4000 points.
 chipCover(chipSize, reach) {
   s0 = 4 * chipSize;
-  w0 = texture.fadeDetail(s0);
-  w1 = texture.fadeDetail(s0 / 2.07);
-  w2 = texture.fadeDetail(s0 / 4.21);
-  w3 = texture.fadeDetail(s0 / 8.6);
-  w4 = texture.fadeDetail(s0 / 17.3);
+  w0 = pattern.fadeDetail(s0);
+  w1 = pattern.fadeDetail(s0 / 2.07);
+  w2 = pattern.fadeDetail(s0 / 4.21);
+  w3 = pattern.fadeDetail(s0 / 8.6);
+  w4 = pattern.fadeDetail(s0 / 17.3);
   f1c, f2c, cell = noise.cellularCell(chipSize);
   facet = 0.7 * (noiseHash3(cell + [29, 7, 43]).x - 0.5) * 3.464;
   n0 = w0 * noise.gradient(s0) / 0.189;
@@ -393,7 +394,7 @@ chipCover(chipSize, reach) {
 // flat (0.006 of lightness per octave from 1 to 300 mm on a weathered blue
 // plate; 0.003 on a fresh green container).
 paintMottle() {
-  return (noise.gradient(80) + 0.8 * noise.gradient(12) * texture.fadeDetail(12)) / (0.189 * 1.28);
+  return (noise.gradient(80) + 0.8 * noise.gradient(12) * pattern.fadeDetail(12)) / (0.189 * 1.28);
 }
 
 // chippedPaint's stand-ins: the paint, primer and part mixed by the shares
@@ -435,15 +436,15 @@ galvanized(@range(1, 10) spangleSize, @range(0, 1) age) {
   spangleF1, spangleF2, spangleCell = noise.cellularCell(spangleSize);
   grain = noiseHash3(spangleCell + [17, 53, 5]);
   across = normalize(grain - [0.5, 0.5, 0.5] + [0.0001, 0, 0]);
-  fade = texture.fadeDetail(spangleSize);
-  stretch = texture.fadeTo(0.3 + 0.5 * grain.y, 0.55, spangleSize);
-  rough = texture.fadeTo(0.25 + 0.15 * grain.z, 0.325, spangleSize);
-  boundary = texture.coverageLine(spangleF2 - spangleF1, 0.02 * spangleSize);
+  fade = pattern.fadeDetail(spangleSize);
+  stretch = pattern.fadeTo(0.3 + 0.5 * grain.y, 0.55, spangleSize);
+  rough = pattern.fadeTo(0.25 + 0.15 * grain.z, 0.325, spangleSize);
+  boundary = pattern.coverageLine(spangleF2 - spangleF1, 0.02 * spangleSize);
   crystal = material.withLay(material.make(rough, 1, 1.5), across * fade, stretch);
   weathered = material.make(0.65, 1, 1.5);
   zinc = material.blend(crystal, weathered, clamp(age, 0, 1));
   zinc.simple = galvanizedFlat(age);
-  bright = texture.fadeTo(0.92 + 0.16 * grain.x, 1, spangleSize) * (1 - 0.5 * boundary);
+  bright = pattern.fadeTo(0.92 + 0.16 * grain.x, 1, spangleSize) * (1 - 0.5 * boundary);
   fresh = [0.80, 0.82, 0.84] * bright;
   tone = color.mixOklab(fresh, [0.58, 0.60, 0.61], clamp(age, 0, 1));
   tone.simple = color.mixOklab([0.80, 0.82, 0.84], [0.58, 0.60, 0.61], clamp(age, 0, 1));

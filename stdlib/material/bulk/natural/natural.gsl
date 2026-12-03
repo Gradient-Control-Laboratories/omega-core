@@ -22,7 +22,8 @@ import "color";
 import "material";
 import "material/bulk/glass";
 import "material/bulk/physical";
-import "texture";
+import "material/texture";
+import "pattern";
 import "material/bulk/stone";
 
 /// water(rippleScale, rippleTimeScale, rippleAmount): glass.water with an
@@ -39,7 +40,7 @@ water(@range(1, 50) rippleScale, rippleTimeScale, @range(0.02, 1) rippleAmount) 
   still, tint = glass.water();
   // Too small to resolve, the ripples fade flat and their slopes, 0.06
   // rippleAmount root mean square (measured), widen the lobe instead.
-  height = rippleAmount * noise.gradientBump4(rippleScale, rippleTimeScale) * texture.fadeDetail(rippleScale);
+  height = rippleAmount * noise.gradientBump4(rippleScale, rippleTimeScale) * pattern.fadeDetail(rippleScale);
   calm = material.roughness(still);
   mat = material.withDisplacement(material.withRoughness(still, sqrt(texture.reliefRoughness(calm * calm, 0.06 * rippleAmount, rippleScale))), height);
   // Stand-in: the ripples too small to see, their slopes in the lobe.
@@ -63,7 +64,7 @@ lava(@range(2, 60) crackScale, @color crustColor, @color glowColor, glowStrength
   glowMat = material.glowing(glowColor, glowStrength * flow);
   // The cracks as lines 0.06 of a cell wide, keeping their share of a pixel.
   // cracks is the exact distance to the wall, so every crack is that wide.
-  crack = texture.coverageLine(cracks, crackScale * 0.06);
+  crack = pattern.coverageLine(cracks, crackScale * 0.06);
   mat = material.blend(crustMat, glowMat, crack);
   col = color.mixOklab(crustColor, glowColor, crack);
   mat.simple = lavaStandMaterial(glowColor, glowStrength);
@@ -92,7 +93,7 @@ lava(@range(2, 60) crackScale, @color crustColor, @color glowColor, glowStrength
   mat, col = lava(crackScale, crustColor, glowColor, glowStrength, flowTimeScale);
   // Too small to resolve, the crust fades flat; its slopes, 0.17 crustDepth
   // root mean square (measured), would barely widen a lobe already 0.9 rough.
-  height = crustDepth * noise.gradientBump(crackScale * 0.5) * texture.fadeDetail(crackScale * 0.5);
+  height = crustDepth * noise.gradientBump(crackScale * 0.5) * pattern.fadeDetail(crackScale * 0.5);
   relief = material.withDisplacement(mat, height);
   relief.simple = lavaStandMaterial(glowColor, glowStrength);
   crust = col;
@@ -125,7 +126,7 @@ cloudMaterial(@range(0, 1) density, @color tintColor, @range(3, 60) puffScale, p
   matte = 0.7 + 0.3 * clamp(density, 0, 1);
   // Too small to resolve, the puffs fade flat and their slopes, 0.06
   // puffAmount root mean square (measured), widen the lobe instead.
-  height = puffAmount * noise.gradientBump4(puffScale, puffTimeScale) * texture.fadeDetail(puffScale);
+  height = puffAmount * noise.gradientBump4(puffScale, puffTimeScale) * pattern.fadeDetail(puffScale);
   puffed = sqrt(texture.reliefRoughness(matte * matte, 0.06 * puffAmount, puffScale));
   mat = material.withDisplacement(material.make(puffed, 0, 1.35), height);
   // Stand-in: the puffs too small to see, their slopes in the lobe.
@@ -188,12 +189,12 @@ terrain(@range(2, 200) scale, snowBias) {
   // member (physical.grass, used just above) hides that member from the WGSL
   // backend's capture of package values.
   grassLab = color.rgb2oklab(grassColor);
-  meadow = grassLab + (color.rgb2oklab([0.13, 0.26, 0.09]) - grassLab) * texture.mask(noise.gradient(scale / 3), 0, 0.3);
+  meadow = grassLab + (color.rgb2oklab([0.13, 0.26, 0.09]) - grassLab) * pattern.mask(noise.gradient(scale / 3), 0, 0.3);
   rock = color.rgb2oklab(stone.granite(0.6 * unit, [0.42, 0.40, 0.38], [0.22, 0.21, 0.20], [0.62, 0.60, 0.58]));
-  coast = sea + (color.rgb2oklab(sandColor) - sea) * texture.mask(seaLevel, 0.0, 0.02);
-  green = coast + (meadow - coast) * texture.mask(band, 0.2, 0.12);
-  rocky = green + (rock - green) * texture.mask(band, 1.2, 0.25);
-  land = rocky + (color.rgb2oklab(snowColor) - rocky) * texture.mask(band + snowBias, 2.0, 0.2);
+  coast = sea + (color.rgb2oklab(sandColor) - sea) * pattern.mask(seaLevel, 0.0, 0.02);
+  green = coast + (meadow - coast) * pattern.mask(band, 0.2, 0.12);
+  rocky = green + (rock - green) * pattern.mask(band, 1.2, 0.25);
+  land = rocky + (color.rgb2oklab(snowColor) - rocky) * pattern.mask(band + snowBias, 2.0, 0.2);
   landColor = color.oklab2rgb(land);
   landColor.simple = terrainStandColor(snowBias);
 

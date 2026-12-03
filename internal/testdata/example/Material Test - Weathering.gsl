@@ -2,7 +2,7 @@
 
 // Debug scene: rustedSteel and patinaBronze alone, two balls, small scene
 // — isolates weathering.weathered's fbm3 blotch mask + cellularEdges
-// pitting, thresholded via texture.mask, driving material.blend + color.
+// pitting, thresholded via pattern.mask, driving material.blend + color.
 
 rustedMat, rustedColor = weathering.rustedSteel(0.5);
 rustedBall = transform.translate(sphere(25), [-33.3, 0, 0]);

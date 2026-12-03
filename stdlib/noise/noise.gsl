@@ -511,7 +511,7 @@ turbulenceBump3(size, gain, lacunarity) {
 // this plain form: no cell hashing, no lattice lookup, just a fixed sum of
 // trig evaluations — cheaper than a single octave of gradient noise. The
 // look is a labyrinthine/bicontinuous "spinodal decomposition" pattern once
-// thresholded (see texture.mask), quite unlike Perlin or Worley noise.
+// thresholded (see pattern.mask), quite unlike Perlin or Worley noise.
 // "spinodal noise" isn't itself an established graphics-technique name —
 // this is the technique that produces that LOOK once thresholded, so it's
 // named for what it is.
@@ -537,7 +537,7 @@ wavePhases() {
 /// wavefield(freq): a sum of 8 fixed-direction, fixed-phase cosine waves at
 /// frequency `freq`, normalized to roughly [-1,1]. Cheap (no hashing), and a
 /// genuinely different look from gradient/cellular noise — threshold it
-/// (texture.mask) for a spinodal-decomposition look, or use it directly as a
+/// (pattern.mask) for a spinodal-decomposition look, or use it directly as a
 /// broad, cheap color-blotch field. Unscaled, no Lipschitz guarantee. For a
 /// version safe to add directly to a distance field, see wavefieldBump.
 wavefield(freq) {
@@ -675,7 +675,7 @@ colonyArrival(q, cell, h, spread) {
 /// run; and where the point's own colony started, in cells. The nearest wall
 /// of all the owner's neighbours' (Quilez's Voronoi edges) keeps a wall whole
 /// where three meet. Warp q before calling to bend the walls. Draw them with
-/// texture.coverageLine.
+/// pattern.coverageLine.
 colonyWallsLattice(q, size, spread, doubledShare, offset) {
   base = floor(q);
   owner = reduce([1000, 0], (best, i) {
@@ -855,7 +855,7 @@ driftingCellsLatticeXY(q, size, life, velocityFn) {
 // The cost is six gradient lattices whatever the detail.
 
 // octaveFade(size): 1 while a feature `size` across spans four pixels, 0 by
-// the time it spans two (texture.fadeDetail, restated here because texture
+// the time it spans two (pattern.fadeDetail, restated here because texture
 // imports this library).
 octaveFade(size) {
   return 1 - ease.quadratic(clamp((pixelSize() - 0.375 * size) / (0.125 * size) * 0.5 + 0.5, 0, 1));

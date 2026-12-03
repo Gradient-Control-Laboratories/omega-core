@@ -378,10 +378,10 @@ were missing against Blender. Six landed in `noise` and `texture`:
   thresholded crack or grout line keeps one width (F2 − F1 swells).
 - `noise.anisotropic(size, direction, stretch, detail)`: noise stretched
   along a direction, for brushed metal, fibers and wood figure.
-- `texture.bands` and `texture.rings`: Blender's Wave, sine, saw or
+- `pattern.bands` and `pattern.rings`: Blender's Wave, sine, saw or
   triangle, distorted by noise four bands across so lines drift as growth
   rings and strata do.
-- `texture.triplanarWeights(normal, sharpness)`: the three projection
+- `pattern.triplanarWeights(normal, sharpness)`: the three projection
   weights that wrap a plane pattern on any part.
 
 What Blender does not do, and a real-time raymarcher must: every fractal
@@ -477,7 +477,7 @@ An operator whose relief rides in its material returns 0 as its height.
 **Fine relief.** Relief finer than a pixel is not marched at all: it is the
 roughness its hidden slopes make, `texture.reliefRoughness`, and above the
 pixel it is drawn as `.detail` with a `.detailSize`, evaluated only where it
-shows and faded by `texture.fadeDetail` (the powder coat's two orange-peel
+shows and faded by `pattern.fadeDetail` (the powder coat's two orange-peel
 bands, the wrinkle and sand coats, the print layers and powder grains,
 granite's seams, wood's fibre and pores). The convention from `printed`'s
 `layerFinish` is the model: the coarse look, which is also the stand-in,
@@ -960,7 +960,7 @@ operator is as far as `omega-core` goes.
 7. The tessellation, then `masonry`. Landed 2026-10-30 in two slices:
    `brick` in its bonds under raked mortar, `subwayTile`, `hexTile` and
    `pennyTile` in grout, bulk materials on face datums with a preset each;
-   then `texture.herringbone(x, y, width, aspect, joint)` (blocks a whole
+   then `pattern.herringbone(x, y, width, aspect, joint)` (blocks a whole
    number of widths long, in bands of staircases along the diagonal) under
    `herringboneTile` and `parquet`, the parquet each block's own flat-sawn
    white oak from the wood package under a polyurethane; `concreteBlock` on

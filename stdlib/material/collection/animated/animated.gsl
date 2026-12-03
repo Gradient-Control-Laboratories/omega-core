@@ -25,7 +25,8 @@
 import "noise";
 import "color";
 import "material";
-import "texture";
+import "material/texture";
+import "pattern";
 
 // --- Ocean ---
 
@@ -123,9 +124,9 @@ ocean(@range(1, 200) wavelength, windSpeed, @direction windDirection, @range(0, 
   coverage = clamp(0.00000384 * pow(windSpeed, 3.41), 0.000001, 0.5);
   crestSpeed = g / peak * scale;
   foamSize = 0.05 * 2 * 3.14159265 * g / (peak * peak) * scale;
-  froth = texture.fadeTo(noise.gradientLattice((p - wind * (crestSpeed * time)) / foamSize + [13, 71, 5]), 0, foamSize);
-  foam = texture.mask(height + 0.6 * spread * froth, spread * normalTail(coverage), 0.3 * spread);
-  crest = texture.mask(height, spread, spread);
+  froth = pattern.fadeTo(noise.gradientLattice((p - wind * (crestSpeed * time)) / foamSize + [13, 71, 5]), 0, foamSize);
+  foam = pattern.mask(height + 0.6 * spread * froth, spread * normalTail(coverage), 0.3 * spread);
+  crest = pattern.mask(height, spread, spread);
 
   roughness = sqrt(0.003 + 0.00512 * windSpeed);
   sea = color.mixOklab([0.04, 0.16, 0.29], [0.10, 0.42, 0.44], 0.5 * crest);
@@ -182,7 +183,7 @@ lavaLake(@range(5, 200) plateSize, life, velocityFn, glowStrength) {
   youth = exp(-wallAge / (0.15 * life));
   seamHalf = plateSize * (0.025 + 0.05 * youth);
   // A seam narrower than a pixel is drawn a pixel wide and as much dimmer,
-  // keeping its share of the light, as texture.coverageLine does.
+  // keeping its share of the light, as pattern.coverageLine does.
   drawnHalf = max(seamHalf, 0.5 * pixelSize());
   heat = exp(-(cells.x / drawnHalf) * (cells.x / drawnHalf));
   seamShare = seamHalf / drawnHalf;
@@ -196,9 +197,9 @@ lavaLake(@range(5, 200) plateSize, life, velocityFn, glowStrength) {
 
   wrinkles = noise.gradientLattice((p - drift) / (0.15 * plateSize) + [7, 31, 13]);
   wrinkleSize = 0.15 * plateSize;
-  relief = (-0.015 * plateSize * heat * seamShare + 0.01 * plateSize * wrinkles) * texture.fadeDetail(wrinkleSize);
+  relief = (-0.015 * plateSize * heat * seamShare + 0.01 * plateSize * wrinkles) * pattern.fadeDetail(wrinkleSize);
 
-  weathered = texture.mask(age / life + 0.3 * wrinkles, 0.6, 0.3);
+  weathered = pattern.mask(age / life + 0.3 * wrinkles, 0.6, 0.3);
   crust = material.make(sqrt(texture.reliefRoughness((0.25 + 0.3 * weathered) * (0.25 + 0.3 * weathered), 0.2, wrinkleSize)), 0, 1.58);
   plateGlow = incandescentStrength(plateCelsius);
   glow = plateGlow + (incandescentStrength(celsius) - plateGlow) * seamShare;
@@ -228,7 +229,7 @@ lavaLake(@range(5, 200) plateSize, life, velocityFn, glowStrength) {
 rainRing(r, age, dropSize) {
   a = max(age, 0.001);
   k = (r / (1.5 * a)) * (r / (1.5 * a)) / 72800;
-  calm = texture.mask(r / a, 177, 30);
+  calm = pattern.mask(r / a, 177, 30);
   amplitude = 0.1 * dropSize * dropSize / (dropSize + r) * exp(-2 * k * k * a);
   return amplitude * calm * cos(r * r * r / (491400 * a * a));
 }
@@ -256,14 +257,14 @@ rain(intensity, @range(1, 4) dropSize) {
     x = p.x - (cell.x + spot.x) * cellSize;
     y = p.y - (cell.y + spot.y) * cellSize;
     r = sqrt(x * x + y * y);
-    fade = 1 - texture.mask(r, 1.6 * cellSize, 0.3 * cellSize);
+    fade = 1 - pattern.mask(r, 1.6 * cellSize, 0.3 * cellSize);
     return acc + fade * rainRing(r, fract(cycles) * period, dropSize);
   }, [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24]);
   // Rings too fine to resolve, a few mm across, fade and roughen the water by
   // their slopes.
   ringSize = 3 * dropSize;
   water = material.make(sqrt(texture.reliefRoughness(0.0004, 30 * abs(relief) / ringSize, ringSize)), 0, 1.33);
-  pool = material.withDisplacement(water, relief * texture.fadeDetail(ringSize));
+  pool = material.withDisplacement(water, relief * pattern.fadeDetail(ringSize));
   // Stand-in: the rings too small to see roughen the water to 0.18 on average
   // in a moderate rain, 10 mm/h of 2 mm drops (measured).
   pool.simple = material.make(0.18, 0, 1.33);
@@ -280,7 +281,7 @@ riverRipple(q, size) {
 /// river(scale, velocityFn, turbidity): a river's surface, as a model `scale`
 /// mm to the real metre, flowing at velocityFn(x) m/s at a model point x (a
 /// vector; 0.5 to 3 m/s, rapids to 5). Ripples 15 cm across ride the flow
-/// (texture.flowPoints, restarting every 1.5 s), and boils, smooth glassy
+/// (pattern.flowPoints, restarting every 1.5 s), and boils, smooth glassy
 /// upwellings about the river's depth across, drift slower and quiet the
 /// ripples, so the difference in gloss shows them more than their height.
 /// Where the flow is fast, standing waves stand still in the current, as
@@ -294,14 +295,14 @@ river(scale, velocityFn, @range(0, 1) turbidity) {
   along = velocity / speed;
   rippleSize = 0.15 * scale;
   boilSize = 1.5 * scale;
-  rippleA, rippleB, rippleWeight = texture.flowPoints(velocity * scale, 1.5);
-  ripples = texture.flowMix(riverRipple(rippleA, rippleSize), riverRipple(rippleB, rippleSize), rippleWeight);
-  boilA, boilB, boilWeight = texture.flowPoints(velocity * (0.6 * scale), 4);
-  boil = texture.flowMix(noise.gradientLattice(boilA / boilSize + [7, 3, 11]), noise.gradientLattice(boilB / boilSize + [7, 3, 11]), boilWeight);
-  glassy = texture.mask(boil, 0.35, 0.15);
+  rippleA, rippleB, rippleWeight = pattern.flowPoints(velocity * scale, 1.5);
+  ripples = pattern.flowMix(riverRipple(rippleA, rippleSize), riverRipple(rippleB, rippleSize), rippleWeight);
+  boilA, boilB, boilWeight = pattern.flowPoints(velocity * (0.6 * scale), 4);
+  boil = pattern.flowMix(noise.gradientLattice(boilA / boilSize + [7, 3, 11]), noise.gradientLattice(boilB / boilSize + [7, 3, 11]), boilWeight);
+  glassy = pattern.mask(boil, 0.35, 0.15);
   standingLength = 2 * 3.14159265 * speed * speed / 9.81 * scale;
-  standing = texture.mask(speed, 2, 0.5) * texture.mask(noise.gradientLattice(p / (3 * standingLength) + [13, 5, 29]), 0, 0.3);
-  relief = 0.02 * scale * (1 - glassy) * ripples * texture.fadeDetail(rippleSize) + 0.1 * boil * scale * glassy
+  standing = pattern.mask(speed, 2, 0.5) * pattern.mask(noise.gradientLattice(p / (3 * standingLength) + [13, 5, 29]), 0, 0.3);
+  relief = 0.02 * scale * (1 - glassy) * ripples * pattern.fadeDetail(rippleSize) + 0.1 * boil * scale * glassy
     + 0.06 * standingLength * standing * sin(2 * 3.14159265 * dot(p, along) / standingLength);
   // Ripples too small to resolve fade, and their slopes, about 0.3, roughen
   // the water instead.
@@ -334,8 +335,8 @@ mudBubble(r, phase, cycle, size, thinness) {
   relax = exp(-age / (cycle * (0.02 + 0.6 * (1 - thinness))));
   crater = -0.3 * radius * max(1 - (r / radius) * (r / radius), 0);
   rim = 0.25 * radius * exp(-((r - radius) / (0.25 * radius)) * ((r - radius) / (0.25 * radius)));
-  front = texture.mask(radius + 150 * age - r, 0, 0.5);
-  rings = thinness * 0.1 * radius * cos(2 * 3.14159265 * (r - 150 * age) / (0.6 * radius)) * exp(-age / 0.3) * front * texture.mask(r, radius, 0.2 * radius);
+  front = pattern.mask(radius + 150 * age - r, 0, 0.5);
+  rings = thinness * 0.1 * radius * cos(2 * 3.14159265 * (r - 150 * age) / (0.6 * radius)) * exp(-age / 0.3) * front * pattern.mask(r, radius, 0.2 * radius);
   return phase < 0.8 ? dome : (crater + rim) * relax + rings;
 }
 
@@ -363,7 +364,7 @@ mudPot(@range(2, 20) bubbleSize, @range(0.5, 5) period, @range(0, 1) thinness) {
     phase = fract(time / cycle + 7.3 * h.x);
     return [acc.x + mudBubble(r, phase, cycle, bubbleSize * (0.6 + 0.8 * h.y), thinness), min(acc.y, r)];
   }, [0, 1, 2, 3, 4, 5, 6, 7, 8]);
-  dry = texture.mask(found.y / cellSize, 0.55, 0.15);
+  dry = pattern.mask(found.y / cellSize, 0.55, 0.15);
   wet = material.make(0.15, 0, 1.4);
   dried = material.make(0.8, 0, 1.5);
   col = color.mixOklab([0.30, 0.29, 0.27], [0.56, 0.55, 0.52], dry);
@@ -404,7 +405,7 @@ iceFloes(@range(5, 200) floeSize, life, velocityFn, @range(0, 1) stage, @range(0
   cells, drift = noise.driftingCellsLatticeXY(p / floeSize, [floeSize, floeSize, floeSize], life, velocityFn);
   leadHalf = floeSize * (0.02 + 0.2 * openWater);
   // The leads as lines 2 leadHalf wide, keeping their share of a pixel.
-  onFloe = 1 - texture.coverageLine(cells.x, 2 * leadHalf);
+  onFloe = 1 - pattern.coverageLine(cells.x, 2 * leadHalf);
   rimWidth = 0.06 * floeSize;
   pancake = 1 - clamp(abs(stage - 0.5) / 0.15, 0, 1);
   rim = pancake * exp(-((cells.x - leadHalf - rimWidth) / rimWidth) * ((cells.x - leadHalf - rimWidth) / rimWidth));
@@ -449,7 +450,7 @@ iceFloes(@range(5, 200) floeSize, life, velocityFn, @range(0, 1) stage, @range(0
 /// material, color, height and slope.
 sandRipples(@range(1, 200) wavelength, windSpeed, @direction windDirection) {
   wind = normalize(windDirection);
-  blowing = texture.mask(windSpeed, 5, 1);
+  blowing = pattern.mask(windSpeed, 5, 1);
   // The model's mm to the real metre, from the ripples' real wavelength.
   scale = wavelength / (0.06 + 0.0075 * windSpeed);
   creep = 0.00035 * pow(windSpeed / 8, 3) * blowing * scale;
@@ -457,12 +458,12 @@ sandRipples(@range(1, 200) wavelength, windSpeed, @direction windDirection) {
   wander = 0.35 * noise.gradientLattice(carried / (3 * wavelength) + [5, 23, 41]);
   s = fract(dot(carried, wind) / wavelength + wander);
   profile = s < 0.7 ? sin(1.5707963 * s / 0.7) : cos(1.5707963 * (s - 0.7) / 0.3);
-  relief = wavelength / 17 * profile * texture.fadeDetail(wavelength);
+  relief = wavelength / 17 * profile * pattern.fadeDetail(wavelength);
 
   streaks = noise.gradientLattice((p - wind * (windSpeed * scale * time)) / [0.25 * wavelength, 0.25 * wavelength, 0.25 * wavelength] + [3, 7, 11]);
   heavy = (1 - profile) * (1 - profile) * (1 - profile);
   sand = color.mixOklab([0.76, 0.64, 0.44], [0.30, 0.26, 0.22], 0.5 * heavy);
-  col = color.mixOklab(sand, [0.86, 0.76, 0.58], 0.25 * blowing * texture.mask(streaks, 0.3, 0.2) * texture.fadeDetail(0.25 * wavelength));
+  col = color.mixOklab(sand, [0.86, 0.76, 0.58], 0.25 * blowing * pattern.mask(streaks, 0.3, 0.2) * pattern.fadeDetail(0.25 * wavelength));
   // Stand-in of the rippled sand: the heavy minerals average (1 - sin)^3
   // over a ripple, 0.166, and the streaks lighten 15% of the sand while the
   // wind lifts it. Declared before the grained colour, whose stand-in reads it.
