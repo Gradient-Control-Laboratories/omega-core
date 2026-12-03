@@ -9,6 +9,7 @@
 package compile
 
 import (
+	"encoding/base64"
 	"errors"
 	"fmt"
 	"strings"
@@ -20,10 +21,12 @@ import (
 	"github.com/Gradient-Control-Laboratories/omega-core/assembler/ui"
 	"github.com/Gradient-Control-Laboratories/omega-core/assembler/variation"
 	"github.com/Gradient-Control-Laboratories/omega-core/backend/audio"
+	"github.com/Gradient-Control-Laboratories/omega-core/backend/mesh"
 	"github.com/Gradient-Control-Laboratories/omega-core/backend/wgsl"
 	"github.com/Gradient-Control-Laboratories/omega-core/internal/build"
 	"github.com/Gradient-Control-Laboratories/omega-core/internal/meshimport"
 	"github.com/Gradient-Control-Laboratories/omega-core/program"
+	"github.com/Gradient-Control-Laboratories/omega-core/program/noise/spinodoid"
 )
 
 // ProgressFunc reports compilation or meshing progress milestones.
@@ -40,6 +43,9 @@ type Request struct {
 	// AnalyticNormals asks for each return's analytic gradient to be emitted
 	// as gsl_gradField, for the Render panel's Analytic normals.
 	AnalyticNormals bool `json:"analyticNormals,omitempty"`
+	// SpinodoidHash is the hash of the spinodoid texture the viewer holds, so an
+	// unchanged texture is not sent again.
+	SpinodoidHash string `json:"spinodoidHash,omitempty"`
 }
 
 // GradientNote is a return whose analytic normal is not available, so the
@@ -78,6 +84,11 @@ type Response struct {
 	// MeshSdfBindings carries the preview grid the shader samples for each of
 	// MeshSdfSlots.
 	MeshSdfBindings []wgsl.MeshSdfBinding `json:"meshSdfBindings,omitempty"`
+
+	// SpinodoidBinding carries the spinodoid tables the shader reads as
+	// spinodoidTex. Its texels are left out when the request's SpinodoidHash
+	// already names them.
+	SpinodoidBinding *wgsl.SpinodoidBinding `json:"spinodoidBinding,omitempty"`
 
 	// GradientNotes lists the returns without an analytic normal, when the
 	// request asked for AnalyticNormals.
@@ -173,6 +184,14 @@ func Process(req Request, sourcePaths []string, progressFn ProgressFunc) *Respon
 			}
 			resp.MeshSdfBindings = bindings
 		}
+		if len(renderRes.SpinodoidSlots) > 0 {
+			binding, err := spinodoidBinding(renderProg, renderRes.SpinodoidSlots, req.SpinodoidHash)
+			if err != nil {
+				resp.Errors = UnwrapProgramErrors(req.Source, err)
+				return resp
+			}
+			resp.SpinodoidBinding = binding
+		}
 		resp.Parts = renderRes.Parts
 	}
 
@@ -225,6 +244,33 @@ func meshBindings(asmRes *assembler.Result, slots []wgsl.MeshSdfSlot, find meshi
 		}
 	}
 	return wgsl.BuildMeshSdfBindings(slots, grids), nil
+}
+
+// spinodoidBinding bakes the table each of prog's spinodoid calls reads and
+// packs them as the texture the viewer binds as spinodoidTex. Without it the
+// shader reads an empty table, where every spinodoid is 0. held is the hash of
+// the texture the viewer already has; when it matches, no texels are sent.
+func spinodoidBinding(prog *program.Program, slots []wgsl.SpinodoidSlot, held string) (*wgsl.SpinodoidBinding, error) {
+	// The bake builds the program in fidget and clears its oracle table after,
+	// so it waits for any mesh bake or meshing in progress.
+	MeshesMu.Lock()
+	bakes, err := mesh.BakeSpinodoids(prog)
+	MeshesMu.Unlock()
+	if err != nil {
+		return nil, err
+	}
+	tables := make(map[string]spinodoid.BakedTable, len(bakes))
+	texels := make(map[string][]byte, len(bakes))
+	for key, baked := range bakes {
+		table := baked.GPUTable(key)
+		raw, err := base64.StdEncoding.DecodeString(table.TexelsB64)
+		if err != nil {
+			return nil, fmt.Errorf("spinodoid table %s: %w", key, err)
+		}
+		tables[key] = table
+		texels[table.ContentID] = raw
+	}
+	return wgsl.PackSpinodoidBinding(slots, tables, texels, held)
 }
 
 // AssemblerOptions are the assembler options a viewer compile uses: UI
