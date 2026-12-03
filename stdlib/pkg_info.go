@@ -121,6 +121,27 @@ func All() []PkgInfo {
 	return out
 }
 
+// SourceFile is one .gsl file of a library package.
+type SourceFile struct {
+	Name   string // file name, e.g. "booleans_basic.gsl"
+	Source string
+}
+
+// SourceFiles returns importPath's .gsl files in parse order (package.yaml's,
+// for a package of several), each with its file name. All joins the same
+// sources without names.
+func SourceFiles(importPath string) ([]SourceFile, error) {
+	names, sources, err := stdpkg.LoadNamedSources(stdlibFS, importPath)
+	if err != nil {
+		return nil, err
+	}
+	files := make([]SourceFile, len(names))
+	for i := range names {
+		files[i] = SourceFile{Name: names[i], Source: sources[i]}
+	}
+	return files, nil
+}
+
 // pathByPrefix inverts the import statement: it maps the prefix a reference
 // uses to the import path that prefix stands for ("beam" -> "lattice/beam").
 // The assembler needs this to auto-import a library the source referenced but

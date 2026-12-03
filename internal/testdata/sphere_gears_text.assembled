@@ -115,8 +115,6 @@ divideByScalar(v, s) {
 
 sqrt2 = 1.4142135623730951
 
-import vector "vector";
-
 intersectRound(a, b, radius) {
    inset1 = max((a + radius), 0)
    inset2 = max((b + radius), 0)
@@ -142,6 +140,8 @@ unionChamfer(a, b, offset) {
 differenceChamfer(target, tool, offset) {
    return intersectChamfer(target, neg(tool), offset);
 }
+
+import vector "vector";
 
 intersectChamferNormalized(a, b, depth, normalA, normalB) {
    face = max(a, b)
