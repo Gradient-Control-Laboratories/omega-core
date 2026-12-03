@@ -1,4 +1,4 @@
-// Scene Size: 100
+@scene(100)
 
 // Debug scene: one natural.lava ball with its crustDepth tier, alone, at a
 // small scene size — isolates the cost of the crust-roughness displacement
