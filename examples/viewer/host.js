@@ -8,6 +8,10 @@
 // editable is true when the host compiles: the document can be edited, saved and meshed.
 export const editable = true;
 
+// saves is true when the host keeps documents: saveExample() writes one, and the page offers
+// Save As. A host that compiles but keeps nothing sets it false.
+export const saves = true;
+
 // attach is where a host adds to the page. main.js calls it once, when the page's panels are up,
 // with page = { getSource, setSource, compile, setErrorActions }: the document's source, a way to
 // replace it, the compile path, and a way to set the quick fixes an error in the editor offers,

@@ -10,6 +10,9 @@
 
 export const editable = false;
 
+// A page that compiles nothing saves nothing (see host.js).
+export const saves = false;
+
 // attach is where a host adds to the page (see host.js). This one adds nothing.
 export function attach(_page) {}
 

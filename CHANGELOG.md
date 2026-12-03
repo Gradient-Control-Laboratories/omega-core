@@ -204,6 +204,9 @@ from `1.0.0` onward).
   radius that can. Exact outside, and the body's box holds the swing radius. The six-argument `web`
   is unchanged. `examples/shaft_crank.gsl` now counterweights its webs, with `balance` and `margin`
   sliders.
+- The viewer's hosts export `saves`: a host that keeps no documents sets it false and the page
+  hides Save As. `host.js` sets it true and `host-static.js` false, so `gsl serve`, `gsl viewer`
+  and `gsl export` are unchanged (an exported page already hid Save As).
 - The viewer can mesh in the browser again, for a host that feeds it. `examples/viewer/mesh/` holds
   marching cubes on a WebGPU compute device, dual contouring of a tape with fidget-wasm, the
   Manifold booleans and the 3MF writer. A host says what it answers with three flags beside

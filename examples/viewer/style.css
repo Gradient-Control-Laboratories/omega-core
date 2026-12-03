@@ -1224,6 +1224,11 @@ body.read-only-host #material-panel {
     display: none;
 }
 
+/* A host that keeps no documents offers no Save As (host.js, `saves`). */
+body.no-save-host #btn-save-as {
+    display: none;
+}
+
 /* A page opened with ?embed sits in another page and shows the one document
  * its address names: no menu of documents, so no top bar. main.js moves the
  * Code button in with the viewport's buttons, where it is an icon like them,
