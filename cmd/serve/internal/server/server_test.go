@@ -121,7 +121,7 @@ func TestExamplesAndExampleEndpoints(t *testing.T) {
 	}
 
 	// 3. Path traversal & invalid extension rejection
-	for _, badName := range []string{"", "../secret.gsl", "sub/gear.gsl", "notes.txt", ".gsl"} {
+	for _, badName := range []string{"", "../secret.gsl", "viewer/gear.gsl", "notes.txt", ".gsl"} {
 		badRes, err := http.Get(ts.URL + "/api/example?name=" + badName)
 		if err != nil {
 			t.Fatal(err)
@@ -439,7 +439,7 @@ func TestRealViewerAndExamplesIntegration(t *testing.T) {
 		t.Fatalf("walking viewer directory failed: %v", err)
 	}
 
-	// 3. Verify GET /api/examples lists real examples and POST /api/compile compiles gears.gsl.
+	// 3. Verify GET /api/examples lists real examples and POST /api/compile compiles mechanical/gears.gsl.
 	exRes, err := http.Get(ts.URL + "/api/examples")
 	if err != nil {
 		t.Fatal(err)
@@ -457,7 +457,7 @@ func TestRealViewerAndExamplesIntegration(t *testing.T) {
 		t.Fatalf("expected non-empty examples list from %s", realExamplesDir)
 	}
 
-	srcRes, err := http.Get(ts.URL + "/api/example?name=gears.gsl")
+	srcRes, err := http.Get(ts.URL + "/api/example?name=mechanical/gears.gsl")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -470,7 +470,7 @@ func TestRealViewerAndExamplesIntegration(t *testing.T) {
 		t.Fatal(err)
 	}
 	if exPayload.Source == "" {
-		t.Fatal("expected non-empty gears.gsl source")
+		t.Fatal("expected non-empty mechanical/gears.gsl source")
 	}
 
 	compBody, _ := json.Marshal(map[string]any{
@@ -490,6 +490,6 @@ func TestRealViewerAndExamplesIntegration(t *testing.T) {
 		t.Fatal(err)
 	}
 	if len(compOut.Errors) > 0 || compOut.WGSL == "" {
-		t.Fatalf("expected gears.gsl to compile cleanly, got errors=%v", compOut.Errors)
+		t.Fatalf("expected mechanical/gears.gsl to compile cleanly, got errors=%v", compOut.Errors)
 	}
 }

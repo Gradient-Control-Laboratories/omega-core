@@ -229,7 +229,7 @@ return solid;
 // and evaluates: solid in the thread's core, the neck and the shoulder, empty
 // beyond the end.
 func TestShaftThreads_ThreadedExampleCompilesToWGSL(t *testing.T) {
-	src, err := os.ReadFile("../examples/shaft_threaded.gsl")
+	src, err := os.ReadFile("../examples/shaft/threaded.gsl")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -238,7 +238,7 @@ func TestShaftThreads_ThreadedExampleCompilesToWGSL(t *testing.T) {
 	if err != nil {
 		t.Fatalf("shader: %v", err)
 	}
-	t.Logf("examples/shaft_threaded.gsl: %d bytes of WGSL", len(res.Code))
+	t.Logf("examples/shaft/threaded.gsl: %d bytes of WGSL", len(res.Code))
 	groups, err := e.EvalGsl(t.Context(), nil, string(src), "", []string{"threadedShaft"},
 		[][3]float64{{0, 0, 10}, {0, 0, 23}, {8, 0, 33}, {0, 0, 72}})
 	if err != nil {

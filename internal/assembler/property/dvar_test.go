@@ -8,7 +8,7 @@ import (
 	"github.com/Gradient-Control-Laboratories/omega-core/program"
 )
 
-// The can of examples/can.gsl: a cylinder of radius r whose height follows
+// The can of examples/proof/can.gsl: a cylinder of radius r whose height follows
 // from a material budget, the side wall and the two lids costing differently
 // per unit area. Lengths are in r's units; volume and cost scale with them.
 const (

@@ -202,12 +202,12 @@ func TestShaftFixes_SegmentSectionEvaluatedOnce(t *testing.T) {
 		name     string
 		maxBytes int
 	}{
-		{"shaft_pinion", 45000}, // was 87,263 B before vec4 segment return
-		{"shaft_hobbed", 40000}, // was 50,963 B before vec4 segment return; includes .simple stand-in across remap
+		{"pinion", 45000}, // was 87,263 B before vec4 segment return
+		{"hobbed", 40000}, // was 50,963 B before vec4 segment return; includes .simple stand-in across remap
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			src, err := os.ReadFile("../examples/" + tc.name + ".gsl")
+			src, err := os.ReadFile("../examples/shaft/" + tc.name + ".gsl")
 			if err != nil {
 				t.Fatal(err)
 			}
