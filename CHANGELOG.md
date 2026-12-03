@@ -86,7 +86,8 @@ from `1.0.0` onward).
 - **Embedded viewer options for articles**: on a `gsl export` page opened with `?embed`, `&play` starts
   the animation clock as the page opens and `&play=hover` when the pointer first comes over it, its
   sound playing at once if the reader has already clicked on the page and otherwise joining at
-  their first click or key (browsers start audio on nothing else);
+  their first click or key (browsers start audio on nothing else); with `&embed`, a running clock
+  pauses once less than half of the view is on screen and runs on when half is back;
   `&transport` puts a video's controls along the bottom of the view (play / pause, a scrubber, the
   time, and for a program with sound a speaker that turns it on or mutes it) and keeps the
   Parameters panel shut; `&renderScale=0.5` opens at that resolution and

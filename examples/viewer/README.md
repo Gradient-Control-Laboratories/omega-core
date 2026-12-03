@@ -80,7 +80,8 @@ on the address opens one, and adding `&embed` hides the menu, for a page set int
 frame. `&play` starts the animation clock as the page opens, and `&play=hover` starts it when the
 pointer first comes over the page. Browsers start audio only after a click, tap or key press, so
 the sound plays at once if the reader has already clicked somewhere on the page, and otherwise
-joins at their first click or key. `&transport` puts a video's controls along the bottom of the
+joins at their first click or key. With `&embed`, a running clock pauses once less than half of
+the view is on screen and runs on when half of it is back, unless the reader paused it. `&transport` puts a video's controls along the bottom of the
 view (play / pause, a scrubber, the time, and a speaker for a program with sound, which turns the
 sound on or mutes it) and keeps the Parameters panel shut,
 `&renderScale=0.5` opens the page at half resolution, and `&fullscreenScale=0.25` draws at a
