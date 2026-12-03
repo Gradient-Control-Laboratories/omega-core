@@ -27,7 +27,7 @@ fn ease_quadratic(t: f32, noiseTex: texture_3d<f32>) -> f32 {
   return t * t * (3.0 - 2.0 * t);
 }
 
-fn texture_mask(field: f32, edge: f32, width: f32, noiseTex: texture_3d<f32>) -> f32 {
+fn pattern_mask(field: f32, edge: f32, width: f32, noiseTex: texture_3d<f32>) -> f32 {
   let t = clamp((field - edge) / width * 0.5 + 0.5, 0.0, 1.0);
   return ease_quadratic(t, noiseTex);
 }
@@ -41,7 +41,7 @@ fn material_blend(a: mat4x4<f32>, b: mat4x4<f32>, t: f32, noiseTex: texture_3d<f
 }
 
 fn texture_paintMaterial(field: f32, edge: f32, width: f32, matA: mat4x4<f32>, matB: mat4x4<f32>, noiseTex: texture_3d<f32>) -> mat4x4<f32> {
-  return material_blend(matA, matB, texture_mask(field, edge, width, noiseTex), noiseTex);
+  return material_blend(matA, matB, pattern_mask(field, edge, width, noiseTex), noiseTex);
 }
 
 fn color_linearToSrgbChannel(l: f32, noiseTex: texture_3d<f32>) -> f32 {
@@ -118,14 +118,14 @@ fn sdShape(p: vec3<f32>, time: f32, noiseTex: texture_3d<f32>) -> gsl_shape {
 
 fn gsl_colorField(p: vec3<f32>, time: f32, gsl_colorIdx: u32, noiseTex: texture_3d<f32>) -> vec4<f32> {
   if (gsl_colorIdx == 1u) {
-    let matrixLab = vec3<f32>(0.79895276, 0.00000000006467769, 0.000000029780091) - vec3<f32>(0.15 * texture_mask(noise_gradientLattice(p / 10.0, noiseTex) + 0.5 * noise_gradientLattice(p / 5.0, noiseTex) + 0.25 * noise_gradientLattice(p / 2.5, noiseTex), 0.0, 0.4, noiseTex), 0.0, 0.0);
+    let matrixLab = vec3<f32>(0.79895276, 0.00000000006467769, 0.000000029780091) - vec3<f32>(0.15 * pattern_mask(noise_gradientLattice(p / 10.0, noiseTex) + 0.5 * noise_gradientLattice(p / 5.0, noiseTex) + 0.25 * noise_gradientLattice(p / 2.5, noiseTex), 0.0, 0.4, noiseTex), 0.0, 0.0);
     let gsl_tmp_1 = p / 14.0;
     let stoneCell = gsl_cellularScan(gsl_tmp_1, 1, noiseTex).nearCell;
-    let stoneTone = texture_mask(fract(textureLoad(noiseTex, vec3<i32>(floor(stoneCell + vec3<f32>(0.0, 211.0, 0.0))) & vec3<i32>(63), 0).rgb + textureLoad(noiseTex, vec3<i32>(floor((stoneCell + vec3<f32>(0.0, 211.0, 0.0)) / 64.0)) & vec3<i32>(63), 0).rgb).x, 0.5, 0.25, noiseTex);
+    let stoneTone = pattern_mask(fract(textureLoad(noiseTex, vec3<i32>(floor(stoneCell + vec3<f32>(0.0, 211.0, 0.0))) & vec3<i32>(63), 0).rgb + textureLoad(noiseTex, vec3<i32>(floor((stoneCell + vec3<f32>(0.0, 211.0, 0.0)) / 64.0)) & vec3<i32>(63), 0).rgb).x, 0.5, 0.25, noiseTex);
     let stoneLab = vec3<f32>(0.6260399, 0.0026172565, 0.012565923) + vec3<f32>(-0.006606568, 0.020403113, 0.040197507) * stoneTone;
     let f1 = gsl_cellularScan(gsl_tmp_1, 1, noiseTex).f1 * 14.0;
     let stoneEdge = 4.5 - (f1 + 1.2 * noise_gradientLattice(p / 2.5, noiseTex));
-    let surfaceLab = matrixLab + (stoneLab - matrixLab) * texture_mask(stoneEdge, 0.0, 0.5, noiseTex);
+    let surfaceLab = matrixLab + (stoneLab - matrixLab) * pattern_mask(stoneEdge, 0.0, 0.5, noiseTex);
     let pore = max(0.0, 1.0 - noise_cellularF1Lattice(p / 6.0, noiseTex) * 6.0 / 1.2);
     return vec4<f32>(color_oklab2rgb(surfaceLab + (vec3<f32>(0.3705424, 0.00000000002999645, 0.000000013811563) - surfaceLab) * 0.7 * pore, noiseTex), 1.0);
   }

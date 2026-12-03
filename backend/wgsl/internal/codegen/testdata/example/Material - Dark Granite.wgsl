@@ -67,7 +67,7 @@ fn noise_warp(p: vec3<f32>, size: f32, amount: f32, noiseTex: texture_3d<f32>) -
   return p + (coarse + fine * 0.5 * noise_octaveFade(0.5 * size, noiseTex)) * amount * 1.2;
 }
 
-fn texture_mask(field: f32, edge: f32, width: f32, noiseTex: texture_3d<f32>) -> f32 {
+fn pattern_mask(field: f32, edge: f32, width: f32, noiseTex: texture_3d<f32>) -> f32 {
   let t = clamp((field - edge) / width * 0.5 + 0.5, 0.0, 1.0);
   return ease_quadratic(t, noiseTex);
 }
@@ -118,12 +118,12 @@ fn color_rgb2oklab(c: vec3<f32>, noiseTex: texture_3d<f32>) -> vec3<f32> {
   return vec3<f32>(dot(vec3<f32>(0.21045426, 0.7936178, -0.004072047), lms), dot(vec3<f32>(1.9779985, -2.4285922, 0.4505937), lms), dot(vec3<f32>(0.025904037, 0.78277177, -0.80867577), lms));
 }
 
-fn texture_fadeDetail(size: f32, noiseTex: texture_3d<f32>) -> f32 {
-  return 1.0 - texture_mask(gsl_pw, 0.375 * size, 0.125 * size, noiseTex);
+fn pattern_fadeDetail(size: f32, noiseTex: texture_3d<f32>) -> f32 {
+  return 1.0 - pattern_mask(gsl_pw, 0.375 * size, 0.125 * size, noiseTex);
 }
 
-fn texture_fadeTo(gsl_var_value: f32, mean: f32, size: f32, noiseTex: texture_3d<f32>) -> f32 {
-  return mean + (gsl_var_value - mean) * texture_fadeDetail(size, noiseTex);
+fn pattern_fadeTo(gsl_var_value: f32, mean: f32, size: f32, noiseTex: texture_3d<f32>) -> f32 {
+  return mean + (gsl_var_value - mean) * pattern_fadeDetail(size, noiseTex);
 }
 
 fn color_linearToSrgbChannel(l: f32, noiseTex: texture_3d<f32>) -> f32 {
@@ -151,7 +151,7 @@ fn material_make(rough: f32, metal: f32, index: f32, noiseTex: texture_3d<f32>) 
 }
 
 fn texture_reliefRoughness(roughness: f32, slope: f32, size: f32, noiseTex: texture_3d<f32>) -> f32 {
-  return sqrt(roughness * roughness + (1.0 - texture_fadeDetail(size, noiseTex) * gsl_dispDrawn) * slope * slope);
+  return sqrt(roughness * roughness + (1.0 - pattern_fadeDetail(size, noiseTex) * gsl_dispDrawn) * slope * slope);
 }
 
 fn material_blend(a: mat4x4<f32>, b: mat4x4<f32>, t: f32, noiseTex: texture_3d<f32>) -> mat4x4<f32> {
@@ -201,14 +201,14 @@ fn stone_graniteGrains(p: vec3<f32>, s: f32, noiseTex: texture_3d<f32>) -> gsl_s
   let swall = gsl_result_2.v_2;
   let sh = fract(textureLoad(noiseTex, vec3<i32>(floor(small + vec3<f32>(7.0, 29.0, 0.0))) & vec3<i32>(63), 0).rgb + textureLoad(noiseTex, vec3<i32>(floor((small + vec3<f32>(7.0, 29.0, 0.0)) / 64.0)) & vec3<i32>(63), 0).rgb);
   let quartzIn = stone_quartzOf(small, g, s, noiseTex);
-  let sAcross = 2.0 * texture_mask(swall * g, 0.0, 0.05 * s, noiseTex) - 1.0;
+  let sAcross = 2.0 * pattern_mask(swall * g, 0.0, 0.05 * s, noiseTex) - 1.0;
   let smallFar = gsl_result_2.v_4;
   let inQuartz = quartzIn * (0.5 + 0.5 * sAcross) + stone_quartzOf(smallFar, g, s, noiseTex) * (0.5 - 0.5 * sAcross);
   let t = 0.15 * s;
   let gsl_result_3 = stone_grainAt((w + vec3<f32>(5.3, 61.7, 17.1) * s) / t, noiseTex);
   let tiny = gsl_result_3.v_3;
   let twall = gsl_result_3.v_2;
-  let tAcross = 2.0 * texture_mask(twall * t, 0.0, 0.05 * s, noiseTex) - 1.0;
+  let tAcross = 2.0 * pattern_mask(twall * t, 0.0, 0.05 * s, noiseTex) - 1.0;
   let tinyFar = gsl_result_3.v_4;
   let mafic = stone_maficOf(tiny, t, s, quartzIn, noiseTex) * (0.5 + 0.5 * tAcross) + stone_maficOf(tinyFar, t, s, quartzIn, noiseTex) * (0.5 - 0.5 * tAcross);
   let plag = select(0.0, 1.0 - quartzIn, sh.x < 0.15);
@@ -240,13 +240,13 @@ fn stone_graniteMosaic(p: vec3<f32>, s: f32, baseColor: vec3<f32>, fleckColorA: 
   let feldLab = color_rgb2oklab(baseColor, noiseTex);
   let gsl_result_4 = stone_graniteGrains(p, s, noiseTex);
   let bh = gsl_result_4.v_10;
-  let cloud = noise_gradientLattice(p / (0.3 * s) + vec3<f32>(1.7, 9.1, 4.4), noiseTex) + 0.15 * texture_fadeDetail(0.12 * s, noiseTex) * noise_gradientLattice(p / (0.12 * s) + vec3<f32>(8.2, 2.6, 7.3), noiseTex) + 0.4 * noise_gradientLattice(p / (0.9 * s) + vec3<f32>(4.2, 6.6, 1.3), noiseTex);
+  let cloud = noise_gradientLattice(p / (0.3 * s) + vec3<f32>(1.7, 9.1, 4.4), noiseTex) + 0.15 * pattern_fadeDetail(0.12 * s, noiseTex) * noise_gradientLattice(p / (0.12 * s) + vec3<f32>(8.2, 2.6, 7.3), noiseTex) + 0.4 * noise_gradientLattice(p / (0.9 * s) + vec3<f32>(4.2, 6.6, 1.3), noiseTex);
   let dir = normalize(bh - 0.5 + vec3<f32>(0.0001, 0.0, 0.0));
   let along = dot(p, dir);
-  let streak = noise_gradientLattice((p - dir * along) / (0.08 * s) + dir * along / (0.8 * s), noiseTex) * texture_fadeDetail(0.08 * s, noiseTex);
+  let streak = noise_gradientLattice((p - dir * along) / (0.08 * s) + dir * along / (0.8 * s), noiseTex) * pattern_fadeDetail(0.08 * s, noiseTex);
   let bwall = gsl_result_4.v_9;
-  let rim = 1.0 - texture_mask(bwall, 0.06 * s, 0.05 * s, noiseTex);
-  let frost = texture_fadeTo(abs(noise_gradientLattice(p / (0.15 * s) + vec3<f32>(6.1, 4.9, 2.2), noiseTex)), 0.157, 0.15 * s, noiseTex) + 0.5 * texture_fadeTo(abs(noise_gradientLattice(p / (0.06 * s) + vec3<f32>(1.1, 3.5, 8.8), noiseTex)), 0.157, 0.06 * s, noiseTex);
+  let rim = 1.0 - pattern_mask(bwall, 0.06 * s, 0.05 * s, noiseTex);
+  let frost = pattern_fadeTo(abs(noise_gradientLattice(p / (0.15 * s) + vec3<f32>(6.1, 4.9, 2.2), noiseTex)), 0.157, 0.15 * s, noiseTex) + 0.5 * pattern_fadeTo(abs(noise_gradientLattice(p / (0.06 * s) + vec3<f32>(1.1, 3.5, 8.8), noiseTex)), 0.157, 0.06 * s, noiseTex);
   let feldspar = feldLab + vec3<f32>((bh.y - 0.5) * 0.1 + 0.1 * cloud + 0.015 * streak + 0.04 * rim + 0.12 * (frost - 0.235) * (0.5 + rim), 0.0, 0.0) - vec3<f32>(0.0, feldLab.y, feldLab.z) * 0.3 * rim;
   let sh = gsl_result_4.v_5;
   let plagLab = feldLab + vec3<f32>(0.06 + (sh.y - 0.5) * 0.06 + 0.04 * cloud + 0.12 * (frost - 0.235), -0.5 * feldLab.y, -0.5 * feldLab.z);
@@ -255,12 +255,12 @@ fn stone_graniteMosaic(p: vec3<f32>, s: f32, baseColor: vec3<f32>, fleckColorA: 
   let quartzLab = color_rgb2oklab(fleckColorB, noiseTex);
   let glass = vec3<f32>(quartzLab.x + (0.5 - quartzLab.x) * 0.45, quartzLab.y * 0.8, quartzLab.z * 0.8);
   let sf1 = gsl_result_4.v_3;
-  let core = 1.0 - texture_mask(sf1, 0.3, 0.25, noiseTex);
+  let core = 1.0 - pattern_mask(sf1, 0.3, 0.25, noiseTex);
   let sq = gsl_result_4.v_1;
   let small = gsl_result_4.v_2;
   let lean = dot(sq - small - fract(textureLoad(noiseTex, vec3<i32>(floor(small)) & vec3<i32>(63), 0).rgb), normalize(sh - 0.5 + vec3<f32>(0.0, 0.0001, 0.0)));
   let swall = gsl_result_4.v_4;
-  let crack = (1.0 - texture_mask(swall, 0.02 * s, 0.015 * s, noiseTex)) * texture_fadeDetail(0.05 * s, noiseTex);
+  let crack = (1.0 - pattern_mask(swall, 0.02 * s, 0.015 * s, noiseTex)) * pattern_fadeDetail(0.05 * s, noiseTex);
   let quartz = glass + vec3<f32>((sh.z - 0.5) * 0.12 - 0.1 * core + 0.05 * lean + 0.01 * crack + 0.02 * cloud + 0.06 * (frost - 0.235), -0.003 * core, -0.01 * core + (sh.y - 0.5) * 0.02);
   let inQuartz = gsl_result_4.v_6;
   let broad = 0.15 * noise_gradientLattice(p / (3.0 * s) + vec3<f32>(2.9, 8.3, 6.1), noiseTex) + 0.08 * noise_gradientLattice(p / (1.4 * s) + vec3<f32>(9.4, 1.2, 3.8), noiseTex);
@@ -295,7 +295,7 @@ fn stone_granite(p: vec3<f32>, cellSize: f32, baseColor: vec3<f32>, fleckColorA:
   if (max(gsl_pw, gsl_detailPw) < 0.5 * (0.6 * cellSize)) { let gsl_detailOuterPw = gsl_pw; gsl_pw = max(gsl_pw, gsl_detailPw);
     let gsl_result_5 = stone_graniteMosaic(p, cellSize, baseColor, fleckColorA, fleckColorB, noiseTex);
     let crystal = gsl_result_5.v_1;
-    gsl_detailValue = color_oklab2rgb(average + (crystal - average) * texture_fadeDetail(0.6 * cellSize, noiseTex), noiseTex);
+    gsl_detailValue = color_oklab2rgb(average + (crystal - average) * pattern_fadeDetail(0.6 * cellSize, noiseTex), noiseTex);
     gsl_pw = gsl_detailOuterPw;
   }
   var gsl_simpleValue = color_oklab2rgb(average, noiseTex);
@@ -324,7 +324,7 @@ fn stone_graniteFacetFinish(p: vec3<f32>, cellSize: f32, rough: f32, tilt: f32, 
     let small = gsl_result_6.v_2;
     let facet = (fract(textureLoad(noiseTex, vec3<i32>(floor(small + vec3<f32>(17.0, 53.0, 0.0))) & vec3<i32>(63), 0).rgb + textureLoad(noiseTex, vec3<i32>(floor((small + vec3<f32>(17.0, 53.0, 0.0)) / 64.0)) & vec3<i32>(63), 0).rgb) - 0.5) * 2.0;
     let lean = dot(sq - small - fract(textureLoad(noiseTex, vec3<i32>(floor(small)) & vec3<i32>(63), 0).rgb), facet) * g * tilt;
-    let gsl_simpleFull = material_withDisplacement(material_blend(base, material_make(glassy, gleam, 1.55, noiseTex), quartz, noiseTex), quartz * lean * texture_fadeDetail(g, noiseTex), noiseTex);
+    let gsl_simpleFull = material_withDisplacement(material_blend(base, material_make(glassy, gleam, 1.55, noiseTex), quartz, noiseTex), quartz * lean * pattern_fadeDetail(g, noiseTex), noiseTex);
     gsl_simpleValue = mat4x4<f32>(mix(gsl_simpleValue[0], gsl_simpleFull[0], gsl_simpleDetail), mix(gsl_simpleValue[1], gsl_simpleFull[1], gsl_simpleDetail), mix(gsl_simpleValue[2], gsl_simpleFull[2], gsl_simpleDetail), mix(gsl_simpleValue[3], gsl_simpleFull[3], gsl_simpleDetail));
   }
   let facets = gsl_simpleValue;

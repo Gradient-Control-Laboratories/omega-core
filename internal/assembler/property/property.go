@@ -325,7 +325,7 @@ func (f *frame) lookup(name string) (Value, error) {
 		var v Value
 		var err error
 		switch {
-		case destructured && s.nameable && isQualifiedCall(mb.value) && isOpaqueDomain(f.eng.dom):
+		case destructured && s.nameable && s.isQualifiedMultiCall(mb.value, 0) && isOpaqueDomain(f.eng.dom):
 			// A DESTRUCTURED LIBRARY CALL IS A GIVEN, like every other qualified
 			// call in a domain that splices them opaquely — which has no way to
 			// say "return k of an opaque call" as a value. It does not need one:
@@ -1008,7 +1008,7 @@ func (f *frame) evalCall(fc *program.FnCall) (Value, error) {
 			return nil, fmt.Errorf("cannot evaluate multi-return function %q.%q in a property",
 				fc.Reference.Prefix, fc.Reference.Name)
 		}
-		return f.inlineReturnIn(scope, fc, fn, args, 0)
+		return f.inlineReturnIn(scope, fc, fn, args)
 	}
 	if program.IsBuiltin(fc.Reference.Name) {
 		return f.eng.dom.Builtin(fc.Reference.Name, args)
@@ -1033,27 +1033,87 @@ func (f *frame) inlineCall(fc *program.FnCall, args []Value) (Value, error) {
 	if len(fn.Returns) != 1 {
 		return nil, fmt.Errorf("cannot evaluate multi-return function %q in a property", fc.Reference.Name)
 	}
-	return f.inlineReturn(fc, fn, args, 0)
+	return f.inlineReturnIn(f, fc, fn, args)
 }
 
-// inlineReturn binds fn's parameters to the argument values and evaluates one of
-// its returns in that child scope: return 0 for an ordinary call, the name's own
-// index for a destructuring assignment.
-func (f *frame) inlineReturn(fc *program.FnCall, fn *program.Function, args []Value, index int) (Value, error) {
-	return f.inlineReturnIn(f, fc, fn, args, index)
-}
-
-// inlineReturnIn is inlineReturn with the body's lexical scope given separately
+// inlineReturnIn binds fn's parameters to the argument values and evaluates its
+// single return in a child scope, with the body's lexical scope given separately
 // from the frame the argument operands belong to: an imported function resolves
 // names in its own package, while its arguments were written at the call site.
-func (f *frame) inlineReturnIn(scope *frame, fc *program.FnCall, fn *program.Function, args []Value, index int) (Value, error) {
+func (f *frame) inlineReturnIn(scope *frame, fc *program.FnCall, fn *program.Function, args []Value) (Value, error) {
 	if len(args) != len(fn.Parameters) {
 		return nil, fmt.Errorf("function %q expects %d arguments, got %d", fc.Reference.Name, len(fn.Parameters), len(args))
+	}
+	return f.callFrame(scope, fc, fn, args).eval(fn.Returns[0])
+}
+
+const maxMultiForwardDepth = 32
+
+// inlineReturnK evaluates return slot index of fn for a destructuring call site.
+// When fn has a single return expression that tail-forwards another multi-return
+// call (directly or through remap), index selects from that forwarded call
+// rather than indexing fn.Returns directly.
+func (f *frame) inlineReturnK(scope *frame, fc *program.FnCall, fn *program.Function, args []Value, index int) (Value, error) {
+	if len(args) != len(fn.Parameters) {
+		return nil, fmt.Errorf("function %q expects %d arguments, got %d", fc.Reference.Name, len(fn.Parameters), len(args))
+	}
+	child := f.callFrame(scope, fc, fn, args)
+	if len(fn.Returns) == 1 && child.forwardsMultiReturn(fn.Returns[0], 0) {
+		return child.returnK(fc.Reference.Name, fn.Returns[0], index)
 	}
 	if index >= len(fn.Returns) {
 		return nil, fmt.Errorf("function %q returns %d values, cannot take return %d", fc.Reference.Name, len(fn.Returns), index+1)
 	}
-	return f.callFrame(scope, fc, fn, args).eval(fn.Returns[index])
+	return child.eval(fn.Returns[index])
+}
+
+// forwardsMultiReturn reports whether op, returned as the sole expression of a
+// function body evaluated in f, forwards a multi-return call (directly, through
+// remap, or through further tail-forwarding functions).
+func (f *frame) forwardsMultiReturn(op *program.Operand, depth int) bool {
+	if op == nil || depth > maxMultiForwardDepth {
+		return false
+	}
+	switch t := op.T.(type) {
+	case *program.Operand_FnCall:
+		fc := t.FnCall
+		if fc.Reference == nil || program.IsBuiltin(fc.Reference.Name) {
+			return false
+		}
+		scope := f
+		if fc.Reference.Prefix != "" {
+			ns := f.eng.imports[fc.Reference.Prefix]
+			if ns == nil {
+				return isOpaqueDomain(f.eng.dom)
+			}
+			scope = f.namespaceFrame(ns)
+		}
+		fn := scope.resolveFunc(fc.Reference.Name, len(fc.Arguments))
+		if fn == nil {
+			return false
+		}
+		if len(fn.Returns) > 1 {
+			return true
+		}
+		if len(fn.Returns) == 1 {
+			inner := scope
+			if len(fn.FnTypes) > 0 || (len(fn.Parameters) > 0 && len(fn.Parameters) == len(fc.Arguments)) {
+				inner = &frame{eng: f.eng, parent: scope, funcs: collectFunctions(fn.FnTypes)}
+				if len(fn.Parameters) > 0 && len(fn.Parameters) == len(fc.Arguments) {
+					inner.argOps = make(map[string]argBinding, len(fn.Parameters))
+					for i, param := range fn.Parameters {
+						inner.argOps[param.Name] = argBinding{op: fc.Arguments[i], frame: f}
+					}
+				}
+			}
+			return inner.forwardsMultiReturn(fn.Returns[0], depth+1)
+		}
+	case *program.Operand_Expression:
+		if t.Expression.Operation == program.Operation_REMAP && len(t.Expression.Operands) == 2 {
+			return f.forwardsMultiReturn(t.Expression.Operands[0], depth)
+		}
+	}
+	return false
 }
 
 // callFrame is the child scope a call's body evaluates in: fn's locals and
@@ -1136,7 +1196,7 @@ func (f *frame) returnK(name string, op *program.Operand, index int) (Value, err
 				return nil, fmt.Errorf("cannot evaluate call to unknown function %q.%q with %d arguments",
 					fc.Reference.Prefix, fc.Reference.Name, len(args))
 			}
-			return f.inlineReturnIn(scope, fc, fn, args, index)
+			return f.inlineReturnK(scope, fc, fn, args, index)
 		}
 		args, err := f.evalAll(fc.Arguments)
 		if err != nil {
@@ -1146,7 +1206,7 @@ func (f *frame) returnK(name string, op *program.Operand, index int) (Value, err
 		if fn == nil {
 			return nil, fmt.Errorf("cannot evaluate call to unknown function %q with %d arguments", fc.Reference.Name, len(args))
 		}
-		return f.inlineReturn(fc, fn, args, index)
+		return f.inlineReturnK(f, fc, fn, args, index)
 
 	case *program.Operand_Expression:
 		if t.Expression.Operation == program.Operation_REMAP && len(t.Expression.Operands) == 2 {
@@ -1176,15 +1236,34 @@ func isOpaqueDomain(dom Domain) bool {
 	return ok
 }
 
-// isQualifiedCall reports whether op is a call to another package's function,
-// or a remap of one — the two forms a destructuring assignment binds.
-func isQualifiedCall(op *program.Operand) bool {
+// isQualifiedMultiCall reports whether op is a call to another package's
+// function, a remap of one, or a same-package function call that tail-forwards
+// to one — the forms a package-scope destructuring assignment binds opaquely.
+func (f *frame) isQualifiedMultiCall(op *program.Operand, depth int) bool {
+	if op == nil || depth > maxMultiForwardDepth {
+		return false
+	}
 	switch t := op.T.(type) {
 	case *program.Operand_FnCall:
-		return t.FnCall.Reference != nil && t.FnCall.Reference.Prefix != ""
+		fc := t.FnCall
+		if fc.Reference == nil || program.IsBuiltin(fc.Reference.Name) {
+			return false
+		}
+		if fc.Reference.Prefix != "" {
+			return true
+		}
+		fn := f.resolveFunc(fc.Reference.Name, len(fc.Arguments))
+		if fn == nil || len(fn.Returns) != 1 {
+			return false
+		}
+		scope := f
+		if len(fn.FnTypes) > 0 {
+			scope = &frame{eng: f.eng, parent: f, funcs: collectFunctions(fn.FnTypes)}
+		}
+		return scope.isQualifiedMultiCall(fn.Returns[0], depth+1)
 	case *program.Operand_Expression:
 		if t.Expression.Operation == program.Operation_REMAP && len(t.Expression.Operands) == 2 {
-			return isQualifiedCall(t.Expression.Operands[0])
+			return f.isQualifiedMultiCall(t.Expression.Operands[0], depth)
 		}
 	}
 	return false

@@ -9,13 +9,14 @@
     <link rel="stylesheet" href="editor/editor.css">
     <link rel="stylesheet" href="docs/docs.css">
     <link rel="stylesheet" href="docs/help-panel.css">
-    <link rel="icon" type="image/svg+xml" href="icons/cube-lightning.svg">
+    <link rel="icon" type="image/svg+xml" href="favicon.svg">
 </head>
 
 <body>
     <div id="app-shell">
         <header id="top-bar">
             <div id="top-bar-left">
+                <img id="omega-logo" src="favicon.svg" width="24" height="24" alt="Omega">
                 <button id="btn-toggle-code" class="btn-regular" type="button" aria-pressed="false" title="Toggle GSL code editor panel">
                     <img src="icons/code.svg" width="16" height="16" alt="">
                     <span>Code</span>
@@ -309,12 +310,12 @@
     <script type="importmap">
         {
             "imports": {
-                "three": "./vendor/three/three.webgpu.js",
-                "three/webgpu": "./vendor/three/three.webgpu.js",
-                "three/tsl": "./vendor/three/three.tsl.js",
-                "three/addons/": "./vendor/three/jsm/",
-                "manifold-3d": "./vendor/manifold/manifold.js",
-                "codemirror": "./vendor/codemirror/codemirror.js",
+                "three": "./lib/three/three.webgpu.js",
+                "three/webgpu": "./lib/three/three.webgpu.js",
+                "three/tsl": "./lib/three/three.tsl.js",
+                "three/addons/": "./lib/three/jsm/",
+                "manifold-3d": "./lib/manifold/manifold.js",
+                "codemirror": "./lib/codemirror/codemirror.js",
                 "viewer": "./render/viewer.js"
             }
         }

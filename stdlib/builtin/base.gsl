@@ -52,6 +52,10 @@ nothing = 1e5;
 /// never shaves float-level overshoot off a face that touches it.
 boxPad = 0.01;
 
+// =========================================================
+// LIST HELPERS
+// =========================================================
+
 /// First element of a list. A scalar behaves as a list of length one, so
 /// firstOf(x) == x — handy for arguments that broadcast a single value or
 /// accept a per-slot list. Pairs with lastOf().

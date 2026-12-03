@@ -1,5 +1,4 @@
-// Scene Size: 500
-// Scene Grid: 83.3
+@scene(500, 6.002400960384154)
 
 // A sampler of the procedural material library (material/bulk/stone, material/bulk/wood,
 // material/coat/weathering, material/collection/playful, material/bulk/natural): each preset pairs

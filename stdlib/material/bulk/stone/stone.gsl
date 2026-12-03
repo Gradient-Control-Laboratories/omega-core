@@ -17,7 +17,8 @@
 import "noise";
 import "color";
 import "material";
-import "texture";
+import "material/texture";
+import "pattern";
 import "ease";
 import "material/coat/coating";
 
@@ -40,7 +41,7 @@ fbm3At(q, size, gain, lacunarity) {
   return gradientAt(q, size) + gain * gradientAt(q, size / lacunarity) + gain * gain * gradientAt(q, size / (lacunarity * lacunarity));
 }
 
-// q moved by gradient noise size across and strength deep (texture.domainWarp
+// q moved by gradient noise size across and strength deep (pattern.domainWarp
 // at an explicit point, with the same decorrelating offsets).
 warpAt(q, size, strength) {
   return q + [gradientAt(q, size), gradientAt(q + [37.0, 0.0, 0.0], size), gradientAt(q + [0.0, 59.0, 0.0], size)] * strength;
@@ -88,13 +89,13 @@ veinedMarble(q, sheets, foldSize, foldDepth, veinScale, veinWidth, sharpness, cr
   nearFeature = nearCell + noiseHash3(nearCell);
   farFeature = farCell + noiseHash3(farCell);
   wallNormal = normalize(farFeature - nearFeature);
-  sheetLike = texture.mask(abs(wallNormal.x), facing, 0.1);
+  sheetLike = pattern.mask(abs(wallNormal.x), facing, 0.1);
   // Whether the wall cracked comes from smooth noise read at the wall's own
   // midpoint, so neighbouring walls decide alike and cracks chain into long
   // veins instead of breaking into separate strokes; crackShare of the walls
   // crack.
   crackNoise = gradientAt((nearFeature + farFeature) * 0.5 * veinScale + [3, 11, 7], veinScale * 1.5);
-  crackGate = sheetLike * texture.mask(crackNoise, (0.5 - crackShare) * 0.6, 0.04);
+  crackGate = sheetLike * pattern.mask(crackNoise, (0.5 - crackShare) * 0.6, 0.04);
   // Or as sheets: where fractal noise crosses zero, long and continuous once
   // the frame stretches it along the vein direction; |noise| grows at about
   // 1.4 per veinScale across a surface, so this is the distance in mm.
@@ -106,29 +107,29 @@ veinedMarble(q, sheets, foldSize, foldDepth, veinScale, veinWidth, sharpness, cr
   // Width along the vein, from a fifth to about one and a half times
   // veinWidth; the same noise shifts the vein's tint toward the accent.
   along = gradientAt(q + [71, 13, 29], veinScale * 0.7);
-  halfWidth = 0.5 * veinWidth * (0.2 + 1.3 * texture.mask(along, -0.1, 0.5));
-  zone = texture.mask(gradientAt(q + [5, 101, 37], clusterSize), clusterLevel, 0.06);
-  vein = zone * cracked * (1 - texture.mask(wall, halfWidth, max(halfWidth / sharpness, pixelSize())));
+  halfWidth = 0.5 * veinWidth * (0.2 + 1.3 * pattern.mask(along, -0.1, 0.5));
+  zone = pattern.mask(gradientAt(q + [5, 101, 37], clusterSize), clusterLevel, 0.06);
+  vein = zone * cracked * (1 - pattern.mask(wall, halfWidth, max(halfWidth / sharpness, pixelSize())));
   // Kept close to the wall, where the pair of cells either side is still
   // the pair that names it, so the band never ends at a hard edge.
-  halo = haloStrength * zone * cracked * (1 - texture.mask(wall, 2.5 * halfWidth, 1.5 * halfWidth));
+  halo = haloStrength * zone * cracked * (1 - pattern.mask(wall, 2.5 * halfWidth, 1.5 * halfWidth));
 
   // The finer network: cells a third the size, half their walls cracked,
   // facing the same way a little more loosely, and strongest in the zones.
   g1, g2, nearFine, farFine = noise.cellularF1F2PairLattice((jagged + [31, 17, 5]) / (veinScale / 3));
   fineWall = (g2 - g1) * veinScale / 6;
   fineNormal = normalize(farFine + noiseHash3(farFine) - nearFine - noiseHash3(nearFine));
-  fineCracked = (0.3 + 0.7 * zone) * texture.mask(abs(fineNormal.x), facing * 0.7, 0.1) * (noiseHash3(nearFine + farFine + [5, 2, 13]).x < 0.5 ? 1 : 0);
+  fineCracked = (0.3 + 0.7 * zone) * pattern.mask(abs(fineNormal.x), facing * 0.7, 0.1) * (noiseHash3(nearFine + farFine + [5, 2, 13]).x < 0.5 ? 1 : 0);
   fineHalf = 0.3 * halfWidth;
-  fine = fineStrength * fineCracked * (1 - texture.mask(fineWall, fineHalf, max(fineHalf / sharpness, pixelSize())));
+  fine = fineStrength * fineCracked * (1 - pattern.mask(fineWall, fineHalf, max(fineHalf / sharpness, pixelSize())));
 
-  cloud = texture.mask(gradientAt(folded + [19, 3, 47], veinScale * 1.5) + 0.5 * gradientAt(folded + [19, 3, 47], veinScale * 0.75), 0.15, 0.35);
-  grain = (noiseHash3(floor(p / 0.35) + [9, 0, 0]).x - 0.5) * 0.025 * texture.fadeDetail(0.35);
+  cloud = pattern.mask(gradientAt(folded + [19, 3, 47], veinScale * 1.5) + 0.5 * gradientAt(folded + [19, 3, 47], veinScale * 0.75), 0.15, 0.35);
+  grain = (noiseHash3(floor(p / 0.35) + [9, 0, 0]).x - 0.5) * 0.025 * pattern.fadeDetail(0.35);
 
   groundLab = color.rgb2oklab(groundColor);
   ground = groundLab + (color.rgb2oklab(cloudColor) - groundLab) * clamp(0.5 * cloud + halo, 0, 1) + [grain, 0, 0];
   veinLab = color.rgb2oklab(veinColor);
-  tinted = veinLab + (color.rgb2oklab(accentColor) - veinLab) * texture.mask(along, 0.3, 0.25);
+  tinted = veinLab + (color.rgb2oklab(accentColor) - veinLab) * pattern.mask(along, 0.3, 0.25);
   return color.oklab2rgb(ground + (tinted - ground) * max(vein, 0.7 * fine));
 }
 
@@ -244,7 +245,7 @@ sheetEdge(q, size, depth) {
 softLine(distance, halfWidth, soft) {
   drawn = max(halfWidth, 0.5 * pixelSize());
   blur = max(soft, 0.5 * pixelSize());
-  return (1 - texture.mask(distance, drawn, blur)) * halfWidth / drawn;
+  return (1 - pattern.mask(distance, drawn, blur)) * halfWidth / drawn;
 }
 
 // Statuario's vein network, read at p in the vein frame: a main network of
@@ -259,17 +260,17 @@ statuarioNetwork() {
   // it) comes from noise; what belongs to one wall (whether it cracked)
   // comes from its hash and touches only the line itself,
   // since the nearest wall changes abruptly where two walls are equally near.
-  width = 0.12 + 1.0 * texture.mask(noise.gradient(25) + 0.5 * noise.gradient(9), 0.05, 0.3);
-  tone = 0.6 + 0.4 * texture.mask(noise.gradient(18), -0.1, 0.25);
+  width = 0.12 + 1.0 * pattern.mask(noise.gradient(25) + 0.5 * noise.gradient(9), 0.05, 0.3);
+  tone = 0.6 + 0.4 * pattern.mask(noise.gradient(18), -0.1, 0.25);
   cracked = wallHash.x < 0.7 ? 1 : 0.15;
-  fringe = tone * texture.mask(noise.gradient(2.5), -0.1, 0.25);
+  fringe = tone * pattern.mask(noise.gradient(2.5), -0.1, 0.25);
   vein = max(cracked * tone * softLine(wall, width, 0.45 + 0.3 * width), 0.35 * fringe * softLine(wall, 1.5 * width, 0.3 + 0.5 * width));
-  smoke = texture.mask(noise.gradient(7), 0.05, 0.2);
-  halo = tone * (0.15 + 0.85 * smoke) * (1 - texture.mask(wall, 2 * width + 1, 1 + 1.5 * width)) + 0.5 * tone * smoke * (1 - texture.mask(wall, 3, 3));
+  smoke = pattern.mask(noise.gradient(7), 0.05, 0.2);
+  halo = tone * (0.15 + 0.85 * smoke) * (1 - pattern.mask(wall, 2 * width + 1, 1 + 1.5 * width)) + 0.5 * tone * smoke * (1 - pattern.mask(wall, 3, 3));
   midWall, midHash = sheetEdge(jagged + [31, 17, 5], 15, 15);
-  midTone = texture.mask(noise.gradient(9), -0.15, 0.2);
+  midTone = pattern.mask(noise.gradient(9), -0.15, 0.2);
   mid = (0.3 + 0.35 * midHash.z) * (midHash.x < 0.7 ? 1 : 0) * midTone * softLine(midWall, 0.15 + 0.3 * midHash.y, 0.6);
-  midHalo = 0.5 * midTone * smoke * (1 - texture.mask(midWall, 1.2, 1.2));
+  midHalo = 0.5 * midTone * smoke * (1 - pattern.mask(midWall, 1.2, 1.2));
   return max(vein, mid), max(halo, 0.6 * midHalo);
 }
 
@@ -283,8 +284,8 @@ statuarioNetwork() {
 /// only; pair it with physical.marble.
 statuario(@direction direction) {
   vein, halo = remap(statuarioNetwork(), veinFrame(direction, 1.1, 1));
-  cloud = texture.mask(noise.fbm(30, 3, 0.5, 2), -0.05, 0.35);
-  grain = noise.fbm(0.8, 2, 0.5, 2) + (noiseHash3(floor(p / 0.25) + [9, 0, 0]).x - 0.5) * texture.fadeDetail(0.25);
+  cloud = pattern.mask(noise.fbm(30, 3, 0.5, 2), -0.05, 0.35);
+  grain = noise.fbm(0.8, 2, 0.5, 2) + (noiseHash3(floor(p / 0.25) + [9, 0, 0]).x - 0.5) * pattern.fadeDetail(0.25);
   groundLab = color.rgb2oklab([0.965, 0.965, 0.97]);
   ground = groundLab + [-0.06 * cloud - 0.11 * halo + 0.012 * grain, 0, 0];
   veinLab = color.rgb2oklab([0.20, 0.21, 0.22]);
@@ -299,9 +300,9 @@ statuario(@direction direction) {
 // and the short darker dashes inside them (0..1).
 carraraWisps() {
   w = noise.warp(30, 6);
-  zone = remap(texture.mask(noise.fbm(18, 3, 0.6, 2), 0.1, 0.35), w);
+  zone = remap(pattern.mask(noise.fbm(18, 3, 0.6, 2), 0.1, 0.35), w);
   feathered = remap(noise.warp(2, 0.6), w);
-  dash = remap(texture.mask(noise.fbm(3.5, 3, 0.55, 2), 0.34, 0.25), [feathered.x, feathered.y, feathered.z / 2.5]);
+  dash = remap(pattern.mask(noise.fbm(3.5, 3, 0.55, 2), 0.34, 0.25), [feathered.x, feathered.y, feathered.z / 2.5]);
   return zone, dash;
 }
 
@@ -312,7 +313,7 @@ carraraWisps() {
 carrara(@direction direction) {
   zone, dash = remap(carraraWisps(), veinFrame(direction, 1.4, 4));
   cloud = noise.fbm(16, 3, 0.45, 2);
-  grain = 0.3 * noise.fbm(1, 2, 0.6, 2) + (noiseHash3(floor(p / 0.3) + [9, 0, 0]).x - 0.5) * 1.3 * texture.fadeDetail(0.3);
+  grain = 0.3 * noise.fbm(1, 2, 0.6, 2) + (noiseHash3(floor(p / 0.3) + [9, 0, 0]).x - 0.5) * 1.3 * pattern.fadeDetail(0.3);
   groundLab = color.rgb2oklab([0.956, 0.957, 0.957]);
   ground = groundLab + [0.035 * cloud + 0.03 * grain - 0.04 * zone - 0.13 * zone * zone * dash, 0.0005 * zone, -0.003 * zone - 0.004 * dash];
   slab = color.oklab2rgb(ground);
@@ -387,7 +388,7 @@ graniteGrains(s) {
   sq = (w + noise.warp(0.5 * s, 0.08 * s) - p + [37.1, 11.3, 5.9] * s) / g;
   sf1, swall, small, smallFar = grainAt(sq);
   sh = noiseHash3(small + [7, 29, 0]);
-  sAcross = 2 * texture.mask(swall * g, 0, 0.05 * s) - 1;
+  sAcross = 2 * pattern.mask(swall * g, 0, 0.05 * s) - 1;
   quartzIn = quartzOf(small, g, s);
   inQuartz = quartzIn * (0.5 + 0.5 * sAcross) + quartzOf(smallFar, g, s) * (0.5 - 0.5 * sAcross);
   // Some of the other small grains are paler plagioclase among the feldspar.
@@ -395,7 +396,7 @@ graniteGrains(s) {
   t = 0.15 * s;
   tf1, twall, tiny, tinyFar = grainAt((w + [5.3, 61.7, 17.1] * s) / t);
   th = noiseHash3(tiny + [3, 0, 41]);
-  tAcross = 2 * texture.mask(twall * t, 0, 0.05 * s) - 1;
+  tAcross = 2 * pattern.mask(twall * t, 0, 0.05 * s) - 1;
   mafic = maficOf(tiny, t, s, quartzIn) * (0.5 + 0.5 * tAcross) + maficOf(tinyFar, t, s, quartzIn) * (0.5 - 0.5 * tAcross);
   return sq, small, sf1, swall * g, sh, inQuartz, mafic, plag, bwall * s, bh, th;
 }
@@ -410,12 +411,12 @@ graniteMosaic(s, @color baseColor, @color fleckColorA, @color fleckColorB) {
   feldLab = color.rgb2oklab(baseColor);
   dir = normalize(bh - 0.5 + [0.0001, 0, 0]);
   along = dot(p, dir);
-  streak = noise.gradientLattice((p - dir * along) / (0.08 * s) + dir * along / (0.8 * s)) * texture.fadeDetail(0.08 * s);
-  cloud = noise.gradientLattice(p / (0.3 * s) + [1.7, 9.1, 4.4]) + 0.15 * texture.fadeDetail(0.12 * s) * noise.gradientLattice(p / (0.12 * s) + [8.2, 2.6, 7.3]) + 0.4 * noise.gradientLattice(p / (0.9 * s) + [4.2, 6.6, 1.3]);
+  streak = noise.gradientLattice((p - dir * along) / (0.08 * s) + dir * along / (0.8 * s)) * pattern.fadeDetail(0.08 * s);
+  cloud = noise.gradientLattice(p / (0.3 * s) + [1.7, 9.1, 4.4]) + 0.15 * pattern.fadeDetail(0.12 * s) * noise.gradientLattice(p / (0.12 * s) + [8.2, 2.6, 7.3]) + 0.4 * noise.gradientLattice(p / (0.9 * s) + [4.2, 6.6, 1.3]);
   // |gradient noise| averages 0.157 (noise.absGradientMean), so frost
   // averages 0.235 and fades to it.
-  frost = texture.fadeTo(abs(noise.gradientLattice(p / (0.15 * s) + [6.1, 4.9, 2.2])), 0.157, 0.15 * s) + 0.5 * texture.fadeTo(abs(noise.gradientLattice(p / (0.06 * s) + [1.1, 3.5, 8.8])), 0.157, 0.06 * s);
-  rim = 1 - texture.mask(bwall, 0.06 * s, 0.05 * s);
+  frost = pattern.fadeTo(abs(noise.gradientLattice(p / (0.15 * s) + [6.1, 4.9, 2.2])), 0.157, 0.15 * s) + 0.5 * pattern.fadeTo(abs(noise.gradientLattice(p / (0.06 * s) + [1.1, 3.5, 8.8])), 0.157, 0.06 * s);
+  rim = 1 - pattern.mask(bwall, 0.06 * s, 0.05 * s);
   feldspar = feldLab + [(bh.y - 0.5) * 0.1 + 0.1 * cloud + 0.015 * streak + 0.04 * rim + 0.12 * (frost - 0.235) * (0.5 + rim), 0, 0] - [0, feldLab.y, feldLab.z] * (0.3 * rim);
   // Plagioclase: paler than the feldspar and half its chroma.
   plagLab = feldLab + [0.06 + (sh.y - 0.5) * 0.06 + 0.04 * cloud + 0.12 * (frost - 0.235), -0.5 * feldLab.y, -0.5 * feldLab.z];
@@ -426,9 +427,9 @@ graniteMosaic(s, @color baseColor, @color fleckColorA, @color fleckColorB) {
   // grains.
   quartzLab = color.rgb2oklab(fleckColorB);
   glass = [quartzLab.x + (0.5 - quartzLab.x) * 0.45, quartzLab.y * 0.8, quartzLab.z * 0.8];
-  core = 1 - texture.mask(sf1, 0.3, 0.25);
+  core = 1 - pattern.mask(sf1, 0.3, 0.25);
   lean = dot(sq - small - noiseHash3(small, 1), normalize(sh - 0.5 + [0, 0.0001, 0]));
-  crack = (1 - texture.mask(swall, 0.02 * s, 0.015 * s)) * texture.fadeDetail(0.05 * s);
+  crack = (1 - pattern.mask(swall, 0.02 * s, 0.015 * s)) * pattern.fadeDetail(0.05 * s);
   quartz = glass + [(sh.z - 0.5) * 0.12 - 0.1 * core + 0.05 * lean + 0.01 * crack + 0.02 * cloud + 0.06 * (frost - 0.235), -0.003 * core, -0.01 * core + (sh.y - 0.5) * 0.02];
   // Dark minerals: no darker than 3% albedo, a tone a grain, one grain in
   // twelve browned (altered biotite), one in twenty-five a flake catching
@@ -480,7 +481,7 @@ granite(@range(0.5, 30) cellSize, @color baseColor, @color fleckColorA, @color f
   crystal, wFeldspar, wPlag, wQuartz, wDark = graniteMosaic(cellSize, baseColor, fleckColorA, fleckColorB);
   average = graniteAverage(baseColor, fleckColorA, fleckColorB);
   crystals = color.oklab2rgb(average);
-  crystals.detail = color.oklab2rgb(average + (crystal - average) * texture.fadeDetail(0.6 * cellSize));
+  crystals.detail = color.oklab2rgb(average + (crystal - average) * pattern.fadeDetail(0.6 * cellSize));
   crystals.detailSize = 0.6 * cellSize;
   crystals.simple = color.oklab2rgb(average);
   return crystals;
@@ -516,7 +517,7 @@ graniteFacetFinish(@range(0.5, 30) cellSize, @range(0, 1) rough, tilt, @range(0,
   // Too small to resolve, the facets fade flat and their tilts, 0.816 tilt
   // root mean square in the surface, widen the quartz's lobe instead.
   glassy = sqrt(texture.reliefRoughness(rough * rough * 0.04, 0.816 * tilt, g));
-  facets = material.withDisplacement(material.blend(base, material.make(glassy, gleam, 1.55), quartz), quartz * lean * texture.fadeDetail(g));
+  facets = material.withDisplacement(material.blend(base, material.make(glassy, gleam, 1.55), quartz), quartz * lean * pattern.fadeDetail(g));
   // Stand-in: the minerals in their shares (quartz 0.330, dark 0.076), the
   // quartz's facets too small to see, their tilts in its lobe.
   facets.simple = material.make(rough * (1 - 0.330 - 0.5 * 0.076) + 0.330 * sqrt(sqrt(0.0016 * rough * rough * rough * rough + 0.666 * tilt * tilt)), gleam * 0.330, 1.55);
@@ -566,18 +567,18 @@ flagstone(@range(20, 1000) cellSize, @color baseColor, @color jointColor) {
   // Joints about a thirtieth of the slab either side, wider and narrower
   // along their length, with a soft edge.
   half = 0.035 * cellSize * (1 + 0.6 * noise.gradient(0.4 * cellSize));
-  joint = 1 - texture.mask(wall, half, max(0.006 * cellSize, pixelSize()));
+  joint = 1 - pattern.mask(wall, half, max(0.006 * cellSize, pixelSize()));
   // Each slab its own shade and warmth; clouded at a quarter and a
   // twentieth of its size; a worn, paler arris along its edge; grain 0.8 mm.
   baseLab = color.rgb2oklab(baseColor);
   mottle = 0.045 * noise.fbm(0.25 * cellSize, 3, 0.5, 2) + 0.04 * noise.fbm(0.04 * cellSize, 3, 0.6, 2);
-  arris = 1 - texture.mask(wall - half, 0.03 * cellSize, 0.02 * cellSize);
+  arris = 1 - pattern.mask(wall - half, 0.03 * cellSize, 0.02 * cellSize);
   grain = (texture.grainShade(0.8, 1) - 1) * 0.03;
   slab = [baseLab.x + 0.1 * (pick.x - 0.5) + mottle + 0.03 * arris + grain, baseLab.y * (0.75 + 0.5 * pick.y), baseLab.z * (0.75 + 0.5 * pick.y)];
   // The joint: grit and soil, darker down its middle.
   jointLab = color.rgb2oklab(jointColor);
   grit = (texture.grainShade(1.5, 1) - 1) * 0.05 + 0.03 * noise.fbm(6, 2, 0.5, 2);
-  gap = 1 - texture.mask(wall, 0.4 * half, 0.4 * half);
+  gap = 1 - pattern.mask(wall, 0.4 * half, 0.4 * half);
   fill = jointLab + [grit - 0.03 * gap, 0, 0];
   paving = color.oklab2rgb(slab + (fill - slab) * joint);
   // Stand-in: the joints cover 19.0% of it, and the shading lifts it by
@@ -619,8 +620,8 @@ travertinePits(bed, stretch, size, radius, share, gate) {
   pick = noiseHash3(cell + [17, 83, 5]);
   r = size * radius * (0.3 + 0.7 * pick.y);
   chosen = (pick.x < share ? 1 : 0) * gate;
-  pit = chosen * texture.mask(r - f1, 0, max(0.1 * r, 0.5 * pixelSize()));
-  core = chosen * texture.mask(r - f1, 0.35 * r, 0.35 * r);
+  pit = chosen * pattern.mask(r - f1, 0, max(0.1 * r, 0.5 * pixelSize()));
+  core = chosen * pattern.mask(r - f1, 0.35 * r, 0.35 * r);
   return pit, core, pick;
 }
 
@@ -641,11 +642,11 @@ travertine(@color stoneColor, @direction bedding, @range(3, 20) poreSize, @range
   band = noise.anisotropic(1.5 * poreSize, bed, 8, 2);
   // Pores gather in porous layers along the bedding: small pits a fifth
   // of the spacing across in the layers, and here and there a cavity.
-  layer = texture.mask(noise.anisotropic(3 * poreSize, bed, 4, 2), 0.05, 0.2);
+  layer = pattern.mask(noise.anisotropic(3 * poreSize, bed, 4, 2), 0.05, 0.2);
   pit, pitCore, pitPick = travertinePits(bed, 2.5, 0.3 * poreSize, 0.4, 0.7, layer);
   cavity, cavityCore, cavityPick = travertinePits(bed, 2, 1.5 * poreSize, 0.3, 0.08, 1);
-  pore = texture.fadeTo(max(pit, cavity), travertinePoreShare, 0.3 * poreSize);
-  core = texture.fadeTo(max(pitCore, cavityCore), travertineCoreShare, 0.3 * poreSize);
+  pore = pattern.fadeTo(max(pit, cavity), travertinePoreShare, 0.3 * poreSize);
+  core = pattern.fadeTo(max(pitCore, cavityCore), travertineCoreShare, 0.3 * poreSize);
   pick = cavity > pit ? cavityPick : pitPick;
   grouted = pick.z < filled ? 1 : 0;
   stoneLab = color.rgb2oklab(stoneColor);
@@ -667,7 +668,7 @@ travertine(@color stoneColor, @direction bedding, @range(3, 20) poreSize, @range
   tone.simple = color.oklab2rgb(stoneLab + [0.025 * 0.40, 0, 0] + hollowMean * (1 - filled) + groutMean * filled);
   rough = coating.glossRoughness(gloss);
   unfilled = pore * (1 - grouted);
-  honed = material.withDisplacement(material.make(rough + 0.5 * unfilled, 0, 1.55), -unfilled * texture.fadeDetail(0.6 * poreSize));
+  honed = material.withDisplacement(material.make(rough + 0.5 * unfilled, 0, 1.55), -unfilled * pattern.fadeDetail(0.6 * poreSize));
   honed.simple = material.withDisplacement(material.make(rough + 0.5 * travertinePoreShare * (1 - filled), 0, 1.55), -travertinePoreShare * (1 - filled));
   return honed, tone, 0, 0;
 }
@@ -686,7 +687,7 @@ travertineCoreShare = 0.009;
 slateLayers(rivenSize) {
   t = 1.5 + 2.4 * remap(noise.fbm(1.5 * rivenSize, 3, 0.55, 2), remap(noise.warp(0.3 * rivenSize, 0.05 * rivenSize), p));
   layer = floor(t);
-  rise = texture.mask(t - layer, 0.94, 0.05);
+  rise = pattern.mask(t - layer, 0.94, 0.05);
   return layer + rise, layer, t - layer;
 }
 
@@ -709,12 +710,12 @@ slate(@color stoneColor, @range(10, 80) rivenSize, @range(0, 1.5) step) {
   // where pyrite weathered.
   layerPick = noiseHash3([layer, 7, 3]);
   shade = [0.12 * (layerPick.x - 0.5), 0.012 * (layerPick.y - 0.5), 0.03 * (layerPick.y - 0.5)];
-  lip = texture.mask(within, 0.86, 0.06) * (1 - texture.mask(within, 0.985, 0.01));
+  lip = pattern.mask(within, 0.86, 0.06) * (1 - pattern.mask(within, 0.985, 0.01));
   cloud = noise.fbm(rivenSize, 3, 0.5, 2);
   fleck = noise.anisotropic(1, [1, 0, 0], 2.5, 3);
-  streak = texture.mask(noise.anisotropic(2, [1, 0, 0], 2.5, 3), 0.25, 0.12);
+  streak = pattern.mask(noise.anisotropic(2, [1, 0, 0], 2.5, 3), 0.25, 0.12);
   rust = texture.grainSpecks(0.5, 0.008);
-  ragged = texture.mask(noise.fbm(0.15 * rivenSize, 2, 0.5, 2), -0.1, 0.3);
+  ragged = pattern.mask(noise.fbm(0.15 * rivenSize, 2, 0.5, 2), -0.1, 0.3);
   // Less what all that adds on average (measured over 8000 points in a 400
   // mm cube at plates of 10, 40 and 80 mm, the same for any stone color),
   // so the stone averages stoneColor, its stand-in.
@@ -723,7 +724,7 @@ slate(@color stoneColor, @range(10, 80) rivenSize, @range(0, 1.5) step) {
   // Each layer rises half of `step` over the one below, so the face spans
   // about `step`; centered on its measured mean level, 1.06. The flecks
   // stand a few hundredths of a mm.
-  relief = step * (level - 1.06) / 2 * texture.fadeDetail(0.2 * rivenSize) + 0.03 * fleck * texture.fadeDetail(1) + texture.grainRelief(0.3, 0.05);
+  relief = step * (level - 1.06) / 2 * pattern.fadeDetail(0.2 * rivenSize) + 0.03 * fleck * pattern.fadeDetail(1) + texture.grainRelief(0.3, 0.05);
   riven = material.withDisplacement(material.make(0.6, 0, 1.55), relief);
   riven.simple = material.make(0.6, 0, 1.55);
   return riven, tone, 0, 0;
@@ -738,11 +739,11 @@ basalt(@color stoneColor, @range(1, 8) vesicleSize, @range(0, 0.3) vesicleShare)
   radius = 0.5 * vesicleSize;
   f1, f2, cell = noise.cellularCell(poreSpacing(radius, vesicleShare));
   dome = f1 < radius ? sqrt(max(0, 1 - f1 * f1 / (radius * radius))) : 0;
-  pit = texture.fadeTo(texture.mask(radius - f1, 0, max(0.05 * vesicleSize, pixelSize())), vesicleShare, vesicleSize);
+  pit = pattern.fadeTo(pattern.mask(radius - f1, 0, max(0.05 * vesicleSize, pixelSize())), vesicleShare, vesicleSize);
   tone = stoneColor * (1 - 0.5 * pit) * texture.grainShade(0.3, 0.1);
   tone.simple = stoneColor * (1 - 0.5 * vesicleShare);
   // A dome's mean over the face is 0.6 of the share inside it (measured).
-  pitted = material.withDisplacement(material.make(0.85, 0, 1.55), -0.33 * vesicleSize * dome * texture.fadeDetail(vesicleSize));
+  pitted = material.withDisplacement(material.make(0.85, 0, 1.55), -0.33 * vesicleSize * dome * pattern.fadeDetail(vesicleSize));
   pitted.simple = material.withDisplacement(material.make(0.85, 0, 1.55), -0.33 * vesicleSize * 0.6 * vesicleShare);
   return pitted, tone, 0, 0;
 }
@@ -759,7 +760,7 @@ obsidian(@color stoneColor, @direction flow, @range(0, 1) banding, @range(0, 0.4
   banded = stoneColor + banding * 0.06 * streak;
   banded.simple = stoneColor + banding * 0.02;
   f1, f2, cell = noise.cellularCell(poreSpacing(3, snowflakes));
-  flake = (snowflakes > 0.001 ? 1 : 0) * texture.fadeTo(texture.mask(3 - f1, 0, max(0.3, pixelSize())), snowflakes, 6);
+  flake = (snowflakes > 0.001 ? 1 : 0) * pattern.fadeTo(pattern.mask(3 - f1, 0, max(0.3, pixelSize())), snowflakes, 6);
   flakeColor = [0.7, 0.7, 0.68] * texture.grainShade(0.4, 0.15);
   tone = color.mixOklab(banded, flakeColor, flake);
   tone.simple = color.mixOklab(stoneColor + banding * 0.02, [0.7, 0.7, 0.68], snowflakes);

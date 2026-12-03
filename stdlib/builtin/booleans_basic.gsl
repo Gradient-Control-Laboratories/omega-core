@@ -1,0 +1,572 @@
+// =========================================================
+// BOOLEAN OPERATIONS
+// =========================================================
+
+/// Sharp CSG intersection of two SDFs (logical AND of solid regions).
+intersectSharp(a, b) {
+  return max(a, b);
+}
+
+/// Sharp CSG intersection of three SDFs.
+intersectSharp(a, b, c) {
+  return max(a, b, c);
+}
+
+/// Sharp CSG intersection of N SDFs. Pass [d1, d2, ...] as one
+/// collection.
+intersectSharp(fields) {
+  return reduce(
+    (peak, field) {
+      return max(peak, field);
+    },
+    fields);
+}
+
+/// Sharp CSG union of two SDFs (logical OR of solid regions).
+unionSharp(a, b) {
+  return min(a, b);
+}
+
+/// Sharp CSG union of three SDFs.
+unionSharp(a, b, c) {
+  return min(a, b, c);
+}
+
+/// Sharp CSG union of N SDFs.
+unionSharp(fields) {
+  return reduce(
+    (nearest, field) {
+      return min(nearest, field);
+    },
+    fields);
+}
+
+/// Sharp CSG difference: target minus tool.
+differenceSharp(target, tool) {
+  return max(target, -tool);
+}
+
+/// Round CSG intersection with fillet `radius`. The intersection edge
+/// becomes a smooth arc of about that radius. At radius 0 the surface is
+/// intersectSharp's, but the field is not: outside a convex corner it
+/// measures the Euclidean distance to the corner instead of the max.
+//
+// From hg_sdf's fOpIntersectionRound (Mercury Demogroup, https://mercury.sexy/hg_sdf/): the quarter-circle
+// join of two fields. The three-field and N-field forms below extend it to more fields.
+intersectRound(a, b, radius) {
+  inset1 = max(a + radius, 0);
+  inset2 = max(b + radius, 0);
+  return min(-radius, max(a, b)) + length([inset1, inset2]);
+}
+
+/// Round CSG intersection of three SDFs with fillet `radius`. Fillets
+/// all three pairwise edges.
+intersectRound(a, b, c, radius) {
+  inset1 = max(a + radius, 0);
+  inset2 = max(b + radius, 0);
+  inset3 = max(c + radius, 0);
+  return min(-radius, max(a, b, c)) + length([inset1, inset2, inset3]);
+}
+
+/// Round CSG intersection of N SDFs.
+intersectRound(fields, radius) {
+  sumOfSquares = reduce(0,
+    (runningSum, field) {
+      inset = max(field + radius, 0);
+      return runningSum + inset * inset;
+    },
+    fields);
+  // Written for its gradient as well as its value. Where every field is deeper than radius (all of a sharp
+  // primitive's inside, at radius 0) the sum is 0, and sqrt's derivative there, 0 times infinity, made the
+  // gradient NaN: the root is floored far below float precision, where max's derivative is 0. And
+  // min(sharp, -radius) has its constant raised by 1e-30, its value the same in a float: at radius 0 the two
+  // would tie all over the surface, where min took the constant's zero gradient; raised, sharp is the lesser
+  // there and min takes the sharp intersection's, the face's normal, which meshing and lighting read. It was
+  // once written sharp - max(sharp + radius, 0), which has that gradient too, but names sharp twice: interval
+  // arithmetic cannot cancel them, so outside the part every bound was off by sharp's whole range over the box,
+  // and bounds, certify and volume paid for it. At radius above 0 the tie is on the level set sharp = -radius,
+  // inside the part, and there the gradient is zero.
+  sharp = intersectSharp(fields);
+  return min(sharp, 1e-30 - radius) + sqrt(max(sumOfSquares, 1e-30));
+}
+
+/// Partial application: binds the fillet radius and returns the intersection
+/// operator itself, ready to hand to a primitive that takes its own blend —
+/// `boxCentered(center, size, intersectRound(0.2))` rounds every edge of the
+/// box by 0.2. The returned operator takes the list of fields to intersect.
+intersectRound(radius) {
+  return (fields) { return intersectRound(fields, radius); };
+}
+
+/// Round CSG union with fillet `radius`. The union seam becomes a smooth
+/// arc of about that radius.
+//
+// The same as hg_sdf's fOpUnionRound (https://mercury.sexy/hg_sdf/).
+unionRound(a, b, radius) {
+  return -intersectRound(-a, -b, radius);
+}
+
+/// Round CSG union of three SDFs with fillet `radius`.
+unionRound(a, b, c, radius) {
+  return -intersectRound(-a, -b, -c, radius);
+}
+
+/// Round CSG union of N SDFs.
+unionRound(fields, radius) {
+  negated = map((field) {
+    return -field;
+  }, fields);
+  return -intersectRound(negated, radius);
+}
+
+/// Partial application of unionRound: binds the fillet radius and returns the
+/// operator, ready to hand to a primitive that takes its own blend.
+unionRound(radius) {
+  return (fields) { return unionRound(fields, radius); };
+}
+
+/// Round CSG difference: target minus tool with a fillet of `radius`
+/// where the tool carves into the target.
+//
+// The same as hg_sdf's fOpDifferenceRound (https://mercury.sexy/hg_sdf/).
+differenceRound(target, tool, radius) {
+  return intersectRound(target, -tool, radius);
+}
+
+/// Lp-norm blend intersection of a list of SDFs. Interpolates between a sharp
+/// intersection (exponent -> infinity) and a round one (exponent == 2) by combining the
+/// clamped per-field insets with an Lp norm instead of intersectRound's L2
+/// norm. A larger exponent is sharper; `width` sets the blend width.
+intersectLp(fields, width, exponent) {
+  // Normalize by the peak inset (the Lp analog of the exponential blend's
+  // log-sum-exp shift): factoring out the largest inset keeps every ratio
+  // in [0, 1], so inset^exponent never overflows the mesher's intervals for any
+  // positive exponent.
+  peak = intersectSharp(fields);
+  peakInset = max(peak + width, 0);
+  normalizer = max(peakInset, 1e-9);
+  sumOfPowers = reduce(0, (runningSum, field) {
+    inset = max(field + width, 0);
+    return runningSum + pow(inset / normalizer, exponent);
+  }, fields);
+  return min(-width, peak) + peakInset * pow(sumOfPowers, 1 / exponent);
+}
+
+/// Lp-norm blend intersection of two SDFs (see the list form).
+intersectLp(a, b, width, exponent) {
+  return intersectLp([a, b], width, exponent);
+}
+
+/// Lp-norm blend intersection of three SDFs (see the list form).
+intersectLp(a, b, c, width, exponent) {
+  return intersectLp([a, b, c], width, exponent);
+}
+
+/// Partial application of intersectLp: binds the blend width and exponent and
+/// returns the operator, ready to hand to a primitive that takes its own blend.
+intersectLp(width, exponent) {
+  return (fields) { return intersectLp(fields, width, exponent); };
+}
+
+/// Lp-norm blend union of a list of SDFs (De Morgan dual of intersectLp):
+/// interpolates between a sharp union (exponent -> infinity) and a round one
+/// (exponent == 2). A larger exponent is sharper; `width` sets the blend width.
+unionLp(fields, width, exponent) {
+  negated = map((field) {
+    return -field;
+  }, fields);
+  return -intersectLp(negated, width, exponent);
+}
+
+/// Lp-norm blend union of two SDFs (see the list form).
+unionLp(a, b, width, exponent) {
+  return unionLp([a, b], width, exponent);
+}
+
+/// Lp-norm blend union of three SDFs (see the list form).
+unionLp(a, b, c, width, exponent) {
+  return unionLp([a, b, c], width, exponent);
+}
+
+/// Partial application of unionLp: binds the blend width and exponent and
+/// returns the operator, ready to hand to a primitive that takes its own blend.
+unionLp(width, exponent) {
+  return (fields) { return unionLp(fields, width, exponent); };
+}
+
+/// Lp-norm blend difference: target minus tool, with an Lp-blended seam
+/// (see intersectLp).
+differenceLp(target, tool, width, exponent) {
+  return intersectLp([target, -tool], width, exponent);
+}
+
+/// Exponential (log-sum-exp) blend intersection of a list of SDFs — a smooth
+/// maximum whose softness is set by `width`. A larger width blends more; a small one
+/// approaches the sharp intersection.
+//
+// After Inigo Quilez's exponential smooth minimum (https://iquilezles.org/articles/smin/), taken as a smooth
+// maximum, in base e, over any number of fields.
+intersectExponential(fields, width) {
+  scale = width / 2;
+  // Shift by the peak (log-sum-exp trick): algebraically identical, but the
+  // exponent stays <= 0 so exp never overflows the mesher's intervals.
+  peak = intersectSharp(fields);
+  total = reduce(0, (runningTotal, field) {
+    return runningTotal + exp((field - peak) / scale);
+  }, fields);
+  return peak + scale * ln(total);
+}
+
+/// Exponential blend intersection of two SDFs (see the list form).
+intersectExponential(a, b, width) {
+  return intersectExponential([a, b], width);
+}
+
+/// Exponential blend intersection of three SDFs (see the list form).
+intersectExponential(a, b, c, width) {
+  return intersectExponential([a, b, c], width);
+}
+
+/// Partial application of intersectExponential: binds the blend width and
+/// returns the operator, ready to hand to a primitive that takes its own blend.
+intersectExponential(width) {
+  return (fields) { return intersectExponential(fields, width); };
+}
+
+/// Exponential (log-sum-exp) blend union of a list of SDFs (De Morgan dual of
+/// intersectExponential) — a smooth minimum. A larger width blends more.
+//
+// Inigo Quilez's exponential smooth minimum (https://iquilezles.org/articles/smin/).
+unionExponential(fields, width) {
+  negated = map((field) {
+    return -field;
+  }, fields);
+  return -intersectExponential(negated, width);
+}
+
+/// Exponential blend union of two SDFs (see the list form).
+unionExponential(a, b, width) {
+  return unionExponential([a, b], width);
+}
+
+/// Exponential blend union of three SDFs (see the list form).
+unionExponential(a, b, c, width) {
+  return unionExponential([a, b, c], width);
+}
+
+/// Partial application of unionExponential: binds the blend width and returns
+/// the operator, ready to hand to a primitive that takes its own blend.
+unionExponential(width) {
+  return (fields) { return unionExponential(fields, width); };
+}
+
+/// Exponential blend difference: target minus tool, with a log-sum-exp seam
+/// (see intersectExponential).
+differenceExponential(target, tool, width) {
+  return intersectExponential([target, -tool], width);
+}
+
+/// Chamfered CSG intersection: the bevel (a + b + offset) / sqrt2 replaces
+/// the sharp intersection edge. `offset` is added before dividing, so it is a
+/// setback along each face, and the bevel is at 45°, only where the faces meet
+/// at a right angle; the plane's gradient has length sqrt(1 + normal1·normal2),
+/// so at obtuse edges the field overstates distance. To size a chamfer by its
+/// depth, a setback along each face or its width at an edge of any angle, use
+/// intersectChamferNormalized (with chamferDepthFromSetback or
+/// chamferDepthFromWidth) or intersectChamferSetbacks.
+//
+// The same bevel as hg_sdf's fOpIntersectionChamfer (https://mercury.sexy/hg_sdf/). The three-field and
+// N-field forms below add the vertex plane.
+intersectChamfer(a, b, offset) {
+  face = max(a, b);
+  edge = (a + b + offset) / sqrt2;
+  return max(face, edge);
+}
+
+/// Chamfered CSG intersection of three SDFs. Chamfers all three pairwise
+/// edges and the three-way vertex where they meet.
+intersectChamfer(a, b, c, offset) {
+  face = max(a, b, c);
+  total = a + b + c;
+  // The strongest edge is between the two nearest faces: the two largest
+  // d's, whose sum is the total minus the smallest.
+  edge = (total - min(a, b, c) + offset) / sqrt2;
+  corner = (total + offset) / sqrt3;
+  return max(face, edge, corner);
+}
+
+/// Chamfered CSG intersection of N SDFs. `offset` is a scalar that applies
+/// to edges and vertices alike, or pass [edgeOffset, vertexOffset] to
+/// set them separately.
+intersectChamfer(fields, offset) {
+  return max(intersectSharp(fields),
+    intersectChamferEdges(fields, firstOf(offset)),
+    intersectChamferVertices(fields, lastOf(offset)));
+}
+
+/// Partial application of intersectChamfer: binds the chamfer offset and
+/// returns the operator, ready to hand to a primitive that takes its own blend.
+intersectChamfer(offset) {
+  return (fields) { return intersectChamfer(fields, offset); };
+}
+
+/// Chamfered CSG union with the bevel at `offset`, as for intersectChamfer.
+//
+// The same as hg_sdf's fOpUnionChamfer (https://mercury.sexy/hg_sdf/).
+unionChamfer(a, b, offset) {
+  return -intersectChamfer(-a, -b, offset);
+}
+
+/// Chamfered CSG union of three SDFs.
+unionChamfer(a, b, c, offset) {
+  return -intersectChamfer(-a, -b, -c, offset);
+}
+
+/// Chamfered CSG union of N SDFs. `offset` is a scalar, or
+/// [edgeOffset, vertexOffset] to set edges and vertices separately.
+unionChamfer(fields, offset) {
+  negated = map((field) {
+    return -field;
+  }, fields);
+  return -intersectChamfer(negated, offset);
+}
+
+/// Partial application of unionChamfer: binds the chamfer offset and returns
+/// the operator, ready to hand to a primitive that takes its own blend.
+unionChamfer(offset) {
+  return (fields) { return unionChamfer(fields, offset); };
+}
+
+/// Chamfered CSG difference: target minus tool with a chamfered cut.
+//
+// The same as hg_sdf's fOpDifferenceChamfer (https://mercury.sexy/hg_sdf/).
+differenceChamfer(target, tool, offset) {
+  return intersectChamfer(target, -tool, offset);
+}
+
+/// Chamfered intersection whose chamfer planes are joined by a round fillet
+/// of `radius`: intersectChamferBlend with intersectRound(radius). A
+/// bevel that fades into a fillet rather than ending in a hard line.
+/// Radius 0 gives intersectChamfer's surface.
+intersectChamferRound(a, b, offset, radius) {
+  return intersectChamferBlend(a, b, offset, intersectRound(radius));
+}
+
+/// Chamfered + rounded intersection of three SDFs.
+intersectChamferRound(a, b, c, offset, radius) {
+  return intersectChamferBlend(a, b, c, offset, intersectRound(radius));
+}
+
+/// Chamfered + rounded CSG intersection of N SDFs. `offset` is a scalar, or
+/// [edgeOffset, vertexOffset] to set edges and vertices separately;
+/// `radius` is the fillet radius. One fillet joins the face, edge
+/// and vertex planes, so edge and vertex rounding are not independent.
+intersectChamferRound(fields, offset, radius) {
+  return intersectChamferBlend(fields, offset, intersectRound(radius));
+}
+
+/// Partial application of intersectChamferRound: binds the chamfer offset and
+/// rounding radius and returns the operator, ready to hand to a primitive that
+/// takes its own blend.
+intersectChamferRound(offset, radius) {
+  return (fields) { return intersectChamferRound(fields, offset, radius); };
+}
+
+/// Chamfered union whose chamfer planes are joined by a round fillet of
+/// `radius`: unionChamferBlend with unionRound(radius).
+unionChamferRound(a, b, offset, radius) {
+  return unionChamferBlend(a, b, offset, unionRound(radius));
+}
+
+/// Chamfered + rounded union of three SDFs.
+unionChamferRound(a, b, c, offset, radius) {
+  return unionChamferBlend(a, b, c, offset, unionRound(radius));
+}
+
+/// Chamfered + rounded CSG union of N SDFs (see intersectChamferRound for the
+/// offset and radius parameters).
+unionChamferRound(fields, offset, radius) {
+  return unionChamferBlend(fields, offset, unionRound(radius));
+}
+
+/// Partial application of unionChamferRound: binds the chamfer offset and
+/// rounding radius and returns the operator, ready to hand to a primitive that
+/// takes its own blend.
+unionChamferRound(offset, radius) {
+  return (fields) { return unionChamferRound(fields, offset, radius); };
+}
+
+/// Chamfered + rounded CSG difference: target minus tool with a chamfered cut
+/// whose planes are joined by a round fillet of `radius`.
+differenceChamferRound(target, tool, offset, radius) {
+  return intersectChamferRound(target, -tool, offset, radius);
+}
+
+/// Chamfered intersection whose chamfer planes are combined by `blend`
+/// instead of a fixed fillet. blend is an intersection operator over a list,
+/// such as intersectRound(radius), intersectLp(width, exponent) or
+/// intersectExponential(width);
+/// its width is used as given. intersectSharp gives back intersectChamfer.
+intersectChamferBlend(a, b, offset, blend) {
+  face = max(a, b);
+  edge = (a + b + offset) / sqrt2;
+  return blend([face, edge]);
+}
+
+/// Chamfered intersection of three SDFs with its chamfer planes combined by
+/// `blend`.
+intersectChamferBlend(a, b, c, offset, blend) {
+  face = max(a, b, c);
+  total = a + b + c;
+  edge = (total - min(a, b, c) + offset) / sqrt2;
+  corner = (total + offset) / sqrt3;
+  return blend([face, edge, corner]);
+}
+
+/// Chamfered CSG intersection of N SDFs with its chamfer planes combined by
+/// `blend`. `offset` is a scalar, or [edgeOffset, vertexOffset].
+/// One blend joins the face, edge and vertex planes, so edge and vertex
+/// blending are not independent.
+intersectChamferBlend(fields, offset, blend) {
+  return blend([intersectSharp(fields),
+    intersectChamferEdges(fields, firstOf(offset)),
+    intersectChamferVertices(fields, lastOf(offset))]);
+}
+
+/// Partial application of intersectChamferBlend: binds the chamfer offset and
+/// blend and returns the operator, ready to hand to a primitive that takes its
+/// own blend.
+intersectChamferBlend(offset, blend) {
+  return (fields) { return intersectChamferBlend(fields, offset, blend); };
+}
+
+/// Chamfered union whose chamfer planes are combined by `blend`, a union
+/// operator over a list such as unionRound(radius), unionLp(width, exponent) or
+/// unionExponential(width). unionSharp gives back unionChamfer.
+unionChamferBlend(a, b, offset, blend) {
+  face = min(a, b);
+  edge = (a + b - offset) / sqrt2;
+  return blend([face, edge]);
+}
+
+/// Chamfered union of three SDFs with its chamfer planes combined by `blend`.
+unionChamferBlend(a, b, c, offset, blend) {
+  face = min(a, b, c);
+  total = a + b + c;
+  edge = (total - max(a, b, c) - offset) / sqrt2;
+  corner = (total - offset) / sqrt3;
+  return blend([face, edge, corner]);
+}
+
+/// Chamfered CSG union of N SDFs with its chamfer planes combined by the
+/// union operator `blend` (see intersectChamferBlend for offset).
+unionChamferBlend(fields, offset, blend) {
+  return blend([unionSharp(fields),
+    unionChamferEdges(fields, firstOf(offset)),
+    unionChamferVertices(fields, lastOf(offset))]);
+}
+
+/// Partial application of unionChamferBlend: binds the chamfer offset and
+/// blend and returns the operator, ready to hand to a primitive that takes its
+/// own blend.
+unionChamferBlend(offset, blend) {
+  return (fields) { return unionChamferBlend(fields, offset, blend); };
+}
+
+/// Chamfered CSG difference: target minus tool, with the chamfer planes
+/// combined by the intersection operator `blend` (see intersectChamferBlend).
+differenceChamferBlend(target, tool, offset, blend) {
+  return intersectChamferBlend(target, -tool, offset, blend);
+}
+
+// --- difference lists and operators ---
+//
+// Each difference is the intersection of the target with the tools' outsides,
+// so its list form negates every field after the first and intersects, blending
+// every seam alike, and its operator form binds the parameters as the unions'
+// and intersections' do.
+
+// fields with every field after the first negated: the target, then the
+// outsides of the tools. A constant sign rather than a ternary, which would
+// stay a select in the generated code.
+targetLessTools(fields) {
+  return map((field, i) { return field * (1 - 2 * min(i, 1)); }, fields);
+}
+
+/// Sharp CSG difference of a list [target, tool, ...]: the target minus every
+/// tool. Pass it as an operator where a primitive takes its own boolean.
+differenceSharp(fields) {
+  return intersectSharp(targetLessTools(fields));
+}
+
+/// Round difference of a list [target, tool, ...]: the target minus every tool,
+/// each seam filleted with `radius`.
+differenceRound(fields, radius) {
+  return intersectRound(targetLessTools(fields), radius);
+}
+
+/// Partial application of differenceRound: binds the fillet radius and returns
+/// the operator, which takes [target, tool, ...].
+differenceRound(radius) {
+  return (fields) { return differenceRound(fields, radius); };
+}
+
+/// Lp-blended difference of a list [target, tool, ...]: the target minus every
+/// tool (see intersectLp).
+differenceLp(fields, width, exponent) {
+  return intersectLp(targetLessTools(fields), width, exponent);
+}
+
+/// Partial application of differenceLp: binds width and exponent and returns
+/// the operator, which takes [target, tool, ...].
+differenceLp(width, exponent) {
+  return (fields) { return differenceLp(fields, width, exponent); };
+}
+
+/// Exponential-blended difference of a list [target, tool, ...]: the target
+/// minus every tool (see intersectExponential).
+differenceExponential(fields, width) {
+  return intersectExponential(targetLessTools(fields), width);
+}
+
+/// Partial application of differenceExponential: binds the width and returns
+/// the operator, which takes [target, tool, ...].
+differenceExponential(width) {
+  return (fields) { return differenceExponential(fields, width); };
+}
+
+/// Chamfered difference of a list [target, tool, ...]: the target minus every
+/// tool, each seam chamfered by `offset` (see intersectChamfer).
+differenceChamfer(fields, offset) {
+  return intersectChamfer(targetLessTools(fields), offset);
+}
+
+/// Partial application of differenceChamfer: binds the offset and returns the
+/// operator, which takes [target, tool, ...].
+differenceChamfer(offset) {
+  return (fields) { return differenceChamfer(fields, offset); };
+}
+
+/// Chamfered and rounded difference of a list [target, tool, ...]: the target
+/// minus every tool (see intersectChamferRound).
+differenceChamferRound(fields, offset, radius) {
+  return intersectChamferRound(targetLessTools(fields), offset, radius);
+}
+
+/// Partial application of differenceChamferRound: binds offset and radius and
+/// returns the operator, which takes [target, tool, ...].
+differenceChamferRound(offset, radius) {
+  return (fields) { return differenceChamferRound(fields, offset, radius); };
+}
+
+/// Chamfered difference of a list [target, tool, ...] with the chamfer planes
+/// combined by the intersection operator `blend` (see intersectChamferBlend).
+differenceChamferBlend(fields, offset, blend) {
+  return intersectChamferBlend(targetLessTools(fields), offset, blend);
+}
+
+/// Partial application of differenceChamferBlend: binds offset and blend and
+/// returns the operator, which takes [target, tool, ...].
+differenceChamferBlend(offset, blend) {
+  return (fields) { return differenceChamferBlend(fields, offset, blend); };
+}

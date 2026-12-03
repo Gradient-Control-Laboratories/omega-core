@@ -60,6 +60,15 @@ fn ease_quadratic(t: f32, noiseTex: texture_3d<f32>) -> f32 {
   return t * t * (3.0 - 2.0 * t);
 }
 
+fn pattern_mask(field: f32, edge: f32, width: f32, noiseTex: texture_3d<f32>) -> f32 {
+  let t = clamp((field - edge) / width * 0.5 + 0.5, 0.0, 1.0);
+  return ease_quadratic(t, noiseTex);
+}
+
+fn pattern_fadeDetail(size: f32, noiseTex: texture_3d<f32>) -> f32 {
+  return 1.0 - pattern_mask(gsl_pw, 0.375 * size, 0.125 * size, noiseTex);
+}
+
 fn noise_cellularF1F2CellLattice(q: vec3<f32>, noiseTex: texture_3d<f32>) -> gsl_struct {
   var gsl_result : gsl_struct;
   gsl_result.v_1 = gsl_cellularScan(q, 1, noiseTex).f1;
@@ -78,6 +87,10 @@ fn noise_cellularCell(p: vec3<f32>, size: f32, noiseTex: texture_3d<f32>) -> gsl
   gsl_result_2.v_2 = f2 * size;
   gsl_result_2.v_3 = cell;
   return gsl_result_2;
+}
+
+fn pattern_fadeTo(gsl_var_value: f32, mean: f32, size: f32, noiseTex: texture_3d<f32>) -> f32 {
+  return mean + (gsl_var_value - mean) * pattern_fadeDetail(size, noiseTex);
 }
 
 fn noise_gradientLatticeVector_gsl_anon(pi: vec3<f32>, pf: vec3<f32>, e: vec3<f32>, acc: vec3<f32>, o: vec3<f32>, noiseTex: texture_3d<f32>) -> vec3<f32> {
@@ -146,14 +159,14 @@ fn stone_graniteGrains(p: vec3<f32>, s: f32, noiseTex: texture_3d<f32>) -> gsl_s
   let swall = gsl_result_4.v_2;
   let sh = fract(textureLoad(noiseTex, vec3<i32>(floor(small + vec3<f32>(7.0, 29.0, 0.0))) & vec3<i32>(63), 0).rgb + textureLoad(noiseTex, vec3<i32>(floor((small + vec3<f32>(7.0, 29.0, 0.0)) / 64.0)) & vec3<i32>(63), 0).rgb);
   let quartzIn = stone_quartzOf(small, g, s, noiseTex);
-  let sAcross = 2.0 * texture_mask(swall * g, 0.0, 0.05 * s, noiseTex) - 1.0;
+  let sAcross = 2.0 * pattern_mask(swall * g, 0.0, 0.05 * s, noiseTex) - 1.0;
   let smallFar = gsl_result_4.v_4;
   let inQuartz = quartzIn * (0.5 + 0.5 * sAcross) + stone_quartzOf(smallFar, g, s, noiseTex) * (0.5 - 0.5 * sAcross);
   let t = 0.15 * s;
   let gsl_result_5 = stone_grainAt((w + vec3<f32>(5.3, 61.7, 17.1) * s) / t, noiseTex);
   let tiny = gsl_result_5.v_3;
   let twall = gsl_result_5.v_2;
-  let tAcross = 2.0 * texture_mask(twall * t, 0.0, 0.05 * s, noiseTex) - 1.0;
+  let tAcross = 2.0 * pattern_mask(twall * t, 0.0, 0.05 * s, noiseTex) - 1.0;
   let tinyFar = gsl_result_5.v_4;
   let mafic = stone_maficOf(tiny, t, s, quartzIn, noiseTex) * (0.5 + 0.5 * tAcross) + stone_maficOf(tinyFar, t, s, quartzIn, noiseTex) * (0.5 - 0.5 * tAcross);
   let plag = select(0.0, 1.0 - quartzIn, sh.x < 0.15);
@@ -185,13 +198,13 @@ fn stone_graniteMosaic(p: vec3<f32>, s: f32, baseColor: vec3<f32>, fleckColorA: 
   let feldLab = color_rgb2oklab(baseColor, noiseTex);
   let gsl_result_6 = stone_graniteGrains(p, s, noiseTex);
   let bh = gsl_result_6.v_10;
-  let cloud = noise_gradientLattice(p / (0.3 * s) + vec3<f32>(1.7, 9.1, 4.4), noiseTex) + 0.15 * texture_fadeDetail(0.12 * s, noiseTex) * noise_gradientLattice(p / (0.12 * s) + vec3<f32>(8.2, 2.6, 7.3), noiseTex) + 0.4 * noise_gradientLattice(p / (0.9 * s) + vec3<f32>(4.2, 6.6, 1.3), noiseTex);
+  let cloud = noise_gradientLattice(p / (0.3 * s) + vec3<f32>(1.7, 9.1, 4.4), noiseTex) + 0.15 * pattern_fadeDetail(0.12 * s, noiseTex) * noise_gradientLattice(p / (0.12 * s) + vec3<f32>(8.2, 2.6, 7.3), noiseTex) + 0.4 * noise_gradientLattice(p / (0.9 * s) + vec3<f32>(4.2, 6.6, 1.3), noiseTex);
   let dir = normalize(bh - 0.5 + vec3<f32>(0.0001, 0.0, 0.0));
   let along = dot(p, dir);
-  let streak = noise_gradientLattice((p - dir * along) / (0.08 * s) + dir * along / (0.8 * s), noiseTex) * texture_fadeDetail(0.08 * s, noiseTex);
+  let streak = noise_gradientLattice((p - dir * along) / (0.08 * s) + dir * along / (0.8 * s), noiseTex) * pattern_fadeDetail(0.08 * s, noiseTex);
   let bwall = gsl_result_6.v_9;
-  let rim = 1.0 - texture_mask(bwall, 0.06 * s, 0.05 * s, noiseTex);
-  let frost = texture_fadeTo(abs(noise_gradientLattice(p / (0.15 * s) + vec3<f32>(6.1, 4.9, 2.2), noiseTex)), 0.157, 0.15 * s, noiseTex) + 0.5 * texture_fadeTo(abs(noise_gradientLattice(p / (0.06 * s) + vec3<f32>(1.1, 3.5, 8.8), noiseTex)), 0.157, 0.06 * s, noiseTex);
+  let rim = 1.0 - pattern_mask(bwall, 0.06 * s, 0.05 * s, noiseTex);
+  let frost = pattern_fadeTo(abs(noise_gradientLattice(p / (0.15 * s) + vec3<f32>(6.1, 4.9, 2.2), noiseTex)), 0.157, 0.15 * s, noiseTex) + 0.5 * pattern_fadeTo(abs(noise_gradientLattice(p / (0.06 * s) + vec3<f32>(1.1, 3.5, 8.8), noiseTex)), 0.157, 0.06 * s, noiseTex);
   let feldspar = feldLab + vec3<f32>((bh.y - 0.5) * 0.1 + 0.1 * cloud + 0.015 * streak + 0.04 * rim + 0.12 * (frost - 0.235) * (0.5 + rim), 0.0, 0.0) - vec3<f32>(0.0, feldLab.y, feldLab.z) * 0.3 * rim;
   let sh = gsl_result_6.v_5;
   let plagLab = feldLab + vec3<f32>(0.06 + (sh.y - 0.5) * 0.06 + 0.04 * cloud + 0.12 * (frost - 0.235), -0.5 * feldLab.y, -0.5 * feldLab.z);
@@ -200,12 +213,12 @@ fn stone_graniteMosaic(p: vec3<f32>, s: f32, baseColor: vec3<f32>, fleckColorA: 
   let quartzLab = color_rgb2oklab(fleckColorB, noiseTex);
   let glass = vec3<f32>(quartzLab.x + (0.5 - quartzLab.x) * 0.45, quartzLab.y * 0.8, quartzLab.z * 0.8);
   let sf1 = gsl_result_6.v_3;
-  let core = 1.0 - texture_mask(sf1, 0.3, 0.25, noiseTex);
+  let core = 1.0 - pattern_mask(sf1, 0.3, 0.25, noiseTex);
   let sq = gsl_result_6.v_1;
   let small = gsl_result_6.v_2;
   let lean = dot(sq - small - fract(textureLoad(noiseTex, vec3<i32>(floor(small)) & vec3<i32>(63), 0).rgb), normalize(sh - 0.5 + vec3<f32>(0.0, 0.0001, 0.0)));
   let swall = gsl_result_6.v_4;
-  let crack = (1.0 - texture_mask(swall, 0.02 * s, 0.015 * s, noiseTex)) * texture_fadeDetail(0.05 * s, noiseTex);
+  let crack = (1.0 - pattern_mask(swall, 0.02 * s, 0.015 * s, noiseTex)) * pattern_fadeDetail(0.05 * s, noiseTex);
   let quartz = glass + vec3<f32>((sh.z - 0.5) * 0.12 - 0.1 * core + 0.05 * lean + 0.01 * crack + 0.02 * cloud + 0.06 * (frost - 0.235), -0.003 * core, -0.01 * core + (sh.y - 0.5) * 0.02);
   let inQuartz = gsl_result_6.v_6;
   let broad = 0.15 * noise_gradientLattice(p / (3.0 * s) + vec3<f32>(2.9, 8.3, 6.1), noiseTex) + 0.08 * noise_gradientLattice(p / (1.4 * s) + vec3<f32>(9.4, 1.2, 3.8), noiseTex);
@@ -240,7 +253,7 @@ fn stone_granite(p: vec3<f32>, cellSize: f32, baseColor: vec3<f32>, fleckColorA:
   if (max(gsl_pw, gsl_detailPw) < 0.5 * (0.6 * cellSize)) { let gsl_detailOuterPw = gsl_pw; gsl_pw = max(gsl_pw, gsl_detailPw);
     let gsl_result_7 = stone_graniteMosaic(p, cellSize, baseColor, fleckColorA, fleckColorB, noiseTex);
     let crystal = gsl_result_7.v_1;
-    gsl_detailValue = color_oklab2rgb(average + (crystal - average) * texture_fadeDetail(0.6 * cellSize, noiseTex), noiseTex);
+    gsl_detailValue = color_oklab2rgb(average + (crystal - average) * pattern_fadeDetail(0.6 * cellSize, noiseTex), noiseTex);
     gsl_pw = gsl_detailOuterPw;
   }
   var gsl_simpleValue = color_oklab2rgb(average, noiseTex);
@@ -256,7 +269,7 @@ fn material_blend(a: mat4x4<f32>, b: mat4x4<f32>, t: f32, noiseTex: texture_3d<f
 }
 
 fn texture_paintMaterial(field: f32, edge: f32, width: f32, matA: mat4x4<f32>, matB: mat4x4<f32>, noiseTex: texture_3d<f32>) -> mat4x4<f32> {
-  return material_blend(matA, matB, texture_mask(field, edge, width, noiseTex), noiseTex);
+  return material_blend(matA, matB, pattern_mask(field, edge, width, noiseTex), noiseTex);
 }
 
 fn color_srgbToLinearChannel(s: f32, noiseTex: texture_3d<f32>) -> f32 {
@@ -314,28 +327,15 @@ fn material_withDisplacement(m: mat4x4<f32>, height: f32, noiseTex: texture_3d<f
   return mat4x4<f32>(m[0], m[1], vec4<f32>(volume.x, volume.y, height, volume.w), m[3]);
 }
 
-fn texture_mask(field: f32, edge: f32, width: f32, noiseTex: texture_3d<f32>) -> f32 {
-  let t = clamp((field - edge) / width * 0.5 + 0.5, 0.0, 1.0);
-  return ease_quadratic(t, noiseTex);
-}
-
-fn texture_fadeDetail(size: f32, noiseTex: texture_3d<f32>) -> f32 {
-  return 1.0 - texture_mask(gsl_pw, 0.375 * size, 0.125 * size, noiseTex);
-}
-
 fn texture_grainRelief(p: vec3<f32>, size: f32, height: f32, noiseTex: texture_3d<f32>) -> f32 {
   var gsl_detailValue = 0.0;
   if (max(gsl_pw, gsl_detailPw) < 0.5 * (size)) { let gsl_detailOuterPw = gsl_pw; gsl_pw = max(gsl_pw, gsl_detailPw);
     let bump = clamp(1.0 - noise_cellular(p, size, noiseTex) / (0.45 * size), 0.0, 1.0);
-    gsl_detailValue = bump * bump * height * texture_fadeDetail(size, noiseTex);
+    gsl_detailValue = bump * bump * height * pattern_fadeDetail(size, noiseTex);
     gsl_pw = gsl_detailOuterPw;
   }
   let relief = gsl_detailValue;
   return relief;
-}
-
-fn texture_fadeTo(gsl_var_value: f32, mean: f32, size: f32, noiseTex: texture_3d<f32>) -> f32 {
-  return mean + (gsl_var_value - mean) * texture_fadeDetail(size, noiseTex);
 }
 
 fn texture_grainSpecks(p: vec3<f32>, size: f32, share: f32, noiseTex: texture_3d<f32>) -> f32 {
@@ -344,7 +344,7 @@ fn texture_grainSpecks(p: vec3<f32>, size: f32, share: f32, noiseTex: texture_3d
     let gsl_result_2 = noise_cellularCell(p, size, noiseTex);
     let cell = gsl_result_2.v_3;
     let pick = fract(textureLoad(noiseTex, vec3<i32>(floor(cell + vec3<f32>(23.0, 61.0, 7.0))) & vec3<i32>(63), 0).rgb + textureLoad(noiseTex, vec3<i32>(floor((cell + vec3<f32>(23.0, 61.0, 7.0)) / 64.0)) & vec3<i32>(63), 0).rgb);
-    gsl_detailValue = texture_fadeTo(select(0.0, 1.0, pick.x < share), share, size, noiseTex);
+    gsl_detailValue = pattern_fadeTo(select(0.0, 1.0, pick.x < share), share, size, noiseTex);
     gsl_pw = gsl_detailOuterPw;
   }
   let specks = gsl_detailValue;
@@ -399,13 +399,13 @@ fn natural_terrain(p: vec3<f32>, scale: f32, snowBias: f32, noiseTex: texture_3d
   if (gsl_simpleDetail > 0.0) {
     let sea = vec3<f32>(0.49309835, -0.060483743, -0.05850419) + vec3<f32>(-0.2985687, 0.053410567, -0.009546458) * clamp(-seaLevel / 1.2, 0.0, 1.0);
     let sandColor = gsl_simpleValue_3;
-    let coast = sea + (color_rgb2oklab(sandColor, noiseTex) - sea) * texture_mask(seaLevel, 0.0, 0.02, noiseTex);
+    let coast = sea + (color_rgb2oklab(sandColor, noiseTex) - sea) * pattern_mask(seaLevel, 0.0, 0.02, noiseTex);
     let grassLab = vec3<f32>(dot(vec3<f32>(0.21045426, 0.7936178, -0.004072047), vec3<f32>(color_cbrt(dot(vec3<f32>(0.41222146, 0.53633255, 0.051445995), vec3<f32>(select(0.10500539, 0.02767028, 0.0 > 0.0), select(0.13300854, 0.030975232, 0.0 > 0.0), select(0.04101066, 0.017321981, 0.0 > 0.0))), noiseTex), color_cbrt(dot(vec3<f32>(0.2119035, 0.6806995, 0.10739696), vec3<f32>(select(0.10500539, 0.02767028, 0.0 > 0.0), select(0.13300854, 0.030975232, 0.0 > 0.0), select(0.04101066, 0.017321981, 0.0 > 0.0))), noiseTex), color_cbrt(dot(vec3<f32>(0.08830246, 0.28171885, 0.6299787), vec3<f32>(select(0.10500539, 0.02767028, 0.0 > 0.0), select(0.13300854, 0.030975232, 0.0 > 0.0), select(0.04101066, 0.017321981, 0.0 > 0.0))), noiseTex))), dot(vec3<f32>(1.9779985, -2.4285922, 0.4505937), vec3<f32>(color_cbrt(dot(vec3<f32>(0.41222146, 0.53633255, 0.051445995), vec3<f32>(select(0.10500539, 0.02767028, 0.0 > 0.0), select(0.13300854, 0.030975232, 0.0 > 0.0), select(0.04101066, 0.017321981, 0.0 > 0.0))), noiseTex), color_cbrt(dot(vec3<f32>(0.2119035, 0.6806995, 0.10739696), vec3<f32>(select(0.10500539, 0.02767028, 0.0 > 0.0), select(0.13300854, 0.030975232, 0.0 > 0.0), select(0.04101066, 0.017321981, 0.0 > 0.0))), noiseTex), color_cbrt(dot(vec3<f32>(0.08830246, 0.28171885, 0.6299787), vec3<f32>(select(0.10500539, 0.02767028, 0.0 > 0.0), select(0.13300854, 0.030975232, 0.0 > 0.0), select(0.04101066, 0.017321981, 0.0 > 0.0))), noiseTex))), dot(vec3<f32>(0.025904037, 0.78277177, -0.80867577), vec3<f32>(color_cbrt(dot(vec3<f32>(0.41222146, 0.53633255, 0.051445995), vec3<f32>(select(0.10500539, 0.02767028, 0.0 > 0.0), select(0.13300854, 0.030975232, 0.0 > 0.0), select(0.04101066, 0.017321981, 0.0 > 0.0))), noiseTex), color_cbrt(dot(vec3<f32>(0.2119035, 0.6806995, 0.10739696), vec3<f32>(select(0.10500539, 0.02767028, 0.0 > 0.0), select(0.13300854, 0.030975232, 0.0 > 0.0), select(0.04101066, 0.017321981, 0.0 > 0.0))), noiseTex), color_cbrt(dot(vec3<f32>(0.08830246, 0.28171885, 0.6299787), vec3<f32>(select(0.10500539, 0.02767028, 0.0 > 0.0), select(0.13300854, 0.030975232, 0.0 > 0.0), select(0.04101066, 0.017321981, 0.0 > 0.0))), noiseTex))));
-    let meadow = grassLab + (vec3<f32>(0.34344932, -0.06014222, 0.05241708) - grassLab) * texture_mask(noise_gradient(p, scale / 3.0, noiseTex), 0.0, 0.3, noiseTex);
-    let green = coast + (meadow - coast) * texture_mask(band, 0.2, 0.12, noiseTex);
+    let meadow = grassLab + (vec3<f32>(0.34344932, -0.06014222, 0.05241708) - grassLab) * pattern_mask(noise_gradient(p, scale / 3.0, noiseTex), 0.0, 0.3, noiseTex);
+    let green = coast + (meadow - coast) * pattern_mask(band, 0.2, 0.12, noiseTex);
     let rock = color_rgb2oklab(stone_granite(p, 0.6 * unit, vec3<f32>(0.42, 0.4, 0.38), vec3<f32>(0.22, 0.21, 0.2), vec3<f32>(0.62, 0.6, 0.58), noiseTex), noiseTex);
-    let rocky = green + (rock - green) * texture_mask(band, 1.2, 0.25, noiseTex);
-    let land = rocky + (vec3<f32>(dot(vec3<f32>(0.21045426, 0.7936178, -0.004072047), vec3<f32>(color_cbrt(dot(vec3<f32>(0.41222146, 0.53633255, 0.051445995), vec3<f32>(select(0.84994924, 0.072051086, 0.0 > 0.0), select(0.84994924, 0.072051086, 0.0 > 0.0), select(0.84994924, 0.072051086, 0.0 > 0.0))), noiseTex), color_cbrt(dot(vec3<f32>(0.2119035, 0.6806995, 0.10739696), vec3<f32>(select(0.84994924, 0.072051086, 0.0 > 0.0), select(0.84994924, 0.072051086, 0.0 > 0.0), select(0.84994924, 0.072051086, 0.0 > 0.0))), noiseTex), color_cbrt(dot(vec3<f32>(0.08830246, 0.28171885, 0.6299787), vec3<f32>(select(0.84994924, 0.072051086, 0.0 > 0.0), select(0.84994924, 0.072051086, 0.0 > 0.0), select(0.84994924, 0.072051086, 0.0 > 0.0))), noiseTex))), dot(vec3<f32>(1.9779985, -2.4285922, 0.4505937), vec3<f32>(color_cbrt(dot(vec3<f32>(0.41222146, 0.53633255, 0.051445995), vec3<f32>(select(0.84994924, 0.072051086, 0.0 > 0.0), select(0.84994924, 0.072051086, 0.0 > 0.0), select(0.84994924, 0.072051086, 0.0 > 0.0))), noiseTex), color_cbrt(dot(vec3<f32>(0.2119035, 0.6806995, 0.10739696), vec3<f32>(select(0.84994924, 0.072051086, 0.0 > 0.0), select(0.84994924, 0.072051086, 0.0 > 0.0), select(0.84994924, 0.072051086, 0.0 > 0.0))), noiseTex), color_cbrt(dot(vec3<f32>(0.08830246, 0.28171885, 0.6299787), vec3<f32>(select(0.84994924, 0.072051086, 0.0 > 0.0), select(0.84994924, 0.072051086, 0.0 > 0.0), select(0.84994924, 0.072051086, 0.0 > 0.0))), noiseTex))), dot(vec3<f32>(0.025904037, 0.78277177, -0.80867577), vec3<f32>(color_cbrt(dot(vec3<f32>(0.41222146, 0.53633255, 0.051445995), vec3<f32>(select(0.84994924, 0.072051086, 0.0 > 0.0), select(0.84994924, 0.072051086, 0.0 > 0.0), select(0.84994924, 0.072051086, 0.0 > 0.0))), noiseTex), color_cbrt(dot(vec3<f32>(0.2119035, 0.6806995, 0.10739696), vec3<f32>(select(0.84994924, 0.072051086, 0.0 > 0.0), select(0.84994924, 0.072051086, 0.0 > 0.0), select(0.84994924, 0.072051086, 0.0 > 0.0))), noiseTex), color_cbrt(dot(vec3<f32>(0.08830246, 0.28171885, 0.6299787), vec3<f32>(select(0.84994924, 0.072051086, 0.0 > 0.0), select(0.84994924, 0.072051086, 0.0 > 0.0), select(0.84994924, 0.072051086, 0.0 > 0.0))), noiseTex)))) - rocky) * texture_mask(band + snowBias, 2.0, 0.2, noiseTex);
+    let rocky = green + (rock - green) * pattern_mask(band, 1.2, 0.25, noiseTex);
+    let land = rocky + (vec3<f32>(dot(vec3<f32>(0.21045426, 0.7936178, -0.004072047), vec3<f32>(color_cbrt(dot(vec3<f32>(0.41222146, 0.53633255, 0.051445995), vec3<f32>(select(0.84994924, 0.072051086, 0.0 > 0.0), select(0.84994924, 0.072051086, 0.0 > 0.0), select(0.84994924, 0.072051086, 0.0 > 0.0))), noiseTex), color_cbrt(dot(vec3<f32>(0.2119035, 0.6806995, 0.10739696), vec3<f32>(select(0.84994924, 0.072051086, 0.0 > 0.0), select(0.84994924, 0.072051086, 0.0 > 0.0), select(0.84994924, 0.072051086, 0.0 > 0.0))), noiseTex), color_cbrt(dot(vec3<f32>(0.08830246, 0.28171885, 0.6299787), vec3<f32>(select(0.84994924, 0.072051086, 0.0 > 0.0), select(0.84994924, 0.072051086, 0.0 > 0.0), select(0.84994924, 0.072051086, 0.0 > 0.0))), noiseTex))), dot(vec3<f32>(1.9779985, -2.4285922, 0.4505937), vec3<f32>(color_cbrt(dot(vec3<f32>(0.41222146, 0.53633255, 0.051445995), vec3<f32>(select(0.84994924, 0.072051086, 0.0 > 0.0), select(0.84994924, 0.072051086, 0.0 > 0.0), select(0.84994924, 0.072051086, 0.0 > 0.0))), noiseTex), color_cbrt(dot(vec3<f32>(0.2119035, 0.6806995, 0.10739696), vec3<f32>(select(0.84994924, 0.072051086, 0.0 > 0.0), select(0.84994924, 0.072051086, 0.0 > 0.0), select(0.84994924, 0.072051086, 0.0 > 0.0))), noiseTex), color_cbrt(dot(vec3<f32>(0.08830246, 0.28171885, 0.6299787), vec3<f32>(select(0.84994924, 0.072051086, 0.0 > 0.0), select(0.84994924, 0.072051086, 0.0 > 0.0), select(0.84994924, 0.072051086, 0.0 > 0.0))), noiseTex))), dot(vec3<f32>(0.025904037, 0.78277177, -0.80867577), vec3<f32>(color_cbrt(dot(vec3<f32>(0.41222146, 0.53633255, 0.051445995), vec3<f32>(select(0.84994924, 0.072051086, 0.0 > 0.0), select(0.84994924, 0.072051086, 0.0 > 0.0), select(0.84994924, 0.072051086, 0.0 > 0.0))), noiseTex), color_cbrt(dot(vec3<f32>(0.2119035, 0.6806995, 0.10739696), vec3<f32>(select(0.84994924, 0.072051086, 0.0 > 0.0), select(0.84994924, 0.072051086, 0.0 > 0.0), select(0.84994924, 0.072051086, 0.0 > 0.0))), noiseTex), color_cbrt(dot(vec3<f32>(0.08830246, 0.28171885, 0.6299787), vec3<f32>(select(0.84994924, 0.072051086, 0.0 > 0.0), select(0.84994924, 0.072051086, 0.0 > 0.0), select(0.84994924, 0.072051086, 0.0 > 0.0))), noiseTex)))) - rocky) * pattern_mask(band + snowBias, 2.0, 0.2, noiseTex);
     gsl_simpleValue_4 = mix(gsl_simpleValue_4, color_oklab2rgb(land, noiseTex), gsl_simpleDetail);
   }
   let landColor = gsl_simpleValue_4;

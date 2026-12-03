@@ -73,7 +73,7 @@ fn ease_quadratic(t: f32, noiseTex: texture_3d<f32>) -> f32 {
   return t * t * (3.0 - 2.0 * t);
 }
 
-fn texture_mask(field: f32, edge: f32, width: f32, noiseTex: texture_3d<f32>) -> f32 {
+fn pattern_mask(field: f32, edge: f32, width: f32, noiseTex: texture_3d<f32>) -> f32 {
   let t = clamp((field - edge) / width * 0.5 + 0.5, 0.0, 1.0);
   return ease_quadratic(t, noiseTex);
 }
@@ -94,8 +94,8 @@ fn color_gammaEncode(c: vec3<f32>, noiseTex: texture_3d<f32>) -> vec3<f32> {
   return vec3<f32>(color_linearToSrgbChannel(c.x, noiseTex), color_linearToSrgbChannel(c.y, noiseTex), color_linearToSrgbChannel(c.z, noiseTex));
 }
 
-fn texture_fadeDetail(size: f32, noiseTex: texture_3d<f32>) -> f32 {
-  return 1.0 - texture_mask(gsl_pw, 0.375 * size, 0.125 * size, noiseTex);
+fn pattern_fadeDetail(size: f32, noiseTex: texture_3d<f32>) -> f32 {
+  return 1.0 - pattern_mask(gsl_pw, 0.375 * size, 0.125 * size, noiseTex);
 }
 
 fn color_cbrt(x: f32, noiseTex: texture_3d<f32>) -> f32 {
@@ -197,9 +197,9 @@ fn noise_colonyWallsLattice(q: vec3<f32>, size: vec3<f32>, spread: f32, doubledS
   return vec4<f32>(wall, firstSeed.x, firstSeed.y, firstSeed.z);
 }
 
-fn texture_coverageLine(gsl_var_distance: f32, width: f32, noiseTex: texture_3d<f32>) -> f32 {
+fn pattern_coverageLine(gsl_var_distance: f32, width: f32, noiseTex: texture_3d<f32>) -> f32 {
   let half = max(0.5 * width, 0.5 * gsl_pw);
-  return (1.0 - texture_mask(gsl_var_distance, half, 0.25 * half, noiseTex)) * 0.5 * width / half;
+  return (1.0 - pattern_mask(gsl_var_distance, half, 0.25 * half, noiseTex)) * 0.5 * width / half;
 }
 
 fn noise_rehash(h: vec3<f32>, noiseTex: texture_3d<f32>) -> vec3<f32> {
@@ -495,7 +495,7 @@ fn wood_powerSmoothMin(a: f32, b: f32, k: f32, noiseTex: texture_3d<f32>) -> f32
 fn wood_knottedGrowthAt(p: vec3<f32>, axisOrigin: vec3<f32>, axisDirection: vec3<f32>, ringWidth: f32, knotSpacing: f32, knotStyle: vec4<f32>, noiseTex: texture_3d<f32>) -> vec2<f32> {
   let stemTime = wood_stemGrowthAt(p, axisOrigin, axisDirection, ringWidth, noiseTex).x;
   let branchTime = wood_knotTime(domain_axisAt(p, axisOrigin, axisDirection, noiseTex), ringWidth, max(knotSpacing, 1.0), 0.45, 7.0, knotStyle, noiseTex);
-  return vec2<f32>(wood_powerSmoothMin(max(stemTime, 0.001), branchTime, 4.0, noiseTex), texture_mask(stemTime - branchTime * 1.15, 0.0, 0.6, noiseTex));
+  return vec2<f32>(wood_powerSmoothMin(max(stemTime, 0.001), branchTime, 4.0, noiseTex), pattern_mask(stemTime - branchTime * 1.15, 0.0, 0.6, noiseTex));
 }
 
 fn wood_ringBoundary(k: f32, seed: f32, noiseTex: texture_3d<f32>) -> f32 {
@@ -524,7 +524,7 @@ fn wood_fibreShade(column: vec2<f32>, z: f32, noiseTex: texture_3d<f32>) -> f32 
   let index = floor(run);
   let here = fract(textureLoad(noiseTex, vec3<i32>(floor(vec3<f32>(column.x, column.y, index))) & vec3<i32>(63), 0).rgb + textureLoad(noiseTex, vec3<i32>(floor((vec3<f32>(column.x, column.y, index)) / 64.0)) & vec3<i32>(63), 0).rgb).x;
   let next = fract(textureLoad(noiseTex, vec3<i32>(floor(vec3<f32>(column.x, column.y, index + 1.0))) & vec3<i32>(63), 0).rgb + textureLoad(noiseTex, vec3<i32>(floor((vec3<f32>(column.x, column.y, index + 1.0)) / 64.0)) & vec3<i32>(63), 0).rgb).x;
-  return here + (next - here) * texture_mask(run - index, 0.925, 0.075, noiseTex);
+  return here + (next - here) * pattern_mask(run - index, 0.925, 0.075, noiseTex);
 }
 
 fn wood_fibreFile(file: f32, radius: f32, z: f32, noiseTex: texture_3d<f32>) -> f32 {
@@ -541,7 +541,7 @@ fn wood_poreZoneShare(poreZone: f32, ringWidth: f32, noiseTex: texture_3d<f32>) 
 
 fn wood_poreSizeShare(progress: f32, ringPorosity: f32, poreZone: f32, noiseTex: texture_3d<f32>) -> vec2<f32> {
   let semiSize = 1.0 - 0.5 * progress;
-  let earlywoodRamp = 1.0 - texture_mask(progress, poreZone, poreZone, noiseTex);
+  let earlywoodRamp = 1.0 - pattern_mask(progress, poreZone, poreZone, noiseTex);
   let ringSize = 0.35 + 0.65 * earlywoodRamp;
   let diffuseSize = 1.0 - 0.15 * progress;
   let size = select(semiSize + (ringSize - semiSize) * (2.0 * ringPorosity - 1.0), diffuseSize + (semiSize - diffuseSize) * 2.0 * ringPorosity, ringPorosity < 0.5);
@@ -585,7 +585,7 @@ fn wood_resinCanal(local: vec3<f32>, share: f32, noiseTex: texture_3d<f32>) -> f
   let run = floor(local.z / 30.0 + h.z);
   let held = select(0.0, 1.0, fract(textureLoad(noiseTex, vec3<i32>(floor(vec3<f32>(cell.x, cell.y, run))) & vec3<i32>(63), 0).rgb + textureLoad(noiseTex, vec3<i32>(floor((vec3<f32>(cell.x, cell.y, run)) / 64.0)) & vec3<i32>(63), 0).rgb).x < share);
   let across = length(q - cell - 0.2 - h.xy * 0.6) * 1.2;
-  return held * (1.0 - texture_mask(across, 0.06, 0.02, noiseTex)) * (1.0 - texture_mask(gsl_pw, 0.045, 0.015, noiseTex));
+  return held * (1.0 - pattern_mask(across, 0.06, 0.02, noiseTex)) * (1.0 - pattern_mask(gsl_pw, 0.045, 0.015, noiseTex));
 }
 
 fn wood_solidWood(p: vec3<f32>, axisOrigin: vec3<f32>, axisDirection: vec3<f32>, ringWidth: f32, latewoodFraction: f32, latewoodSoftness: f32, earlyColor: vec3<f32>, lateColor: vec3<f32>, poreSize: f32, ringPorosity: f32, poreColor: vec3<f32>, rayStrength: f32, raySize: f32, knotSpacing: f32, knotStyle: vec4<f32>, knotColor: vec3<f32>, heartRings: f32, sapColor: vec3<f32>, resinCanals: f32, streak: f32, streakColor: vec3<f32>, ringVariation: f32, bandStrength: f32, bandSpacing: f32, poreZone: f32, sapTransition: f32, lineColor: vec3<f32>, lineStrength: f32, noiseTex: texture_3d<f32>) -> vec3<f32> {
@@ -597,7 +597,7 @@ fn wood_solidWood(p: vec3<f32>, axisOrigin: vec3<f32>, axisDirection: vec3<f32>,
   let ringHash = fract(textureLoad(noiseTex, vec3<i32>(floor(vec3<f32>(ringIndex, ringIndex + 11.0, 3.0 * ringIndex + 41.0))) & vec3<i32>(63), 0).rgb + textureLoad(noiseTex, vec3<i32>(floor((vec3<f32>(ringIndex, ringIndex + 11.0, 3.0 * ringIndex + 41.0)) / 64.0)) & vec3<i32>(63), 0).rgb);
   let ringShift = (ringHash.x - 0.5) * 0.3 * ringVariation;
   let ringContrast = 1.0 + (ringHash.y - 0.5) * 2.0 * ringVariation;
-  let latewood = texture_mask(progress, 1.0 - latewoodFraction + ringShift, latewoodSoftness, noiseTex) * ringContrast;
+  let latewood = pattern_mask(progress, 1.0 - latewoodFraction + ringShift, latewoodSoftness, noiseTex) * ringContrast;
   let ringTint = (fract(textureLoad(noiseTex, vec3<i32>(floor(vec3<f32>(ringIndex, ringIndex + 5.0, 2.0 * ringIndex + 29.0))) & vec3<i32>(63), 0).rgb + textureLoad(noiseTex, vec3<i32>(floor((vec3<f32>(ringIndex, ringIndex + 5.0, 2.0 * ringIndex + 29.0)) / 64.0)) & vec3<i32>(63), 0).rgb).x - 0.5) * 0.08;
   let local = domain_axisAt(p, axisOrigin, axisDirection, noiseTex);
   let radius = length(local.xy);
@@ -609,7 +609,7 @@ fn wood_solidWood(p: vec3<f32>, axisOrigin: vec3<f32>, axisDirection: vec3<f32>,
     let fileShadeB = wood_fibreFile(gsl_floored((fileBase + 1.0), 3351.0), radius, local.z, noiseTex);
     let fileT = fileTurn - fileBase;
     let fibreBlend = fileShadeA + (fileShadeB - fileShadeA) * fileT * fileT * (3.0 - 2.0 * fileT);
-    gsl_detailValue = (fibreBlend - 0.5) * 0.08 * (1.0 - 0.6 * latewood) * texture_fadeDetail(min(0.15, 6.2831855 * radius / 3351.0), noiseTex);
+    gsl_detailValue = (fibreBlend - 0.5) * 0.08 * (1.0 - 0.6 * latewood) * pattern_fadeDetail(min(0.15, 6.2831855 * radius / 3351.0), noiseTex);
     gsl_pw = gsl_detailOuterPw;
   }
   let fibre = gsl_detailValue;
@@ -620,20 +620,20 @@ fn wood_solidWood(p: vec3<f32>, axisOrigin: vec3<f32>, axisDirection: vec3<f32>,
   let rayHash = fract(textureLoad(noiseTex, vec3<i32>(floor(vec3<f32>(rayIndex, floor(rayZ), rayIndex + 401.0))) & vec3<i32>(63), 0).rgb + textureLoad(noiseTex, vec3<i32>(floor((vec3<f32>(rayIndex, floor(rayZ), rayIndex + 401.0)) / 64.0)) & vec3<i32>(63), 0).rgb);
   let rayAcross = abs(turn - floor(turn) - 0.2 - 0.6 * rayHash.x) * 6.2831855 * radius / rayCells;
   let rayAlong = abs(rayZ - floor(rayZ) - 0.5) * 2.0 / (0.35 + 0.65 * rayHash.y);
-  let ray = rayStrength * select(0.0, 1.0, rayHash.z < 0.5) * (1.0 - texture_mask(rayAcross, 0.15 * raySize, 0.05 * raySize, noiseTex)) * (1.0 - texture_mask(rayAlong, 1.0, 0.1, noiseTex)) * texture_fadeDetail(0.3 * raySize, noiseTex);
+  let ray = rayStrength * select(0.0, 1.0, rayHash.z < 0.5) * (1.0 - pattern_mask(rayAcross, 0.15 * raySize, 0.05 * raySize, noiseTex)) * (1.0 - pattern_mask(rayAlong, 1.0, 0.1, noiseTex)) * pattern_fadeDetail(0.3 * raySize, noiseTex);
   let bandPhase = radius / max(bandSpacing, 0.01) + noise_gradientLattice(vec3<f32>(local.x / 0.22, local.y / 0.22, local.z / 6.0), noiseTex);
-  let bandLine = 1.0 - texture_mask(abs(bandPhase - floor(bandPhase) - 0.5), 0.2, 0.08, noiseTex);
-  let bandBreak = texture_mask(noise_gradientLattice(vec3<f32>(local.x / 0.6 + 31.0, local.y / 0.6 + 7.0, local.z / 8.0), noiseTex), -0.3, 0.2, noiseTex);
-  let bandFine = texture_fadeDetail(0.5 * max(bandSpacing, 0.01), noiseTex);
-  let bandShade = (bandLine * bandBreak - 0.25) * bandFine + (0.8 * bandBreak - 0.5) * (1.0 - bandFine) * (1.0 - texture_mask(gsl_pw, 0.225, 0.075, noiseTex));
+  let bandLine = 1.0 - pattern_mask(abs(bandPhase - floor(bandPhase) - 0.5), 0.2, 0.08, noiseTex);
+  let bandBreak = pattern_mask(noise_gradientLattice(vec3<f32>(local.x / 0.6 + 31.0, local.y / 0.6 + 7.0, local.z / 8.0), noiseTex), -0.3, 0.2, noiseTex);
+  let bandFine = pattern_fadeDetail(0.5 * max(bandSpacing, 0.01), noiseTex);
+  let bandShade = (bandLine * bandBreak - 0.25) * bandFine + (0.8 * bandBreak - 0.5) * (1.0 - bandFine) * (1.0 - pattern_mask(gsl_pw, 0.225, 0.075, noiseTex));
   let band = select(0.0, bandStrength * latewood * bandShade, bandStrength > 0.0);
   let wood = earlyLab + (color_rgb2oklab(lateColor, noiseTex) - earlyLab) * latewood + vec3<f32>(ringTint + fibre + 0.1 * ray + band, 0.0, 0.0);
-  let sapwood = texture_mask(grown.x, heartRings, 0.5 * sapTransition + 0.05, noiseTex);
+  let sapwood = pattern_mask(grown.x, heartRings, 0.5 * sapTransition + 0.05, noiseTex);
   let sapped = wood + (color_rgb2oklab(sapColor, noiseTex) - earlyLab) * sapwood;
-  let boundaryLine = lineStrength * (1.0 - texture_mask(abs(grown.x - heartRings + 0.3), 0.3, 0.1, noiseTex));
+  let boundaryLine = lineStrength * (1.0 - pattern_mask(abs(grown.x - heartRings + 0.3), 0.3, 0.1, noiseTex));
   let lined = sapped + (color_rgb2oklab(lineColor, noiseTex) - sapped) * boundaryLine;
   let streakNoise = select(0.0, noise_gradientLattice(vec3<f32>(grown.x * 0.45, local.z / 120.0 + local.x * 0.01, local.y * 0.01 + local.z * 0.002), noiseTex), streak > 0.0);
-  let streaks = streak * texture_mask(streakNoise, 0.15, 0.12, noiseTex);
+  let streaks = streak * pattern_mask(streakNoise, 0.15, 0.12, noiseTex);
   let streaked = lined + (color_rgb2oklab(streakColor, noiseTex) - lined) * streaks;
   let poreCellSize = max(poreSize, 0.01);
   let poreScale = wood_poreSizeShare(progress, ringPorosity, wood_poreZoneShare(poreZone, ringWidth, noiseTex), noiseTex).x;
@@ -641,8 +641,8 @@ fn wood_solidWood(p: vec3<f32>, axisOrigin: vec3<f32>, axisDirection: vec3<f32>,
   if (max(gsl_pw, gsl_detailPw) < 0.5 * (0.56 * poreCellSize)) { let gsl_detailOuterPw_2 = gsl_pw; gsl_pw = max(gsl_pw, gsl_detailPw);
     let poreHere = wood_poreDistanceAt(local, progress, poreSize, ringPorosity, wood_poreZoneShare(poreZone, ringWidth, noiseTex), noiseTex);
     let poreDistance = poreHere.x;
-    let poreFade = texture_fadeDetail(poreCellSize * 0.56 * poreHere.y, noiseTex);
-    gsl_detailValue_2 = select(0.0, (1.0 - texture_mask(poreDistance, 0.28, 0.06, noiseTex)) * poreFade + 0.05 * poreHere.y * poreHere.y * (1.0 - poreFade), poreSize > 0.0);
+    let poreFade = pattern_fadeDetail(poreCellSize * 0.56 * poreHere.y, noiseTex);
+    gsl_detailValue_2 = select(0.0, (1.0 - pattern_mask(poreDistance, 0.28, 0.06, noiseTex)) * poreFade + 0.05 * poreHere.y * poreHere.y * (1.0 - poreFade), poreSize > 0.0);
     gsl_pw = gsl_detailOuterPw_2;
   }
   let pore = gsl_detailValue_2;
@@ -659,8 +659,8 @@ fn wood_woodStandIn(earlyColor: vec3<f32>, lateColor: vec3<f32>, latewoodFractio
 
 fn wood_woodChecks(local: vec3<f32>, noiseTex: texture_3d<f32>) -> f32 {
   let fissure = abs(noise_gradientLattice(vec3<f32>(local.x / 6.0, local.y / 6.0, local.z / 60.0), noiseTex));
-  let patchy = texture_mask(noise_gradientLattice(vec3<f32>(local.x / 30.0 + 17.0, local.y / 30.0, local.z / 150.0), noiseTex), 0.25, 0.08, noiseTex);
-  return (1.0 - texture_mask(fissure, 0.08, 0.025, noiseTex)) * patchy;
+  let patchy = pattern_mask(noise_gradientLattice(vec3<f32>(local.x / 30.0 + 17.0, local.y / 30.0, local.z / 150.0), noiseTex), 0.25, 0.08, noiseTex);
+  return (1.0 - pattern_mask(fissure, 0.08, 0.025, noiseTex)) * patchy;
 }
 
 fn wood_weatheredColor(p: vec3<f32>, axisOrigin: vec3<f32>, axisDirection: vec3<f32>, freshColor: vec3<f32>, amount: f32, noiseTex: texture_3d<f32>) -> vec3<f32> {
@@ -681,7 +681,7 @@ fn wood_colorFromRowsFinished(p: vec3<f32>, rings: vec4<f32>, early: vec4<f32>, 
   let n = normal / max(length(normal), 0.000001);
   let endGrain = dot(n, axisDirection) / max(length(axisDirection), 0.000001);
   let local = domain_axisAt(p, axisOrigin, axisDirection, noiseTex);
-  let blotch = texture_mask(noise_gradientLattice(vec3<f32>(local.x / 6.0, local.y / 6.0, local.z / 40.0), noiseTex), 0.1, 0.25, noiseTex);
+  let blotch = pattern_mask(noise_gradientLattice(vec3<f32>(local.x / 6.0, local.y / 6.0, local.z / 40.0), noiseTex), 0.1, 0.25, noiseTex);
   let stainKind = stain[1];
   let pigment = stainKind.x;
   let taken = stainLook.w * (1.0 + 1.5 * endGrain * endGrain) * (1.0 + 0.6 * uptake.w * blotch * (1.0 - endGrain * endGrain)) * select(1.0, wood_prepCoarseness(prep, noiseTex), pigment > 0.5);
@@ -710,9 +710,9 @@ fn wood_speciesColor_2(p: vec3<f32>, number: f32, axisOrigin: vec3<f32>, axisDir
 }
 
 fn wood_decayReach(grown: f32, heartRings: f32, amount: f32, noiseTex: texture_3d<f32>) -> f32 {
-  let sap = texture_mask(grown, heartRings, 0.5, noiseTex);
+  let sap = pattern_mask(grown, heartRings, 0.5, noiseTex);
   let heart = clamp(2.0 * amount - 1.0, 0.0, 1.0);
-  return max(sap * clamp(2.0 * amount, 0.0, 1.0), heart * texture_mask(grown, heartRings * (1.0 - heart), 2.0, noiseTex));
+  return max(sap * clamp(2.0 * amount, 0.0, 1.0), heart * pattern_mask(grown, heartRings * (1.0 - heart), 2.0, noiseTex));
 }
 
 fn wood_zoneLineAt(local: vec3<f32>, around: vec2<f32>, ringWise: f32, reach: f32, wander: f32, noiseTex: texture_3d<f32>) -> f32 {
@@ -720,8 +720,8 @@ fn wood_zoneLineAt(local: vec3<f32>, around: vec2<f32>, ringWise: f32, reach: f3
   let bent = jogged + noise_gradientLatticeVector(jogged / 1.5 + vec3<f32>(41.0, 7.0, 23.0), noiseTex) * 0.3;
   let q = bent + noise_gradientLatticeVector(bent / 0.6 + vec3<f32>(3.0, 59.0, 17.0), noiseTex) * 0.15;
   let walls = noise_colonyWallsLattice(q, vec3<f32>(30.0, 30.0, 180.0), 0.5, 0.33, 1.0, noiseTex);
-  let lives = texture_mask(2.0 * reach - 1.0 - 1.5 * noise_gradientLattice(vec3<f32>(walls.y, walls.z, walls.w) * 1.5 + vec3<f32>(31.0, 7.0, 3.0), noiseTex), 0.0, 0.05, noiseTex);
-  return texture_coverageLine(walls.x, 0.15, noiseTex) * lives;
+  let lives = pattern_mask(2.0 * reach - 1.0 - 1.5 * noise_gradientLattice(vec3<f32>(walls.y, walls.z, walls.w) * 1.5 + vec3<f32>(31.0, 7.0, 3.0), noiseTex), 0.0, 0.05, noiseTex);
+  return pattern_coverageLine(walls.x, 0.15, noiseTex) * lives;
 }
 
 fn wood_ellipsoidDistance(q: vec3<f32>, r: vec3<f32>, noiseTex: texture_3d<f32>) -> f32 {
@@ -756,24 +756,24 @@ fn wood_moldAt(local: vec3<f32>, ringRadius: f32, heartRadius: f32, barkRadius: 
   }
   let pockets = gsl_fold;
   let field = -5.0 * log(max(pockets, 0.00000000000000000001)) + 2.0 * ringWise + 5.0 * noise_gradientLattice(vec3<f32>(local.x / 15.0 + 17.0, local.y / 15.0 + 43.0, local.z / 50.0), noiseTex) + 2.5 * fine;
-  return texture_mask(ringRadius, heartRadius, 1.0, noiseTex) * (1.0 - texture_mask(field, 0.0, 6.0, noiseTex));
+  return pattern_mask(ringRadius, heartRadius, 1.0, noiseTex) * (1.0 - pattern_mask(field, 0.0, 6.0, noiseTex));
 }
 
 fn wood_spaltAt(local: vec3<f32>, grown: f32, heartRings: f32, sapRings: f32, ringWidth: f32, amount: f32, fine: f32, noiseTex: texture_3d<f32>) -> vec4<f32> {
   let reach = wood_decayReach(grown, heartRings, amount, noiseTex);
   let q = vec3<f32>(local.x / 20.0, local.y / 20.0, local.z / 120.0);
   let colony = 2.0 * reach - 1.0 - 1.5 * noise_gradientLattice(q + vec3<f32>(31.0, 7.0, 3.0), noiseTex);
-  let softColony = texture_mask(colony, 0.0, 0.4, noiseTex);
+  let softColony = pattern_mask(colony, 0.0, 0.4, noiseTex);
   let radius = length(local.xy);
   let around = local.xy / max(radius, 0.001);
   let pigmentAt = vec3<f32>(around.x * 2.5 + local.z / 150.0 + 5.0, around.y * 2.5 + 97.0, radius / 100.0);
   let ragged = noise_gradientLatticeVector(pigmentAt * 2.5 + vec3<f32>(61.0, 13.0, 37.0), noiseTex);
   let ringWise = noise_gradientLattice(vec3<f32>(grown / 1.5, around.x * 2.0 + 11.0, around.y * 2.0 + local.z / 300.0), noiseTex);
-  let bleach = softColony * texture_mask(noise_gradientLattice(vec3<f32>(around.x * 4.0 + local.z / 200.0 + 71.0, around.y * 4.0 + 13.0, radius / 60.0), noiseTex) + 0.5 * ragged.y + 0.25 * ringWise, 0.05, 0.25, noiseTex);
+  let bleach = softColony * pattern_mask(noise_gradientLattice(vec3<f32>(around.x * 4.0 + local.z / 200.0 + 71.0, around.y * 4.0 + 13.0, radius / 60.0), noiseTex) + 0.5 * ragged.y + 0.25 * ringWise, 0.05, 0.25, noiseTex);
   let walls = wood_zoneLineAt(local, around, ringWise, reach, fine, noiseTex);
   let mold = wood_moldAt(local, grown * ringWidth, heartRings * ringWidth, (heartRings + sapRings) * ringWidth, ringWise, amount, fine, noiseTex);
   let pigmentNoise = noise_gradientLattice(pigmentAt, noiseTex) + 0.5 * ragged.x + 0.25 * ringWise;
-  let pigment = softColony * (texture_mask(pigmentNoise, 0.25, 0.15, noiseTex) - texture_mask(-pigmentNoise, 0.25, 0.15, noiseTex));
+  let pigment = softColony * (pattern_mask(pigmentNoise, 0.25, 0.15, noiseTex) - pattern_mask(-pigmentNoise, 0.25, 0.15, noiseTex));
   return vec4<f32>(bleach, walls, mold, pigment);
 }
 
@@ -799,10 +799,10 @@ fn wood_wormAt_gsl_anon(turn: f32, local: vec3<f32>, cells: f32, pinShare: f32, 
   let galleryU = length(vec3<f32>(across, radius - inner, max(abs(along) - 15.0 - 30.0 * g.z, 0.0) / elongation)) / size;
   let alongGrain = select(0.0, 1.0, pin < 0.5 && grubHeartwood < 0.5);
   let u = select(radialU, galleryU, alongGrain > 0.5);
-  let hole = (pin + grub) * (1.0 - texture_mask(u, 1.0, 0.1, noiseTex)) * texture_fadeDetail(2.0 * size, noiseTex);
+  let hole = (pin + grub) * (1.0 - pattern_mask(u, 1.0, 0.1, noiseTex)) * pattern_fadeDetail(2.0 * size, noiseTex);
   let cover = hole * (1.0 - alongGrain);
   let depth = select(1.5, 0.3, alongGrain > 0.5) * size / 3.1622777;
-  let height = -(pin + grub) * depth * max(1.0 - u * u, 0.0) * texture_fadeDetail(2.0 * size, noiseTex);
+  let height = -(pin + grub) * depth * max(1.0 - u * u, 0.0) * pattern_fadeDetail(2.0 * size, noiseTex);
   let tunnelHalf = max(0.5 * (barkRadius - inner), 1.0);
   let streakLength = 60.0 + 240.0 * g.z;
   let tunnel = wood_ellipsoidDistance(vec3<f32>(across, radius - inner - tunnelHalf, along), vec3<f32>(size + 1.0 + 1.5 * h.x, tunnelHalf, 0.5 * streakLength), noiseTex);
@@ -832,7 +832,7 @@ fn wood_wormAt(local: vec3<f32>, barkRadius: f32, heartRadius: f32, amount: f32,
   }
   let found = gsl_fold;
   let ragged = found.z + 1.5 * fine;
-  return vec4<f32>(found.x, found.y, 1.0 - texture_mask(ragged, 0.0, 2.5, noiseTex), found.w);
+  return vec4<f32>(found.x, found.y, 1.0 - pattern_mask(ragged, 0.0, 2.5, noiseTex), found.w);
 }
 
 fn wood_speciesDecay(p: vec3<f32>, number: f32, axisOrigin: vec3<f32>, axisDirection: vec3<f32>, knotSpacing: f32, barkRadius: f32, spalting: f32, wormholes: f32, insects: mat3x4<f32>, noiseTex: texture_3d<f32>) -> mat2x4<f32> {
@@ -956,8 +956,8 @@ fn wood_speciesColor(p: vec3<f32>, number: f32, axisOrigin: vec3<f32>, axisDirec
 fn wood_poreSurfaceAt(local: vec3<f32>, progress: f32, ringWidth: f32, poreSize: f32, ringPorosity: f32, poreZone: f32, noiseTex: texture_3d<f32>) -> vec2<f32> {
   let poreHere = wood_poreDistanceAt(local, progress, poreSize, ringPorosity, wood_poreZoneShare(poreZone, ringWidth, noiseTex), noiseTex);
   let u = min(poreHere.x / 0.28, 1.0);
-  let fade = texture_fadeDetail(poreSize * 0.56 * poreHere.y, noiseTex);
-  return vec2<f32>(-0.28 * poreSize * poreHere.y * (1.0 - u * u) * fade, (1.0 - texture_mask(poreHere.x, 0.28, 0.06, noiseTex)) * fade);
+  let fade = pattern_fadeDetail(poreSize * 0.56 * poreHere.y, noiseTex);
+  return vec2<f32>(-0.28 * poreSize * poreHere.y * (1.0 - u * u) * fade, (1.0 - pattern_mask(poreHere.x, 0.28, 0.06, noiseTex)) * fade);
 }
 
 fn wood_crackPoints(local: vec3<f32>, depth: f32, noiseTex: texture_3d<f32>) -> mat2x4<f32> {
@@ -980,7 +980,7 @@ fn wood_fibrePoint(local: vec3<f32>, noiseTex: texture_3d<f32>) -> vec3<f32> {
 fn wood_sandedHeight(scratches: f32, grit: f32, noiseTex: texture_3d<f32>) -> f32 {
   let d = wood_gritSize(grit, noiseTex);
   let groove = max(1.0 - abs(scratches) / 0.15, 0.0);
-  return -0.12 * d * groove * groove * texture_fadeDetail(d, noiseTex);
+  return -0.12 * d * groove * groove * pattern_fadeDetail(d, noiseTex);
 }
 
 fn wood_sawnPitch(noisiness: f32, noiseTex: texture_3d<f32>) -> f32 {
@@ -994,16 +994,16 @@ fn wood_sawnHeight(s: f32, noisiness: f32, wander: f32, washboard: f32, fibres: 
   let k = floor(q);
   let uneven = 1.0 + (fract(textureLoad(noiseTex, vec3<i32>(floor(vec3<f32>(k, k + 29.0, 2.0 * k + 3.0))) & vec3<i32>(63), 0).rgb + textureLoad(noiseTex, vec3<i32>(floor((vec3<f32>(k, k + 29.0, 2.0 * k + 3.0)) / 64.0)) & vec3<i32>(63), 0).rgb).x - 0.5) * (0.4 + 1.2 * noisiness);
   let t = q - k;
-  let marks = depth * uneven * (abs(2.0 * t - 1.0) - 1.0) * texture_fadeDetail(pitch, noiseTex);
+  let marks = depth * uneven * (abs(2.0 * t - 1.0) - 1.0) * pattern_fadeDetail(pitch, noiseTex);
   let flutter = (0.1 + 0.4 * noisiness) * washboard;
-  let fuzz = (0.02 + 0.08 * noisiness) * fibres * (1.0 - texture_mask(gsl_pw, 0.05625, 0.01875, noiseTex));
+  let fuzz = (0.02 + 0.08 * noisiness) * fibres * (1.0 - pattern_mask(gsl_pw, 0.05625, 0.01875, noiseTex));
   let slope = 2.0 * depth * (1.2 + 0.6 * noisiness) / pitch;
   return (marks + flutter + fuzz) / sqrt(1.0 + slope * slope);
 }
 
 fn wood_tableSawnHeight(sArbor: f32, bArbor: f32, jitter: f32, feedRate: f32, noiseTex: texture_3d<f32>) -> f32 {
   let turn = (sArbor + sqrt(max(16129.0 - bArbor * bArbor, 0.0))) / 1.2 + 0.3 * feedRate;
-  return 0.5 * jitter * cos(6.2831855 * turn) * (1.0 - texture_mask(gsl_pw, 0.45, 0.15, noiseTex));
+  return 0.5 * jitter * cos(6.2831855 * turn) * (1.0 - pattern_mask(gsl_pw, 0.45, 0.15, noiseTex));
 }
 
 fn wood_planedHeight(s: f32, scallop: f32, vibration: f32, noiseTex: texture_3d<f32>) -> f32 {
@@ -1013,7 +1013,7 @@ fn wood_planedHeight(s: f32, scallop: f32, vibration: f32, noiseTex: texture_3d<
   let uneven = 1.0 + (fract(textureLoad(noiseTex, vec3<i32>(floor(vec3<f32>(k, k + 41.0, 2.0 * k + 11.0))) & vec3<i32>(63), 0).rgb + textureLoad(noiseTex, vec3<i32>(floor((vec3<f32>(k, k + 41.0, 2.0 * k + 11.0)) / 64.0)) & vec3<i32>(63), 0).rgb).x - 0.5) * 0.6;
   let t = q - k;
   let wave = 0.012 * vibration;
-  return depth * uneven * (4.0 * (t - 0.5) * (t - 0.5) - 1.0) * texture_fadeDetail(max(scallop, 0.05), noiseTex) + wave;
+  return depth * uneven * (4.0 * (t - 0.5) * (t - 0.5) - 1.0) * pattern_fadeDetail(max(scallop, 0.05), noiseTex) + wave;
 }
 
 fn wood_wornProfile(progress: f32, noiseTex: texture_3d<f32>) -> f32 {
@@ -1024,7 +1024,7 @@ fn wood_torchedHeight(progress: f32, ringWidth: f32, depth: f32, acrossCrack: f3
   let wear = 0.3 * min(depth, 2.0);
   let slope = wear / (0.12 * ringWidth);
   let block = 3.0 + 3.0 * depth;
-  let cracks = (1.0 - texture_mask(min(abs(acrossCrack), abs(alongCrack)), 0.05, 0.025, noiseTex)) * texture_mask(depth, 1.0, 0.4, noiseTex) * texture_fadeDetail(0.1 * block, noiseTex);
+  let cracks = (1.0 - pattern_mask(min(abs(acrossCrack), abs(alongCrack)), 0.05, 0.025, noiseTex)) * pattern_mask(depth, 1.0, 0.4, noiseTex) * pattern_fadeDetail(0.1 * block, noiseTex);
   return wear / sqrt(1.0 + slope * slope) * (wood_wornProfile(progress, noiseTex) - 0.5) - 0.4 * depth * cracks;
 }
 
@@ -1052,7 +1052,7 @@ fn wood_prepHeight(p: vec3<f32>, prep: mat3x4<f32>, normal: vec3<f32>, local: ve
   let ripping = select(0.0, select(0.0, wood_tableSawnHeight(s, aboveCentre, amount, first, noiseTex) * material_filmKeeps(1.2, build, noiseTex), kind < 3.5), kind > 2.5);
   let planing = select(0.0, select(0.0, wood_planedHeight(s, size, first, noiseTex) * material_filmKeeps(size, build, noiseTex), kind < 4.5), kind > 3.5);
   let n = normal / max(length(normal), 0.000001);
-  let inSurface = texture_mask(length(feed.xyz - n * dot(feed.xyz, n)) / max(length(feed.xyz), 0.000001), 0.5, 0.2, noiseTex);
+  let inSurface = pattern_mask(length(feed.xyz - n * dot(feed.xyz, n)) / max(length(feed.xyz), 0.000001), 0.5, 0.2, noiseTex);
   let burning = select(0.0, wood_torchedHeight(progress, ringWidth, size, first, second, noiseTex) * material_filmKeeps(0.3 * size, build, noiseTex), kind > 4.5);
   return sanding + (sawing + ripping + planing) * inSurface + burning;
 }
@@ -1065,7 +1065,7 @@ fn wood_weatheredSurfaceAt(local: vec3<f32>, progress: f32, ringWidth: f32, reli
 }
 
 fn wood_hiddenShare(size: f32, standIn: f32, noiseTex: texture_3d<f32>) -> f32 {
-  return material_hiddenShare(texture_fadeDetail(size, noiseTex), standIn, noiseTex);
+  return material_hiddenShare(pattern_fadeDetail(size, noiseTex), standIn, noiseTex);
 }
 
 fn wood_prepSlopes(prep: mat3x4<f32>, normal: vec3<f32>, grainIn: f32, ringWidth: f32, build: f32, standIn: f32, noiseTex: texture_3d<f32>) -> vec3<f32> {
@@ -1073,7 +1073,7 @@ fn wood_prepSlopes(prep: mat3x4<f32>, normal: vec3<f32>, grainIn: f32, ringWidth
   let size = head.y;
   let feed = prep[1];
   let n = normal / max(length(normal), 0.000001);
-  let inSurface = texture_mask(length(feed.xyz - n * dot(feed.xyz, n)) / max(length(feed.xyz), 0.000001), 0.5, 0.2, noiseTex);
+  let inSurface = pattern_mask(length(feed.xyz - n * dot(feed.xyz, n)) / max(length(feed.xyz), 0.000001), 0.5, 0.2, noiseTex);
   let planeKeeps = material_filmKeeps(size, build, noiseTex) * inSurface;
   let planing = 0.000119 * size * size * planeKeeps * planeKeeps * wood_hiddenShare(max(size, 0.05), standIn, noiseTex);
   let kind = head.x;
@@ -1097,7 +1097,7 @@ fn wood_prepSlopes(prep: mat3x4<f32>, normal: vec3<f32>, grainIn: f32, ringWidth
   let sandKeeps = material_filmKeeps(grit, build, noiseTex);
   let sanding = sandKeeps * sandKeeps * wood_hiddenShare(grit, standIn, noiseTex);
   let acrossGrain = select(select(select(0.0, grainIn * ringWear, kind > 4.5), fuzz, kind < 2.5), 0.106 * grainIn * sanding, kind < 1.5);
-  let crackDepth = 0.4 * size * texture_mask(size, 1.0, 0.4, noiseTex);
+  let crackDepth = 0.4 * size * pattern_mask(size, 1.0, 0.4, noiseTex);
   let block = 3.0 + 3.0 * size;
   let cracking = 118.0 * crackDepth / block * crackDepth / block * burnKeeps * burnKeeps * wood_hiddenShare(0.1 * block, standIn, noiseTex);
   let everyWay = select(select(0.0, (1.0 - grainIn) * ringWear + cracking, kind > 4.5), 0.101 * (1.0 - grainIn) * sanding, kind < 1.5);
@@ -1238,7 +1238,7 @@ fn wood_speciesMaterial(p: vec3<f32>, number: f32, axisOrigin: vec3<f32>, axisDi
   return decayed;
 }
 
-fn sdShape(p: vec3<f32>, time: f32, gsl_param_35_25: f32, gsl_param_36_26: f32, gsl_param_37_20: f32, gsl_param_38_24: f32, noiseTex: texture_3d<f32>) -> gsl_shape {
+fn sdShape(p: vec3<f32>, time: f32, gsl_param_34_25: f32, gsl_param_35_26: f32, gsl_param_36_20: f32, gsl_param_37_24: f32, noiseTex: texture_3d<f32>) -> gsl_shape {
   gsl_partNear = vec3<f32>(1e10, 1e10, 1e10);
   let gsl_partLo = vec3<f32>(-975.0, -490.0, -150.0);
   let gsl_partHi = vec3<f32>(975.01, 490.0, 180.0);
@@ -1255,7 +1255,7 @@ fn sdShape(p: vec3<f32>, time: f32, gsl_param_35_25: f32, gsl_param_36_26: f32, 
   return gsl_s1;
 }
 
-fn gsl_colorField(p: vec3<f32>, time: f32, gsl_colorIdx: u32, gsl_param_35_25: f32, gsl_param_36_26: f32, gsl_param_37_20: f32, gsl_param_38_24: f32, noiseTex: texture_3d<f32>) -> vec4<f32> {
+fn gsl_colorField(p: vec3<f32>, time: f32, gsl_colorIdx: u32, gsl_param_34_25: f32, gsl_param_35_26: f32, gsl_param_36_20: f32, gsl_param_37_24: f32, noiseTex: texture_3d<f32>) -> vec4<f32> {
   if (gsl_colorIdx == 1u) {
     let material_bulk_wood_pineNumber = 14.0;
     let material_bulk_wood_chestnutNumber = 15.0;
@@ -1272,8 +1272,8 @@ fn gsl_colorField(p: vec3<f32>, time: f32, gsl_colorIdx: u32, gsl_param_35_25: f
     let inDisc = select(0.0, 1.0, p.x < pairX - 150.0);
     let stem = select(vec3<f32>(pairX - 125.0 - 317.0 * index, centreY, -100.0), vec3<f32>(pairX - 325.0, centreY, 0.0), inDisc > 0.5);
     let axis = select(vec3<f32>(1.0, 0.0, 0.0), vec3<f32>(0.0, 0.0, 1.0), inDisc > 0.5);
-    let age = gsl_param_37_20;
-    let weather = gsl_param_38_24;
+    let age = gsl_param_36_20;
+    let weather = gsl_param_37_24;
     let look = vec3<f32>(0.0, age, weather);
     let gsl_tmp_51 = p - vec3<f32>(pairX + 175.0, centreY, 10.0);
     let gsl_tmp_53 = floor(p.y / 340.0 + 1.5);
@@ -1350,15 +1350,15 @@ fn gsl_colorField(p: vec3<f32>, time: f32, gsl_colorIdx: u32, gsl_param_35_25: f
     let normal = select(vec3<f32>(select(0.0, select(gsl_tmp_54.z, select(gsl_tmp_54.y, gsl_tmp_54.x, gsl_tmp_52.x > gsl_tmp_52.y), max(gsl_tmp_52.x, gsl_tmp_52.y) > gsl_tmp_52.z), max(max(gsl_tmp_52.x, gsl_tmp_52.y), gsl_tmp_52.z) < -1.0) + select(0.0, gsl_tmp_56 * max(gsl_tmp_52.x + 1.0, 0.0) + max(gsl_tmp_52.x + 1.0, 0.0) * gsl_tmp_56 + gsl_tmp_57 * max(gsl_tmp_52.y + 1.0, 0.0) + max(gsl_tmp_52.y + 1.0, 0.0) * gsl_tmp_57 + gsl_tmp_58 * max(gsl_tmp_52.z + 1.0, 0.0) + max(gsl_tmp_52.z + 1.0, 0.0) * gsl_tmp_58, gsl_tmp_55 > 0.000000000000000000000000000001) / (2.0 * (sqrt(max(gsl_tmp_55, 0.000000000000000000000000000001)) + 1.0 - select(0.0, 1.0, (sqrt(max(gsl_tmp_55, 0.000000000000000000000000000001)) > 0.0)))), select(0.0, select(gsl_tmp_62.z, select(gsl_tmp_62.y, gsl_tmp_62.x, gsl_tmp_60.x > gsl_tmp_60.y), max(gsl_tmp_60.x, gsl_tmp_60.y) > gsl_tmp_60.z), max(max(gsl_tmp_60.x, gsl_tmp_60.y), gsl_tmp_60.z) < -1.0) + select(0.0, gsl_tmp_64 * max(gsl_tmp_60.x + 1.0, 0.0) + max(gsl_tmp_60.x + 1.0, 0.0) * gsl_tmp_64 + gsl_tmp_65 * max(gsl_tmp_60.y + 1.0, 0.0) + max(gsl_tmp_60.y + 1.0, 0.0) * gsl_tmp_65 + gsl_tmp_66 * max(gsl_tmp_60.z + 1.0, 0.0) + max(gsl_tmp_60.z + 1.0, 0.0) * gsl_tmp_66, gsl_tmp_63 > 0.000000000000000000000000000001) / (2.0 * (sqrt(max(gsl_tmp_63, 0.000000000000000000000000000001)) + 1.0 - select(0.0, 1.0, (sqrt(max(gsl_tmp_63, 0.000000000000000000000000000001)) > 0.0)))), select(0.0, select(gsl_tmp_70.z, select(gsl_tmp_70.y, gsl_tmp_70.x, gsl_tmp_68.x > gsl_tmp_68.y), max(gsl_tmp_68.x, gsl_tmp_68.y) > gsl_tmp_68.z), max(max(gsl_tmp_68.x, gsl_tmp_68.y), gsl_tmp_68.z) < -1.0) + select(0.0, gsl_tmp_72 * max(gsl_tmp_68.x + 1.0, 0.0) + max(gsl_tmp_68.x + 1.0, 0.0) * gsl_tmp_72 + gsl_tmp_73 * max(gsl_tmp_68.y + 1.0, 0.0) + max(gsl_tmp_68.y + 1.0, 0.0) * gsl_tmp_73 + gsl_tmp_74 * max(gsl_tmp_68.z + 1.0, 0.0) + max(gsl_tmp_68.z + 1.0, 0.0) * gsl_tmp_74, gsl_tmp_71 > 0.000000000000000000000000000001) / (2.0 * (sqrt(max(gsl_tmp_71, 0.000000000000000000000000000001)) + 1.0 - select(0.0, 1.0, (sqrt(max(gsl_tmp_71, 0.000000000000000000000000000001)) > 0.0))))), vec3<f32>(select(0.0, select(gsl_tmp_15, gsl_tmp_14, gsl_tmp_6 > gsl_tmp_8 / sqrt(dot(gsl_tmp_4, gsl_tmp_4))), max(gsl_tmp_6, gsl_tmp_8 / sqrt(dot(gsl_tmp_4, gsl_tmp_4))) < 0.000000000000000000000000000001) + select(0.0, gsl_tmp_18 * max(gsl_tmp_6 + 0.0, 0.0) + max(gsl_tmp_6 + 0.0, 0.0) * gsl_tmp_18 + select(0.0, gsl_tmp_15, gsl_tmp_16 > 0.0) * max(gsl_tmp_16, 0.0) + max(gsl_tmp_16, 0.0) * select(0.0, gsl_tmp_15, gsl_tmp_16 > 0.0), gsl_tmp_17 > 0.000000000000000000000000000001) / (2.0 * (sqrt(max(gsl_tmp_17, 0.000000000000000000000000000001)) + 1.0 - select(0.0, 1.0, (sqrt(max(gsl_tmp_17, 0.000000000000000000000000000001)) > 0.0)))), select(0.0, select(gsl_tmp_31, gsl_tmp_30, gsl_tmp_22 > gsl_tmp_24 / sqrt(dot(gsl_tmp_20, gsl_tmp_20))), max(gsl_tmp_22, gsl_tmp_24 / sqrt(dot(gsl_tmp_20, gsl_tmp_20))) < 0.000000000000000000000000000001) + select(0.0, gsl_tmp_34 * max(gsl_tmp_22 + 0.0, 0.0) + max(gsl_tmp_22 + 0.0, 0.0) * gsl_tmp_34 + select(0.0, gsl_tmp_31, gsl_tmp_32 > 0.0) * max(gsl_tmp_32, 0.0) + max(gsl_tmp_32, 0.0) * select(0.0, gsl_tmp_31, gsl_tmp_32 > 0.0), gsl_tmp_33 > 0.000000000000000000000000000001) / (2.0 * (sqrt(max(gsl_tmp_33, 0.000000000000000000000000000001)) + 1.0 - select(0.0, 1.0, (sqrt(max(gsl_tmp_33, 0.000000000000000000000000000001)) > 0.0)))), select(0.0, select(gsl_tmp_47, gsl_tmp_46, gsl_tmp_38 > gsl_tmp_40 / sqrt(dot(gsl_tmp_36, gsl_tmp_36))), max(gsl_tmp_38, gsl_tmp_40 / sqrt(dot(gsl_tmp_36, gsl_tmp_36))) < 0.000000000000000000000000000001) + select(0.0, gsl_tmp_50 * max(gsl_tmp_38 + 0.0, 0.0) + max(gsl_tmp_38 + 0.0, 0.0) * gsl_tmp_50 + select(0.0, gsl_tmp_47, gsl_tmp_48 > 0.0) * max(gsl_tmp_48, 0.0) + max(gsl_tmp_48, 0.0) * select(0.0, gsl_tmp_47, gsl_tmp_48 > 0.0), gsl_tmp_49 > 0.000000000000000000000000000001) / (2.0 * (sqrt(max(gsl_tmp_49, 0.000000000000000000000000000001)) + 1.0 - select(0.0, 1.0, (sqrt(max(gsl_tmp_49, 0.000000000000000000000000000001)) > 0.0))))), inDisc > 0.5);
     let material_bulk_wood_noStain = mat2x4<f32>(vec4<f32>(1.0, 1.0, 1.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0));
     let material_bulk_wood_linseedOil = mat2x4<f32>(vec4<f32>(1.0, 0.99812025, 0.9884352, 4.0), vec4<f32>(1.0, 0.005, 0.91, 0.5));
-    let spalting = gsl_param_35_25;
-    let wormholes = gsl_param_36_26;
+    let spalting = gsl_param_34_25;
+    let wormholes = gsl_param_35_26;
     let fungi = array<vec4<f32>, 5>(select(select(select(select(select(select(vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.106, 0.09, 0.078, 1.0), 0.0 == index), vec4<f32>(0.106, 0.09, 0.078, 1.0), 1.0 == index), vec4<f32>(0.106, 0.09, 0.078, 1.0), 2.0 == index), vec4<f32>(0.106, 0.09, 0.078, 1.0), 3.0 == index), vec4<f32>(0.0, 0.0, 0.0, 0.0), 4.0 == index), vec4<f32>(0.106, 0.09, 0.078, 0.6), 5.0 == index), select(select(select(select(select(select(vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.91, 0.886, 0.831, 1.0), 0.0 == index), vec4<f32>(0.91, 0.886, 0.831, 1.0), 1.0 == index), vec4<f32>(0.91, 0.886, 0.831, 1.0), 2.0 == index), vec4<f32>(0.91, 0.886, 0.831, 1.0), 3.0 == index), vec4<f32>(0.0, 0.0, 0.0, 0.0), 4.0 == index), vec4<f32>(0.929, 0.902, 0.847, 0.8), 5.0 == index), select(select(select(select(select(select(vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), 0.0 == index), vec4<f32>(0.0, 0.0, 0.0, 0.0), 1.0 == index), vec4<f32>(0.0, 0.0, 0.0, 0.0), 2.0 == index), vec4<f32>(0.0, 0.0, 0.0, 0.0), 3.0 == index), vec4<f32>(0.0, 0.0, 0.0, 0.0), 4.0 == index), vec4<f32>(0.0, 0.0, 0.0, 0.0), 5.0 == index), select(select(select(select(select(select(vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.89, 0.69, 0.643, 1.0), 0.0 == index), vec4<f32>(0.0, 0.0, 0.0, 0.0), 1.0 == index), vec4<f32>(0.0, 0.0, 0.0, 0.0), 2.0 == index), vec4<f32>(0.0, 0.0, 0.0, 0.0), 3.0 == index), vec4<f32>(0.0, 0.0, 0.0, 0.0), 4.0 == index), vec4<f32>(0.604, 0.353, 0.384, 1.0), 5.0 == index), select(select(select(select(select(select(vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), 0.0 == index), vec4<f32>(0.0, 0.0, 0.0, 0.0), 1.0 == index), vec4<f32>(0.0, 0.0, 0.0, 0.0), 2.0 == index), vec4<f32>(0.49, 0.533, 0.576, 1.0), 3.0 == index), vec4<f32>(0.0, 0.0, 0.0, 0.0), 4.0 == index), vec4<f32>(0.49, 0.533, 0.576, 1.0), 5.0 == index));
     let insects = mat3x4<f32>(select(select(select(select(select(select(vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.6, 0.67, 60.0, 0.0), 0.0 == index), vec4<f32>(0.0, 0.0, 0.0, 0.0), 1.0 == index), vec4<f32>(0.0, 0.0, 0.0, 0.0), 2.0 == index), vec4<f32>(0.0, 0.0, 0.0, 0.0), 3.0 == index), vec4<f32>(0.0, 0.0, 0.0, 0.0), 4.0 == index), vec4<f32>(0.0, 0.0, 0.0, 0.0), 5.0 == index), select(select(select(select(select(select(vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.522, 0.478, 0.408, 1.0), 0.0 == index), vec4<f32>(0.0, 0.0, 0.0, 0.0), 1.0 == index), vec4<f32>(0.0, 0.0, 0.0, 0.0), 2.0 == index), vec4<f32>(0.0, 0.0, 0.0, 0.0), 3.0 == index), vec4<f32>(0.0, 0.0, 0.0, 0.0), 4.0 == index), vec4<f32>(0.0, 0.0, 0.0, 0.0), 5.0 == index), select(select(select(select(select(select(vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), 0.0 == index), vec4<f32>(1.2, 0.3, 0.0, 1.0), 1.0 == index), vec4<f32>(0.0, 0.0, 0.0, 0.0), 2.0 == index), vec4<f32>(0.0, 0.0, 0.0, 0.0), 3.0 == index), vec4<f32>(2.4, 0.6, 1.0, 1.0), 4.0 == index), vec4<f32>(3.5, 0.15, 0.0, 1.5), 5.0 == index));
     return vec4<f32>(wood_speciesColor(p, number, stem, axis, look, 0.0, 150.0, normal, mat3x4<f32>(vec4<f32>(1.0, 180.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 1.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)), material_bulk_wood_noStain, material_bulk_wood_linseedOil, spalting, wormholes, fungi, insects, noiseTex), 1.0);
   }
   return vec4<f32>(0.0, 0.0, 0.0, 0.0);
 }
-fn gsl_materialField(p: vec3<f32>, time: f32, gsl_materialIdx: u32, gsl_param_35_25: f32, gsl_param_36_26: f32, gsl_param_37_20: f32, gsl_param_38_24: f32, noiseTex: texture_3d<f32>) -> gsl_material {
+fn gsl_materialField(p: vec3<f32>, time: f32, gsl_materialIdx: u32, gsl_param_34_25: f32, gsl_param_35_26: f32, gsl_param_36_20: f32, gsl_param_37_24: f32, noiseTex: texture_3d<f32>) -> gsl_material {
   if (gsl_materialIdx == 1u) {
     let material_bulk_wood_pineNumber = 14.0;
     let material_bulk_wood_chestnutNumber = 15.0;
@@ -1375,8 +1375,8 @@ fn gsl_materialField(p: vec3<f32>, time: f32, gsl_materialIdx: u32, gsl_param_35
     let inDisc = select(0.0, 1.0, p.x < pairX - 150.0);
     let stem = select(vec3<f32>(pairX - 125.0 - 317.0 * index, centreY, -100.0), vec3<f32>(pairX - 325.0, centreY, 0.0), inDisc > 0.5);
     let axis = select(vec3<f32>(1.0, 0.0, 0.0), vec3<f32>(0.0, 0.0, 1.0), inDisc > 0.5);
-    let age = gsl_param_37_20;
-    let weather = gsl_param_38_24;
+    let age = gsl_param_36_20;
+    let weather = gsl_param_37_24;
     let look = vec3<f32>(0.0, age, weather);
     let gsl_tmp_51 = p - vec3<f32>(pairX + 175.0, centreY, 10.0);
     let gsl_tmp_53 = floor(p.y / 340.0 + 1.5);
@@ -1452,8 +1452,8 @@ fn gsl_materialField(p: vec3<f32>, time: f32, gsl_materialIdx: u32, gsl_param_35
     let gsl_tmp_49 = 0.0 + max(gsl_tmp_38 + 0.0, 0.0) * max(gsl_tmp_38 + 0.0, 0.0) + max(gsl_tmp_48, 0.0) * max(gsl_tmp_48, 0.0);
     let normal = select(vec3<f32>(select(0.0, select(gsl_tmp_54.z, select(gsl_tmp_54.y, gsl_tmp_54.x, gsl_tmp_52.x > gsl_tmp_52.y), max(gsl_tmp_52.x, gsl_tmp_52.y) > gsl_tmp_52.z), max(max(gsl_tmp_52.x, gsl_tmp_52.y), gsl_tmp_52.z) < -1.0) + select(0.0, gsl_tmp_56 * max(gsl_tmp_52.x + 1.0, 0.0) + max(gsl_tmp_52.x + 1.0, 0.0) * gsl_tmp_56 + gsl_tmp_57 * max(gsl_tmp_52.y + 1.0, 0.0) + max(gsl_tmp_52.y + 1.0, 0.0) * gsl_tmp_57 + gsl_tmp_58 * max(gsl_tmp_52.z + 1.0, 0.0) + max(gsl_tmp_52.z + 1.0, 0.0) * gsl_tmp_58, gsl_tmp_55 > 0.000000000000000000000000000001) / (2.0 * (sqrt(max(gsl_tmp_55, 0.000000000000000000000000000001)) + 1.0 - select(0.0, 1.0, (sqrt(max(gsl_tmp_55, 0.000000000000000000000000000001)) > 0.0)))), select(0.0, select(gsl_tmp_62.z, select(gsl_tmp_62.y, gsl_tmp_62.x, gsl_tmp_60.x > gsl_tmp_60.y), max(gsl_tmp_60.x, gsl_tmp_60.y) > gsl_tmp_60.z), max(max(gsl_tmp_60.x, gsl_tmp_60.y), gsl_tmp_60.z) < -1.0) + select(0.0, gsl_tmp_64 * max(gsl_tmp_60.x + 1.0, 0.0) + max(gsl_tmp_60.x + 1.0, 0.0) * gsl_tmp_64 + gsl_tmp_65 * max(gsl_tmp_60.y + 1.0, 0.0) + max(gsl_tmp_60.y + 1.0, 0.0) * gsl_tmp_65 + gsl_tmp_66 * max(gsl_tmp_60.z + 1.0, 0.0) + max(gsl_tmp_60.z + 1.0, 0.0) * gsl_tmp_66, gsl_tmp_63 > 0.000000000000000000000000000001) / (2.0 * (sqrt(max(gsl_tmp_63, 0.000000000000000000000000000001)) + 1.0 - select(0.0, 1.0, (sqrt(max(gsl_tmp_63, 0.000000000000000000000000000001)) > 0.0)))), select(0.0, select(gsl_tmp_70.z, select(gsl_tmp_70.y, gsl_tmp_70.x, gsl_tmp_68.x > gsl_tmp_68.y), max(gsl_tmp_68.x, gsl_tmp_68.y) > gsl_tmp_68.z), max(max(gsl_tmp_68.x, gsl_tmp_68.y), gsl_tmp_68.z) < -1.0) + select(0.0, gsl_tmp_72 * max(gsl_tmp_68.x + 1.0, 0.0) + max(gsl_tmp_68.x + 1.0, 0.0) * gsl_tmp_72 + gsl_tmp_73 * max(gsl_tmp_68.y + 1.0, 0.0) + max(gsl_tmp_68.y + 1.0, 0.0) * gsl_tmp_73 + gsl_tmp_74 * max(gsl_tmp_68.z + 1.0, 0.0) + max(gsl_tmp_68.z + 1.0, 0.0) * gsl_tmp_74, gsl_tmp_71 > 0.000000000000000000000000000001) / (2.0 * (sqrt(max(gsl_tmp_71, 0.000000000000000000000000000001)) + 1.0 - select(0.0, 1.0, (sqrt(max(gsl_tmp_71, 0.000000000000000000000000000001)) > 0.0))))), vec3<f32>(select(0.0, select(gsl_tmp_15, gsl_tmp_14, gsl_tmp_6 > gsl_tmp_8 / sqrt(dot(gsl_tmp_4, gsl_tmp_4))), max(gsl_tmp_6, gsl_tmp_8 / sqrt(dot(gsl_tmp_4, gsl_tmp_4))) < 0.000000000000000000000000000001) + select(0.0, gsl_tmp_18 * max(gsl_tmp_6 + 0.0, 0.0) + max(gsl_tmp_6 + 0.0, 0.0) * gsl_tmp_18 + select(0.0, gsl_tmp_15, gsl_tmp_16 > 0.0) * max(gsl_tmp_16, 0.0) + max(gsl_tmp_16, 0.0) * select(0.0, gsl_tmp_15, gsl_tmp_16 > 0.0), gsl_tmp_17 > 0.000000000000000000000000000001) / (2.0 * (sqrt(max(gsl_tmp_17, 0.000000000000000000000000000001)) + 1.0 - select(0.0, 1.0, (sqrt(max(gsl_tmp_17, 0.000000000000000000000000000001)) > 0.0)))), select(0.0, select(gsl_tmp_31, gsl_tmp_30, gsl_tmp_22 > gsl_tmp_24 / sqrt(dot(gsl_tmp_20, gsl_tmp_20))), max(gsl_tmp_22, gsl_tmp_24 / sqrt(dot(gsl_tmp_20, gsl_tmp_20))) < 0.000000000000000000000000000001) + select(0.0, gsl_tmp_34 * max(gsl_tmp_22 + 0.0, 0.0) + max(gsl_tmp_22 + 0.0, 0.0) * gsl_tmp_34 + select(0.0, gsl_tmp_31, gsl_tmp_32 > 0.0) * max(gsl_tmp_32, 0.0) + max(gsl_tmp_32, 0.0) * select(0.0, gsl_tmp_31, gsl_tmp_32 > 0.0), gsl_tmp_33 > 0.000000000000000000000000000001) / (2.0 * (sqrt(max(gsl_tmp_33, 0.000000000000000000000000000001)) + 1.0 - select(0.0, 1.0, (sqrt(max(gsl_tmp_33, 0.000000000000000000000000000001)) > 0.0)))), select(0.0, select(gsl_tmp_47, gsl_tmp_46, gsl_tmp_38 > gsl_tmp_40 / sqrt(dot(gsl_tmp_36, gsl_tmp_36))), max(gsl_tmp_38, gsl_tmp_40 / sqrt(dot(gsl_tmp_36, gsl_tmp_36))) < 0.000000000000000000000000000001) + select(0.0, gsl_tmp_50 * max(gsl_tmp_38 + 0.0, 0.0) + max(gsl_tmp_38 + 0.0, 0.0) * gsl_tmp_50 + select(0.0, gsl_tmp_47, gsl_tmp_48 > 0.0) * max(gsl_tmp_48, 0.0) + max(gsl_tmp_48, 0.0) * select(0.0, gsl_tmp_47, gsl_tmp_48 > 0.0), gsl_tmp_49 > 0.000000000000000000000000000001) / (2.0 * (sqrt(max(gsl_tmp_49, 0.000000000000000000000000000001)) + 1.0 - select(0.0, 1.0, (sqrt(max(gsl_tmp_49, 0.000000000000000000000000000001)) > 0.0))))), inDisc > 0.5);
     let material_bulk_wood_linseedOil = mat2x4<f32>(vec4<f32>(1.0, 0.99812025, 0.9884352, 4.0), vec4<f32>(1.0, 0.005, 0.91, 0.5));
-    let spalting = gsl_param_35_25;
-    let wormholes = gsl_param_36_26;
+    let spalting = gsl_param_34_25;
+    let wormholes = gsl_param_35_26;
     let fungi = array<vec4<f32>, 5>(select(select(select(select(select(select(vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.106, 0.09, 0.078, 1.0), 0.0 == index), vec4<f32>(0.106, 0.09, 0.078, 1.0), 1.0 == index), vec4<f32>(0.106, 0.09, 0.078, 1.0), 2.0 == index), vec4<f32>(0.106, 0.09, 0.078, 1.0), 3.0 == index), vec4<f32>(0.0, 0.0, 0.0, 0.0), 4.0 == index), vec4<f32>(0.106, 0.09, 0.078, 0.6), 5.0 == index), select(select(select(select(select(select(vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.91, 0.886, 0.831, 1.0), 0.0 == index), vec4<f32>(0.91, 0.886, 0.831, 1.0), 1.0 == index), vec4<f32>(0.91, 0.886, 0.831, 1.0), 2.0 == index), vec4<f32>(0.91, 0.886, 0.831, 1.0), 3.0 == index), vec4<f32>(0.0, 0.0, 0.0, 0.0), 4.0 == index), vec4<f32>(0.929, 0.902, 0.847, 0.8), 5.0 == index), select(select(select(select(select(select(vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), 0.0 == index), vec4<f32>(0.0, 0.0, 0.0, 0.0), 1.0 == index), vec4<f32>(0.0, 0.0, 0.0, 0.0), 2.0 == index), vec4<f32>(0.0, 0.0, 0.0, 0.0), 3.0 == index), vec4<f32>(0.0, 0.0, 0.0, 0.0), 4.0 == index), vec4<f32>(0.0, 0.0, 0.0, 0.0), 5.0 == index), select(select(select(select(select(select(vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.89, 0.69, 0.643, 1.0), 0.0 == index), vec4<f32>(0.0, 0.0, 0.0, 0.0), 1.0 == index), vec4<f32>(0.0, 0.0, 0.0, 0.0), 2.0 == index), vec4<f32>(0.0, 0.0, 0.0, 0.0), 3.0 == index), vec4<f32>(0.0, 0.0, 0.0, 0.0), 4.0 == index), vec4<f32>(0.604, 0.353, 0.384, 1.0), 5.0 == index), select(select(select(select(select(select(vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), 0.0 == index), vec4<f32>(0.0, 0.0, 0.0, 0.0), 1.0 == index), vec4<f32>(0.0, 0.0, 0.0, 0.0), 2.0 == index), vec4<f32>(0.49, 0.533, 0.576, 1.0), 3.0 == index), vec4<f32>(0.0, 0.0, 0.0, 0.0), 4.0 == index), vec4<f32>(0.49, 0.533, 0.576, 1.0), 5.0 == index));
     let insects = mat3x4<f32>(select(select(select(select(select(select(vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.6, 0.67, 60.0, 0.0), 0.0 == index), vec4<f32>(0.0, 0.0, 0.0, 0.0), 1.0 == index), vec4<f32>(0.0, 0.0, 0.0, 0.0), 2.0 == index), vec4<f32>(0.0, 0.0, 0.0, 0.0), 3.0 == index), vec4<f32>(0.0, 0.0, 0.0, 0.0), 4.0 == index), vec4<f32>(0.0, 0.0, 0.0, 0.0), 5.0 == index), select(select(select(select(select(select(vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.522, 0.478, 0.408, 1.0), 0.0 == index), vec4<f32>(0.0, 0.0, 0.0, 0.0), 1.0 == index), vec4<f32>(0.0, 0.0, 0.0, 0.0), 2.0 == index), vec4<f32>(0.0, 0.0, 0.0, 0.0), 3.0 == index), vec4<f32>(0.0, 0.0, 0.0, 0.0), 4.0 == index), vec4<f32>(0.0, 0.0, 0.0, 0.0), 5.0 == index), select(select(select(select(select(select(vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), 0.0 == index), vec4<f32>(1.2, 0.3, 0.0, 1.0), 1.0 == index), vec4<f32>(0.0, 0.0, 0.0, 0.0), 2.0 == index), vec4<f32>(0.0, 0.0, 0.0, 0.0), 3.0 == index), vec4<f32>(2.4, 0.6, 1.0, 1.0), 4.0 == index), vec4<f32>(3.5, 0.15, 0.0, 1.5), 5.0 == index));
     let gsl_m = wood_speciesMaterial(p, number, stem, axis, look, 0.0, 150.0, normal, mat3x4<f32>(vec4<f32>(1.0, 180.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 1.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)), material_bulk_wood_linseedOil, spalting, wormholes, fungi, insects, noiseTex); return gsl_material(gsl_m[0], gsl_m[1], gsl_m[2], gsl_m[3], 1.0);

@@ -80,7 +80,7 @@ omega-core/
 │       ├── fonts/             # Self-hosted UI (PublicSans) and code (IBMPlexMono) fonts
 │       ├── icons/             # SVG toolbar and inspector icons
 │       ├── materials/         # PBR material catalog, BRDF lookup tables, and swatches
-│       └── vendor/            # Vendored browser libraries (Three.js, CodeMirror, Manifold)
+│       └── lib/               # Bundled browser libraries (Three.js, CodeMirror, Manifold)
 ├── parser/                    # Lexer and Parser
 ├── program/                   # Core Program/AST models and definitions
 │   ├── program.proto          # Protobuf AST schema definitions

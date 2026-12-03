@@ -1,33 +1,27 @@
-/// Shared helpers the material libraries build presets from: noise thresholds,
-/// blends, bands, rings and triplanar weights.
+/// Pattern fields of position and their filtering at the pixel: soft
+/// thresholds, detail fades, lines and dots, square waves, domain warps,
+/// flows, weaves, bands and rings, triplanar weights, tiles, hexagonal cells
+/// and herringbone.
 
 
-// Texture Library (texture)
+// Pattern Library (pattern)
 //
-// Shared helpers for the material family (material/bulk/stone, material/bulk/wood,
-// material/coat/weathering, material/collection/playful, material/bulk/natural): each preset in
-// those packages composes noise + color + material via the same small set
-// of idioms defined here, so no preset re-derives its own threshold or
-// blend math.
-//
-// Taxonomy discipline, applied throughout the whole family: gradient/fbm ->
-// broad color blotches and banding; cellular/cellularF1F2 (F1, cell
-// membership) -> speckle/grain per-region tone; cellularEdges -> crack,
-// joint, and vein networks. Each preset uses exactly one of these per
-// effect, so techniques don't duplicate across presets with different names.
+// Fields of position with nothing about color or material in them, so a
+// material and a part's geometry can share one: the material presets paint
+// them through material/texture. Each filters itself at the pixel
+// (pixelSize()), fading instead of shimmering where it is drawn too small,
+// and is the pattern itself wherever nothing is drawn to a screen.
 //
 // Doc convention follows builtin/base.gsl: `///` lines are public docs.
 
 import "noise";
-import "color";
-import "material";
 import "ease";
 import "domain";
 
 /// mask(field, edge, width): a soft 0..1 threshold of `field` centered at
 /// `edge` with transition half-width `width` (ease.quadratic — smoothstep —
 /// over a clamp), i.e. 0 well below edge, 1 well above, smooth between. The
-/// shared threshold every paint/paintMaterial call below is built on.
+/// shared threshold material/texture's paint and paintMaterial are built on.
 mask(field, edge, width) {
   t = clamp((field - edge) / width * 0.5 + 0.5, 0, 1);
   return ease.quadratic(t);
@@ -51,22 +45,6 @@ fadeDetail(size) {
 coverageLine(distance, width) {
   half = max(0.5 * width, 0.5 * pixelSize());
   return (1 - mask(distance, half, 0.25 * half)) * 0.5 * width / half;
-}
-
-/// paint(field, edge, width, colorA, colorB): colorA below `edge`, colorB
-/// above, blended across `width` via mask() and mixed perceptually
-/// (color.mixOklab) — the generalized form of the existing
-/// `color.mixOklab(steel, dark, thread.stripe(...))` idiom, so every texture
-/// preset paints a scalar field the same way.
-paint(field, edge, width, colorA, colorB) {
-  return color.mixOklab(colorA, colorB, mask(field, edge, width));
-}
-
-/// paintMaterial(field, edge, width, matA, matB): matA below `edge`, matB
-/// above, blended across `width` via mask() and material.blend — the
-/// material-record sibling of paint().
-paintMaterial(field, edge, width, matA, matB) {
-  return material.blend(matA, matB, mask(field, edge, width));
 }
 
 /// domainWarp(size, strength): a warped point, for use as remap()'s second
@@ -168,61 +146,6 @@ squareWave(x, period) {
   exact = fract(x / period) < 0.5 ? 0 : 1;
   averaged = (squareWaveIntegral(x + 0.5 * width, period) - squareWaveIntegral(x - 0.5 * width, period)) / max(width, 0.000001);
   return width > 0.0001 * period ? averaged : exact;
-}
-
-/// reliefRoughness(roughness, slope, size): the roughness of a surface whose
-/// relief, `size` mm across with slopes of `slope` (rise over run, root mean
-/// square), is too small to resolve or not drawn (displacementDrawn()): its
-/// slopes, lost with it, spread the highlight as roughness does (Toksvig
-/// 2005). The roughness itself while the relief shows. Fade the relief with
-/// fadeDetail(size) alongside.
-reliefRoughness(roughness, slope, size) {
-  return sqrt(roughness * roughness + (1 - fadeDetail(size) * displacementDrawn()) * slope * slope);
-}
-
-// --- Grain ---
-//
-// Grains packed on a surface, sand's and a sand coat's, as fine detail
-// (name.detail) the viewer draws only where a pixel can show one. Each is a
-// cell of cellular noise `size` mm across.
-
-/// grainRelief(size, height): the relief of grains `size` mm across, `height`
-/// mm at their crowns and 0 in the gaps between, as fine detail: a relief of
-/// 0 where the grains are too small to show, so a material displaced by it
-/// is flat there, and its stand-in carries the grains' slopes as roughness
-/// (reliefRoughness). Add it to a coarser relief or pass it alone.
-grainRelief(size, height) {
-  bump = clamp(1 - noise.cellular(size) / (0.45 * size), 0, 1);
-  relief = 0;
-  relief.detail = bump * bump * height * fadeDetail(size);
-  relief.detailSize = size;
-  return relief;
-}
-
-/// grainSpecks(size, share): the `share` of grains `size` mm across picked at
-/// random, 1 on those and 0 on the rest, as fine detail that fades to `share`
-/// where the grains are too small to show, so a colour mixed by it settles to
-/// the mix by share. For the dark heavy minerals in sand, or a lighter grain.
-grainSpecks(size, share) {
-  f1, f2, cell = noise.cellularCell(size);
-  pick = noiseHash3(cell + [23, 61, 7]);
-  specks = share;
-  specks.detail = fadeTo(pick.x < share ? 1 : 0, share, size);
-  specks.detailSize = size;
-  return specks;
-}
-
-/// grainShade(size, spread): a shade per grain `size` mm across, 1 - spread
-/// to 1 + spread at random and 1 on average, as fine detail that fades to 1
-/// where the grains are too small to show. Multiply a colour by it for the
-/// grain of a stone, a blasted skin or a sintered one.
-grainShade(size, spread) {
-  f1, f2, cell = noise.cellularCell(size);
-  pick = noiseHash3(cell + [47, 13, 29]);
-  shade = 1;
-  shade.detail = fadeTo(1 + spread * (2 * pick.x - 1), 1, size);
-  shade.detailSize = size;
-  return shade;
 }
 
 // --- Weave ---

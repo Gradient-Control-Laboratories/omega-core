@@ -914,7 +914,7 @@ func (dd *boxDomain) ArgsCall(name string, args []*program.Operand, eval func(*p
 // boxPadName is builtin's padding for a declared box's crop.
 const boxPadName = "boxPad"
 
-// combinerBox is the box of a builtin smooth combiner (booleans.gsl), read from
+// combinerBox is the box of a builtin smooth combiner (booleans_basic.gsl), read from
 // its sides. Every intersection here is at least the sharp max of its sides, so
 // it only removes material; a round union adds material only within k of every
 // side, so its solid is inside the union grown by k. A fillet is a surface where

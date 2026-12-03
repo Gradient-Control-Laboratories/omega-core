@@ -73,6 +73,8 @@ func (s *Server) registerRoutes() {
 	// this server compiles; ahead of the static files so it cannot go stale.
 	s.mux.HandleFunc("GET /docs/gsl_description.md", serveDoc(func() string { return preamble.GSLDescription }))
 	s.mux.HandleFunc("GET /docs/gsl_libraries.md", serveDoc(func() string { return preamble.LibrariesDescriptiveText() }))
+	// The Help panel's Libraries pages: the same docs with builtin split per file.
+	s.mux.HandleFunc("GET /docs/gsl_library_pages.md", serveDoc(func() string { return preamble.LibraryPagesText() }))
 
 	// The same reference for a model, as `gsl skill` prints it: the index,
 	// then whatever it names, by name or by search.

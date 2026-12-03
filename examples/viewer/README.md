@@ -87,7 +87,8 @@ editor shows it, saved or not (`POST /api/export`). Unzip it onto a web server.
 - `index.html`, `main.js`, `style.css`: Top-level application shell and panel wiring.
 - `host.js`: The viewer's host, the HTTP `/api/*` client: where documents come from, what compiles
   them and where they are saved. `host-static.js` answers the same calls from files beside the page
-  and compiles nothing; `gsl export` saves it as `host.js` (see Static Export).
+  and compiles nothing; `gsl export` saves it as `host.js` (see Static Export). A host's
+  `attach(page)` is where it adds to the page; `main.js` calls it once the panels are up.
 - `render/`: Three.js/WebGPU raymarching viewport (`viewer.js`), TSL/WGSL render graph, shading,
   glass, displacement, path tracing, 3D gizmos, and audio worklet processor.
 - `panels/`: Inspector panel controllers and styles (`slider-panel`, `mesh-import`, `export-panel`,
@@ -99,5 +100,5 @@ editor shows it, saved or not (`POST /api/export`). Unzip it onto a web server.
   `tooltip`).
 - `editor/`: CodeMirror 6 GSL/WGSL editor, syntax diagnostics, search panel, and buffer tabs.
 - `docs/`: Built-in GSL language guide and standard library reference viewer.
-- `vendor/`: Bundled browser dependencies (Three.js WebGPU/TSL, CodeMirror 6, `three-mesh-bvh`,
+- `lib/`: Bundled browser dependencies (Three.js WebGPU/TSL, CodeMirror 6, `three-mesh-bvh`,
   Manifold).

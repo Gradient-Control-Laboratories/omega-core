@@ -40,7 +40,7 @@ var Skips = []string{
 	"materials/operators",
 	"materials/coat-basis.bin",
 	"materials/finish-basis.bin",
-	"vendor/manifold",
+	"lib/manifold",
 }
 
 // Example is one row of models/index.json: a document's name, its label in the menu, and its file.
