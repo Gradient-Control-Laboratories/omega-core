@@ -529,6 +529,12 @@ from `1.0.0` onward).
 
 ### Fixed
 
+- **Six examples compile again**: `material/brick`, `material/canyon_strata` and `material/concrete`
+  still called `texture.mask` (now `pattern.mask`), and `bearing_seat_k5`, `bolted_joint_transform`
+  and `sensitivity_map` still called `neg(...)`; `gsl fix` rewrote all six. Each had been added
+  while the change that broke it was in review. `TestExamplesCompile` (`internal/compile`) now
+  compiles every document under `examples/` the way `gsl serve` does, so an example a language or
+  library change leaves behind fails the tests.
 - **WGSL no longer calls a function it never wrote**: a library specialization accelerated to an
   operator (`vector.multiplyScalar` as `v * s`) has no function of its own, but the specialization
   cache could hand it a call whose bool argument doesn't fit the operator (`mix(a, b, t)` with a

@@ -74,7 +74,7 @@ isGround = ground > 0.5;
 isPlated = zincThickness > 0.0;
 steelMat, steelColor = metal.steel();
 turnedMat, turnedColor, turnedHeight, turnedSlope = machined.turned(steelMat, steelColor, [0.0, 0.0, 0.0], [0.0, 0.0, 1.0], feed, noseRadius);
-groundMat, groundColor, groundHeight, groundSlope = machined.ground(steelMat, steelColor, [neg(p.y), p.x, 0.0], 0.3);
+groundMat, groundColor, groundHeight, groundSlope = machined.ground(steelMat, steelColor, [-p.y, p.x, 0.0], 0.3);
 finishMat = isGround ? groundMat : turnedMat;
 zincMat, zincColor, zincHeight, zincSlope = plated.zinc(finishMat, 1.0);
 // The plate's look is a blend of 0 or 1 rather than a ? :, so certify can
@@ -136,6 +136,6 @@ ring.color = [0.55, 0.56, 0.58];
 // as well as the whole seat would, and far faster.
 r = length(p.xy);
 mmcClaim = max(rMax - r, stub);
-lmcClaim = max(r - rMin, neg(stub));
+lmcClaim = max(r - rMin, -stub);
 
 return stub, ring;

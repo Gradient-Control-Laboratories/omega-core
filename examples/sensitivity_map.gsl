@@ -61,7 +61,7 @@ bores = min(length([along, across]) - nearBore, length([along - centerDistance, 
 link = differenceChamfer(pocketed, bores, boreChamfer);
 
 // How fast the surface moves along its normal per mm of centerDistance.
-speed = neg(link.d(centerDistance)) / length(link.dp);
+speed = -link.d(centerDistance) / length(link.dp);
 blue = [0.15, 0.30, 0.85];
 white = [0.92, 0.92, 0.92];
 red = [0.85, 0.15, 0.12];
