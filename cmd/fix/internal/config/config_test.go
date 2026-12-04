@@ -23,7 +23,7 @@ func TestParseFlags_Help(t *testing.T) {
 }
 
 func TestParseFlags_FixerHelp(t *testing.T) {
-	for _, topic := range []string{"scene", "omegaimport", "logical", "operators"} {
+	for _, topic := range []string{"scene", "omegaimport", "texture", "logical", "operators"} {
 		cfg, err := config.ParseFlags([]string{"help", topic})
 		require.NoError(t, err)
 		assert.Equal(t, config.ModeFixerHelp, cfg.Mode)
@@ -35,7 +35,7 @@ func TestParseFlags_FixerHelp(t *testing.T) {
 }
 
 func TestParseFlags_TargetsAndDiff(t *testing.T) {
-	cfg, err := config.ParseFlags([]string{"-range=false", "-stdlib=false", "-domain=false", "-diff", "a.gsl", "dir"})
+	cfg, err := config.ParseFlags([]string{"-range=false", "-stdlib=false", "-domain=false", "-texture=false", "-diff", "a.gsl", "dir"})
 	require.NoError(t, err)
 	assert.Equal(t, config.ModeRun, cfg.Mode)
 	assert.True(t, cfg.Diff)
@@ -60,6 +60,12 @@ func TestParseFlags_TriStateFixerSelection(t *testing.T) {
 	require.Equal(t, 1, len(cfgOmega.ActiveFixers))
 	assert.Equal(t, "omegaimport", cfgOmega.ActiveFixers[0].Name)
 
+	// Explicit -texture=true enables only texture
+	cfgTexture, err := config.ParseFlags([]string{"-texture", "a.gsl"})
+	require.NoError(t, err)
+	require.Equal(t, 1, len(cfgTexture.ActiveFixers))
+	assert.Equal(t, "texture", cfgTexture.ActiveFixers[0].Name)
+
 	// Explicit -logical=true enables only logical
 	cfgLogical, err := config.ParseFlags([]string{"-logical", "a.gsl"})
 	require.NoError(t, err)
@@ -73,7 +79,7 @@ func TestParseFlags_TriStateFixerSelection(t *testing.T) {
 	assert.Equal(t, "operators", cfgOperators.ActiveFixers[0].Name)
 
 	// Explicit -scene=false leaves remaining fixers enabled
-	cfgSceneOff, err := config.ParseFlags([]string{"-scene=false", "-domain=false", "a.gsl"})
+	cfgSceneOff, err := config.ParseFlags([]string{"-scene=false", "-domain=false", "-texture=false", "a.gsl"})
 	require.NoError(t, err)
 	require.Equal(t, 5, len(cfgSceneOff.ActiveFixers))
 	assert.Equal(t, "range", cfgSceneOff.ActiveFixers[0].Name)
@@ -83,7 +89,7 @@ func TestParseFlags_TriStateFixerSelection(t *testing.T) {
 	assert.Equal(t, "operators", cfgSceneOff.ActiveFixers[4].Name)
 
 	// Disabling all fixers leaves ActiveFixers empty
-	cfgAllOff, err := config.ParseFlags([]string{"-scene=false", "-range=false", "-stdlib=false", "-omegaimport=false", "-domain=false", "-logical=false", "-operators=false", "a.gsl"})
+	cfgAllOff, err := config.ParseFlags([]string{"-scene=false", "-range=false", "-stdlib=false", "-omegaimport=false", "-domain=false", "-texture=false", "-logical=false", "-operators=false", "a.gsl"})
 	require.NoError(t, err)
 	assert.Equal(t, 0, len(cfgAllOff.ActiveFixers))
 }
