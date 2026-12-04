@@ -1,7 +1,8 @@
 package source
 
 import (
-	"fmt"
+	"bytes"
+	"io"
 
 	"github.com/Gradient-Control-Laboratories/omega-core/assembler/source"
 )
@@ -12,7 +13,10 @@ type MockManager struct {
 	Assets     map[string]map[string][]byte
 }
 
-var _ source.Manager = &MockManager{}
+var (
+	_ source.Manager     = (*MockManager)(nil)
+	_ source.AssetOpener = (*MockManager)(nil)
+)
 
 func (m *MockManager) Sources(path string) ([]string, []string, error) {
 	srcs, ok := m.PkgSources[path]
@@ -24,16 +28,26 @@ func (m *MockManager) Sources(path string) ([]string, []string, error) {
 		return srcs, nil, nil
 	}
 
-	return nil, nil, wrapError(path, source.ErrPkgNotFound)
+	return nil, nil, source.ErrPkgNotFound
 }
 
 func (m *MockManager) Asset(pkg, filename string) ([]byte, error) {
-	if m.Assets != nil {
-		if byPkg, ok := m.Assets[pkg]; ok {
-			if data, ok := byPkg[filename]; ok {
-				return data, nil
+	if byPkg, ok := m.Assets[pkg]; ok {
+		if data, ok := byPkg[filename]; ok {
+			if data == nil {
+				return []byte{}, nil
 			}
+			return data, nil
 		}
 	}
-	return nil, wrapError(pkg, fmt.Errorf("asset %q: %w", filename, source.ErrPkgNotFound))
+	return nil, source.ErrAssetNotFound
+}
+
+func (m *MockManager) OpenAsset(pkg, filename string) (io.ReadCloser, error) {
+	if byPkg, ok := m.Assets[pkg]; ok {
+		if data, ok := byPkg[filename]; ok {
+			return io.NopCloser(bytes.NewReader(data)), nil
+		}
+	}
+	return nil, source.ErrAssetNotFound
 }

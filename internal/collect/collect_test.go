@@ -1,10 +1,12 @@
 package collect
 
 import (
+	"errors"
 	"fmt"
 	"strings"
 	"testing"
 
+	pubsource "github.com/Gradient-Control-Laboratories/omega-core/assembler/source"
 	"github.com/Gradient-Control-Laboratories/omega-core/internal/source"
 	"github.com/Gradient-Control-Laboratories/omega-core/parser"
 	"github.com/Gradient-Control-Laboratories/omega-core/program"
@@ -177,6 +179,47 @@ func TestCollect_PrimaryWithoutReturnsAndErrorPaths(t *testing.T) {
 		}
 		if len(diags) != 0 {
 			t.Fatalf("unexpected diagnostics: %+v", diags)
+		}
+	})
+
+	t.Run("missing imported package wraps ErrPkgNotFound", func(t *testing.T) {
+		_, diags, err := Program([]string{`import "dep1"; return 0.0;`}, &source.MockManager{}, parseMockPackage)
+		if !errors.Is(err, pubsource.ErrPkgNotFound) {
+			t.Fatalf("expected ErrPkgNotFound for missing import, got: %v", err)
+		}
+		if len(diags) != 0 {
+			t.Fatalf("unexpected diagnostics: %+v", diags)
+		}
+		_, diags, err = Program([]string{`import "dep1"; return 0.0;`}, nil, parseMockPackage)
+		if !errors.Is(err, pubsource.ErrPkgNotFound) {
+			t.Fatalf("expected ErrPkgNotFound for nil Manager, got: %v", err)
+		}
+		if len(diags) != 0 {
+			t.Fatalf("unexpected diagnostics: %+v", diags)
+		}
+	})
+
+	t.Run("renamed stdlib package returns renamed error with nil-miss managers", func(t *testing.T) {
+		for _, tc := range []struct {
+			name string
+			mgr  pubsource.Manager
+		}{
+			{name: "MockManager", mgr: &source.MockManager{}},
+			{name: "StdLibManager", mgr: source.NewStdLibManager()},
+			{name: "MultiSourceManager", mgr: source.NewMultiSourceManager(source.NewLocalManager(t.TempDir()), source.NewStdLibManager())},
+		} {
+			t.Run(tc.name, func(t *testing.T) {
+				_, diags, err := Program([]string{`import "map"; return 0.0;`}, tc.mgr, parser.ParsePackage)
+				if !errors.Is(err, pubsource.ErrPkgNotFound) {
+					t.Fatalf("expected ErrPkgNotFound for renamed import, got: %v", err)
+				}
+				if !strings.Contains(err.Error(), "the package was renamed") {
+					t.Fatalf("expected renamed-package error for import \"map\", got: %v", err)
+				}
+				if len(diags) != 0 {
+					t.Fatalf("unexpected diagnostics: %+v", diags)
+				}
+			})
 		}
 	})
 }

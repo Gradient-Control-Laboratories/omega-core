@@ -90,6 +90,15 @@ from `1.0.0` onward).
 
 ### Added
 
+- **Streaming and zero-copy local asset resolution (`assembler/source`)**: Added optional
+  `AssetOpener` (`OpenAsset`) and `LocalAssetResolver` (`LocalAssetPath`) interfaces, fallback
+  helpers `source.OpenAsset` and `source.LocalAssetPath`, and sentinel `source.ErrAssetNotFound`
+  so large `.stl`/`.step`/`.vdb` assets can stream or resolve directly to local paths without
+  copying into heap `[]byte`. Deprecated `source.Manager.Asset` in favor of `AssetOpener.OpenAsset`
+  (to be replaced in a future release). Eliminated heap allocations on `ErrPkgNotFound` /
+  `ErrAssetNotFound` lookup misses across `internal/source` managers, added shadowing-aware
+  `MultiSourceManager.LocalAssetPath`, and hardened `LocalManager` against path traversal and
+  symlink escapes.
 - **`gsl fix -texture` rewriter & graded spinodoid notes**: Added a default-enabled `texture` fixer
   to `cmd/fix` that migrates references and imports after splitting stdlib `"texture"` into
   `"pattern"` and `"material/texture"` (rewriting moved pattern symbols from `texture.*` to
