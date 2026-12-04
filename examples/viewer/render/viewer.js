@@ -1359,19 +1359,26 @@ function updateShader(wgslCode, shapeCount = 1, shapeNames = [], meshSdfBindings
 // pass is not drawn and its target keeps what it last held. Call it with the
 // pass's render target set: the pipeline is built for that target.
 const passBuilds = new WeakMap();
+// pendingBuilds holds the builds still running. three.js reads the render
+// target's formats when it gets to a build's pipeline, not when the build
+// starts, so rebuildComposite keeps the targets those builds were started for
+// until they finish.
+const pendingBuilds = new Set();
 function passBuilt(pass, cam) {
   const material = pass.children[0].material;
   const known = passBuilds.get(pass);
   if (known && known.version === material.version) return known.done;
   const build = { version: material.version, done: false };
   passBuilds.set(pass, build);
-  renderer.compileAsync(pass, cam)
+  const running = renderer.compileAsync(pass, cam)
     .catch((e) => console.warn("[render] building a pipeline ahead of drawing failed; drawing builds it", e))
     .finally(() => {
+      pendingBuilds.delete(running);
       if (passBuilds.get(pass) !== build) return;
       build.done = true;
       scheduleRender();
     });
+  pendingBuilds.add(running);
   return false;
 }
 
@@ -2253,13 +2260,15 @@ function initComposite() {
   compositeCamera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
 }
 
+// rebuildComposite makes the targets again at the view's size. A pipeline
+// build started for the old ones (passBuilt) reads their formats when three.js
+// gets to it, and a target disposed before then gives it none, so the old
+// targets are disposed once the builds running now have finished.
 function rebuildComposite() {
-  if (shapeTarget) shapeTarget.dispose();
-  if (draftTarget) draftTarget.dispose();
-  for (const t of accumTargets) t.dispose();
-  if (fieldTarget) fieldTarget.dispose();
-  if (mainTarget) mainTarget.dispose();
-  if (meshTarget) meshTarget.dispose();
+  const old = [shapeTarget, draftTarget, ...accumTargets, fieldTarget, mainTarget, meshTarget].filter(Boolean);
+  const dispose = () => { for (const t of old) t.dispose(); };
+  if (pendingBuilds.size === 0) dispose();
+  else Promise.allSettled([...pendingBuilds]).then(dispose);
   initComposite();
 }
 
