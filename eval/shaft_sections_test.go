@@ -326,7 +326,7 @@ return solid, profile;
 // The pinion example compiles to WGSL (its size logged as Phase 3's budget)
 // and evaluates: solid through the pinion, the hex and the spline's core.
 func TestShaftSections_PinionExampleCompilesToWGSL(t *testing.T) {
-	src, err := os.ReadFile("../examples/shaft_pinion.gsl")
+	src, err := os.ReadFile("../examples/shaft/pinion.gsl")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -335,7 +335,7 @@ func TestShaftSections_PinionExampleCompilesToWGSL(t *testing.T) {
 	if err != nil {
 		t.Fatalf("shader: %v", err)
 	}
-	t.Logf("examples/shaft_pinion.gsl: %d bytes of WGSL", len(res.Code))
+	t.Logf("examples/shaft/pinion.gsl: %d bytes of WGSL", len(res.Code))
 	groups, err := e.EvalGsl(t.Context(), nil, string(src), "", []string{"pinionShaft"},
 		[][3]float64{{4, 0, 44}, {5, 0, 75}, {5, 0, 9}, {0, 0, 100}})
 	if err != nil {

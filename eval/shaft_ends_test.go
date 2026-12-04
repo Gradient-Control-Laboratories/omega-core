@@ -338,7 +338,7 @@ return solid;
 // and evaluates: solid in the gear's and the spline's cores and in the
 // shoulder past the hob's reach, empty beyond the end.
 func TestShaftEnds_HobbedExampleCompilesToWGSL(t *testing.T) {
-	src, err := os.ReadFile("../examples/shaft_hobbed.gsl")
+	src, err := os.ReadFile("../examples/shaft/hobbed.gsl")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -347,7 +347,7 @@ func TestShaftEnds_HobbedExampleCompilesToWGSL(t *testing.T) {
 	if err != nil {
 		t.Fatalf("shader: %v", err)
 	}
-	t.Logf("examples/shaft_hobbed.gsl: %d bytes of WGSL", len(res.Code))
+	t.Logf("examples/shaft/hobbed.gsl: %d bytes of WGSL", len(res.Code))
 	groups, err := e.EvalGsl(t.Context(), nil, string(src), "", []string{"hobbedShaft"},
 		[][3]float64{{15, 0, 65}, {5, 0, 10}, {24, 0, 104}, {0, 0, 125}})
 	if err != nil {

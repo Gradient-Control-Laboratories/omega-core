@@ -187,7 +187,7 @@ func star() refLoop {
 	return refLoop{points: pts}
 }
 
-// arcL is the L of examples/profile_cylinder.gsl at its default sliders: arms
+// arcL is the L of examples/profile/cylinder.gsl at its default sliders: arms
 // 40 long and 14 wide, a fillet of 6 in the inside corner and a round of 5 on
 // the heel.
 func arcL() refLoop {

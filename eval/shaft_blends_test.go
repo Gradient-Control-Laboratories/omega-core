@@ -308,7 +308,7 @@ func TestShaftBlends_PlainShoulderControl(t *testing.T) {
 // and evaluates: solid in the journal, in a fillet's corner and in the
 // collar, empty beyond the end.
 func TestShaftBlends_BlendedExampleCompilesToWGSL(t *testing.T) {
-	src, err := os.ReadFile("../examples/shaft_blended.gsl")
+	src, err := os.ReadFile("../examples/shaft/blended.gsl")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -317,7 +317,7 @@ func TestShaftBlends_BlendedExampleCompilesToWGSL(t *testing.T) {
 	if err != nil {
 		t.Fatalf("shader: %v", err)
 	}
-	t.Logf("examples/shaft_blended.gsl: %d bytes of WGSL", len(res.Code))
+	t.Logf("examples/shaft/blended.gsl: %d bytes of WGSL", len(res.Code))
 	// The first fillet's corner: (10, 25) in the half-section, 0.2 mm out
 	// along its bisector, inside the 1 mm fillet but outside both segments.
 	corner := 10 + 0.2/math.Sqrt2

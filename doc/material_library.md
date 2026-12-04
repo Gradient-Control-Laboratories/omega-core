@@ -455,7 +455,7 @@ build, underSize)`; `levelled` adds its `build` to the base's
 so coats stack, a cut taken after them stays flat and shows each coat as a
 band over what it covers (inside the solid beneath a coat, the coat's colour
 and material give way to the ones it was laid over), and paint laid over the
-cut covers it again. `examples/coated_oak_stick.gsl` is the worked case. A
+cut covers it again. `examples/material/coated_oak_stick.gsl` is the worked case. A
 return that is one shape with its own material is moved as a whole, exactly as
 before. A coat reads the heights beneath it at the closest point of the shape
 its chain stands on (`p - d * grad d / |grad d|^2`), so a relief that varies

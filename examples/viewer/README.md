@@ -26,11 +26,12 @@ in your default WebGPU-capable browser (Chrome 113+, Edge 113+, or Safari 18+ on
 - **Unified Top Bar**:
   - **Code Toggle**: Slide out the 50% width CodeMirror 6 GSL/WGSL editor (`GSL` and `WGSL` tabs,
     line-wrap toggle, and built-in GSL language/library reference).
-  - **Example Selector**: Switch between any `.gsl` file in `examples/` and immediately compile and
+  - **Example Selector**: Switch between any `.gsl` file in `examples/` or its folders (up to two
+    deep, such as `material/debug/`; the menu groups them by folder) and immediately compile and
     render it.
   - **Save As**: When you modify an example (via the code editor, parameter sliders, 3D gizmos,
     mesh imports, or surface point picking), click **Save As** to save a new `.gsl` file into
-    `examples/`.
+    `examples/`, or into an existing folder of it by naming the path (`material/brick_copy.gsl`).
 - **WebGPU Raymarching Viewport (`render/`)**:
   - Multi-tier rendering (**Simple**, **Full** PBR with environment lighting, refractions, and
     surface displacement, and progressive **Trace** path tracing).
@@ -68,7 +69,7 @@ in your default WebGPU-capable browser (Chrome 113+, Edge 113+, or Safari 18+ on
 behind it:
 
 ```bash
-./bin/gsl export examples/gears.gsl examples/can.gsl -o site
+./bin/gsl export examples/mechanical/gears.gsl examples/proof/can.gsl -o site
 ```
 
 The folder holds this viewer's files and, under `models/`, each document's source with the field it

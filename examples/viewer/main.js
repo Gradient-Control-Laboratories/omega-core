@@ -166,6 +166,13 @@ function markDirty() {
     }
 }
 
+// The document's file name without its folder (brick.gsl for material/brick.gsl), for the files it
+// downloads.
+function documentFileName() {
+    const name = currentExampleName || "model.gsl";
+    return name.slice(name.lastIndexOf("/") + 1);
+}
+
 function defaultSaveCopyName(name) {
     const base = (name || "example.gsl").replace(/\.gsl$/i, "");
     return `${base}_copy.gsl`;
@@ -617,7 +624,7 @@ async function requestStlExport(detail, surfaceBbox, algo, format = "stl", displ
         const blob = await res.blob();
         const url = URL.createObjectURL(blob);
         const a = document.createElement("a");
-        const baseName = (currentExampleName || "model.gsl").replace(/\.gsl$/i, "");
+        const baseName = documentFileName().replace(/\.gsl$/i, "");
         a.href = url;
         a.download = `${baseName}.${fileExt}`;
         document.body.appendChild(a);
@@ -643,7 +650,7 @@ async function exportAudio(seconds) {
     showNotification(false, `Rendering ${seconds} s of audio...`, true);
     try {
         const blob = await audioSystem.renderWav(seconds);
-        const fileName = (currentExampleName || "model.gsl").replace(/\.gsl$/i, "") + ".wav";
+        const fileName = documentFileName().replace(/\.gsl$/i, "") + ".wav";
         const url = URL.createObjectURL(blob);
         const a = document.createElement("a");
         a.href = url;
@@ -716,7 +723,7 @@ async function saveTape(format) {
     showNotification(false, json ? "Exporting tape (JSON)..." : "Exporting tape...", true);
     try {
         const bytes = await host.tape({ id: `tape-${++tapeCount}`, clientId, source, format });
-        const fileName = (currentExampleName || "model.gsl").replace(/\.gsl$/i, "") + (json ? ".tape.json" : ".tape");
+        const fileName = documentFileName().replace(/\.gsl$/i, "") + (json ? ".tape.json" : ".tape");
         const url = URL.createObjectURL(new Blob([bytes], { type: json ? "application/json" : "application/octet-stream" }));
         const a = document.createElement("a");
         a.href = url;
@@ -1746,11 +1753,28 @@ async function refreshExampleList(selectedName = "") {
     try {
         const examples = await host.listExamples();
         exampleSelectEl.innerHTML = "";
+        // A document in a folder (material/brick.gsl) is listed under its folder's group by its
+        // own name; the documents outside any folder come first.
+        const groups = new Map();
         for (const ex of examples) {
+            const slash = ex.name.lastIndexOf("/");
+            const folder = slash < 0 ? "" : ex.name.slice(0, slash);
             const opt = document.createElement("option");
             opt.value = ex.name;
-            opt.textContent = ex.name;
-            exampleSelectEl.appendChild(opt);
+            opt.textContent = ex.name.slice(slash + 1);
+            if (!folder) {
+                exampleSelectEl.appendChild(opt);
+                continue;
+            }
+            if (!groups.has(folder)) {
+                const group = document.createElement("optgroup");
+                group.label = folder;
+                groups.set(folder, group);
+            }
+            groups.get(folder).appendChild(opt);
+        }
+        for (const folder of [...groups.keys()].sort()) {
+            exampleSelectEl.appendChild(groups.get(folder));
         }
         if (selectedName && examples.some((e) => e.name === selectedName)) {
             exampleSelectEl.value = selectedName;
@@ -1775,7 +1799,7 @@ exampleSelectEl.addEventListener("change", () => {
         // `gsl viewer part.gsl` opens the page with ?file=part.gsl.
         const requested = new URLSearchParams(window.location.search).get("file");
         const defaultEx = examples.find((e) => e.name === requested)
-            || examples.find((e) => e.name === "gears.gsl") || examples[0];
+            || examples.find((e) => e.name === "mechanical/gears.gsl") || examples[0];
         await loadExample(defaultEx.name);
     }
 })();

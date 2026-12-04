@@ -27,7 +27,7 @@ import (
 // read an earlier one's name, and the values are declared in the order they
 // read each other.
 //
-// Measured 2026-11-18 (backlog M17): profile_cylinder.gsl's WGSL from 190 KB
+// Measured 2026-11-18 (backlog M17): profile/cylinder.gsl's WGSL from 190 KB
 // to 83 KB, about half its time per point on the GPU; of the example goldens,
 // CoreXY Printer's alone moves, 0.5% smaller.
 

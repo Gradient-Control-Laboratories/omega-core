@@ -521,7 +521,7 @@ func TestBearing_RoundedRingControl(t *testing.T) {
 // its place (on the placed part, the shaft laid along X), the bush's wall solid,
 // and empty beyond the shaft's end.
 func TestBearing_BearingsExampleCompilesToWGSL(t *testing.T) {
-	src, err := os.ReadFile("../examples/shaft_bearings.gsl")
+	src, err := os.ReadFile("../examples/shaft/bearings.gsl")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -530,7 +530,7 @@ func TestBearing_BearingsExampleCompilesToWGSL(t *testing.T) {
 	if err != nil {
 		t.Fatalf("shader: %v", err)
 	}
-	t.Logf("examples/shaft_bearings.gsl: %d bytes of WGSL", len(res.Code))
+	t.Logf("examples/shaft/bearings.gsl: %d bytes of WGSL", len(res.Code))
 	groups, err := e.EvalGsl(t.Context(), nil, string(src), "", []string{"bearingShaft", "laidLeftBearing", "bush"},
 		[][3]float64{{0, 0, 50}, {45, 0, 19.25}, {10.7, 0, 115}, {0, 0, 130}})
 	if err != nil {

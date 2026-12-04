@@ -325,7 +325,7 @@ func intervalsWith(t *testing.T, m *source.MockManager, doc string, boxes [][6]f
 // phases are measured against. It also evaluates: its middle is solid and the
 // space beyond its ends is not.
 func TestShaftBody_ExampleCompilesToWGSL(t *testing.T) {
-	src, err := os.ReadFile("../examples/shaft_turned.gsl")
+	src, err := os.ReadFile("../examples/shaft/turned.gsl")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -334,7 +334,7 @@ func TestShaftBody_ExampleCompilesToWGSL(t *testing.T) {
 	if err != nil {
 		t.Fatalf("shader: %v", err)
 	}
-	t.Logf("examples/shaft_turned.gsl: %d bytes of WGSL", len(res.Code))
+	t.Logf("examples/shaft/turned.gsl: %d bytes of WGSL", len(res.Code))
 	groups, err := e.EvalGsl(t.Context(), nil, string(src), "", []string{"turned"}, [][3]float64{{0, 0, 50}, {0, 0, -5}, {0, 0, 105}})
 	if err != nil {
 		t.Fatalf("eval: %v", err)
@@ -441,7 +441,7 @@ func TestShaftBody_BottomHoleKeepsItsSide(t *testing.T) {
 // The end-holes example compiles to WGSL (its size logged as Phase 2's budget)
 // and evaluates: its body is solid, the tapped hole and the centre are open.
 func TestShaftBody_EndHolesExampleCompilesToWGSL(t *testing.T) {
-	src, err := os.ReadFile("../examples/shaft_end_holes.gsl")
+	src, err := os.ReadFile("../examples/shaft/end_holes.gsl")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -450,7 +450,7 @@ func TestShaftBody_EndHolesExampleCompilesToWGSL(t *testing.T) {
 	if err != nil {
 		t.Fatalf("shader: %v", err)
 	}
-	t.Logf("examples/shaft_end_holes.gsl: %d bytes of WGSL", len(res.Code))
+	t.Logf("examples/shaft/end_holes.gsl: %d bytes of WGSL", len(res.Code))
 	groups, err := e.EvalGsl(t.Context(), nil, string(src), "", []string{"turned"},
 		[][3]float64{{8, 0, 50}, {0, 0, 90}, {0, 0, 4}})
 	if err != nil {
