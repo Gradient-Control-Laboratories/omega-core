@@ -403,6 +403,13 @@ from `1.0.0` onward).
 
 ### Changed
 
+- **The viewer builds a program's pipelines without stalling the browser**: the first time a pass
+  is drawn after a compile, its pipeline is built with `renderer.compileAsync`
+  (`createRenderPipelineAsync`) and the pass waits for it, showing what it last drew. Built
+  synchronously on first draw, a large program's uncached shader compile held the browser's GPU
+  process for seconds, and every page stopped drawing: 2.4 s for the motorcycle gearbox and 1.5 s
+  for the casting demo in Chrome, now at most about 0.1 s. Captures still draw at once.
+
 - **The example fixtures declare their scene with `@scene`**: `gsl fix` was run over
   `internal/testdata/example/` and the three `gallery_*.gsl` documents in
   `backend/wgsl/internal/codegen/testdata/`, replacing their legacy `// Scene Size:` and
