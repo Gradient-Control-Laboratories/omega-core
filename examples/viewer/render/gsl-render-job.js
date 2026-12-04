@@ -1,4 +1,4 @@
-// Render image as a background job.
+// The Export panel's Image (PNG) as a background job.
 //
 // The viewer's progressive pass is one WGSL function, gsl_progressiveFragment,
 // fed by a map of TSL nodes. buildRenderJob snapshots it: the function and

@@ -403,6 +403,11 @@ from `1.0.0` onward).
 
 ### Changed
 
+- **Render image is the Export panel's Image (PNG)**: the Render panel's Render image button and
+  its size buttons move to the Export panel as a format; choosing it shows the 1×, 2× and 4× size
+  row, and while it traces the Export button shows its progress and cancels it. A page `gsl export`
+  wrote, which meshes nothing, now has the Export panel with Image (PNG) alone. Coatings and Relief
+  are hidden with the other meshing rows when the format is not meshed.
 - **The viewer's address names the open document**: choosing an example sets `?file=` and adds a
   history entry, so Back and Forward step between documents and a reload or a copied link opens the
   same one. A `.gsl` file dropped anywhere on the page opens as the document under its own name;

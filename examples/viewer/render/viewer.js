@@ -6,7 +6,7 @@ import { LineSegments2 } from "three/addons/lines/webgpu/LineSegments2.js";
 import { LineSegmentsGeometry } from "three/addons/lines/LineSegmentsGeometry.js";
 import { GslUiControls } from "./gsl-ui.js";
 import { OrthoViewHelper, ViewCameraRig, bindFieldOfView } from "./ortho-view-helper.js";
-import { DRAFT_SCALE, FrameRateMeter, MotionTracker, withDraftKnobs, bindTierButtons, getMovingTier, getRestTier, getRestDevice, setDrawnBy, setDrawStatus, getAperture, bindRenderControls, showRenderProgress, getImageScale } from "./gsl-render-tier.js";
+import { DRAFT_SCALE, FrameRateMeter, MotionTracker, withDraftKnobs, bindTierButtons, getMovingTier, getRestTier, getRestDevice, setDrawnBy, setDrawStatus, getAperture, bindRenderControls } from "./gsl-render-tier.js";
 import { FrameGovernor, FLOOR_FPS } from "./gsl-frame-governor.js";
 import { SIMPLE, srgbToLinear, simpleRay } from "./gsl-simple.js";
 import { fidgetGpuFrame } from "./fidget-gpu.js";
@@ -71,10 +71,10 @@ let accumN = 0;
 let accumDirty = true;
 let accumRunning = false;
 let traceAvailable = false;
-// The progressive pass as a Render image job snapshots it: the wgslFn and
+// The progressive pass as an image export job snapshots it: the wgslFn and
 // the TSL nodes it is called with. null when there is no such pass.
 let ptJobSource = null;
-// A running Render image (gsl-render-job.js), or null.
+// A running image export (gsl-render-job.js), or null.
 let renderJob = null;
 // The Simple tier's pass (gsl-simple.js), drawn in place of the standard one.
 let simpleScene;
@@ -1791,19 +1791,19 @@ function updateLens() {
   lensKnobsU.value.set(radius, focus, 0, 0);
 }
 
-// startRenderImage path traces the current view in a worker at the Render
-// panel's size and downloads it as a PNG with a transparent background. The
-// job is a snapshot (gsl-render-job.js), so the view can move and the
-// program recompile while it runs. Pressed again, it cancels.
-function startRenderImage() {
+// renderImage path traces the current view in a worker at scale times its
+// size and downloads it as a PNG with a transparent background: the Export
+// panel's Image (PNG). The job is a snapshot (gsl-render-job.js), so the view
+// can move and the program recompile while it runs. Called while one runs, it
+// cancels it. onProgress gets the share done, then null when the job ends.
+export function renderImage(scale, onProgress = () => {}) {
   if (renderJob) {
     renderJob.cancel();
     renderJob = null;
-    showRenderProgress(null);
+    onProgress(null);
     return;
   }
   if (!ptJobSource) return;
-  const scale = getImageScale();
   const width = renderer.domElement.width * scale;
   const height = renderer.domElement.height * scale;
   updateCameraUniforms();
@@ -1819,16 +1819,16 @@ function startRenderImage() {
       samples: FINAL_RENDER_SAMPLES,
     });
   } catch (e) {
-    showNotification(true, `Render image: ${e.message}`);
+    showNotification(true, `Image export: ${e.message}`);
     return;
   }
   const finish = () => {
     renderJob = null;
-    showRenderProgress(null);
+    onProgress(null);
   };
-  showRenderProgress(0);
+  onProgress(0);
   renderJob = new RenderJob(job, {
-    onProgress: (done, total) => showRenderProgress(done / total),
+    onProgress: (done, total) => onProgress(done / total),
     onDone: (blob) => {
       finish();
       const url = URL.createObjectURL(blob);
@@ -1840,7 +1840,7 @@ function startRenderImage() {
     },
     onError: (message) => {
       finish();
-      showNotification(true, `Render image failed: ${message}`);
+      showNotification(true, `Image export failed: ${message}`);
     },
   });
 }
@@ -2437,7 +2437,6 @@ const focusToolButton = bindRenderControls({
   onFocusTool: (on) => {
     focusToolOn = on;
   },
-  onRenderImage: startRenderImage,
   onShadows: (on) => {
     // Standard has no shadows to switch, and its occlusion has a switch of
     // its own, below.
