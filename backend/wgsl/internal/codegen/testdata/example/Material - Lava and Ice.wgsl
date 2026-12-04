@@ -70,12 +70,12 @@ fn ease_quadratic(t: f32, noiseTex: texture_3d<f32>) -> f32 {
   return t * t * (3.0 - 2.0 * t);
 }
 
-fn texture_fadeDetail(size: f32, noiseTex: texture_3d<f32>) -> f32 {
-  return 1.0 - texture_mask(gsl_pw, 0.375 * size, 0.125 * size, noiseTex);
+fn pattern_fadeDetail(size: f32, noiseTex: texture_3d<f32>) -> f32 {
+  return 1.0 - pattern_mask(gsl_pw, 0.375 * size, 0.125 * size, noiseTex);
 }
 
 fn texture_reliefRoughness(roughness: f32, slope: f32, size: f32, noiseTex: texture_3d<f32>) -> f32 {
-  return sqrt(roughness * roughness + (1.0 - texture_fadeDetail(size, noiseTex) * gsl_dispDrawn) * slope * slope);
+  return sqrt(roughness * roughness + (1.0 - pattern_fadeDetail(size, noiseTex) * gsl_dispDrawn) * slope * slope);
 }
 
 fn material_make(rough: f32, metal: f32, index: f32, noiseTex: texture_3d<f32>) -> mat4x4<f32> {
@@ -141,9 +141,9 @@ fn material_withDisplacement(m: mat4x4<f32>, height: f32, noiseTex: texture_3d<f
   return mat4x4<f32>(m[0], m[1], vec4<f32>(volume.x, volume.y, height, volume.w), m[3]);
 }
 
-fn texture_coverageLine(gsl_var_distance: f32, width: f32, noiseTex: texture_3d<f32>) -> f32 {
+fn pattern_coverageLine(gsl_var_distance: f32, width: f32, noiseTex: texture_3d<f32>) -> f32 {
   let half = max(0.5 * width, 0.5 * gsl_pw);
-  return (1.0 - texture_mask(gsl_var_distance, half, 0.25 * half, noiseTex)) * 0.5 * width / half;
+  return (1.0 - pattern_mask(gsl_var_distance, half, 0.25 * half, noiseTex)) * 0.5 * width / half;
 }
 
 fn material_blend(a: mat4x4<f32>, b: mat4x4<f32>, t: f32, noiseTex: texture_3d<f32>) -> mat4x4<f32> {
@@ -171,7 +171,7 @@ fn builtin_gcl_closure_boxCentered(p: vec3<f32>, center: vec3<f32>, size: vec3<f
   return solid;
 }
 
-fn texture_mask(field: f32, edge: f32, width: f32, noiseTex: texture_3d<f32>) -> f32 {
+fn pattern_mask(field: f32, edge: f32, width: f32, noiseTex: texture_3d<f32>) -> f32 {
   let t = clamp((field - edge) / width * 0.5 + 0.5, 0.0, 1.0);
   return ease_quadratic(t, noiseTex);
 }
@@ -315,7 +315,7 @@ fn gcl_closure_iceFloes(p: vec3<f32>, wind: vec3<f32>, time: f32, floeSize: f32,
   let pancake = 1.0 - clamp(abs(stage - 0.5) / 0.15, 0.0, 1.0);
   let gsl_result_2 = gcl_closure_driftingCellsLatticeXY_2(wind, time, p / floeSize, vec3<f32>(floeSize, floeSize, floeSize), life, noiseTex);
   let cells = gsl_result_2.v_1;
-  let onFloe = 1.0 - texture_coverageLine(cells.x, 2.0 * leadHalf, noiseTex);
+  let onFloe = 1.0 - pattern_coverageLine(cells.x, 2.0 * leadHalf, noiseTex);
   let drift = gsl_result_2.v_2;
   let snow = noise_gradientLattice((p - drift) / (0.2 * floeSize) + vec3<f32>(19.0, 43.0, 7.0), noiseTex);
   let rimWidth = 0.06 * floeSize;
@@ -345,7 +345,7 @@ fn gcl_closure_iceFloes(p: vec3<f32>, wind: vec3<f32>, time: f32, floeSize: f32,
   return gsl_result;
 }
 
-fn gsl_shapeParts(p: vec3<f32>, time: f32, gsl_param_12_31: f32, gsl_param_17_25: f32, noiseTex: texture_3d<f32>) -> array<f32, 2> {
+fn gsl_shapeParts(p: vec3<f32>, time: f32, gsl_param_11_31: f32, gsl_param_16_25: f32, noiseTex: texture_3d<f32>) -> array<f32, 2> {
   gsl_partNear = vec3<f32>(1e10, 1e10, 1e10);
   let gsl_partLo = vec3<f32>(-28.0, -12.0, -4.0);
   let gsl_partHi = vec3<f32>(-4.0, 12.0, 4.0);
@@ -358,64 +358,64 @@ fn gsl_shapeParts(p: vec3<f32>, time: f32, gsl_param_12_31: f32, gsl_param_17_25
     if (abs(gsl_part) < gsl_partNear.x) { gsl_partNear = vec3<f32>(abs(gsl_part), gsl_partVanish.zw); }
   }
   let lava = gsl_part;
-  let windAngle = gsl_param_12_31;
+  let windAngle = gsl_param_11_31;
   let wind = vec3<f32>(cos(windAngle * 3.1415927 / 180.0), sin(windAngle * 3.1415927 / 180.0), 0.0);
-  let iceStage = gsl_param_17_25;
+  let iceStage = gsl_param_16_25;
   let gsl_result_3 = gcl_closure_iceFloes(p, wind, time, 8.0, 120.0, iceStage, 0.3, noiseTex);
   let iceHeight = gsl_result_3.v_3;
   let ice = builtin_gcl_closure_boxCentered(p - vec3<f32>(16.0, -0.0, 0.0), vec3<f32>(0.0, 0.0, 0.0) * 0.5, abs(vec3<f32>(24.0, 24.0, 8.0)), noiseTex) - iceHeight;
   return array<f32, 2>(lava, ice);
 }
 
-fn sdShape(p: vec3<f32>, time: f32, gsl_param_12_31: f32, gsl_param_17_25: f32, noiseTex: texture_3d<f32>) -> gsl_shape {
-  let gsl_d = gsl_shapeParts(p, time, gsl_param_12_31, gsl_param_17_25, noiseTex);
+fn sdShape(p: vec3<f32>, time: f32, gsl_param_11_31: f32, gsl_param_16_25: f32, noiseTex: texture_3d<f32>) -> gsl_shape {
+  let gsl_d = gsl_shapeParts(p, time, gsl_param_11_31, gsl_param_16_25, noiseTex);
   let gsl_s1 = gsl_shape(gsl_d[0], 1u);
   let gsl_s2 = gsl_shape(gsl_d[1], 2u);
   return gsl_min(gsl_s1, gsl_s2);
 }
-fn gsl_colorField(p: vec3<f32>, time: f32, gsl_colorIdx: u32, gsl_param_12_31: f32, gsl_param_17_25: f32, noiseTex: texture_3d<f32>) -> vec4<f32> {
+fn gsl_colorField(p: vec3<f32>, time: f32, gsl_colorIdx: u32, gsl_param_11_31: f32, gsl_param_16_25: f32, noiseTex: texture_3d<f32>) -> vec4<f32> {
   if (gsl_colorIdx == 1u) {
     var gsl_simpleValue = vec3<f32>(0.079512164, 0.072891675, 0.069725566);
     if (gsl_simpleDetail > 0.0) {
-      let windAngle = gsl_param_12_31;
+      let windAngle = gsl_param_11_31;
       let wind = vec3<f32>(cos(windAngle * 3.1415927 / 180.0), sin(windAngle * 3.1415927 / 180.0), 0.0);
       let gsl_result = gcl_closure_driftingCellsLatticeXY(wind, time, p / 8.0, vec3<f32>(8.0, 8.0, 8.0), 20.0, noiseTex);
       let cells = gsl_result.v_1;
       let drift = gsl_result.v_2;
-      gsl_simpleValue = mix(gsl_simpleValue, color_mixOklab(vec3<f32>(0.05, 0.045, 0.045), vec3<f32>(0.14, 0.13, 0.12), texture_mask(cells.z / 20.0 + 0.3 * noise_gradientLattice((p - drift) / 1.2 + vec3<f32>(7.0, 31.0, 13.0), noiseTex), 0.6, 0.3, noiseTex), noiseTex), gsl_simpleDetail);
+      gsl_simpleValue = mix(gsl_simpleValue, color_mixOklab(vec3<f32>(0.05, 0.045, 0.045), vec3<f32>(0.14, 0.13, 0.12), pattern_mask(cells.z / 20.0 + 0.3 * noise_gradientLattice((p - drift) / 1.2 + vec3<f32>(7.0, 31.0, 13.0), noiseTex), 0.6, 0.3, noiseTex), noiseTex), gsl_simpleDetail);
     }
     let lavaColor = gsl_simpleValue;
     return vec4<f32>(lavaColor, 1.0);
   }
   if (gsl_colorIdx == 2u) {
-    let windAngle = gsl_param_12_31;
+    let windAngle = gsl_param_11_31;
     let wind = vec3<f32>(cos(windAngle * 3.1415927 / 180.0), sin(windAngle * 3.1415927 / 180.0), 0.0);
-    let iceStage = gsl_param_17_25;
+    let iceStage = gsl_param_16_25;
     let gsl_result_3 = gcl_closure_iceFloes(p, wind, time, 8.0, 120.0, iceStage, 0.3, noiseTex);
     let iceColor = gsl_result_3.v_2;
     return vec4<f32>(iceColor, 1.0);
   }
   return vec4<f32>(0.0, 0.0, 0.0, 0.0);
 }
-fn gsl_materialField(p: vec3<f32>, time: f32, gsl_materialIdx: u32, gsl_param_12_31: f32, gsl_param_17_25: f32, noiseTex: texture_3d<f32>) -> gsl_material {
+fn gsl_materialField(p: vec3<f32>, time: f32, gsl_materialIdx: u32, gsl_param_11_31: f32, gsl_param_16_25: f32, noiseTex: texture_3d<f32>) -> gsl_material {
   if (gsl_materialIdx == 1u) {
     var gsl_simpleValue_2 = mat4x4<f32>(vec4<f32>(0.494, 0.0, 1.58, 0.0), vec4<f32>(1.0, 0.026, 0.0, 0.146), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0));
     if (gsl_simpleDetail > 0.0) {
-      let windAngle = gsl_param_12_31;
+      let windAngle = gsl_param_11_31;
       let wind = vec3<f32>(cos(windAngle * 3.1415927 / 180.0), sin(windAngle * 3.1415927 / 180.0), 0.0);
       let gsl_result = gcl_closure_driftingCellsLatticeXY(wind, time, p / 8.0, vec3<f32>(8.0, 8.0, 8.0), 20.0, noiseTex);
       let cells = gsl_result.v_1;
       let drift = gsl_result.v_2;
-      let gsl_simpleFull = material_withDisplacement(material_withEmissive(material_make(sqrt(texture_reliefRoughness((0.25 + 0.3 * texture_mask(cells.z / 20.0 + 0.3 * noise_gradientLattice((p - drift) / 1.2 + vec3<f32>(7.0, 31.0, 13.0), noiseTex), 0.6, 0.3, noiseTex)) * (0.25 + 0.3 * texture_mask(cells.z / 20.0 + 0.3 * noise_gradientLattice((p - drift) / 1.2 + vec3<f32>(7.0, 31.0, 13.0), noiseTex), 0.6, 0.3, noiseTex)), 0.2, 1.2, noiseTex)), 0.0, 1.58, noiseTex), animated_incandescentColor(max(400.0 + 775.0 / (1.0 + sqrt((cells.z + 0.25) / 0.1) - 1.5811388) + (1050.0 + 125.0 * exp(-cells.y / 3.0) - (400.0 + 775.0 / (1.0 + sqrt((cells.z + 0.25) / 0.1) - 1.5811388))) * exp(-(cells.x / max(8.0 * (0.025 + 0.05 * exp(-cells.y / 3.0)), 0.5 * gsl_pw)) * cells.x / max(8.0 * (0.025 + 0.05 * exp(-cells.y / 3.0)), 0.5 * gsl_pw)), 400.0 + 775.0 / (1.0 + sqrt((cells.z + 0.25) / 0.1) - 1.5811388)), noiseTex), 20.0 * (animated_incandescentStrength(400.0 + 775.0 / (1.0 + sqrt((cells.z + 0.25) / 0.1) - 1.5811388), noiseTex) + (animated_incandescentStrength(max(400.0 + 775.0 / (1.0 + sqrt((cells.z + 0.25) / 0.1) - 1.5811388) + (1050.0 + 125.0 * exp(-cells.y / 3.0) - (400.0 + 775.0 / (1.0 + sqrt((cells.z + 0.25) / 0.1) - 1.5811388))) * exp(-(cells.x / max(8.0 * (0.025 + 0.05 * exp(-cells.y / 3.0)), 0.5 * gsl_pw)) * cells.x / max(8.0 * (0.025 + 0.05 * exp(-cells.y / 3.0)), 0.5 * gsl_pw)), 400.0 + 775.0 / (1.0 + sqrt((cells.z + 0.25) / 0.1) - 1.5811388)), noiseTex) - animated_incandescentStrength(400.0 + 775.0 / (1.0 + sqrt((cells.z + 0.25) / 0.1) - 1.5811388), noiseTex)) * 8.0 * (0.025 + 0.05 * exp(-cells.y / 3.0)) / max(8.0 * (0.025 + 0.05 * exp(-cells.y / 3.0)), 0.5 * gsl_pw)), noiseTex), (-0.12 * exp(-(cells.x / max(8.0 * (0.025 + 0.05 * exp(-cells.y / 3.0)), 0.5 * gsl_pw)) * cells.x / max(8.0 * (0.025 + 0.05 * exp(-cells.y / 3.0)), 0.5 * gsl_pw)) * 8.0 * (0.025 + 0.05 * exp(-cells.y / 3.0)) / max(8.0 * (0.025 + 0.05 * exp(-cells.y / 3.0)), 0.5 * gsl_pw) + 0.08 * noise_gradientLattice((p - drift) / 1.2 + vec3<f32>(7.0, 31.0, 13.0), noiseTex)) * (1.0 - texture_mask(gsl_pw, 0.45, 0.15, noiseTex)), noiseTex);
+      let gsl_simpleFull = material_withDisplacement(material_withEmissive(material_make(sqrt(texture_reliefRoughness((0.25 + 0.3 * pattern_mask(cells.z / 20.0 + 0.3 * noise_gradientLattice((p - drift) / 1.2 + vec3<f32>(7.0, 31.0, 13.0), noiseTex), 0.6, 0.3, noiseTex)) * (0.25 + 0.3 * pattern_mask(cells.z / 20.0 + 0.3 * noise_gradientLattice((p - drift) / 1.2 + vec3<f32>(7.0, 31.0, 13.0), noiseTex), 0.6, 0.3, noiseTex)), 0.2, 1.2, noiseTex)), 0.0, 1.58, noiseTex), animated_incandescentColor(max(400.0 + 775.0 / (1.0 + sqrt((cells.z + 0.25) / 0.1) - 1.5811388) + (1050.0 + 125.0 * exp(-cells.y / 3.0) - (400.0 + 775.0 / (1.0 + sqrt((cells.z + 0.25) / 0.1) - 1.5811388))) * exp(-(cells.x / max(8.0 * (0.025 + 0.05 * exp(-cells.y / 3.0)), 0.5 * gsl_pw)) * cells.x / max(8.0 * (0.025 + 0.05 * exp(-cells.y / 3.0)), 0.5 * gsl_pw)), 400.0 + 775.0 / (1.0 + sqrt((cells.z + 0.25) / 0.1) - 1.5811388)), noiseTex), 20.0 * (animated_incandescentStrength(400.0 + 775.0 / (1.0 + sqrt((cells.z + 0.25) / 0.1) - 1.5811388), noiseTex) + (animated_incandescentStrength(max(400.0 + 775.0 / (1.0 + sqrt((cells.z + 0.25) / 0.1) - 1.5811388) + (1050.0 + 125.0 * exp(-cells.y / 3.0) - (400.0 + 775.0 / (1.0 + sqrt((cells.z + 0.25) / 0.1) - 1.5811388))) * exp(-(cells.x / max(8.0 * (0.025 + 0.05 * exp(-cells.y / 3.0)), 0.5 * gsl_pw)) * cells.x / max(8.0 * (0.025 + 0.05 * exp(-cells.y / 3.0)), 0.5 * gsl_pw)), 400.0 + 775.0 / (1.0 + sqrt((cells.z + 0.25) / 0.1) - 1.5811388)), noiseTex) - animated_incandescentStrength(400.0 + 775.0 / (1.0 + sqrt((cells.z + 0.25) / 0.1) - 1.5811388), noiseTex)) * 8.0 * (0.025 + 0.05 * exp(-cells.y / 3.0)) / max(8.0 * (0.025 + 0.05 * exp(-cells.y / 3.0)), 0.5 * gsl_pw)), noiseTex), (-0.12 * exp(-(cells.x / max(8.0 * (0.025 + 0.05 * exp(-cells.y / 3.0)), 0.5 * gsl_pw)) * cells.x / max(8.0 * (0.025 + 0.05 * exp(-cells.y / 3.0)), 0.5 * gsl_pw)) * 8.0 * (0.025 + 0.05 * exp(-cells.y / 3.0)) / max(8.0 * (0.025 + 0.05 * exp(-cells.y / 3.0)), 0.5 * gsl_pw) + 0.08 * noise_gradientLattice((p - drift) / 1.2 + vec3<f32>(7.0, 31.0, 13.0), noiseTex)) * (1.0 - pattern_mask(gsl_pw, 0.45, 0.15, noiseTex)), noiseTex);
       gsl_simpleValue_2 = mat4x4<f32>(mix(gsl_simpleValue_2[0], gsl_simpleFull[0], gsl_simpleDetail), mix(gsl_simpleValue_2[1], gsl_simpleFull[1], gsl_simpleDetail), mix(gsl_simpleValue_2[2], gsl_simpleFull[2], gsl_simpleDetail), mix(gsl_simpleValue_2[3], gsl_simpleFull[3], gsl_simpleDetail));
     }
     let lavaMat = gsl_simpleValue_2;
     let gsl_m = lavaMat; return gsl_material(gsl_m[0], gsl_m[1], gsl_m[2], gsl_m[3], 1.0);
   }
   if (gsl_materialIdx == 2u) {
-    let windAngle = gsl_param_12_31;
+    let windAngle = gsl_param_11_31;
     let wind = vec3<f32>(cos(windAngle * 3.1415927 / 180.0), sin(windAngle * 3.1415927 / 180.0), 0.0);
-    let iceStage = gsl_param_17_25;
+    let iceStage = gsl_param_16_25;
     let gsl_result_3 = gcl_closure_iceFloes(p, wind, time, 8.0, 120.0, iceStage, 0.3, noiseTex);
     let iceMat = gsl_result_3.v_1;
     let gsl_m = iceMat; return gsl_material(gsl_m[0], gsl_m[1], gsl_m[2], gsl_m[3], 1.0);
@@ -447,19 +447,19 @@ var<private> gsl_dispDrawn: f32 = 0.0;
 
 const gsl_foldK = array<vec3<f32>, 8>(vec3<f32>(0.0, 0.0, 0.0), vec3<f32>(1.0, 0.0, 0.0), vec3<f32>(0.0, 1.0, 0.0), vec3<f32>(1.0, 1.0, 0.0), vec3<f32>(0.0, 0.0, 1.0), vec3<f32>(1.0, 0.0, 1.0), vec3<f32>(0.0, 1.0, 1.0), vec3<f32>(1.0, 1.0, 1.0));
 
-fn gsl_heights(p: vec3<f32>, time: f32, gsl_param_12_31: f32, gsl_param_17_25: f32, noiseTex: texture_3d<f32>) -> array<vec2<f32>, 2> {
-  let windAngle = gsl_param_12_31;
+fn gsl_heights(p: vec3<f32>, time: f32, gsl_param_11_31: f32, gsl_param_16_25: f32, noiseTex: texture_3d<f32>) -> array<vec2<f32>, 2> {
+  let windAngle = gsl_param_11_31;
   let wind = vec3<f32>(cos(windAngle * 3.1415927 / 180.0), sin(windAngle * 3.1415927 / 180.0), 0.0);
   let gsl_result = gcl_closure_driftingCellsLatticeXY(wind, time, p / 8.0, vec3<f32>(8.0, 8.0, 8.0), 20.0, noiseTex);
   let cells = gsl_result.v_1;
   let drift = gsl_result.v_2;
   var gsl_simpleValue_3 = mat4x4<f32>(vec4<f32>(0.494, 0.0, 1.58, 0.0), vec4<f32>(1.0, 0.026, 0.0, 0.146), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0));
   if (gsl_simpleDetail > 0.0) {
-    let gsl_simpleFull_2 = material_withDisplacement(material_withEmissive(material_make(sqrt(texture_reliefRoughness((0.25 + 0.3 * texture_mask(cells.z / 20.0 + 0.3 * noise_gradientLattice((p - drift) / 1.2 + vec3<f32>(7.0, 31.0, 13.0), noiseTex), 0.6, 0.3, noiseTex)) * (0.25 + 0.3 * texture_mask(cells.z / 20.0 + 0.3 * noise_gradientLattice((p - drift) / 1.2 + vec3<f32>(7.0, 31.0, 13.0), noiseTex), 0.6, 0.3, noiseTex)), 0.2, 1.2, noiseTex)), 0.0, 1.58, noiseTex), animated_incandescentColor(max(400.0 + 775.0 / (1.0 + sqrt((cells.z + 0.25) / 0.1) - 1.5811388) + (1050.0 + 125.0 * exp(-cells.y / 3.0) - (400.0 + 775.0 / (1.0 + sqrt((cells.z + 0.25) / 0.1) - 1.5811388))) * exp(-(cells.x / max(8.0 * (0.025 + 0.05 * exp(-cells.y / 3.0)), 0.5 * gsl_pw)) * cells.x / max(8.0 * (0.025 + 0.05 * exp(-cells.y / 3.0)), 0.5 * gsl_pw)), 400.0 + 775.0 / (1.0 + sqrt((cells.z + 0.25) / 0.1) - 1.5811388)), noiseTex), 20.0 * (animated_incandescentStrength(400.0 + 775.0 / (1.0 + sqrt((cells.z + 0.25) / 0.1) - 1.5811388), noiseTex) + (animated_incandescentStrength(max(400.0 + 775.0 / (1.0 + sqrt((cells.z + 0.25) / 0.1) - 1.5811388) + (1050.0 + 125.0 * exp(-cells.y / 3.0) - (400.0 + 775.0 / (1.0 + sqrt((cells.z + 0.25) / 0.1) - 1.5811388))) * exp(-(cells.x / max(8.0 * (0.025 + 0.05 * exp(-cells.y / 3.0)), 0.5 * gsl_pw)) * cells.x / max(8.0 * (0.025 + 0.05 * exp(-cells.y / 3.0)), 0.5 * gsl_pw)), 400.0 + 775.0 / (1.0 + sqrt((cells.z + 0.25) / 0.1) - 1.5811388)), noiseTex) - animated_incandescentStrength(400.0 + 775.0 / (1.0 + sqrt((cells.z + 0.25) / 0.1) - 1.5811388), noiseTex)) * 8.0 * (0.025 + 0.05 * exp(-cells.y / 3.0)) / max(8.0 * (0.025 + 0.05 * exp(-cells.y / 3.0)), 0.5 * gsl_pw)), noiseTex), (-0.12 * exp(-(cells.x / max(8.0 * (0.025 + 0.05 * exp(-cells.y / 3.0)), 0.5 * gsl_pw)) * cells.x / max(8.0 * (0.025 + 0.05 * exp(-cells.y / 3.0)), 0.5 * gsl_pw)) * 8.0 * (0.025 + 0.05 * exp(-cells.y / 3.0)) / max(8.0 * (0.025 + 0.05 * exp(-cells.y / 3.0)), 0.5 * gsl_pw) + 0.08 * noise_gradientLattice((p - drift) / 1.2 + vec3<f32>(7.0, 31.0, 13.0), noiseTex)) * (1.0 - texture_mask(gsl_pw, 0.45, 0.15, noiseTex)), noiseTex);
+    let gsl_simpleFull_2 = material_withDisplacement(material_withEmissive(material_make(sqrt(texture_reliefRoughness((0.25 + 0.3 * pattern_mask(cells.z / 20.0 + 0.3 * noise_gradientLattice((p - drift) / 1.2 + vec3<f32>(7.0, 31.0, 13.0), noiseTex), 0.6, 0.3, noiseTex)) * (0.25 + 0.3 * pattern_mask(cells.z / 20.0 + 0.3 * noise_gradientLattice((p - drift) / 1.2 + vec3<f32>(7.0, 31.0, 13.0), noiseTex), 0.6, 0.3, noiseTex)), 0.2, 1.2, noiseTex)), 0.0, 1.58, noiseTex), animated_incandescentColor(max(400.0 + 775.0 / (1.0 + sqrt((cells.z + 0.25) / 0.1) - 1.5811388) + (1050.0 + 125.0 * exp(-cells.y / 3.0) - (400.0 + 775.0 / (1.0 + sqrt((cells.z + 0.25) / 0.1) - 1.5811388))) * exp(-(cells.x / max(8.0 * (0.025 + 0.05 * exp(-cells.y / 3.0)), 0.5 * gsl_pw)) * cells.x / max(8.0 * (0.025 + 0.05 * exp(-cells.y / 3.0)), 0.5 * gsl_pw)), 400.0 + 775.0 / (1.0 + sqrt((cells.z + 0.25) / 0.1) - 1.5811388)), noiseTex), 20.0 * (animated_incandescentStrength(400.0 + 775.0 / (1.0 + sqrt((cells.z + 0.25) / 0.1) - 1.5811388), noiseTex) + (animated_incandescentStrength(max(400.0 + 775.0 / (1.0 + sqrt((cells.z + 0.25) / 0.1) - 1.5811388) + (1050.0 + 125.0 * exp(-cells.y / 3.0) - (400.0 + 775.0 / (1.0 + sqrt((cells.z + 0.25) / 0.1) - 1.5811388))) * exp(-(cells.x / max(8.0 * (0.025 + 0.05 * exp(-cells.y / 3.0)), 0.5 * gsl_pw)) * cells.x / max(8.0 * (0.025 + 0.05 * exp(-cells.y / 3.0)), 0.5 * gsl_pw)), 400.0 + 775.0 / (1.0 + sqrt((cells.z + 0.25) / 0.1) - 1.5811388)), noiseTex) - animated_incandescentStrength(400.0 + 775.0 / (1.0 + sqrt((cells.z + 0.25) / 0.1) - 1.5811388), noiseTex)) * 8.0 * (0.025 + 0.05 * exp(-cells.y / 3.0)) / max(8.0 * (0.025 + 0.05 * exp(-cells.y / 3.0)), 0.5 * gsl_pw)), noiseTex), (-0.12 * exp(-(cells.x / max(8.0 * (0.025 + 0.05 * exp(-cells.y / 3.0)), 0.5 * gsl_pw)) * cells.x / max(8.0 * (0.025 + 0.05 * exp(-cells.y / 3.0)), 0.5 * gsl_pw)) * 8.0 * (0.025 + 0.05 * exp(-cells.y / 3.0)) / max(8.0 * (0.025 + 0.05 * exp(-cells.y / 3.0)), 0.5 * gsl_pw) + 0.08 * noise_gradientLattice((p - drift) / 1.2 + vec3<f32>(7.0, 31.0, 13.0), noiseTex)) * (1.0 - pattern_mask(gsl_pw, 0.45, 0.15, noiseTex)), noiseTex);
     gsl_simpleValue_3 = mat4x4<f32>(mix(gsl_simpleValue_3[0], gsl_simpleFull_2[0], gsl_simpleDetail), mix(gsl_simpleValue_3[1], gsl_simpleFull_2[1], gsl_simpleDetail), mix(gsl_simpleValue_3[2], gsl_simpleFull_2[2], gsl_simpleDetail), mix(gsl_simpleValue_3[3], gsl_simpleFull_2[3], gsl_simpleDetail));
   }
   let lavaMat = gsl_simpleValue_3;
-  let iceStage = gsl_param_17_25;
+  let iceStage = gsl_param_16_25;
   let gsl_result_3 = gcl_closure_iceFloes(p, wind, time, 8.0, 120.0, iceStage, 0.3, noiseTex);
   let iceMat = gsl_result_3.v_1;
   let gsl_v0 = lavaMat[2];
@@ -467,9 +467,9 @@ fn gsl_heights(p: vec3<f32>, time: f32, gsl_param_12_31: f32, gsl_param_17_25: f
   return array<vec2<f32>, 2>(vec2<f32>(gsl_v0.z, gsl_v0.w), vec2<f32>(gsl_v1.z, gsl_v1.w));
 }
 
-fn gsl_sdShapeDisplaced(p: vec3<f32>, time: f32, gsl_dispK: f32, gsl_buildK: f32, gsl_param_12_31: f32, gsl_param_17_25: f32, noiseTex: texture_3d<f32>) -> gsl_shape {
-  let gsl_d = gsl_shapeParts(p, time, gsl_param_12_31, gsl_param_17_25, noiseTex);
-  let gsl_h = gsl_heights(p, time, gsl_param_12_31, gsl_param_17_25, noiseTex);
+fn gsl_sdShapeDisplaced(p: vec3<f32>, time: f32, gsl_dispK: f32, gsl_buildK: f32, gsl_param_11_31: f32, gsl_param_16_25: f32, noiseTex: texture_3d<f32>) -> gsl_shape {
+  let gsl_d = gsl_shapeParts(p, time, gsl_param_11_31, gsl_param_16_25, noiseTex);
+  let gsl_h = gsl_heights(p, time, gsl_param_11_31, gsl_param_16_25, noiseTex);
   let gsl_s1 = gsl_shape(gsl_d[0] - (gsl_h[0].x - gsl_h[0].y) * gsl_dispK - gsl_h[0].y * gsl_buildK, 1u);
   let gsl_s2 = gsl_shape(gsl_d[1] - (gsl_h[1].x - gsl_h[1].y) * gsl_dispK - gsl_h[1].y * gsl_buildK, 2u);
   return gsl_min(gsl_s1, gsl_s2);

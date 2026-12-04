@@ -2,17 +2,17 @@ fn ease_quadratic(t: f32, noiseTex: texture_3d<f32>) -> f32 {
   return t * t * (3.0 - 2.0 * t);
 }
 
-fn texture_mask(field: f32, edge: f32, width: f32, noiseTex: texture_3d<f32>) -> f32 {
+fn pattern_mask(field: f32, edge: f32, width: f32, noiseTex: texture_3d<f32>) -> f32 {
   let t = clamp((field - edge) / width * 0.5 + 0.5, 0.0, 1.0);
   return ease_quadratic(t, noiseTex);
 }
 
-fn texture_fadeDetail(size: f32, noiseTex: texture_3d<f32>) -> f32 {
-  return 1.0 - texture_mask(gsl_pw, 0.375 * size, 0.125 * size, noiseTex);
+fn pattern_fadeDetail(size: f32, noiseTex: texture_3d<f32>) -> f32 {
+  return 1.0 - pattern_mask(gsl_pw, 0.375 * size, 0.125 * size, noiseTex);
 }
 
 fn texture_reliefRoughness(roughness: f32, slope: f32, size: f32, noiseTex: texture_3d<f32>) -> f32 {
-  return sqrt(roughness * roughness + (1.0 - texture_fadeDetail(size, noiseTex) * gsl_dispDrawn) * slope * slope);
+  return sqrt(roughness * roughness + (1.0 - pattern_fadeDetail(size, noiseTex) * gsl_dispDrawn) * slope * slope);
 }
 
 fn material_reliefDepth(m: mat4x4<f32>, noiseTex: texture_3d<f32>) -> f32 {
@@ -90,6 +90,10 @@ fn noise_cellularCell(p: vec3<f32>, size: f32, noiseTex: texture_3d<f32>) -> gsl
   gsl_result_2.v_2 = f2 * size;
   gsl_result_2.v_3 = cell;
   return gsl_result_2;
+}
+
+fn pattern_fadeTo(gsl_var_value: f32, mean: f32, size: f32, noiseTex: texture_3d<f32>) -> f32 {
+  return mean + (gsl_var_value - mean) * pattern_fadeDetail(size, noiseTex);
 }
 
 fn builtin_sphere(p: vec3<f32>, radius: f32, noiseTex: texture_3d<f32>) -> f32 {
@@ -376,17 +380,13 @@ fn material_blend(a: mat4x4<f32>, b: mat4x4<f32>, t: f32, noiseTex: texture_3d<f
   return mat4x4<f32>(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t, a[3] + (b[3] - a[3]) * t);
 }
 
-fn texture_fadeTo(gsl_var_value: f32, mean: f32, size: f32, noiseTex: texture_3d<f32>) -> f32 {
-  return mean + (gsl_var_value - mean) * texture_fadeDetail(size, noiseTex);
-}
-
 fn texture_grainShade(p: vec3<f32>, size: f32, spread: f32, noiseTex: texture_3d<f32>) -> f32 {
   var gsl_detailValue = 1.0;
   if (max(gsl_pw, gsl_detailPw) < 0.5 * (size)) { let gsl_detailOuterPw = gsl_pw; gsl_pw = max(gsl_pw, gsl_detailPw);
     let gsl_result_2 = noise_cellularCell(p, size, noiseTex);
     let cell = gsl_result_2.v_3;
     let pick = fract(textureLoad(noiseTex, vec3<i32>(floor(cell + vec3<f32>(47.0, 13.0, 29.0))) & vec3<i32>(63), 0).rgb + textureLoad(noiseTex, vec3<i32>(floor((cell + vec3<f32>(47.0, 13.0, 29.0)) / 64.0)) & vec3<i32>(63), 0).rgb);
-    gsl_detailValue = texture_fadeTo(1.0 + spread * (2.0 * pick.x - 1.0), 1.0, size, noiseTex);
+    gsl_detailValue = pattern_fadeTo(1.0 + spread * (2.0 * pick.x - 1.0), 1.0, size, noiseTex);
     gsl_pw = gsl_detailOuterPw;
   }
   let shade = gsl_detailValue;
@@ -416,7 +416,7 @@ fn machined_grooveFinish(baseMaterial: mat4x4<f32>, direction: vec3<f32>, s: f32
   var gsl_simpleValue = material_withReliefDepth(material_addDisplacement(machined_layFinish(baseMaterial, direction, 0.02, sqrt(0.0004 + slope * slope), noiseTex), -spacing * spacing / (12.0 * radius), noiseTex), depth, noiseTex);
   if (gsl_simpleDetail > 0.0) {
     let across = texture_reliefRoughness(0.02, slope, spacing, noiseTex);
-    let fade = texture_fadeDetail(spacing, noiseTex);
+    let fade = pattern_fadeDetail(spacing, noiseTex);
     let gsl_simpleFull = material_withReliefDepth(material_addDisplacement(machined_layFinish(baseMaterial, direction, 0.02, across, noiseTex), -machined_nosePitch(s, spacing, radius, noiseTex) * fade, noiseTex), depth, noiseTex);
     gsl_simpleValue = mat4x4<f32>(mix(gsl_simpleValue[0], gsl_simpleFull[0], gsl_simpleDetail), mix(gsl_simpleValue[1], gsl_simpleFull[1], gsl_simpleDetail), mix(gsl_simpleValue[2], gsl_simpleFull[2], gsl_simpleDetail), mix(gsl_simpleValue[3], gsl_simpleFull[3], gsl_simpleDetail));
   }

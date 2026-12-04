@@ -67,7 +67,7 @@ fn noise_gradientLattice(q: vec3<f32>, noiseTex: texture_3d<f32>) -> f32 {
   return gsl_fold;
 }
 
-fn texture_mask(field: f32, edge: f32, width: f32, noiseTex: texture_3d<f32>) -> f32 {
+fn pattern_mask(field: f32, edge: f32, width: f32, noiseTex: texture_3d<f32>) -> f32 {
   let t = clamp((field - edge) / width * 0.5 + 0.5, 0.0, 1.0);
   return ease_quadratic(t, noiseTex);
 }
@@ -86,7 +86,7 @@ fn sdShape(p: vec3<f32>, time: f32, noiseTex: texture_3d<f32>) -> gsl_shape {
   let tile = builtin_gcl_closure_boxCentered(p, vec3<f32>(0.0, 0.0, -20.0), vec3<f32>(120.0, 120.0, 40.0), noiseTex);
   let meander = noise_gradientLattice(p / 120.0, noiseTex);
   let cut = 10.0 * canyonProfile(abs(meander), noiseTex);
-  let terraced = floor(cut / 2.5) * 2.5 + 2.5 * texture_mask(fract(cut / 2.5), 0.6, 0.4, noiseTex);
+  let terraced = floor(cut / 2.5) * 2.5 + 2.5 * pattern_mask(fract(cut / 2.5), 0.6, 0.4, noiseTex);
   let ground = p.z + terraced;
   if (gsl_vanishView.w <= 0.0 || gsl_partBox <= gsl_vanishView.w) {
     let gsl_partVanish = gsl_vanish(gsl_partLo, gsl_partHi);

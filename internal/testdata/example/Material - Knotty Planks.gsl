@@ -1,5 +1,4 @@
-// Scene Size: 2800
-// Scene Grid: 100
+@scene(2800, 28)
 
 // Knots in proportion: a dozen planks 1200 mm long, 140 mm wide and 20 mm
 // thick, a 1x6 board four feet long, in two racks end to end: knotty on the
@@ -56,7 +55,7 @@ knots = knotty > 0.5 ? spacing : 0;
 // The stem runs along the plank 80 mm below it, starting at its own place
 // along the stem for each plank, within 2.1 m of it, so the stem's frame
 // keeps float precision.
-stem = [(knotty > 0.5 ? -rack : rack) - plankLength / 2 - mod(911 * index, 2100), (pair - 2.5) * pitch, -80];
+stem = [(knotty > 0.5 ? -rack : rack) - plankLength / 2 - 911 * index % 2100, (pair - 2.5) * pitch, -80];
 along = [1, 0, 0];
 // The surface's normal, for the finish: the gradient of the plank the point
 // is in alone.

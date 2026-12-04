@@ -36,7 +36,7 @@ func TestGpuPrune_ThreadLeavesThePitchCylinder(t *testing.T) {
 	}{
 		{"male", "s = max(thread.male(6.0, 1.0), abs(p.z) - 10.0);\nreturn s;\n", 1},
 		{"maleSin", "s = max(thread.maleSin(6.0, 1.0), abs(p.z) - 10.0);\nreturn s;\n", 1},
-		{"female", "s = max(box([-10.0, -10.0, -10.0], [10.0, 10.0, 10.0]), neg(thread.female(6.0, 1.0)));\nreturn s;\n", -1},
+		{"female", "s = max(box([-10.0, -10.0, -10.0], [10.0, 10.0, 10.0]), -thread.female(6.0, 1.0));\nreturn s;\n", -1},
 	} {
 		far := pruneGPU(t, c.doc, [3]float64{0, 0, 1000}, 0.001, pts)
 		for i, d := range far {

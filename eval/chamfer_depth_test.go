@@ -222,8 +222,8 @@ func TestChamferSetbacks_UnionAndDifference(t *testing.T) {
 		t.Run(fmt.Sprintf("difference, %v degrees", interior), func(t *testing.T) {
 			// The tool is d2 >= 0, its outward normal -n2; cutting it leaves the wedge.
 			doc := w.docWith(
-				fmt.Sprintf("differenceChamferSetbacks(d1, neg(d2), %v, %v, n1, neg(n2))", s1, s2),
-				fmt.Sprintf("differenceChamferSetbacks(d1, neg(d2), %v, %v, d1.dp, neg(d2.dp))", s1, s2))
+				fmt.Sprintf("differenceChamferSetbacks(d1, -d2, %v, %v, n1, -n2)", s1, s2),
+				fmt.Sprintf("differenceChamferSetbacks(d1, -d2, %v, %v, d1.dp, -d2.dp)", s1, s2))
 			checkBevel(t, doc, chamferScale(w.u1, s1), chamferScale(w.u2, s2), setbacksNormal(w, s1, s2))
 		})
 	}

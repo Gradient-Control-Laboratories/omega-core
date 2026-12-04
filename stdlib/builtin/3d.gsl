@@ -91,7 +91,7 @@ axisBasis(direction) {
   s = sz + (1.0 - abs(sz));
   a = -1.0 / (s + n.z);
   b = n.x * n.y * a;
-  return [1.0 + s * n.x * n.x * a, s * b, neg(s * n.x)], [b, s + n.y * n.y * a, neg(n.y)];
+  return [1.0 + s * n.x * n.x * a, s * b, -(s * n.x)], [b, s + n.y * n.y * a, -n.y];
 }
 
 // The angle round the axis through `center` along `direction`, in radians.

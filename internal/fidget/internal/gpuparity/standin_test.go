@@ -42,7 +42,7 @@ func standInGPU(t *testing.T, doc string, eye [3]float64, pts [][3]float32) []fl
 // drawn, and the far one, 1090 away, is the stand-in's solid; one weight for
 // the whole part would draw both.
 const standInBarDoc = `bar = max(box([-5.0, -5.0, -200.0], [5.0, 5.0, 200.0]),
-          neg(min(length(p.yz - [0.0, 190.0]) - 2.0, length(p.yz - [0.0, -190.0]) - 2.0)));
+          -min(length(p.yz - [0.0, 190.0]) - 2.0, length(p.yz - [0.0, -190.0]) - 2.0));
 bar.simple = box([-5.0, -5.0, -200.0], [5.0, 5.0, 200.0]);
 return bar;
 `

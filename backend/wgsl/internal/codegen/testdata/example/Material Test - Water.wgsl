@@ -2,11 +2,6 @@ fn ease_quadratic(t: f32, noiseTex: texture_3d<f32>) -> f32 {
   return t * t * (3.0 - 2.0 * t);
 }
 
-fn texture_mask(field: f32, edge: f32, width: f32, noiseTex: texture_3d<f32>) -> f32 {
-  let t = clamp((field - edge) / width * 0.5 + 0.5, 0.0, 1.0);
-  return ease_quadratic(t, noiseTex);
-}
-
 fn material_withRoughness(m: mat4x4<f32>, rough: f32, noiseTex: texture_3d<f32>) -> mat4x4<f32> {
   let surface = m[0];
   return mat4x4<f32>(vec4<f32>(rough, surface.y, surface.z, surface.w), m[1], m[2], m[3]);
@@ -59,6 +54,11 @@ fn material_withDisplacement(m: mat4x4<f32>, height: f32, noiseTex: texture_3d<f
   return mat4x4<f32>(m[0], m[1], vec4<f32>(volume.x, volume.y, height, volume.w), m[3]);
 }
 
+fn pattern_mask(field: f32, edge: f32, width: f32, noiseTex: texture_3d<f32>) -> f32 {
+  let t = clamp((field - edge) / width * 0.5 + 0.5, 0.0, 1.0);
+  return ease_quadratic(t, noiseTex);
+}
+
 fn sdShape(p: vec3<f32>, time: f32, noiseTex: texture_3d<f32>) -> gsl_shape {
   gsl_partNear = vec3<f32>(1e10, 1e10, 1e10);
   let gsl_partLo = vec3<f32>(-25.0, -25.0, -25.0);
@@ -84,7 +84,7 @@ fn gsl_materialField(p: vec3<f32>, time: f32, gsl_materialIdx: u32, noiseTex: te
   if (gsl_materialIdx == 1u) {
     var gsl_simpleValue = mat4x4<f32>(vec4<f32>(0.09486833, 0.0, 1.333, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(1.0, 200.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0));
     if (gsl_simpleDetail > 0.0) {
-      let gsl_simpleFull = material_withDisplacement(material_withRoughness(mat4x4<f32>(vec4<f32>(0.0, 0.0, 1.333, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(1.0, 200.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)), sqrt(sqrt(0.0 + (1.0 - (1.0 - texture_mask(gsl_pw, 3.0, 1.0, noiseTex)) * gsl_dispDrawn) * 0.000081)), noiseTex), 0.15 * noise_gradientLattice4(vec4<f32>(p.x / 8.0, p.y / 8.0, p.z / 8.0, time / 3.0), noiseTex) * 8.0 / 10.0 * (1.0 - texture_mask(gsl_pw, 3.0, 1.0, noiseTex)), noiseTex);
+      let gsl_simpleFull = material_withDisplacement(material_withRoughness(mat4x4<f32>(vec4<f32>(0.0, 0.0, 1.333, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(1.0, 200.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)), sqrt(sqrt(0.0 + (1.0 - (1.0 - pattern_mask(gsl_pw, 3.0, 1.0, noiseTex)) * gsl_dispDrawn) * 0.000081)), noiseTex), 0.15 * noise_gradientLattice4(vec4<f32>(p.x / 8.0, p.y / 8.0, p.z / 8.0, time / 3.0), noiseTex) * 8.0 / 10.0 * (1.0 - pattern_mask(gsl_pw, 3.0, 1.0, noiseTex)), noiseTex);
       gsl_simpleValue = mat4x4<f32>(mix(gsl_simpleValue[0], gsl_simpleFull[0], gsl_simpleDetail), mix(gsl_simpleValue[1], gsl_simpleFull[1], gsl_simpleDetail), mix(gsl_simpleValue[2], gsl_simpleFull[2], gsl_simpleDetail), mix(gsl_simpleValue[3], gsl_simpleFull[3], gsl_simpleDetail));
     }
     let waterMat = gsl_simpleValue;

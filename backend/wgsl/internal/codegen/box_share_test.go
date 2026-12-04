@@ -13,7 +13,7 @@ import (
 // over every slider point read again in each corner, are written once each.
 // Measured 2026-11-18: 190,178 bytes of WGSL without the sharing, 82,569 with.
 func TestBoxShare_CylinderExampleWritesItsBoundsOnce(t *testing.T) {
-	src, err := os.ReadFile("../../../../examples/profile_cylinder.gsl")
+	src, err := os.ReadFile("../../../../examples/profile/cylinder.gsl")
 	if err != nil {
 		t.Fatal(err)
 	}

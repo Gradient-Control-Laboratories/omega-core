@@ -37,7 +37,7 @@ return solid;
 }
 widest(ks) {
   form = length(p.xy) - 5;
-  form.box = [[neg(9), neg(9), neg(nothing)], [reduce(0, (m, k) { return max(m, abs(k)); }, ks) + 9, 9, nothing]];
+  form.box = [[-9, -9, -nothing], [reduce(0, (m, k) { return max(m, abs(k)); }, ks) + 9, 9, nothing]];
   return form;
 }
 solid = widest(zeros([[0, 0], [20, 0], [0, 20]]));

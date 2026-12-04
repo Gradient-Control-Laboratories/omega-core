@@ -207,7 +207,7 @@ func TestShader_Refusals(t *testing.T) {
 
 // A large document with parts and materials answers for both targets.
 func TestShader_CorexyPrinter(t *testing.T) {
-	doc, err := os.ReadFile("../examples/corexy_printer.gsl")
+	doc, err := os.ReadFile("../examples/assemblies/corexy_printer.gsl")
 	require.NoError(t, err)
 	e := eval.New(source.NewLocalManager("../stdlib"), nil)
 	for _, target := range []string{"wgsl", "glsl-es300"} {

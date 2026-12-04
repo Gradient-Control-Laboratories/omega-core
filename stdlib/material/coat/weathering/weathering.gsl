@@ -16,7 +16,8 @@ import "domain";
 import "color";
 import "material";
 import "material/bulk/metal";
-import "texture";
+import "material/texture";
+import "pattern";
 
 /// weathered(baseMaterial, baseColor, corrosionColor, amount): corrosion in
 /// patches from 5 to 100 mm (blotches at 15 mm over a 60 mm field) broken at
@@ -48,18 +49,18 @@ weathered(baseMaterial, @color baseColor, @color corrosionColor, @range(0, 1) am
   // unitless blotch.
   blotch = 0.5 * noise.fbm3(15, 0.5, 2.0) + 0.67 * noise.fbm(60, 3, 0.5, 2);
   // Pits settle to their measured average, 0.199, once too small to resolve.
-  pit = texture.fadeTo(noise.cellularEdges(1.5) / 1.5, 0.199, 1.5);
+  pit = pattern.fadeTo(noise.cellularEdges(1.5) / 1.5, 0.199, 1.5);
   field = blotch - pit * 0.24;
   edge = 1.0 - amount * 2.0;
   // Thin corrosion is lighter and yellower than thick (on steel, the ochre
   // of fresh rust over the brown of old). It stains and dulls the bare
   // surface up to 0.6 of the field below a patch's edge and deepens to
   // corrosionColor over 0.5 above it.
-  stain = 0.35 * texture.mask(field, edge - 0.3, 0.3);
+  stain = 0.35 * pattern.mask(field, edge - 0.3, 0.3);
   mat = texture.paintMaterial(field, edge, 0.08, material.blend(baseMaterial, corroded, stain), corroded);
   ochre = thinCorrosion(corrosionColor);
   stained = color.mixOklab(baseColor, ochre, stain);
-  rust = color.mixOklab(ochre, corrosionTone(corrosionColor), texture.mask(field, edge + 0.25, 0.25));
+  rust = color.mixOklab(ochre, corrosionTone(corrosionColor), pattern.mask(field, edge + 0.25, 0.25));
   col = texture.paint(field, edge, 0.08, stained, rust);
   mat.simple = material.blend(baseMaterial, corroded, patchShare(amount) + stainPart(amount));
   col.simple = weatheredMean(baseColor, corrosionColor, amount);
@@ -80,8 +81,8 @@ thinCorrosion(@color corrosionColor) {
 // away; so the tone averages corrosionColor.
 corrosionTone(@color corrosionColor) {
   grain = noise.fbm(5, 5, 0.6, 2) + 0.4 * noise.fbm(40, 3, 0.5, 2);
-  spot = remap(texture.mask(-noise.voronoi(5, 1, 0, 0) / 5, -0.38, 0.08), noise.warp(4, 1.2)) * texture.mask(noise.fbm(20, 3, 0.5, 2), -0.15, 0.2);
-  dark = texture.fadeTo(spot, 0.159, 3) - 0.159;
+  spot = remap(pattern.mask(-noise.voronoi(5, 1, 0, 0) / 5, -0.38, 0.08), noise.warp(4, 1.2)) * pattern.mask(noise.fbm(20, 3, 0.5, 2), -0.15, 0.2);
+  dark = pattern.fadeTo(spot, 0.159, 3) - 0.159;
   return color.oklab2rgb(color.rgb2oklab(corrosionColor) + [0.09 * grain - 0.11 * dark, 0.006 * grain - 0.01 * dark, 0.025 * grain - 0.02 * dark]);
 }
 
@@ -91,15 +92,15 @@ corrosionTone(@color corrosionColor) {
 // mask about that average, its width fitted to the measured share over
 // every amount, to 2%.
 patchShare(amount) {
-  return texture.mask(-0.049, 1.0 - amount * 2.0, 0.475);
+  return pattern.mask(-0.049, 1.0 - amount * 2.0, 0.475);
 }
 
 stainedShare(amount) {
-  return texture.mask(-0.049, 0.7 - amount * 2.0, 0.555);
+  return pattern.mask(-0.049, 0.7 - amount * 2.0, 0.555);
 }
 
 deepShare(amount) {
-  return texture.mask(-0.049, 1.25 - amount * 2.0, 0.525);
+  return pattern.mask(-0.049, 1.25 - amount * 2.0, 0.525);
 }
 
 // weatheredMean(baseColor, corrosionColor, amount): weathered's mean color.
@@ -170,7 +171,7 @@ runoffReach(q, edge, streakLength, jitter) {
   step = 0.2 * streakLength;
   clear = reduce(1, (a, k) {
     d = step * (k + jitter);
-    return a * (1 - texture.mask(runoffSourceAt(q - [0, 0, d / runoffDrawn]), edge, 0.4) * exp(-d / streakLength));
+    return a * (1 - pattern.mask(runoffSourceAt(q - [0, 0, d / runoffDrawn]), edge, 0.4) * exp(-d / streakLength));
   }, [0, 1, 2, 3, 4, 5, 6, 7]);
   return 1 - clear;
 }
@@ -194,7 +195,7 @@ runoffWeights(q, edge, streakLength) {
   // drip is up to about 3 mm wide under its source, a fifth of the face
   // there, and narrows as the reach falls.
   half = 0.07 * reach;
-  line = reach * (1 - texture.mask(abs(drip), half, max(0.6 * half, 0.025 * pixelSize())));
+  line = reach * (1 - pattern.mask(abs(drip), half, max(0.6 * half, 0.025 * pixelSize())));
   return reach, line;
 }
 
@@ -216,15 +217,15 @@ weatheredRunoff(baseMaterial, @color baseColor, @color corrosionColor, @range(0,
   // The patches: weathered's field and edge.
   q = [local.x, local.y, local.z / runoffDrawn];
   blotch = remap(0.5 * noise.fbm3(15, 0.5, 2.0) + 0.67 * noise.fbm(60, 3, 0.5, 2), q);
-  pit = texture.fadeTo(noise.cellularEdges(1.5) / 1.5, 0.199, 1.5);
+  pit = pattern.fadeTo(noise.cellularEdges(1.5) / 1.5, 0.199, 1.5);
   edge = 1.0 - amount * 2.0;
   reach, line = runoffWeights(q, edge, streakLength);
   // Wet rust creeps down below a patch before it dries: the patches reach
   // further down the flow the more corrosion lies above.
   field = blotch - pit * 0.24 + 0.12 * reach;
   wash = 0.2 * reach;
-  ring = 0.35 * texture.mask(field, edge - 0.15, 0.15);
-  deep = texture.mask(field, edge + 0.25, 0.25);
+  ring = 0.35 * pattern.mask(field, edge - 0.15, 0.15);
+  deep = pattern.mask(field, edge + 0.25, 0.25);
   // The drips run over the bare face and the thin corrosion alike; thick
   // corrosion buries them.
   run = 0.85 * line * (1 - deep);
@@ -252,15 +253,15 @@ weatheredRunoff(baseMaterial, @color baseColor, @color corrosionColor, @range(0,
 // and 200 mm, and fitted, as weathered's shares are, by a mask about the
 // field whose edge moves a little with the run, to 2.7%.
 runoffBareShare(amount, streakLength) {
-  return 1 - texture.mask(0, 0.86 - 2 * amount - 0.01 * (sqrt(streakLength / 20) - 1), 0.47);
+  return 1 - pattern.mask(0, 0.86 - 2 * amount - 0.01 * (sqrt(streakLength / 20) - 1), 0.47);
 }
 
 runoffThickShare(amount, streakLength) {
-  return texture.mask(0, 1.13 - 2 * amount - 0.01 * (sqrt(streakLength / 20) - 1), 0.61);
+  return pattern.mask(0, 1.13 - 2 * amount - 0.01 * (sqrt(streakLength / 20) - 1), 0.61);
 }
 
 runoffCorrodedShare(amount, streakLength) {
-  return texture.mask(0, 0.885 - 2 * amount - 0.01 * (sqrt(streakLength / 20) - 1), 0.465);
+  return pattern.mask(0, 0.885 - 2 * amount - 0.01 * (sqrt(streakLength / 20) - 1), 0.465);
 }
 
 // runoffMean(baseColor, corrosionColor, amount, streakLength):

@@ -301,7 +301,7 @@ groove(major, pitchVal) {
 // less the groove. A boolean, start to finish: nothing here is a magnitude
 // multiplied by a sign.
 isoForm(major, pitchVal) {
-  return max(length(p.xy) - major / 2.0, neg(groove(major, pitchVal)));
+  return max(length(p.xy) - major / 2.0, -groove(major, pitchVal));
 }
 
 // sinusoid: the sinusoidal envelope whole.
@@ -478,8 +478,8 @@ runout(zTop, zBottom, outerR) {
 maleRelief(major, pitchVal, zTop, zBottom) {
   outerR = major / 2.0 + formDepth(pitchVal);
   innerR = major / 2.0 - 2.0 * formDepth(pitchVal);
-  return neg(min(profileDepth(pitchVal), runout(zTop, zBottom, outerR),
-                 max(0.0, length(p.xy) - innerR)));
+  return -min(profileDepth(pitchVal), runout(zTop, zBottom, outerR),
+                 max(0.0, length(p.xy) - innerR));
 }
 
 /// The INTERNAL thread as a displacement height: at most zero, the depth a tap
@@ -495,7 +495,7 @@ femaleRelief(major, pitchVal, boreDia, zTop, zBottom) {
   majorR = major / 2.0;
   reach = majorR - boreDia / 2.0;
   cut = max(reach - profileDepth(pitchVal), 0.0);
-  return neg(min(cut, runout(zTop, zBottom, majorR + 2.0 * reach)));
+  return -min(cut, runout(zTop, zBottom, majorR + 2.0 * reach));
 }
 
 /// The internal thread relief on a bore at the BASIC MINOR diameter — the
@@ -528,8 +528,8 @@ sinDepth(pitchVal) {
 maleSinRelief(major, pitchVal, zTop, zBottom) {
   outerR = major / 2.0 + formDepth(pitchVal);
   innerR = major / 2.0 - 2.0 * formDepth(pitchVal);
-  return neg(min(sinDepth(pitchVal), runout(zTop, zBottom, outerR),
-                 max(0.0, length(p.xy) - innerR)));
+  return -min(sinDepth(pitchVal), runout(zTop, zBottom, outerR),
+                 max(0.0, length(p.xy) - innerR));
 }
 
 /// The internal thread as a cosmetic sinusoid: femaleRelief with femaleSin's
@@ -539,7 +539,7 @@ femaleSinRelief(major, pitchVal, boreDia, zTop, zBottom) {
   majorR = major / 2.0;
   reach = majorR - boreDia / 2.0;
   cut = max(reach - sinDepth(pitchVal), 0.0);
-  return neg(min(cut, runout(zTop, zBottom, majorR + 2.0 * reach)));
+  return -min(cut, runout(zTop, zBottom, majorR + 2.0 * reach));
 }
 
 /// The sinusoidal internal relief on a bore at the BASIC MINOR diameter.
@@ -561,7 +561,7 @@ femaleSinRelief(major, pitchVal, zTop, zBottom) {
 ///   screw.material = material.withDisplacement(steelMat, h);
 ///   screw.color = thread.reliefColor(steelColor, h, 1.0);
 reliefColor(base, height, pitchVal) {
-  depth = clamp(neg(height) / formDepth(pitchVal), 0.0, 1.0);
+  depth = clamp(-height / formDepth(pitchVal), 0.0, 1.0);
   painted = color.mixOklab(base, base * 0.35, depth * (1.0 - displacementDrawn()));
   painted.simple = base;
   return painted;
@@ -579,7 +579,7 @@ reliefColor(base, height, pitchVal) {
 ///   steelMat, steelColor = metal.steel();
 ///   screw.color = thread.paint(steelColor, h, 1.0);
 paint(base, height, pitchVal) {
-  depth = clamp(neg(height) / formDepth(pitchVal), 0.0, 1.0);
+  depth = clamp(-height / formDepth(pitchVal), 0.0, 1.0);
   painted = color.mixOklab(base, base * 0.35, depth);
   painted.simple = base;
   return painted;

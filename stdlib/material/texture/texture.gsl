@@ -1,0 +1,97 @@
+/// The idioms the material presets are painted with: a field thresholded into
+/// two colors or two materials, grains as fine detail, and the roughness of
+/// relief too small to draw. The fields themselves are the pattern package's.
+
+
+// Texture Library (material/texture)
+//
+// Shared helpers for the material family (material/bulk/stone, material/bulk/wood,
+// material/coat/weathering, material/collection/playful, material/bulk/natural): each preset in
+// those packages composes noise + color + material via the same small set
+// of idioms defined here and in pattern, so no preset re-derives its own
+// threshold or blend math.
+//
+// Taxonomy discipline, applied throughout the whole family: gradient/fbm ->
+// broad color blotches and banding; cellular/cellularF1F2 (F1, cell
+// membership) -> speckle/grain per-region tone; cellularEdges -> crack,
+// joint, and vein networks. Each preset uses exactly one of these per
+// effect, so techniques don't duplicate across presets with different names.
+//
+// Doc convention follows builtin/base.gsl: `///` lines are public docs.
+
+import "noise";
+import "color";
+import "material";
+import "pattern";
+
+/// paint(field, edge, width, colorA, colorB): colorA below `edge`, colorB
+/// above, blended across `width` via pattern.mask() and mixed perceptually
+/// (color.mixOklab) — the generalized form of the existing
+/// `color.mixOklab(steel, dark, thread.stripe(...))` idiom, so every texture
+/// preset paints a scalar field the same way.
+paint(field, edge, width, colorA, colorB) {
+  return color.mixOklab(colorA, colorB, pattern.mask(field, edge, width));
+}
+
+/// paintMaterial(field, edge, width, matA, matB): matA below `edge`, matB
+/// above, blended across `width` via pattern.mask() and material.blend — the
+/// material-record sibling of paint().
+paintMaterial(field, edge, width, matA, matB) {
+  return material.blend(matA, matB, pattern.mask(field, edge, width));
+}
+
+/// reliefRoughness(roughness, slope, size): the roughness of a surface whose
+/// relief, `size` mm across with slopes of `slope` (rise over run, root mean
+/// square), is too small to resolve or not drawn (displacementDrawn()): its
+/// slopes, lost with it, spread the highlight as roughness does (Toksvig
+/// 2005). The roughness itself while the relief shows. Fade the relief with
+/// pattern.fadeDetail(size) alongside.
+reliefRoughness(roughness, slope, size) {
+  return sqrt(roughness * roughness + (1 - pattern.fadeDetail(size) * displacementDrawn()) * slope * slope);
+}
+
+// --- Grain ---
+//
+// Grains packed on a surface, sand's and a sand coat's, as fine detail
+// (name.detail) the viewer draws only where a pixel can show one. Each is a
+// cell of cellular noise `size` mm across.
+
+/// grainRelief(size, height): the relief of grains `size` mm across, `height`
+/// mm at their crowns and 0 in the gaps between, as fine detail: a relief of
+/// 0 where the grains are too small to show, so a material displaced by it
+/// is flat there, and its stand-in carries the grains' slopes as roughness
+/// (reliefRoughness). Add it to a coarser relief or pass it alone.
+grainRelief(size, height) {
+  bump = clamp(1 - noise.cellular(size) / (0.45 * size), 0, 1);
+  relief = 0;
+  relief.detail = bump * bump * height * pattern.fadeDetail(size);
+  relief.detailSize = size;
+  return relief;
+}
+
+/// grainSpecks(size, share): the `share` of grains `size` mm across picked at
+/// random, 1 on those and 0 on the rest, as fine detail that fades to `share`
+/// where the grains are too small to show, so a colour mixed by it settles to
+/// the mix by share. For the dark heavy minerals in sand, or a lighter grain.
+grainSpecks(size, share) {
+  f1, f2, cell = noise.cellularCell(size);
+  pick = noiseHash3(cell + [23, 61, 7]);
+  specks = share;
+  specks.detail = pattern.fadeTo(pick.x < share ? 1 : 0, share, size);
+  specks.detailSize = size;
+  return specks;
+}
+
+/// grainShade(size, spread): a shade per grain `size` mm across, 1 - spread
+/// to 1 + spread at random and 1 on average, as fine detail that fades to 1
+/// where the grains are too small to show. Multiply a colour by it for the
+/// grain of a stone, a blasted skin or a sintered one.
+grainShade(size, spread) {
+  f1, f2, cell = noise.cellularCell(size);
+  pick = noiseHash3(cell + [47, 13, 29]);
+  shade = 1;
+  shade.detail = pattern.fadeTo(1 + spread * (2 * pick.x - 1), 1, size);
+  shade.detailSize = size;
+  return shade;
+}
+

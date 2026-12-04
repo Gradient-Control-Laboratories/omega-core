@@ -1,5 +1,4 @@
-// Scene Size: 20
-// Scene Grid: 10
+@scene(20)
 
 // A bevel pair carries motion around a corner. Both pitch cones share one
 // apex at the origin, so shaftAngle is the angle between the shafts and the
@@ -9,7 +8,7 @@
 // gear's thickness is. That is why faceWidth here is a fraction of the cone
 // distance instead of a length.
 
-animate = mod(time, 1);
+animate = time % 1;
 
 @range(14, 30) numTeeth1 = 16;
 @range(14, 30) numTeeth2 = 24;

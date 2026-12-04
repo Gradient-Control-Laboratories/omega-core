@@ -202,18 +202,22 @@ String             = StringLiteral
   and cannot be declared as variables, parameters, or functions.
 * **Special Reserved Words**: `auto` is a reserved word and only permitted within `.box`
   property assignments.
-* **Package Namespaces**: Package import prefixes (e.g., `import . "map"`) may use names that
-  are reserved words or built-ins because qualified member access (`pkg.member`) is unambiguous;
-  they still must satisfy standard structural rules and reserved prefix restrictions.
+* **Package Namespaces**: Package import prefixes (e.g., `import . "domain"`, or a custom package
+  whose name matches a reserved word) may use names that are reserved words or built-ins because
+  qualified member access (`pkg.member`) is unambiguous; they still must satisfy standard structural
+  rules and reserved prefix restrictions.
 * **Reserved Words**: The compiler enforces a strict list of reserved words
   which cannot be declared as variables, parameters, or functions. The full list includes:
-  - Primitives: `add`, `sub`, `mul`, `div`, `modulo`, `min`, `max`, `and`, `or`, `not`, `square`,
+  - Primitives: `add`, `sub`, `mul`, `div`, `mod`, `modulo`, `min`, `max`, `and`, `or`, `not`, `square`,
     `sqrt`, `floor`, `ceil`, `round`, `neg`, `abs`, `exp`, `ln`, `pow`, `sin`, `cos`, `tan`,
     `asin`, `acos`, `atan`, `atan2`, `gt`, `ge`, `eq`, `ne`, `le`, `lt`, `compare`, `remap`,
     `collect`, `map`, `reduce`, `access`, `select`, `audio`, `auto`
   - Built-in GSL functions: `acosh`, `asinh`, `atanh`, `clamp`, `cosh`, `cross`, `degrees`,
-    `distance`, `dot`, `exp2`, `fract`, `length`, `normalize`, `radians`, `sign`, `sinh`,
-    `tanh`, `trunc`, `noiseHash3`, `warpField`, `pixelSize`, `displacementDrawn`,
+    `distance`, `dot`, `erfinv`, `exp2`, `fract`, `length`, `list`, `normalize`, `radians`, `sign`,
+    `sinh`, `tanh`, `trunc`, `noiseHash3`, `worleyF1`, `worleyF2`, `worleyFeature`,
+    `worleyFarFeature`, `worleyNearCell`, `worleyFarCell`, `worleyWall`, `worleyWallFeature`,
+    `gaborSpinodoid`, `gaborSpinodoidGradient`, `fastGaborSpinodoid`, `fastGaborSpinodoidGradient`,
+    `warpField`, `pixelSize`, `displacementDrawn`, `displacementScale`, `buildScale`,
     `mesh`, `bvhSdf`, `vdbSdf`,
     `meshWarped`, `vdbSdfWarped`, `meshUnion`, `meshIntersect`, `meshDifference`,
     `facePoint`, `facePointNormal`, `edgePoint`, `edgePointNormal`, `vertexPoint`,
@@ -234,8 +238,9 @@ String             = StringLiteral
     `external`
   - Common foreign languages (Python, C#, C++, Haskell) and graphics shading (GLSL, WGSL)
     built-in type/keyword sequences (e.g. `f32`, `i32`, `u32`, `vec2`, `vec3`, `vec4`, `discard`,
-    `workgroup`, etc.). *Note*: `and`, `or`, and `not` remain reserved words for compatibility
-    and diagnostics, while `&&`, `||`, and `!` are used as expressions.
+    `workgroup`, etc.). *Note*: `add`, `sub`, `mul`, `div`, `mod`, `modulo`, `neg`, `and`, `or`,
+    and `not` remain reserved words for compatibility and diagnostics, while prefix and infix
+    operators (`+`, `-`, `*`, `/`, `%`, unary `-`, `&&`, `||`, `!`) are used as expressions.
 
 ### 4. Types
 
@@ -304,6 +309,8 @@ GSL is structured around fundamental mathematical and geometric types:
     (e.g., `[1, 2, 3] * 2.0` yields `[2, 4, 6]`).
   - A scalar $s$ operated alongside an $M \times N$ matrix broadcasts to every element of the matrix
     (e.g., `mat4x4 * 2.0` scales every entry).
+  - A vector $v$ of width $W$ operated alongside a list of $W$-component vectors broadcasts $v$ across
+    every vector element in the list.
 * **Matrix Operations**:
   - **Matrix-Vector Multiplication**: Multiplying a matrix by a vector (`matrix * vector`)
     computes algebraic matrix-vector multiplication ($M \times v$).
@@ -343,17 +350,18 @@ GSL is structured around fundamental mathematical and geometric types:
   `v[1]` for $y$), or column vectors in matrices (`mat[0]`).
   Constant indices out of bounds produce a compile-time error.
 * **Postfix Modifier Chaining**: Indexing (`[i]`), swizzles (`.x`..`.xyzw`), derivatives (`.dp`,
-  `.dtime`, `.d(var)`), and geometry/surface properties (`.box`, `.second`, `.u`, `.v`) fold
-  left-to-right. Chaining is validated at parse time as follows:
+  `.dtime`, `.d(var)`), and geometry/surface properties (`.box`, `.second`, `.u`, `.v`,
+  `.tolerance`) fold left-to-right. Chaining is validated at parse time as follows:
 
-| Previous Modifier                       | Allowed Next Modifiers                                        |
-| :-------------------------------------- | :------------------------------------------------------------ |
-| `[index]`                               | `[index]`, swizzle, derivative, `.second`, `.u`, `.v`, `.box` |
-| Swizzle (`.x`..`.xyzw`)                 | `[index]` (2+ components), swizzle, derivative                |
-| Derivative (`.dp`, `.dtime`, `.d(var)`) | `[index]`, swizzle, derivative                                |
-| `.box`                                  | `[index]`, derivative                                         |
-| `.second`                               | `.u`, `.v`, derivative                                        |
-| `.u`, `.v`                              | derivative                                                    |
+| Previous Modifier                       | Allowed Next Modifiers                                                      |
+| :-------------------------------------- | :-------------------------------------------------------------------------- |
+| `[index]`                               | `[index]`, swizzle, derivative, `.second`, `.u`, `.v`, `.box`, `.tolerance` |
+| Swizzle (`.x`..`.xyzw`)                 | `[index]` (2+ components), swizzle, derivative                              |
+| Derivative (`.dp`, `.dtime`, `.d(var)`) | `[index]`, swizzle, derivative                                              |
+| `.box`                                  | `[index]`, derivative                                                       |
+| `.second`                               | `.u`, `.v`, derivative                                                      |
+| `.u`, `.v`                              | derivative                                                                  |
+| `.tolerance`                            | `[index]`, swizzle                                                          |
 * **Operator Precedence**:
 
 | Precedence | Operators | Description |
@@ -880,9 +888,15 @@ Variables representing 3D geometry can be configured with metadata properties:
 - **`name.featureSize`**: Geometric feature size (mm) below which the viewer prunes the feature
   (`pruneBelow(field, size)` in `builtin`; a size of `0` uses the smallest extent of the value's
   box).
+- **`name.tolerance`**: Working tolerance interval (`[lo, hi]` or symmetric scalar `±t`) on a
+  dimension or field, propagated through expressions to first order and evaluated by
+  `CertifyOverTolerances` and the viewer's material-condition / band modes.
 
 #### Property Lifecycle and Lifecycle Constraints
-Properties are declaration metadata and cannot be read in general expressions (except `.box`).
+Geometry properties are declaration metadata; readable field properties (`.box`, `.tolerance`,
+`.u`, `.v`, `.second`) may be evaluated in expressions, while write-only rendering metadata
+(`.color`, `.material`, `.simple`, `.detail`, `.detailSize`, `.featureSize`) cannot be read as
+general expressions.
 All property dependencies must form a directed acyclic graph (DAG).
 Cyclic dependencies among declarations and properties produce a compile-time error.
 
@@ -1004,7 +1018,7 @@ The following single argument numeric primitives and built-ins share these commo
 **Numeric**
 - `square(a)`, `sqrt(a)`: Squares / Square roots.
 - `floor(a)`, `ceil(a)`, `round(a)`: Rounding primitives.
-- `abs(a)`, `neg(a)`: Absolute value and negation.
+- `abs(a)`: Absolute value.
 - `exp(a)`, `ln(a)`: Exponential and natural log.
 - `sin(a)`, `cos(a)`, `tan(a)`, `asin(a)`, `acos(a)`: Trigonometry.
 - `atan(y)`: The single argument version of the arc tangent primitive.
@@ -1040,9 +1054,10 @@ The following multi-argument numeric primitives and built-ins share these common
 - The return value has the same type and dimensions as the arguments.
 
 **Numeric**
-- `min(a, b, ...)`: Returns the minimum (Constructive Solid Geometry Union; at least 2 arguments).
-- `max(a, b, ...)`:
-  Returns the maximum (Constructive Solid Geometry Intersection; at least 2 arguments).
+- `min(a, b, ...)` / `min(list)`: Returns the minimum (Constructive Solid Geometry Union; 2 or more
+  arguments, or a single list folded via `builtin.unionSharp`).
+- `max(a, b, ...)` / `max(list)`: Returns the maximum (Constructive Solid Geometry Intersection; 2
+  or more arguments, or a single list folded via `builtin.intersectSharp`).
 - `pow(base, exponent)`:
   Exponential power (exactly 2 arguments; operators `**` or `^` are not supported).
 - `atan(y, x)`: Two-argument arc tangent (maps internally to `Operation_ATAN2`).
@@ -1172,10 +1187,17 @@ The first argument (`asset`) of these functions has the following common constra
   - *Result*:
     Returns a 3-component list (`vec3`) with component values in the normalized range $[0.0, 1.0)$.
 
+- `list(n)` / `list(n, fn)`: Builds an `n`-element list (`[0, 1, ..., n-1]` or `[fn(0), ..., fn(n-1)]`)
+  for a compile-time constant `n`.
+- `displacementScale()` / `buildScale()`: Return the active renderer's relief and coating build
+  displacement scales in `[0, 1]` (`0` during meshing/export).
+- `worleyF1`..`worleyWallFeature`, `gaborSpinodoid`..`fastGaborSpinodoidGradient`: Oracle built-ins
+  for cellular (Worley) noise and baked reference/fast Gabor spinodoid fields and analytic gradients.
+
 ## Migration from GSL v1 to GSL v2
 
 For a detailed list of implemented and planned GSL language changes and phased migration stages,
-see [README.md](../README.md#roadmap) and [gsl_lang_spec_current.md](gsl_lang_spec_current.md).
+see [roadmap.md](roadmap.md) and [gsl_lang_spec_current.md](gsl_lang_spec_current.md).
 
 ---
 
@@ -1190,10 +1212,10 @@ that are outside the formal language specification but used in the current imple
 - **atan2(y, x)**: If the compiler detects `atan2(y, x)`
   it should report an error along with a suggestion that `atan(y,x)` should be used instead.
 
-- **and(...), or(...),
-  and not(...)**: If the compiler detects function calls to `and(...)`, `or(...)`, or `not(...)`, it
-  should report a compilation error along with a suggestion to use `&&`, `||`, or `!` instead (e.g.
-  replace `not(x)` with `!x`, `and(a, b)` with `a && b`, `or(a, b)` with `a || b`).
+- **Legacy Functional Operators (`add`, `sub`, `mul`, `div`, `mod`, `neg`, `and`, `or`, `not`)**:
+  If the compiler detects function calls to any of these removed operator primitives, it reports a
+  parse error suggesting the corresponding prefix or infix operator (`+`, `-`, `*`, `/`, `%`,
+  unary `-`, `&&`, `||`, `!`) and `gsl fix`.
 
 - For language elements of GSL v1 that are removed in GSL v2, the compiler should
   report an error along with a suggestion to change the language element to the GSL v2 equivalent.

@@ -36,7 +36,7 @@ func (c refChain) gsl() string {
 	ks := make([]string, len(c.curvatures))
 	for i, k := range c.curvatures {
 		if k < 0 {
-			ks[i] = fmt.Sprintf("neg(%v)", -k)
+			ks[i] = fmt.Sprintf("-%v", -k)
 		} else {
 			ks[i] = fmt.Sprintf("%v", k)
 		}

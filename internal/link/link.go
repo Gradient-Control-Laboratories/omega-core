@@ -831,6 +831,9 @@ func (l *linker) loadAndScopeDependency(
 	if err != nil {
 		return nil, err
 	}
+	if len(sources) == 0 {
+		return nil, fmt.Errorf("package %q: %w", pkgPath, source.ErrPkgNotFound)
+	}
 
 	depRes, err := l.parsePkg(sources)
 	if err != nil {

@@ -1,5 +1,4 @@
-// Scene Size: 20
-// Scene Grid: 10
+@scene(20)
 
 // A gallery of boolean blends, ported from the variadic / partial-application
 // experiment. That machinery shipped instead as list-taking stdlib
@@ -28,14 +27,14 @@ intersected(blend) {
 }
 
 unioned(blend) {
-  return neg(blend(map((value) {
-    return neg(value);
-  }, parts())));
+  return -blend(map((value) {
+    return -value;
+  }, parts()));
 }
 
 differenced(blend) {
   return blend(map((value, index) {
-    return (index == 0) ? value : neg(value);
+    return (index == 0) ? value : -value;
   }, parts()));
 }
 
@@ -75,7 +74,7 @@ exponential = stack(expKernel);
 // remapEdges, then carve / add it through the same three-position layout.
 // Each position recomputes its geometry from p so the remaps reposition it.
 edgesIntersected(profile) {
-  return max(intersectSharp(parts()), neg(remapEdges(parts(), profile)));
+  return max(intersectSharp(parts()), -remapEdges(parts(), profile));
 }
 
 edgesUnioned(profile) {
@@ -84,7 +83,7 @@ edgesUnioned(profile) {
 
 edgesDifferenced(profile) {
   body = intersectSharp(map((value, index) {
-    return (index == 0) ? value : neg(value);
+    return (index == 0) ? value : -value;
   }, parts()));
   // Union the fillets, but keep only the ones lying on the difference body
   // (within a fillet-radius band of its surface) so the fillet between the
@@ -116,10 +115,10 @@ return
   remap(rounded, p - [0, y2, 0]),
   remap(lpFat, p - [0, y3, 0]),
 
-  remap(chamferEdges, p - [neg(offset), y0, 0]),
-  remap(chamferVertices, p - [neg(offset), y1, 0]),
-  remap(chamfer, p - [neg(offset), y2, 0]),
-  remap(chamferBlend, p - [neg(offset), y3, 0]),
+  remap(chamferEdges, p - [-offset, y0, 0]),
+  remap(chamferVertices, p - [-offset, y1, 0]),
+  remap(chamfer, p - [-offset, y2, 0]),
+  remap(chamferBlend, p - [-offset, y3, 0]),
 
   remap(edgesCircle, p - [offset, y0, 0]),
   remap(edgesDiamond, p - [offset, y1, 0]),

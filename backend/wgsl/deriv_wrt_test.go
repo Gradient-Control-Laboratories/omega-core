@@ -62,7 +62,7 @@ return f, length(g), length(j[0]) + length(j[2]);
 // showcase for .d(var): the volume's derivative through the budget-constrained
 // height, and the can's own surface speed.
 func TestRender_CanExample(t *testing.T) {
-	data, err := os.ReadFile("../../examples/can.gsl")
+	data, err := os.ReadFile("../../examples/proof/can.gsl")
 	if err != nil {
 		t.Fatalf("read example: %v", err)
 	}

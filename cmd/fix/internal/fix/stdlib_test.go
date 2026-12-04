@@ -113,3 +113,28 @@ return min(s, t);
 		t.Errorf("unexpected note[1]: %+v", notes[1])
 	}
 }
+
+func TestStdlibFix_GradedSpinodoidMissingBoxEmitsNotes(t *testing.T) {
+	in := `import "lattice/spinodoid";
+a = spinodoid.gaborGraded(6, [pi / 2, pi / 2, pi / 2], refine, upright);
+b = spinodoid.fastGaborGraded(6, [pi / 2, pi / 2, pi / 2], refine, upright, [[-15, -15, -15], [15, 15, 15]]);
+c = spinodoid.gaborGradedBySolidFraction(6, [1, 1, 1], poles, 3, 8, 4096, 0, 0.3, 1, refine, upright);
+return a;
+`
+	got, changed, notes, err := stdlibFixer.ApplyWithNotes(in)
+	if err != nil {
+		t.Fatalf("ApplyWithNotes: %v", err)
+	}
+	if changed || got != in {
+		t.Fatalf("expected file unchanged, got changed=%v", changed)
+	}
+	if len(notes) != 2 {
+		t.Fatalf("got %d notes, want 2: %+v", len(notes), notes)
+	}
+	if notes[0].Line != 2 || !strings.Contains(notes[0].Message, "gaborGraded") || !strings.Contains(notes[0].Message, "fastGaborGraded") {
+		t.Errorf("unexpected note[0]: %+v", notes[0])
+	}
+	if notes[1].Line != 4 || !strings.Contains(notes[1].Message, "gaborGradedBySolidFraction") || !strings.Contains(notes[1].Message, "fastGaborGradedBySolidFraction") {
+		t.Errorf("unexpected note[1]: %+v", notes[1])
+	}
+}

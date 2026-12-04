@@ -14,7 +14,7 @@
 // Doc convention follows builtin/base.gsl: `///` lines are public docs.
 
 import "material";
-import "texture";
+import "pattern";
 import "noise";
 import "color";
 import "material/bulk/glass";
@@ -31,7 +31,7 @@ reeded(@point origin, @direction(origin) normal, @direction(origin) along, @rang
   across = dot(p - origin, cross(n, u));
   phase = across / pitch - floor(across / pitch) - 0.5;
   flute = depth * (1 - 4 * phase * phase);
-  sheet = material.withDisplacement(glass.make(0.03, 1.52, 0), flute * texture.fadeDetail(pitch));
+  sheet = material.withDisplacement(glass.make(0.03, 1.52, 0), flute * pattern.fadeDetail(pitch));
   sheet.simple = material.withDisplacement(glass.make(0.03, 1.52, 0), 0.667 * depth);
   return sheet, [1, 1, 1], 0, 0;
 }
@@ -42,7 +42,7 @@ reeded(@point origin, @direction(origin) normal, @direction(origin) along, @rang
 hammered(@range(5, 40) cellSize, @range(0.2, 1.5) depth) {
   f1 = noise.cellular(cellSize);
   dish = -depth * max(0, 1 - f1 * f1 / (0.2 * cellSize * cellSize));
-  sheet = material.withDisplacement(glass.make(0.03, 1.52, 0), dish * texture.fadeDetail(cellSize));
+  sheet = material.withDisplacement(glass.make(0.03, 1.52, 0), dish * pattern.fadeDetail(cellSize));
   // The dish's mean over the face at that radius, measured (see the probe).
   sheet.simple = material.withDisplacement(glass.make(0.03, 1.52, 0), -hammeredDishMean * depth);
   return sheet, [1, 1, 1], 0, 0;
@@ -63,7 +63,7 @@ wired(@point origin, @direction(origin) normal, @direction(origin) along, @range
   x = dot(p - origin, u);
   y = dot(p - origin, cross(n, u));
   toWire = min(abs(x / meshPitch - floor(x / meshPitch) - 0.5), abs(y / meshPitch - floor(y / meshPitch) - 0.5)) * meshPitch;
-  wire = texture.fadeTo(1 - texture.mask(toWire, 0.5 * wireWidth, max(0.1, 0.5 * pixelSize())), 2 * wireWidth / meshPitch, meshPitch);
+  wire = pattern.fadeTo(1 - pattern.mask(toWire, 0.5 * wireWidth, max(0.1, 0.5 * pixelSize())), 2 * wireWidth / meshPitch, meshPitch);
   tone = color.mixOklab([1, 1, 1], [0.3, 0.3, 0.32], wire);
   tone.simple = color.mixOklab([1, 1, 1], [0.3, 0.3, 0.32], 2 * wireWidth / meshPitch);
   return glass.make(0.03, 1.52, 6), tone, 0, 0;

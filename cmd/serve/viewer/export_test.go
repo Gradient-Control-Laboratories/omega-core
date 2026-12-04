@@ -34,7 +34,7 @@ func fakeViewer(t *testing.T, root string) string {
 	write(t, dir, "materials/operators/coat.png", "png")
 	write(t, dir, "materials/coat-basis.bin", "bin")
 	write(t, dir, "materials/finish-basis.bin", "bin")
-	write(t, dir, "vendor/manifold/manifold.js", "// manifold")
+	write(t, dir, "lib/manifold/manifold.js", "// manifold")
 	write(t, dir, "README.md", "# viewer")
 	write(t, dir, ".DS_Store", "x")
 	return dir
@@ -116,7 +116,7 @@ func TestExport_WritesTheViewerAndEachModel(t *testing.T) {
 	assert.Equal(t, "{}", readFile(t, filepath.Join(out, "materials", "catalog.json")))
 	assert.Equal(t, "// the static host", readFile(t, filepath.Join(out, "host.js")))
 	for _, gone := range []string{"host-static.js", "README.md", ".DS_Store", "materials/large", "materials/operators",
-		"materials/coat-basis.bin", "materials/finish-basis.bin", "vendor/manifold", "vendor"} {
+		"materials/coat-basis.bin", "materials/finish-basis.bin", "lib/manifold", "lib"} {
 		assert.False(t, exists(filepath.Join(out, filepath.FromSlash(gone))), gone)
 	}
 
@@ -269,7 +269,7 @@ func TestRealViewer_Exports(t *testing.T) {
 
 	assert.Equal(t, readFile(t, filepath.Join(realViewer, staticHost)), readFile(t, filepath.Join(out, servedHost)))
 	for _, file := range []string{"index.html", "main.js", "style.css", "render/viewer.js", "render/noise_tile.bin",
-		"vendor/three/three.webgpu.js", "vendor/codemirror/codemirror.js", "materials/catalog.json", "models/ball.json"} {
+		"lib/three/three.webgpu.js", "lib/codemirror/codemirror.js", "materials/catalog.json", "models/ball.json"} {
 		assert.True(t, exists(filepath.Join(out, filepath.FromSlash(file))), file)
 	}
 

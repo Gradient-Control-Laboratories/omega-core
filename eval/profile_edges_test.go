@@ -35,7 +35,7 @@ func edgeA(k float64) refEdge    { return refEdge{kind: arcEdge, curvature: k} }
 func edgeB(x, y float64) refEdge { return refEdge{kind: bezierEdge, control: [2]float64{x, y}} }
 func gslNumber(v float64) string {
 	if v < 0 {
-		return fmt.Sprintf("neg(%v)", -v)
+		return fmt.Sprintf("-%v", -v)
 	}
 	return fmt.Sprintf("%v", v)
 }
@@ -160,7 +160,7 @@ func edgeLoopCases() []edgeLoopCase {
 			clear:  [4]float64{40.25, -5, 50, 35},
 			curved: true,
 		},
-		// examples/profile_bezier.gsl's plate at its default sliders: a
+		// examples/profile/bezier.gsl's plate at its default sliders: a
 		// Bezier whose control polygon turns sharply at the control, so the
 		// parabola it lies on swings back past it into the plate, and a dent.
 		{

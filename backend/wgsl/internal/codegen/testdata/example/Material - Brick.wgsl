@@ -2,6 +2,11 @@ fn ease_quadratic(t: f32, noiseTex: texture_3d<f32>) -> f32 {
   return t * t * (3.0 - 2.0 * t);
 }
 
+fn pattern_mask(field: f32, edge: f32, width: f32, noiseTex: texture_3d<f32>) -> f32 {
+  let t = clamp((field - edge) / width * 0.5 + 0.5, 0.0, 1.0);
+  return ease_quadratic(t, noiseTex);
+}
+
 fn builtin_intersectSharp_2(a: f32, b: f32, noiseTex: texture_3d<f32>) -> f32 {
   return max(a, b);
 }
@@ -124,17 +129,12 @@ fn noise_gradientLattice(q: vec3<f32>, noiseTex: texture_3d<f32>) -> f32 {
   return gsl_fold;
 }
 
-fn texture_mask(field: f32, edge: f32, width: f32, noiseTex: texture_3d<f32>) -> f32 {
-  let t = clamp((field - edge) / width * 0.5 + 0.5, 0.0, 1.0);
-  return ease_quadratic(t, noiseTex);
-}
-
 fn texture_paint(field: f32, edge: f32, width: f32, colorA: vec3<f32>, colorB: vec3<f32>, noiseTex: texture_3d<f32>) -> vec3<f32> {
-  return color_mixOklab(colorA, colorB, texture_mask(field, edge, width, noiseTex), noiseTex);
+  return color_mixOklab(colorA, colorB, pattern_mask(field, edge, width, noiseTex), noiseTex);
 }
 
 fn texture_paintMaterial(field: f32, edge: f32, width: f32, matA: mat4x4<f32>, matB: mat4x4<f32>, noiseTex: texture_3d<f32>) -> mat4x4<f32> {
-  return material_blend(matA, matB, texture_mask(field, edge, width, noiseTex), noiseTex);
+  return material_blend(matA, matB, pattern_mask(field, edge, width, noiseTex), noiseTex);
 }
 
 fn headJoint(course: f32, k: f32, noiseTex: texture_3d<f32>) -> f32 {
@@ -160,7 +160,7 @@ fn sdShape(p: vec3<f32>, time: f32, noiseTex: texture_3d<f32>) -> gsl_shape {
   let brickHash = fract(textureLoad(noiseTex, vec3<i32>(floor(vec3<f32>(brickMid, course, brickMid + course))) & vec3<i32>(63), 0).rgb + textureLoad(noiseTex, vec3<i32>(floor((vec3<f32>(brickMid, course, brickMid + course)) / 64.0)) & vec3<i32>(63), 0).rgb);
   let upBrick = p.z - (course + 0.5) * 75.0 - (brickHash.z - 0.5) * 3.0;
   let toJoint = min((brickEnd - brickStart) * 0.5 - abs(alongBrick), 37.5 - abs(upBrick));
-  let inJoint = 1.0 - texture_mask(toJoint, 5.0, 0.8, noiseTex);
+  let inJoint = 1.0 - pattern_mask(toJoint, 5.0, 0.8, noiseTex);
   let proud = (brickHash.x - 0.5) * 2.0 + (brickHash.y - 0.5) * 2.4 * alongBrick / 225.0;
   if (gsl_vanishView.w <= 0.0 || gsl_partBox <= gsl_vanishView.w) {
     let gsl_partVanish = gsl_vanish(gsl_partLo, gsl_partHi);
@@ -190,9 +190,9 @@ fn gsl_colorField(p: vec3<f32>, time: f32, gsl_colorIdx: u32, noiseTex: texture_
     let toJoint = min((brickEnd - brickStart) * 0.5 - abs(alongBrick), 37.5 - abs(upBrick));
     let brickCentre = vec3<f32>(brickMid, p.y, (course + 0.5) * 75.0);
     let tone = gsl_remap(brickCentre, noiseTex);
-    let brickTone = color_mixOklab(vec3<f32>(0.5488, 0.3406, 0.274), vec3<f32>(0.38, 0.2, 0.15), texture_mask(tone, 0.05, 0.2, noiseTex), noiseTex);
+    let brickTone = color_mixOklab(vec3<f32>(0.5488, 0.3406, 0.274), vec3<f32>(0.38, 0.2, 0.15), pattern_mask(tone, 0.05, 0.2, noiseTex), noiseTex);
     let mottle = noise_gradientLattice(p / 6.0, noiseTex);
-    let brickFace = color_mixOklab(brickTone, vec3<f32>(0.66, 0.45, 0.36), 0.35 * texture_mask(mottle, 0.1, 0.3, noiseTex), noiseTex);
+    let brickFace = color_mixOklab(brickTone, vec3<f32>(0.66, 0.45, 0.36), 0.35 * pattern_mask(mottle, 0.1, 0.3, noiseTex), noiseTex);
     return vec4<f32>(texture_paint(toJoint, 5.0, 0.8, vec3<f32>(0.7275456, 0.71601796, 0.6752879), brickFace, noiseTex), 1.0);
   }
   return vec4<f32>(0.0, 0.0, 0.0, 0.0);
@@ -213,10 +213,10 @@ fn gsl_materialField(p: vec3<f32>, time: f32, gsl_materialIdx: u32, noiseTex: te
     let upBrick = p.z - (course + 0.5) * 75.0 - (brickHash.z - 0.5) * 3.0;
     let toJoint = min((brickEnd - brickStart) * 0.5 - abs(alongBrick), 37.5 - abs(upBrick));
     let mottle = noise_gradientLattice(p / 6.0, noiseTex);
-    let chipped = (1.0 - texture_mask(toJoint, 8.5, 2.0, noiseTex)) * (1.0 - texture_mask(mottle, -0.2, 0.2, noiseTex));
+    let chipped = (1.0 - pattern_mask(toJoint, 8.5, 2.0, noiseTex)) * (1.0 - pattern_mask(mottle, -0.2, 0.2, noiseTex));
     let brickRelief = 0.35 * mottle - 1.0 * chipped;
     let mortarRelief = 0.25 * (fract(textureLoad(noiseTex, vec3<i32>(floor(floor(p / 0.8) + vec3<f32>(7.0, 0.0, 0.0))) & vec3<i32>(63), 0).rgb + textureLoad(noiseTex, vec3<i32>(floor((floor(p / 0.8) + vec3<f32>(7.0, 0.0, 0.0)) / 64.0)) & vec3<i32>(63), 0).rgb).x - 0.5);
-    let inJoint = 1.0 - texture_mask(toJoint, 5.0, 0.8, noiseTex);
+    let inJoint = 1.0 - pattern_mask(toJoint, 5.0, 0.8, noiseTex);
     let relief = brickRelief + (mortarRelief - brickRelief) * inJoint;
     let gsl_m = material_withDisplacement(texture_paintMaterial(toJoint, 5.0, 0.8, mat4x4<f32>(vec4<f32>(0.5, 0.0, 1.5, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)), mat4x4<f32>(vec4<f32>(1.0, 0.0, 1.5, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)), noiseTex), relief, noiseTex); return gsl_material(gsl_m[0], gsl_m[1], gsl_m[2], gsl_m[3], 1.0);
   }

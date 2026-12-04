@@ -38,8 +38,9 @@ a phased, automated syntactic migration strategy is preferred:
 
 | Feature / Syntax Element | GSL v1 (Legacy) | GSL v2 (Target) | Status | Details |
 | :--- | :--- | :--- | :--- | :--- |
-| **Logical Negation** | `not(a)` | `!a` | **Completed** | Unary `!` operator is fully supported in current parser grammar. |
-| **Logical Conjunction / Disjunction** | `and(a, b)`<br/>`or(a, b)` | `a && b`<br/>`a \|\| b` | **Completed** | Binary `&&` and `\|\|` operators are fully supported in current parser grammar. |
+| **Logical Negation** | `not(a)` | `!a` | **Completed** | `not(...)` removed; parse error suggests `!x (or run 'gsl fix')`. |
+| **Logical Conjunction / Disjunction** | `and(a, b)`<br/>`or(a, b)` | `a && b`<br/>`a \|\| b` | **Completed** | `and(...)` and `or(...)` removed; parse errors suggest `&&` / `\|\|` and `gsl fix`. |
+| **Arithmetic / Negation / Modulo** | `add`, `sub`, `mul`, `div`, `mod`, `neg` | `+`, `-`, `*`, `/`, `%`, unary `-` | **Completed** | Legacy functional forms removed; parse errors suggest operator syntax and `gsl fix`. |
 | **Trailing Commas** | Rejected in some contexts | Permitted across all lists | **Completed** | Trailing commas supported across arguments, parameters, returns, and collections. |
 | **Nested Ternaries** | Required parentheses | Right-associative with AST rotation | **Completed** | `fixTernaryAssociativity` automatically balances unparenthesized nested ternaries. |
 | **Scene Framing** | `// Scene Size: S`<br/>`// Scene Grid: G` | `@scene(S, G)` | **Underway** | `@scene` directive is implemented in parser; legacy header comments are retained as fallback for existing models. |
@@ -73,6 +74,6 @@ a phased, automated syntactic migration strategy is preferred:
 When updating existing GSL code to be forward-compatible with GSL v2:
 1. Prefer `@scene(...)` over `// Scene Size:` and `// Scene Grid:` comments.
 2. Prefer `@point` and `@transform` annotations on variable assignments over `uiPoint(...)` and `uiTransform(...)`.
-3. Use `!`, `&&`, and `||` instead of `not(...)`, `and(...)`, and `or(...)`.
+3. Use `!`, `&&`, `||`, unary `-`, `+`, `-`, `*`, `/`, and `%` instead of legacy `not(...)`, `and(...)`, `or(...)`, `neg(...)`, `add(...)`, `sub(...)`, `mul(...)`, `div(...)`, and `mod(...)` (or run `gsl fix`).
 4. Use `atan(y, x)` instead of legacy `atan2(y, x)`.
 5. Prepare to transition slider property assignments (`.min`, `.max`, `.period`) to `@range(...)`.

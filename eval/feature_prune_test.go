@@ -39,7 +39,7 @@ func plateDoc(featured bool) string {
 	if featured {
 		doc += "hole.featureSize = 1.0;\n"
 	}
-	return doc + "plated = max(plate, neg(hole));\nreturn plated;\n"
+	return doc + "plated = max(plate, -hole);\nreturn plated;\n"
 }
 
 // Only a feature that opts in is pruned: a document without one compiles with
@@ -98,7 +98,7 @@ func TestFeaturePrune_IntersectionIsAnError(t *testing.T) {
 
 // A union operand and a subtracted one are both allowed.
 func TestFeaturePrune_UnionAndDifferenceAllowed(t *testing.T) {
-	for _, combine := range []string{"min(a, b)", "max(a, neg(b))"} {
+	for _, combine := range []string{"min(a, b)", "max(a, -b)"} {
 		doc := "a = length(p) - 5.0;\nb = length(p.xy) - 1.0;\nb.featureSize = 1.0;\nc = " + combine + ";\nreturn c;\n"
 		if _, err := pruneShader(t, doc); err != nil {
 			t.Errorf("%s: %v", combine, err)
@@ -127,7 +127,7 @@ func TestFeaturePrune_CPUFieldUnchanged(t *testing.T) {
 // The library's features opt in: a drilled hole and a gear's teeth.
 func TestFeaturePrune_LibraryFeaturesOptIn(t *testing.T) {
 	for name, doc := range map[string]string{
-		"drill": "plate = box([-20.0, -20.0, -5.0], [20.0, 20.0, 5.0]);\nplated = max(plate, neg(drill.hole(drill.thru(3.0), 5.0)));\nreturn plated;\n",
+		"drill": "plate = box([-20.0, -20.0, -5.0], [20.0, 20.0, 5.0]);\nplated = max(plate, -drill.hole(drill.thru(3.0), 5.0));\nreturn plated;\n",
 		"gear":  "g = shaft.body([shaft.gear(60.0, 2.0, 0.3490658503988659, 0.0, 0.0, 20.0)]);\nreturn g;\n",
 	} {
 		code, err := pruneShader(t, doc)
@@ -160,11 +160,11 @@ oldProfile(numTeeth, moduleVal, pressureAngle, rotOffset, dedendumClearance, kSm
   sinR = sin(rotAngle);
   rotInv() {
     rx = p.x * cosR + p.y * sinR;
-    ry = neg(p.x) * sinR + p.y * cosR;
+    ry = -p.x * sinR + p.y * cosR;
     return remap(gears.involuteRadial(baseRadius), [rx, ry, p.z]);
   }
   reflInv() {
-    return remap(rotInv(), [p.x, neg(p.y), p.z]);
+    return remap(rotInv(), [p.x, -p.y, p.z]);
   }
   singleTooth() {
     left = rotInv();
@@ -174,7 +174,7 @@ oldProfile(numTeeth, moduleVal, pressureAngle, rotOffset, dedendumClearance, kSm
   cosO = cos(rotOffset);
   sinO = sin(rotOffset);
   opx = p.x * cosO + p.y * sinO;
-  opy = neg(p.x) * sinO + p.y * cosO;
+  opy = -p.x * sinO + p.y * cosO;
   pRho = length([opx, opy]);
   pAngle = atan(opy, opx);
   pAngleShifted = pAngle + pitchAngle;
@@ -188,7 +188,7 @@ oldProfile(numTeeth, moduleVal, pressureAngle, rotOffset, dedendumClearance, kSm
   tipRoll = sqrt(addendumRadius * addendumRadius - baseRadius * baseRadius) / baseRadius;
   tipCorner = [cos(tipRoll) + tipRoll * sin(tipRoll), sin(tipRoll) - tipRoll * cos(tipRoll)];
   toothProfile = intersectChamferNormalized(repeatedTooth, addClip, kSmall,
-                                            [sin(tipRoll), neg(cos(tipRoll))], tipCorner / length(tipCorner));
+                                            [sin(tipRoll), -cos(tipRoll)], tipCorner / length(tipCorner));
   dedBody = remap(circleXY([0, 0], dedendumRadius), [opx, opy, p.z]);
   return unionRound(toothProfile, dedBody, roundK);
 }

@@ -187,7 +187,7 @@ func TestUnionRoundExactThreeFields_IsTheDual(t *testing.T) {
 	c := threeFieldCases()[2]
 	xs, ys, zs, _ := threeFieldSamples(c, 200, rng)
 	inter := evalRound(t, assembleRound(t, threeFieldSource(c, "intersectRoundExact(f1, f2, f3, %.17g)")), xs, ys, zs)
-	union := evalRound(t, assembleRound(t, threeFieldSource(c, "neg(unionRoundExact(neg(f1), neg(f2), neg(f3), %.17g))")), xs, ys, zs)
+	union := evalRound(t, assembleRound(t, threeFieldSource(c, "-unionRoundExact(-f1, -f2, -f3, %.17g)")), xs, ys, zs)
 	if worst := maxAbsError(union, inter); worst > 1e-6 {
 		t.Errorf("union is not the intersection's dual: worst difference %.2e", worst)
 	}
@@ -285,7 +285,7 @@ func TestIntersectDistanceList_FoldedOctahedron(t *testing.T) {
 	rng := rand.New(rand.NewPCG(19, 20))
 	r := 2.0
 	face := fmt.Sprintf("(p.x + p.y + p.z - %.17g) / sqrt(3)", 10-r*math.Sqrt(3))
-	src := fmt.Sprintf("import . \"omega\";\nresult = remap(%[1]s <= 0 ? %[1]s : intersectDistance([%[1]s, neg(p.x), neg(p.y), neg(p.z)], 4), abs(p)) - %.17[2]g;\nreturn result;\n", face, r)
+	src := fmt.Sprintf("import . \"omega\";\nresult = remap(%[1]s <= 0 ? %[1]s : intersectDistance([%[1]s, -p.x, -p.y, -p.z], 4), abs(p)) - %.17[2]g;\nreturn result;\n", face, r)
 	for _, c := range []threeFieldCase{
 		{name: "near a corner", sets: octahedronPlanes(), r: r, center: [3]float64{9, 0, 0}, reach: 4, tol: 2e-5},
 		{name: "whole", sets: octahedronPlanes(), r: r, center: [3]float64{0, 0, 0}, reach: 12, tol: 2e-5},

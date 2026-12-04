@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"mime"
 	"net/http"
+	"path"
 	"strconv"
 	"strings"
 
@@ -37,6 +38,8 @@ func (s *Server) handleExport(w http.ResponseWriter, r *http.Request) {
 		writeJSONError(w, http.StatusBadRequest, "invalid .gsl filename")
 		return
 	}
+	// The page stands alone: a document from a folder (material/brick.gsl) exports as its file.
+	name = path.Base(name)
 	source := staticpage.Source(payload.Source)
 	if source == "" {
 		writeJSONError(w, http.StatusBadRequest, "the document is empty")

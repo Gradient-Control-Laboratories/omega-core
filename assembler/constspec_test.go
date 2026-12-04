@@ -17,7 +17,7 @@ roundHead = 1.0;
 flatHead = 2.0;
 capped(head, body, w) {
   cap = head == flatHead ? box([0.0 - w, 0.0 - w, -0.5], [w, w, 0.5]) : sphere(w);
-  s = max(body, neg(cap));
+  s = max(body, -cap);
   return s, cap;
 }
 a, capA = capped(flatHead, length(p) - 3.0, 1.0);

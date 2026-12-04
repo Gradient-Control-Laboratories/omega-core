@@ -84,9 +84,9 @@ func TestSynthStdlibCompiles(t *testing.T) {
 	checkJS(t, compileAudio(t, synthEveryVoice))
 }
 
-// TestDrumMachineExampleCompiles compiles examples/drum_machine.gsl to audio JS.
+// TestDrumMachineExampleCompiles compiles examples/audio/drum_machine.gsl to audio JS.
 func TestDrumMachineExampleCompiles(t *testing.T) {
-	src, err := os.ReadFile("../../../../examples/drum_machine.gsl")
+	src, err := os.ReadFile("../../../../examples/audio/drum_machine.gsl")
 	require.NoError(t, err)
 	checkJS(t, compileAudio(t, string(src)))
 }

@@ -99,7 +99,7 @@ mal = thread.male(6.0, 1.0);
 femSin = thread.femaleSin(6.0, 1.0);
 band = thread.stripe(6.0, 1.0);
 tapped = min(fem, cylinderZ(vector.zero, thread.tapDrill(6.0, 1.0) / 2.0));
-clash = max(mal, neg(tapped));
+clash = max(mal, -tapped);
 return fem;
 `
 
@@ -303,9 +303,9 @@ shaftDisp = (length(p.xy) - 3.0) - rel;
 mal = thread.male(6.0, 1.0);
 fem = thread.female(6.0, 1.0);
 partMin = (thread.minorDia(6.0, 1.0) / 2.0 - length(p.xy)) - thread.femaleRelief(6.0, 1.0, 5.0, -5.0);
-voidMin = neg(fem);
+voidMin = -fem;
 partDrill = (2.5 - length(p.xy)) - thread.femaleRelief(6.0, 1.0, 5.0, 5.0, -5.0);
-voidDrill = neg(min(fem, length(p.xy) - 2.5));
+voidDrill = -min(fem, length(p.xy) - 2.5);
 femMin = thread.femaleRelief(6.0, 1.0, 5.0, -5.0);
 femDrill = thread.femaleRelief(6.0, 1.0, 5.0, 5.0, -5.0);
 endCap = max(length(p.xy) - 3.0, -5.0 - p.z) - rel;

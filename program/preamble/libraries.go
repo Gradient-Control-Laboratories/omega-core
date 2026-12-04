@@ -50,10 +50,7 @@ const librariesLead = "**Call these rather than writing the same code yourself.*
 // domain.
 func LibrariesDescriptiveText(domains ...string) string {
 	var sb strings.Builder
-	sb.WriteString("\n---\n\n## **Library Packages**\n\n")
-	sb.WriteString(librariesLead)
-	writeLibrariesIntro(&sb)
-	sb.WriteString("---\n\n")
+	writeLibrariesHead(&sb)
 
 	for _, lib := range gsllibs.All() {
 		entries := extractLibraryEntries(strings.Join(lib.Sources, "\n"))
@@ -65,6 +62,39 @@ func LibrariesDescriptiveText(domains ...string) string {
 	}
 
 	return sb.String()
+}
+
+// LibraryPagesText is the library docs as the viewer's Libraries menu pages
+// them: LibrariesDescriptiveText's intro and per-package sections, except that
+// a package of several .gsl files (builtin) gets one section per file, headed
+// `<import path>/<file name without .gsl>` (`builtin/booleans`), in parse
+// order. The menu groups sections by path, so each file is its own page under
+// the package. The skill and preamble keep LibrariesDescriptiveText's one
+// section per package.
+func LibraryPagesText() string {
+	var sb strings.Builder
+	writeLibrariesHead(&sb)
+	for _, lib := range gsllibs.All() {
+		files, err := gsllibs.SourceFiles(lib.ImportPath)
+		if err != nil || len(files) < 2 {
+			sb.WriteString(SourceLibraryDescriptiveText(lib.ImportPath, strings.Join(lib.Sources, "\n")))
+			continue
+		}
+		for _, f := range files {
+			page := lib.ImportPath + "/" + strings.TrimSuffix(f.Name, ".gsl")
+			sb.WriteString(SourceLibraryDescriptiveText(page, f.Source))
+		}
+	}
+	return sb.String()
+}
+
+// writeLibrariesHead writes what opens the library docs, before the first
+// package: the heading, the lead and the intro.
+func writeLibrariesHead(sb *strings.Builder) {
+	sb.WriteString("\n---\n\n## **Library Packages**\n\n")
+	sb.WriteString(librariesLead)
+	writeLibrariesIntro(sb)
+	sb.WriteString("---\n\n")
 }
 
 // writeLibrariesIntro writes how packages are imported and referenced: the

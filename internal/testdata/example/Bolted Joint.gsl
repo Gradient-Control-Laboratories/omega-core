@@ -1,5 +1,4 @@
-// Scene Size: 100
-// Scene Grid: 10
+@scene(100)
 
 // A BOLTED JOINT, one call each: an ISO 4762 M6 cap screw clamping a lid to a
 // base, its head down in a counterbore and its thread in a tapped hole.
@@ -62,13 +61,13 @@ screw1, lidWhole1, baseWhole1 = joint.bolted(remap(lidLocal, at1), remap(baseLoc
 faceN = [0.5, 0.0, 0.8660254];
 facePt = [24.0, 0.0, 0.0];
 seat2 = facePt + faceN * grip;
-dir2 = neg(faceN);
+dir2 = -faceN;
 block = max(box([6.0, -15.0, -30.0], [42.0, 15.0, 20.0]), dot(p - facePt, faceN));
 screw2, lidWhole2, baseWhole2 = joint.bolted(remap(lidLocal, fastener.seatedAt(seat2, dir2)), block,
                                              seat2, dir2, d, grip, fit);
 
 // The cutaway: everything in front of y = 0 is taken off the lids and bases.
-cutaway = neg(p.y);
+cutaway = -p.y;
 lid1 = max(lidWhole1, cutaway);
 lid2 = max(lidWhole2, cutaway);
 base1 = max(baseWhole1, cutaway);

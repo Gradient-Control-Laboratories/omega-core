@@ -21,7 +21,9 @@ var registry = []Fixer{
 	stdlibFixer,
 	omegaImportFixer,
 	domainFixer,
+	textureFixer,
 	logicalFixer,
+	operatorsFixer,
 }
 
 // All returns a slice of all registered fixers in deterministic execution order.

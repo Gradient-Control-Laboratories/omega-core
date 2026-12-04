@@ -53,7 +53,7 @@ fn builtin_intersectSharp_2(fields: vec2<f32>) -> f32 {
 
 fn builtin_intersectExponential_2(fields: vec2<f32>, width: f32) -> f32 {
   let peak = builtin_intersectSharp_2(fields);
-  let scale = width / 2.7182817;
+  let scale = width / 2.0;
   let total = 0.0 + exp((fields.x - peak) / scale) + exp((fields.y - peak) / scale);
   return peak + scale * log(total);
 }
@@ -93,7 +93,7 @@ fn builtin_gcl_closure_boxCentered_2(p: vec3<f32>, center: vec3<f32>, size: vec3
 
 fn builtin_intersectExponential(fields: vec3<f32>, width: f32) -> f32 {
   let peak = builtin_intersectSharp(fields);
-  let scale = width / 2.7182817;
+  let scale = width / 2.0;
   let total = 0.0 + exp((fields.x - peak) / scale) + exp((fields.y - peak) / scale) + exp((fields.z - peak) / scale);
   return peak + scale * log(total);
 }

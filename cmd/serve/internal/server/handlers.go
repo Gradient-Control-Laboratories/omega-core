@@ -3,9 +3,11 @@ package server
 import (
 	"bytes"
 	"encoding/json"
+	"io/fs"
 	"log"
 	"net/http"
 	"os"
+	"path"
 	"path/filepath"
 	"sort"
 	"strings"
@@ -15,27 +17,52 @@ import (
 	"github.com/Gradient-Control-Laboratories/omega-core/internal/compile"
 )
 
+// skippedExampleDirs are the folders of the examples directory that hold no
+// documents: the viewer's own files and the meshes documents import.
+var skippedExampleDirs = map[string]bool{"viewer": true, "assets": true}
+
+// maxExampleFolderDepth is how many folders deep a document may be:
+// material/debug/granite.gsl is two.
+const maxExampleFolderDepth = 2
+
+// handleExamples lists the documents in the examples directory and its
+// folders, each named by its slash path from the directory: "gears.gsl",
+// "material/brick.gsl".
 func (s *Server) handleExamples(w http.ResponseWriter, r *http.Request) {
-	entries, err := os.ReadDir(s.cfg.ExamplesDir)
+	items := make([]ExampleItem, 0)
+	err := filepath.WalkDir(s.cfg.ExamplesDir, func(file string, d fs.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+		rel, err := filepath.Rel(s.cfg.ExamplesDir, file)
+		if err != nil {
+			return err
+		}
+		if rel == "." {
+			return nil
+		}
+		name := filepath.ToSlash(rel)
+		if d.IsDir() {
+			// `gsl viewer part.gsl` serves the file's own folder, which may be a home
+			// directory: the walk goes no deeper than a document can be.
+			if strings.HasPrefix(d.Name(), ".") || skippedExampleDirs[name] ||
+				strings.Count(name, "/")+1 > maxExampleFolderDepth {
+				return filepath.SkipDir
+			}
+			return nil
+		}
+		if !isValidGSLFilename(name) {
+			return nil
+		}
+		items = append(items, ExampleItem{
+			Name:  name,
+			Label: strings.TrimSuffix(name, ".gsl"),
+		})
+		return nil
+	})
 	if err != nil {
 		writeJSONError(w, http.StatusInternalServerError, "failed to read examples directory: "+err.Error())
 		return
-	}
-
-	items := make([]ExampleItem, 0)
-	for _, entry := range entries {
-		if entry.IsDir() {
-			continue
-		}
-		name := entry.Name()
-		if !strings.HasSuffix(name, ".gsl") {
-			continue
-		}
-		label := strings.TrimSuffix(name, ".gsl")
-		items = append(items, ExampleItem{
-			Name:  name,
-			Label: label,
-		})
 	}
 
 	sort.Slice(items, func(i, j int) bool {
@@ -54,7 +81,7 @@ func (s *Server) handleExample(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	fullPath := filepath.Join(s.cfg.ExamplesDir, name)
+	fullPath := filepath.Join(s.cfg.ExamplesDir, filepath.FromSlash(name))
 	data, err := os.ReadFile(fullPath)
 	if err != nil {
 		if os.IsNotExist(err) {
@@ -86,8 +113,13 @@ func (s *Server) handleSave(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	dstPath := filepath.Join(s.cfg.ExamplesDir, req.Name)
-	tmpFile, err := os.CreateTemp(s.cfg.ExamplesDir, ".serve-save-*.tmp")
+	dstPath := filepath.Join(s.cfg.ExamplesDir, filepath.FromSlash(req.Name))
+	// A document is saved into a folder that exists; Save As does not make one.
+	if info, err := os.Stat(filepath.Dir(dstPath)); err != nil || !info.IsDir() {
+		writeJSONError(w, http.StatusBadRequest, "no such folder: "+path.Dir(req.Name))
+		return
+	}
+	tmpFile, err := os.CreateTemp(filepath.Dir(dstPath), ".serve-save-*.tmp")
 	if err != nil {
 		writeJSONError(w, http.StatusInternalServerError, "failed to create temp file: "+err.Error())
 		return
@@ -234,14 +266,28 @@ func (s *Server) handleMesh(w http.ResponseWriter, r *http.Request) {
 	_, _ = w.Write(data)
 }
 
+// isValidGSLFilename reports whether name is a document of the examples
+// directory: a .gsl file there or in one of its folders, named by its slash
+// path ("material/brick.gsl"), at most maxExampleFolderDepth folders deep. No
+// segment may be empty, "..", or hidden, the path may not start with "/" or
+// hold a backslash, and the viewer's and the assets' folders hold no documents.
 func isValidGSLFilename(name string) bool {
-	if len(name) <= 4 || !strings.HasSuffix(name, ".gsl") {
+	if len(name) <= 4 || !strings.HasSuffix(name, ".gsl") || strings.Contains(name, "\\") {
 		return false
 	}
-	if strings.Contains(name, "/") || strings.Contains(name, "\\") || strings.Contains(name, "..") {
+	if !fs.ValidPath(name) {
 		return false
 	}
-	return filepath.Base(name) == name
+	segments := strings.Split(name, "/")
+	if len(segments) > maxExampleFolderDepth+1 {
+		return false
+	}
+	for _, segment := range segments {
+		if strings.HasPrefix(segment, ".") {
+			return false
+		}
+	}
+	return len(segments) == 1 || !skippedExampleDirs[segments[0]]
 }
 
 func writeJSON(w http.ResponseWriter, status int, v any) {

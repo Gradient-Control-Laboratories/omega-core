@@ -211,9 +211,9 @@ func Claims(j Joint, others []string) []Claim {
 		{"screw overlaps the threaded part only in its thread", fmt.Sprintf("max(%s, %s, %s)", screw, tapped, engaged),
 			"the threaded part has material in the screw's way outside the thread — above the grip, " +
 				"round the head — so it overlaps the clamped part's place; check the grip and the bodies"},
-		{k.gripName, fmt.Sprintf("max(%s(%s, %s, %s, %s, %s), neg(%s))", k.gripZone, seat, dir, d, grip, fit, clamped),
+		{k.gripName, fmt.Sprintf("max(%s(%s, %s, %s, %s, %s), -%s)", k.gripZone, seat, dir, d, grip, fit, clamped),
 			k.gripHint},
-		{"the threaded part holds 1.5 d of thread with a wall round it", fmt.Sprintf("max(joint.boltedThreadZone(%s, %s, %s, %s), neg(%s))", seat, dir, d, grip, threaded),
+		{"the threaded part holds 1.5 d of thread with a wall round it", fmt.Sprintf("max(joint.boltedThreadZone(%s, %s, %s, %s), -%s)", seat, dir, d, grip, threaded),
 			"the threaded part does not surround the first 1.5 d of thread past the grip with a " +
 				"quarter-diameter wall: the grip is shorter than the clamped part's thickness, the " +
 				"threaded part is too thin there, or the hole is too near its edge"},

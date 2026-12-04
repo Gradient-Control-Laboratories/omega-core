@@ -30,8 +30,8 @@ The MPL is file-level: it does not apply to this repository's own files.
 
 ### three.js r187 — MIT
 
-`examples/viewer/vendor/three/`. Copyright 2010-2026 three.js authors. License
-text: `examples/viewer/vendor/three/LICENSE`. The kept files are
+`examples/viewer/lib/three/`. Copyright 2010-2026 three.js authors. License
+text: `examples/viewer/lib/three/LICENSE`. The kept files are
 byte-identical to the upstream r187 tag.
 
 Third-party code embedded in `three.core.js` / `three.tsl.js`:
@@ -46,15 +46,15 @@ Only the files the viewer loads are kept: `three.core.js`, `three.webgpu.js`,
 
 ### CodeMirror 6 and Lezer — MIT
 
-`examples/viewer/vendor/codemirror/codemirror.js`, built from `package.json`
+`examples/viewer/lib/codemirror/codemirror.js`, built from `package.json`
 and `package-lock.json`. Copyright Marijn Haverbeke and others. The bundle
 carries no notices of its own, so the full notices are in Appendix A.
 
 ### Manifold 3.4.x — Apache-2.0
 
-`examples/viewer/vendor/manifold/` (`manifold.js`, `manifold.wasm`), from
+`examples/viewer/lib/manifold/` (`manifold.js`, `manifold.wasm`), from
 <https://github.com/elalish/manifold>. Copyright The Manifold Authors. License
-text: `examples/viewer/vendor/manifold/LICENSE`. Manifold has no NOTICE file.
+text: `examples/viewer/lib/manifold/LICENSE`. Manifold has no NOTICE file.
 The WebAssembly build also contains:
 
 - **Clipper2**, Boost Software License 1.0, Copyright Angus Johnson 2010-2025
@@ -111,7 +111,7 @@ statement above. Provided as is, without warranty.
 - **Inigo Quilez** — signed-distance primitives, Bezier distance, Voronoi-edge
   distance, ambient occlusion, capsule intersection and cosine-palette code in
   `stdlib/` (`builtin/2d.gsl`, `builtin/3d.gsl`,
-  `builtin/booleans.gsl`, `builtin/sweep.gsl`, `builtin/quad_bezier_curves.gsl`,
+  `builtin/booleans_basic.gsl`, `builtin/sweep.gsl`, `builtin/quad_bezier_curves.gsl`,
   `noise/noise.gsl`, `material/bulk/wood/wood.gsl`), the viewer renderer and the
   Fidget mesher are adapted from his articles and Shadertoy shaders
   (<https://iquilezles.org/articles/distfunctions/>, `/distfunctions2d/`,
@@ -119,7 +119,7 @@ statement above. Provided as is, without warranty.
   algorithm or technique under the MIT License. Copyright (c) Inigo Quilez
   (Appendix D, MIT text).
 - **hg_sdf** (Mercury Demogroup, <https://mercury.sexy/hg_sdf/>) — the round
-  and chamfer boolean operators on two fields in `stdlib/builtin/booleans.gsl`
+  and chamfer boolean operators on two fields in `stdlib/builtin/booleans_basic.gsl`
   (`intersectRound`, `unionRound`, `differenceRound`, `intersectChamfer`,
   `unionChamfer`, `differenceChamfer`) are hg_sdf's `fOpIntersectionRound`,
   `fOpUnionRound`, `fOpDifferenceRound` and the three Chamfer operators.
@@ -216,7 +216,7 @@ Anyone distributing those binaries must make the corresponding MPL-2.0 source
 ## Appendix A — CodeMirror 6 and Lezer (MIT)
 
 ```text
-CodeMirror 6 bundle (examples/viewer/vendor/codemirror/codemirror.js) -- MIT
+CodeMirror 6 bundle (examples/viewer/lib/codemirror/codemirror.js) -- MIT
 
 MIT License
 

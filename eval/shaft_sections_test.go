@@ -186,7 +186,7 @@ func TestShaftSections_SplineFitsDrillSpline(t *testing.T) {
 	doc := `@scene(140)
 male = shaft.body(shaft.spline(6.0, 16.0, 20.0, 4.0, 0.0, 30.0));
 hole = drill.hole([drill.thru(16.0), drill.spline(6.0, 20.0, 4.0)], 40.0);
-overlap = max(male, neg(hole));
+overlap = max(male, -hole);
 return male, hole, overlap;
 `
 	points := shaftGrid3([3]float64{-11, -11, 2}, [3]float64{11, 11, 28}, 0, 28)
@@ -326,7 +326,7 @@ return solid, profile;
 // The pinion example compiles to WGSL (its size logged as Phase 3's budget)
 // and evaluates: solid through the pinion, the hex and the spline's core.
 func TestShaftSections_PinionExampleCompilesToWGSL(t *testing.T) {
-	src, err := os.ReadFile("../examples/shaft_pinion.gsl")
+	src, err := os.ReadFile("../examples/shaft/pinion.gsl")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -335,7 +335,7 @@ func TestShaftSections_PinionExampleCompilesToWGSL(t *testing.T) {
 	if err != nil {
 		t.Fatalf("shader: %v", err)
 	}
-	t.Logf("examples/shaft_pinion.gsl: %d bytes of WGSL", len(res.Code))
+	t.Logf("examples/shaft/pinion.gsl: %d bytes of WGSL", len(res.Code))
 	groups, err := e.EvalGsl(t.Context(), nil, string(src), "", []string{"pinionShaft"},
 		[][3]float64{{4, 0, 44}, {5, 0, 75}, {5, 0, 9}, {0, 0, 100}})
 	if err != nil {

@@ -14,7 +14,8 @@
 // Doc convention follows builtin/base.gsl: `///` lines are public docs.
 
 import "material";
-import "texture";
+import "material/texture";
+import "pattern";
 import "noise";
 import "color";
 import "material/coat/coating";
@@ -72,7 +73,7 @@ corrugated(@point origin, @direction(origin) normal, @direction(origin) along, @
   u = normalize(along - n * dot(along, n));
   across = dot(p - origin, cross(n, u));
   dip = 0.5 * (1 - cos(6.2831853 * across / flutePitch));
-  liner = material.withDisplacement(material.make(0.5, 0, 1.5), -sag * dip * texture.fadeDetail(flutePitch));
+  liner = material.withDisplacement(material.make(0.5, 0, 1.5), -sag * dip * pattern.fadeDetail(flutePitch));
   liner.simple = material.withDisplacement(material.make(0.5, 0, 1.5), -0.5 * sag);
   return liner, pulp(paperColor, 0.05, 4), 0, 0;
 }
