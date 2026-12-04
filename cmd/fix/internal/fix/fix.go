@@ -21,6 +21,7 @@ var registry = []Fixer{
 	stdlibFixer,
 	omegaImportFixer,
 	domainFixer,
+	textureFixer,
 	logicalFixer,
 	operatorsFixer,
 }

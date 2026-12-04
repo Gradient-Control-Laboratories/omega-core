@@ -60,6 +60,11 @@ var stdlibFixer = Fixer{
      sweepLoftScaleSmooth, sweepLoftScaleSmoothSeparateCaps, bezierTubeDir)
      report a line-numbered suggestion to migrate planar sweeps to sweep,
      sweepOpen, or sweepOpenEdges with edgeBezier, or keep a local library copy.
+   - Calls to graded spinodoid functions missing their trailing box argument
+     (gaborGraded, fastGaborGraded, gaborGradedBySolidFraction,
+     fastGaborGradedBySolidFraction, gaborSpinodoid, fastGaborSpinodoid) report
+     a line-numbered hint to append [[minX, minY, minZ], [maxX, maxY, maxZ]]
+     in the field's local coordinates (and note fastGaborGraded vs gaborGraded).
 `,
 	Apply: func(src string) (string, bool, error) {
 		out, changed, _, err := applyStdlibFix(src)
@@ -109,6 +114,7 @@ func applyStdlibFix(src string) (string, bool, []Note, error) {
 		notes = collectRemovedStdlibNotes(res.Package.Files[0])
 		_, conditionNotes := collectConditionEdits(curr, res.Package.Files[0])
 		notes = append(notes, conditionNotes...)
+		notes = append(notes, collectSpinodoidBoxNotes(res.Package.Files[0])...)
 	}
 
 	out := curr
@@ -259,6 +265,82 @@ func collectRemovedStdlibNotes(file *program.PackageFile) []Note {
 				fc.Reference.Name,
 			),
 		})
+	})
+	return notes
+}
+
+func collectSpinodoidBoxNotes(file *program.PackageFile) []Note {
+	// Resolve any explicit alias or dot-import for "lattice/spinodoid".
+	prefixes := map[string]bool{"spinodoid": true}
+	allowBare := false
+	for _, imp := range file.Imports {
+		if imp == nil {
+			continue
+		}
+		if imp.Path == "lattice/spinodoid" {
+			if imp.Prefix == "." {
+				allowBare = true
+			} else if imp.Prefix != "" {
+				prefixes[imp.Prefix] = true
+			}
+		} else if imp.Prefix == "spinodoid" {
+			delete(prefixes, "spinodoid")
+		}
+	}
+
+	var notes []Note
+	visitCallsInFile(file, func(op *program.Operand, fc *program.FnCall) {
+		if fc.Reference == nil {
+			return
+		}
+		name := fc.Reference.Name
+		prefix := fc.Reference.Prefix
+		n := len(fc.Arguments)
+
+		var msg string
+		switch name {
+		case "gaborGraded", "fastGaborGraded":
+			if (prefix == "" && !allowBare) || (prefix != "" && !prefixes[prefix]) {
+				return
+			}
+			if n != 4 && n != 11 {
+				return
+			}
+			msg = fmt.Sprintf(
+				"%s now requires a trailing box argument [[minX, minY, minZ], [maxX, maxY, maxZ]] in the field's local coordinates (e.g. %s(..., [[-15, -15, -15], [15, 15, 15]])); note that gaborGraded evaluates the slower reference field while fastGaborGraded evaluates the fast preview field",
+				name, name,
+			)
+		case "gaborGradedBySolidFraction", "fastGaborGradedBySolidFraction":
+			if (prefix == "" && !allowBare) || (prefix != "" && !prefixes[prefix]) {
+				return
+			}
+			if n != 11 {
+				return
+			}
+			msg = fmt.Sprintf(
+				"%s now requires a trailing box argument [[minX, minY, minZ], [maxX, maxY, maxZ]] in the field's local coordinates; note that gaborGradedBySolidFraction evaluates the slower reference field while fastGaborGradedBySolidFraction evaluates the fast preview field",
+				name,
+			)
+		case "gaborSpinodoid", "fastGaborSpinodoid":
+			if prefix != "" && prefix != "builtin" {
+				return
+			}
+			if n != 12 {
+				return
+			}
+			msg = fmt.Sprintf(
+				"%s now requires a 13th trailing box argument [[minX, minY, minZ], [maxX, maxY, maxZ]] in the field's local coordinates",
+				name,
+			)
+		default:
+			return
+		}
+
+		line := 0
+		if op.Start != nil {
+			line = int(op.Start.Line)
+		}
+		notes = append(notes, Note{Line: line, Message: msg})
 	})
 	return notes
 }
