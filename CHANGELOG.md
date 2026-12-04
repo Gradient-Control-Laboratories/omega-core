@@ -403,6 +403,19 @@ from `1.0.0` onward).
 
 ### Changed
 
+- **The viewer's address names the open document**: choosing an example sets `?file=` and adds a
+  history entry, so Back and Forward step between documents and a reload or a copied link opens the
+  same one. A `.gsl` file dropped anywhere on the page opens as the document under its own name;
+  a dropped folder, or several files at once, also lists its `.gsl` files (two folders deep, as
+  the examples are) above the examples in the dropdown and opens the first. Nothing dropped is
+  saved, and its history entry keeps its source for Back and Forward. Save As moves the address to
+  the saved name.
+- **Examples sorted again**: `noise/` is now `color/` (`gradient.gsl` is `gradient_noise.gsl`,
+  `color.gsl` is `color_test.gsl`), and `sphere_cube_torus.gsl` joins it; the other `sphere/`
+  documents (`box`, `function`, `sphere`) and `assemblies/cpu_fan_assembly`, `violin` and
+  `printer_gantry` are removed. The top-level documents move into folders: `proof/bearing_seat_k5`,
+  `mechanical/bolted_joint_transform`, `motion/kepler_planet`, `math/sensitivity_map` and
+  `text/glyphs` (was `text_glyphs`).
 - **The viewer builds a program's pipelines without stalling the browser**: the first time a pass
   is drawn after a compile, its pipeline is built with `renderer.compileAsync`
   (`createRenderPipelineAsync`) and the pass waits for it, showing what it last drew. Built
