@@ -408,6 +408,13 @@ from `1.0.0` onward).
   row, and while it traces the Export button shows its progress and cancels it. A page `gsl export`
   wrote, which meshes nothing, now has the Export panel with Image (PNG) alone. Coatings and Relief
   are hidden with the other meshing rows when the format is not meshed.
+- **Image (PNG) is faster**: a 1× image of a view Progressive has finished is that sum, read back
+  at once instead of traced again; a 2× or 4× image takes 1024 / scale² samples a pixel, so it
+  costs about what 1× does; and a pixel stops sampling once the standard error of its luminance is
+  within 1% of its mean (after at least 64 samples), a tile ending when all its pixels have. On
+  the gears example at 736 × 401, 1× went from 38 s to 31 s and 2× from about 150 s to 26 s; on
+  the brick, 1× went from 33 s to 12 s, with the error against a 4096-sample reference rising
+  from 0.25 to 0.5 of an 8-bit level.
 - **The viewer's address names the open document**: choosing an example sets `?file=` and adds a
   history entry, so Back and Forward step between documents and a reload or a copied link opens the
   same one. A `.gsl` file dropped anywhere on the page opens as the document under its own name;
