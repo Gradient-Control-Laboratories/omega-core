@@ -542,6 +542,12 @@ from `1.0.0` onward).
 
 ### Fixed
 
+- **The viewer no longer logs a failed pipeline build on load**: building the shape pass's pipeline
+  ahead of drawing (#203) failed on every first load with "Async render pipeline creation failed …
+  Required member is undefined", and drawing then built it on the main thread after all. The
+  resize observer's first callback rebuilt the render targets, disposing the ones the build had
+  been started for, and three.js reads a target's formats only when it gets to the pipeline. The
+  old targets are now disposed once the builds running at the time have finished.
 - **Six examples compile again**: `material/brick`, `material/canyon_strata` and `material/concrete`
   still called `texture.mask` (now `pattern.mask`), and `bearing_seat_k5`, `bolted_joint_transform`
   and `sensitivity_map` still called `neg(...)`; `gsl fix` rewrote all six. Each had been added
