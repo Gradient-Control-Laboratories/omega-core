@@ -430,6 +430,11 @@ from `1.0.0` onward).
   every thread and `shaft.thread`). A tooth now gives way to the pitch cylinder at a quarter of the
   screen size it did, and a crest at an eighth, instead of reading as simple while still plainly
   visible.
+- `intersectExponential` (and `unionExponential`, `differenceExponential`) blends with a log-sum-exp
+  scale of `width / 2`, where it used `width / e`. As the exponent grows, `intersectLp(fields,
+  width * p / 2, p)` converges to it: the exponential blend at a width is the infinite-exponent end
+  of the Lp blends that are the round fillet of that width at p = 2. At the same width an
+  exponential blend now rounds about 36% more.
 - `coating.levelled` (and every coating laid over a base through it: `clearCoat`, `galvanized`, and
   the `powderCoat`, `wrinkleCoat`, `sandCoat` and `hammertone` overloads) adds the film's `build` to
   the base's build and levels only the base's relief, where it used to level the base's whole

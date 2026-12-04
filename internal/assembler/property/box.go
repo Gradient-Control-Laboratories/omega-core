@@ -928,7 +928,7 @@ func combinerBox(name string, vs []boxVal) (boxVal, bool) {
 	case "intersectRound", "intersectChamfer":
 		return solidOnly(intersectionOf(sides)), true
 	case "intersectExponential":
-		// The peak plus k / e times the log of a sum of at least 1: the sharp
+		// The peak plus k / 2 times the log of a sum of at least 1: the sharp
 		// max or more only while k is not negative.
 		if v, ok := literal(k); !ok || v < 0 {
 			return boxVal{}, true
