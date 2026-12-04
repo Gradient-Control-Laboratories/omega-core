@@ -449,6 +449,10 @@ eventManager.addListener("canvas/update-shader", (event) => {
 
         renderSliderPanel(event.sliders || [], event.uiControls || []);
 
+        // A document the clock changes nothing in has no Time slider or
+        // transport, and without sliders or colours either, no Parameters panel.
+        showParameters(event.usesTime !== false);
+
         if (currentTab === "WGSL") {
             suppressDirty = true;
             setContent(currentWGSL);
@@ -1253,6 +1257,21 @@ function applyDuration(duration) {
         animEndTimeInput.value = String(seconds);
         timeRange.max = String(seconds);
     }
+}
+
+// The Time slider and the transport under it show only for a document that
+// the clock changes (the compile bundle's usesTime); a bundle without the
+// flag, such as a WGSL edit's, keeps them. The Parameters panel shows only
+// when it has a row to show: a slider, a colour, or the time controls.
+const timeControlRows = [
+    document.getElementById("time-slider-row"),
+    document.getElementById("anim-controls-row"),
+];
+const parametersPanel = document.getElementById("slider-panel");
+const parameterRows = document.getElementById("slider-panel-body");
+function showParameters(usesTime) {
+    for (const row of timeControlRows) row.style.display = usesTime ? "" : "none";
+    parametersPanel.style.display = usesTime || parameterRows.childElementCount > 0 ? "" : "none";
 }
 
 // Scrub time with the range input (active only while paused). Stays within
