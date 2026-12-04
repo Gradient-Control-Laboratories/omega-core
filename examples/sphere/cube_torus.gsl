@@ -1,14 +1,21 @@
-@scene(200, 20)
+@scene(280, 20)
 
 // Sphere, cube and torus joined with a sharp union. The seams where the
 // surfaces cross are picked out in white against a dark gray body, using the
 // distance to the nearest and second-nearest surface. Lengths are in mm.
 
 // Sphere of radius 40, a 75 x 75 x 60 box offset to one side, and a ring with
-// a 65 mm major radius and 10 mm tube radius.
-s = sphere(40);
+// a 65 mm major radius and 10 mm tube radius. Drag the sphere's point handle,
+// or move and turn the torus with its gizmo, and the seams follow.
+@point sphereCenter = [0, 0, 0];
+@transform
+torusPlace = [[1, 0, 0, 0],
+              [0, 1, 0, 0],
+              [0, 0, 1, 0],
+              [0, 0, 0, 1]];
+s = transform.translate(sphere(40), sphereCenter);
 r = boxCentered([15, 15, 0], [75, 75, 60]);
-t = torus(65, 10);
+t = transform.affine(torus(65, 10), torusPlace);
 combined = unionSharp(s, r, t);
 
 // edges is small close to a crease, where two surfaces are nearly equally far

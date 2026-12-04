@@ -142,6 +142,12 @@ document.body.classList.toggle("no-save-host", !host.saves);
 // (Wrap, the GSL/WGSL tabs) moves to the top of the code panel, so the viewport keeps the page's height.
 const embedded = new URLSearchParams(window.location.search).has("embed");
 document.body.classList.toggle("embedded", embedded);
+// ?transport puts a video's controls along the bottom of the view (play, a scrubber, the time) and
+// keeps the Parameters panel shut; ?renderScale=0.5 opens at that resolution, and
+// ?fullscreenScale=0.25 draws at that one while full screen.
+const pageOptions = new URLSearchParams(window.location.search);
+const videoTransport = pageOptions.has("transport");
+const fullscreenScale = pageOptions.get("fullscreenScale");
 if (embedded) {
     document.getElementById("canvas-left-btns").prepend(btnToggleCode);
     editorContainerEl.prepend(editorTopControlsEl);
@@ -930,6 +936,32 @@ btnFullscreen.addEventListener("click", () => {
     }
 });
 
+// ?renderScale=0.5 opens the page at that resolution: the Render panel's button with that scale.
+const startScale = pageOptions.get("renderScale");
+if (startScale !== null) {
+    const button = [...document.querySelectorAll("[data-render-scale]")]
+        .find((b) => Number(b.dataset.renderScale) === Number(startScale));
+    if (button) button.click();
+}
+
+// ?fullscreenScale picks the Render panel's resolution button with that scale while the page is full
+// screen, and puts back the one that was chosen before when it leaves.
+if (fullscreenScale !== null) {
+    let chosenBefore = null;
+    document.addEventListener("fullscreenchange", () => {
+        const buttons = [...document.querySelectorAll("[data-render-scale]")];
+        if (document.fullscreenElement) {
+            const wanted = buttons.find((b) => Number(b.dataset.renderScale) === Number(fullscreenScale));
+            if (!wanted) return;
+            chosenBefore = buttons.find((b) => b.classList.contains("active")) || null;
+            wanted.click();
+        } else if (chosenBefore) {
+            chosenBefore.click();
+            chosenBefore = null;
+        }
+    });
+}
+
 // ── CodeMirror Editor & GSL/WGSL Tabs ──
 
 const editorHost = document.getElementById("editor");
@@ -1007,6 +1039,7 @@ if (host.editable) initHelpPanel({
 });
 
 initSliderPanel({
+    autoOpen: !videoTransport,
     setSliderValue,
     materialVariables,
     getAnimTime,
@@ -1231,6 +1264,133 @@ function setAnimPausedState(paused) {
 setAnimPausedState(animPaused);
 
 btnPauseAnim.addEventListener("click", () => setAnimPausedState(!animPaused));
+
+// ?play on the address starts the clock as the page opens. ?play=hover waits until the pointer
+// first comes over the page (a tap, on a touch screen), so in an article with several views only
+// the one the reader reaches runs. Starting the clock asks for the sound too, and the browser plays
+// it only if the reader has already clicked, tapped or pressed a key somewhere on the page.
+const playOnOpen = new URLSearchParams(window.location.search).get("play");
+// joinSound starts the sound where the running clock is. If the clock was paused while the browser
+// was still letting the sound start, it stops it again.
+const joinSound = () => {
+    if (animPaused) return;
+    audioSystem.seek(getAnimTime());
+    audioSystem.start().then(() => { if (animPaused) audioSystem.stop(); });
+};
+if (playOnOpen !== null) {
+    const startClock = () => { if (animPaused) setAnimPausedState(false); };
+    if (playOnOpen === "hover") {
+        document.documentElement.addEventListener("pointerover", startClock, { once: true });
+    } else {
+        startClock();
+    }
+    // Without that earlier click the clock runs silent, and the sound joins it at the reader's
+    // first click, tap or key here (or the transport's speaker button).
+    for (const type of ["pointerdown", "keydown"]) {
+        document.addEventListener(type, joinSound, { once: true, capture: true });
+    }
+}
+
+// Set into an article (?embed), a running clock pauses, sound and all, once less than half of the
+// view is on the reader's screen, and runs on from there when half of it is back. A clock the
+// reader paused stays paused. Inside a frame the observer measures against the top page's window.
+if (embedded && "IntersectionObserver" in window) {
+    let pausedByScroll = false;
+    new IntersectionObserver(([entry]) => {
+        if (entry.intersectionRatio < 0.5) {
+            if (!animPaused) {
+                pausedByScroll = true;
+                setAnimPausedState(true);
+            }
+        } else if (pausedByScroll) {
+            pausedByScroll = false;
+            if (animPaused) setAnimPausedState(false);
+        }
+    }, { threshold: 0.5 }).observe(document.documentElement);
+}
+
+// ?transport: a video's controls along the bottom of the view, play / pause, a scrubber and the
+// time, driving the same clock as the Parameters panel's. The scrubber works while the clock runs.
+if (videoTransport) {
+    document.body.classList.add("video-transport");
+    const bar = document.createElement("div");
+    bar.id = "video-transport";
+    bar.innerHTML = `
+        <button type="button" id="video-play" title="Play / pause" aria-label="Play"><span class="anim-glyph">&#x25B6;</span></button>
+        <input type="range" id="video-scrub" min="0" max="10" value="0" step="0.01" aria-label="Time">
+        <span id="video-time">0:00 / 0:00</span>
+        <button type="button" id="video-sound" hidden></button>`;
+    document.getElementById("canvas-container").appendChild(bar);
+    const playBtn = bar.querySelector("#video-play");
+    const scrub = bar.querySelector("#video-scrub");
+    const timeLabel = bar.querySelector("#video-time");
+    // The speaker, for a program with sound: struck through while nothing is heard, because the
+    // browser is holding the sound until a click or the reader muted it. Pressing it turns the
+    // sound on, which is the click the browser waits for; pressed again, it mutes.
+    const soundBtn = bar.querySelector("#video-sound");
+    const speaker = (on) => `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor"
+        stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/>
+        ${on ? `<path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/>` : `<path d="M17 9l5 6M22 9l-5 6"/>`}</svg>`;
+    const audible = () => audioSystem.enabled && audioSystem.audioContext?.state === "running";
+    let shownAudible = null;
+    const showSound = () => {
+        const on = audible();
+        if (on === shownAudible) return;
+        shownAudible = on;
+        soundBtn.innerHTML = speaker(on);
+        soundBtn.title = on ? "Mute" : "Sound on";
+        soundBtn.setAttribute("aria-label", on ? "Mute" : "Turn sound on");
+    };
+    eventManager.addListener("canvas/update-audio", ({ javascript, hasAudio }) => {
+        soundBtn.hidden = !(hasAudio && javascript);
+    });
+    soundBtn.addEventListener("click", () => {
+        if (audible()) {
+            audioSystem.setEnabled(false);
+        } else {
+            audioSystem.setEnabled(true);
+            if (!animPaused) joinSound();
+            else audioSystem.audioContext?.resume();
+        }
+        showSound();
+    });
+    setInterval(showSound, 250);
+    showSound();
+    const clock = (s) => {
+        const whole = Math.max(0, Math.floor(s));
+        return `${Math.floor(whole / 60)}:${String(whole % 60).padStart(2, "0")}`;
+    };
+    let scrubbing = false;
+    let shownPaused = null;
+    const showTime = () => {
+        const end = parseFloat(animEndTimeInput.value);
+        if (isFinite(end) && end > 0) scrub.max = String(end);
+        const t = getAnimTime();
+        if (!scrubbing) scrub.value = String(t);
+        timeLabel.textContent = `${clock(t)} / ${clock(Number(scrub.max))}`;
+        if (shownPaused !== animPaused) {
+            shownPaused = animPaused;
+            playBtn.innerHTML = animPaused
+                ? `<span class="anim-glyph">&#x25B6;</span>`
+                : `<span class="anim-glyph anim-glyph-low">&#x23F8;</span>`;
+            playBtn.setAttribute("aria-label", animPaused ? "Play" : "Pause");
+        }
+    };
+    setInterval(showTime, 100);
+    showTime();
+    playBtn.addEventListener("click", () => setAnimPausedState(!animPaused));
+    scrub.addEventListener("pointerdown", () => { scrubbing = true; });
+    scrub.addEventListener("pointerup", () => { scrubbing = false; });
+    scrub.addEventListener("input", () => {
+        const t = parseFloat(scrub.value);
+        if (isNaN(t) || t < 0) return;
+        setAnimTime(t);
+        animTimeInput.value = t.toFixed(2);
+        timeRange.value = String(t);
+        showTime();
+    });
+}
 
 btnRewindAnim.addEventListener("click", () => {
     setAnimTime(0);

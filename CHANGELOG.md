@@ -90,6 +90,24 @@ from `1.0.0` onward).
 
 ### Added
 
+- **Embedded viewer options for articles**: on a `gsl export` page opened with `?embed`, `&play` starts
+  the animation clock as the page opens and `&play=hover` when the pointer first comes over it, its
+  sound playing at once if the reader has already clicked on the page and otherwise joining at
+  their first click or key (browsers start audio on nothing else); with `&embed`, a running clock
+  pauses once less than half of the view is on screen and runs on when half is back;
+  `&transport` puts a video's controls along the bottom of the view (play / pause, a scrubber, the
+  time, and for a program with sound a speaker that turns it on or mutes it) and keeps the
+  Parameters panel shut; `&renderScale=0.5` opens at that resolution and
+  `&fullscreenScale=0.25` draws at that one while full screen, each one of the Render panel's.
+- **Examples for the omega-core announcement**: `kepler_planet.gsl` (a lumpy moon on a Kepler orbit
+  round Terrain Planet, its velocity and acceleration arrows read off `center.dtime`, the moon colored
+  by how fast its distance from the planet changes), `sensitivity_map.gsl` (a pocketed, filleted
+  connecting rod shaded by `link.d(centerDistance)`), `bolted_joint_transform.gsl` (an M6 joint placed
+  by one `@transform`, through a stepped lid whose step face is a plane set by an `@direction`, into a
+  tapped base) and `bearing_seat_k5.gsl` (a 6205 on a k5 seat colored by where its surface as made
+  sits in the zone, with feed, nose radius, grinding, undercut and zinc plate on sliders, and the
+  certify claims that prove or disprove the fit). `sphere_cube_torus.gsl` gains a point handle on the
+  sphere and a transform handle on the torus. `kepler_orbit.gsl` is retired in favor of `kepler_planet.gsl`.
 - **Streaming and zero-copy local asset resolution (`assembler/source`)**: Added optional
   `AssetOpener` (`OpenAsset`) and `LocalAssetResolver` (`LocalAssetPath`) interfaces, fallback
   helpers `source.OpenAsset` and `source.LocalAssetPath`, and sentinel `source.ErrAssetNotFound`

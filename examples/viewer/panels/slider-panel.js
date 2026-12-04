@@ -181,7 +181,8 @@ function renderSliderPanel(allSliders, uiControls = []) {
     // close/open is up to the user.
     if (!sliderPanelAutoOpened) {
         sliderPanelAutoOpened = true;
-        sliderPanel.classList.add('open');
+        // A page that shows its own transport (?transport) keeps the panel shut.
+        if (deps.autoOpen !== false) sliderPanel.classList.add('open');
     }
 
     // Reconcile rows by variableName so the panel doesn't lose drag

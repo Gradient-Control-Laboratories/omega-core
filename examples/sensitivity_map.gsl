@@ -1,0 +1,70 @@
+@scene(320, 20)
+
+// A SENSITIVITY MAP FROM THE DERIVATIVE OF THE PROGRAM. A connecting rod, two
+// bosses standing proud of a pocketed web, is painted by how fast each point of
+// its surface moves as the distance between its bores changes: red where the
+// surface moves outward, blue where it moves inward, white where it stays put.
+// Nothing is regenerated at a nudged value and nothing is differenced:
+// link.d(centerDistance) is the field's partial derivative with respect to
+// that one top-level number, which the compiler takes from the source.
+//
+// For a field f and a parameter s, the surface f = 0 moves along its normal at
+// -f.d(s) / |f.dp| per unit of s. Read it on the rod: the far boss and its
+// bore move with the slider at full speed, so the faces looking along it are
+// deep red and deep blue; the near boss stays white; and the web between them
+// shades from one to the other, because a tangent line between two circles
+// turns as one of them slides away. The pockets, the fillets and the rounds
+// are placed from the same outline, so they carry the same colors. Lengths
+// are in mm.
+
+@range(60, 140) centerDistance = 100.0;
+
+nearRadius = 22.0;     // the big boss, at the origin
+farRadius = 14.0;      // the small boss, centerDistance along +X
+nearBore = 12.0;
+farBore = 7.0;
+webThickness = 12.0;   // the web between the bosses
+bossThickness = 18.0;  // the bosses stand proud of it
+pocketDepth = 3.0;     // a pocket in each face of the web
+rim = 4.0;             // the wall left round each pocket
+edgeRound = 1.5;       // the outside edges
+filletRadius = 3.0;    // where the web meets the bosses
+pocketRound = 2.0;     // the pockets' floors and corners
+boreChamfer = 1.0;
+
+// The exact 2D hull of the two circles (an uneven capsule): distance to the
+// near circle, the far one, or the tangent line between them, whichever
+// region of the plane the point is in.
+across = abs(p.y);
+along = p.x;
+taper = (nearRadius - farRadius) / centerDistance;
+lean = sqrt(1 - taper * taper);
+reach = lean * along - taper * across;
+nearCircle = length([along, across]) - nearRadius;
+farCircle = length([along - centerDistance, across]) - farRadius;
+side = lean * across + taper * along - nearRadius;
+outline = reach < 0 ? nearCircle : (reach > lean * centerDistance ? farCircle : side);
+
+// The web, and the two bosses standing proud of it, filleted together.
+web = extrude(outline, 0.0 - webThickness / 2, webThickness / 2, intersectRound(edgeRound));
+bosses = extrude(min(nearCircle, farCircle), 0.0 - bossThickness / 2, bossThickness / 2, intersectRound(edgeRound));
+body = unionRound(web, bosses, filletRadius);
+
+// A pocket in each face of the web: the outline inset by the rim, kept a rim
+// clear of both bosses, with rounded corners, cut pocketDepth into each face.
+pocketOutline = intersectRound(outline + rim, rim - nearCircle, rim - farCircle, pocketRound * 2);
+pockets = max(pocketOutline, webThickness / 2 - pocketDepth - abs(p.z));
+pocketed = differenceRound(body, pockets, pocketRound);
+
+// The bores, chamfered at both ends.
+bores = min(length([along, across]) - nearBore, length([along - centerDistance, across]) - farBore);
+link = differenceChamfer(pocketed, bores, boreChamfer);
+
+// How fast the surface moves along its normal per mm of centerDistance.
+speed = neg(link.d(centerDistance)) / length(link.dp);
+blue = [0.15, 0.30, 0.85];
+white = [0.92, 0.92, 0.92];
+red = [0.85, 0.15, 0.12];
+link.color = speed < 0 ? ramp(speed, -1, 0, blue, white) : ramp(speed, 0, 1, white, red);
+
+return link;
