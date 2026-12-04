@@ -90,7 +90,6 @@ from `1.0.0` onward).
 
 ### Added
 
-<<<<<<< HEAD
 - **Embedded viewer options for articles**: on a `gsl export` page opened with `?embed`, `&play` starts
   the animation clock as the page opens and `&play=hover` when the pointer first comes over it, its
   sound playing at once if the reader has already clicked on the page and otherwise joining at
@@ -109,7 +108,6 @@ from `1.0.0` onward).
   sits in the zone, with feed, nose radius, grinding, undercut and zinc plate on sliders, and the
   certify claims that prove or disprove the fit). `sphere_cube_torus.gsl` gains a point handle on the
   sphere and a transform handle on the torus. `kepler_orbit.gsl` is retired in favor of `kepler_planet.gsl`.
-=======
 - **Streaming and zero-copy local asset resolution (`assembler/source`)**: Added optional
   `AssetOpener` (`OpenAsset`) and `LocalAssetResolver` (`LocalAssetPath`) interfaces, fallback
   helpers `source.OpenAsset` and `source.LocalAssetPath`, and sentinel `source.ErrAssetNotFound`
@@ -147,7 +145,6 @@ from `1.0.0` onward).
   list of vectors of the same width, and single-list `min(list)` / `max(list)` reductions.
 - **GSL diagnostic improvements**: Added did-you-mean suggestions with inline documentation,
   reserved-name call replacements, `remap` point checks, and inline `@range` error diagnostics.
->>>>>>> origin/main
 - **Meshes with their coats on (`--coatings`, `--relief`)**: `gsl compile -t stl|3mf|glb --coatings --relief`,
   `gsl eval`'s mesh op (`"coatings"`, `"relief"`), the server's mesh request (`coatings`, `relief`), the
   viewer's Export panel (Coatings and Relief, for the server meshers) and `mesh.WithDisplacement`
