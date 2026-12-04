@@ -403,6 +403,19 @@ from `1.0.0` onward).
 
 ### Changed
 
+- **The viewer's address names the open document**: choosing an example sets `?file=` and adds a
+  history entry, so Back and Forward step between documents and a reload or a copied link opens the
+  same one. A `.gsl` file dropped anywhere on the page opens as the document under its own name;
+  a dropped folder, or several files at once, also lists its `.gsl` files (two folders deep, as
+  the examples are) above the examples in the dropdown and opens the first. Nothing dropped is
+  saved, and its history entry keeps its source for Back and Forward. Save As moves the address to
+  the saved name.
+- **Examples sorted again**: `noise/` is now `color/` (`gradient.gsl` is `gradient_noise.gsl`,
+  `color.gsl` is `color_test.gsl`), and `sphere_cube_torus.gsl` joins it; the other `sphere/`
+  documents (`box`, `function`, `sphere`) and `assemblies/cpu_fan_assembly`, `violin` and
+  `printer_gantry` are removed. The top-level documents move into folders: `proof/bearing_seat_k5`,
+  `mechanical/bolted_joint_transform`, `motion/kepler_planet`, `math/sensitivity_map` and
+  `text/glyphs` (was `text_glyphs`).
 - **The viewer builds a program's pipelines without stalling the browser**: the first time a pass
   is drawn after a compile, its pipeline is built with `renderer.compileAsync`
   (`createRenderPipelineAsync`) and the pass waits for it, showing what it last drew. Built
@@ -529,6 +542,12 @@ from `1.0.0` onward).
 
 ### Fixed
 
+- **The viewer no longer logs a failed pipeline build on load**: building the shape pass's pipeline
+  ahead of drawing (#203) failed on every first load with "Async render pipeline creation failed …
+  Required member is undefined", and drawing then built it on the main thread after all. The
+  resize observer's first callback rebuilt the render targets, disposing the ones the build had
+  been started for, and three.js reads a target's formats only when it gets to the pipeline. The
+  old targets are now disposed once the builds running at the time have finished.
 - **Six examples compile again**: `material/brick`, `material/canyon_strata` and `material/concrete`
   still called `texture.mask` (now `pattern.mask`), and `bearing_seat_k5`, `bolted_joint_transform`
   and `sensitivity_map` still called `neg(...)`; `gsl fix` rewrote all six. Each had been added

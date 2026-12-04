@@ -258,6 +258,7 @@ async function submitSaveAs() {
         const data = await host.saveExample(name, source);
         const savedName = data.name || name;
         currentExampleName = savedName;
+        showDocumentInAddress(savedName, "replace");
         await refreshExampleList(savedName);
         setDirty(false);
         closeSaveAsPopover();
@@ -1888,26 +1889,165 @@ gridSpacingLabel.addEventListener("blur", () => {
 
 // ── Top Bar: Example Dropdown & Initial Load ──
 
-async function loadExample(name) {
+// The address names the open document (?file=mechanical/gears.gsl), so a reload or a copied link
+// opens it again. Opening another document adds a history entry ("push"), so Back and Forward
+// step between documents; the first one, and one Back or Forward returns to, replace the entry or
+// leave it alone. A dropped file's entry carries its source, since no server holds it.
+function showDocumentInAddress(name, how, source) {
+    if (how === "none") return;
+    const url = new URL(window.location.href);
+    const state = source === undefined ? { file: name } : { file: name, source };
+    const same = url.searchParams.get("file") === name && history.state?.source === state.source;
+    url.searchParams.set("file", name);
+    if (how === "push" && !same) {
+        history.pushState(state, "", url);
+    } else {
+        history.replaceState(state, "", url);
+    }
+}
+
+function showDocument(name, source, selectValue = name) {
+    currentExampleName = name;
+    exampleSelectEl.value = selectValue;
+    selectTab("GSL");
+    const code = (source || "").trim();
+    suppressDirty = true;
+    setContent(code);
+    suppressDirty = false;
+    gslSource = code;
+    currentGSL = code;
+    setDirty(false);
+    return compileGsl(code);
+}
+
+async function loadExample(name, address = "push") {
     if (!name) return;
     try {
         const data = await host.loadExample(name);
-        currentExampleName = data.name || name;
-        exampleSelectEl.value = currentExampleName;
-        selectTab("GSL");
-        const code = (data.source || "").trim();
-        suppressDirty = true;
-        setContent(code);
-        suppressDirty = false;
-        gslSource = code;
-        currentGSL = code;
-        setDirty(false);
-        await compileGsl(code);
+        const shown = data.name || name;
+        showDocumentInAddress(shown, address);
+        await showDocument(shown, data.source);
     } catch (err) {
         const msg = err instanceof Error ? err.message : String(err);
         showNotification(true, `Failed to load ${name}: ${msg}`);
     }
 }
+
+// A .gsl file dropped anywhere on the page opens as the document, under its own name. A dropped
+// folder, or several files at once, also fills the dropdown: its .gsl files are listed above the
+// examples under the folder's name (parts/bracket.gsl), and the first opens. A page can't learn
+// which folder a single dropped file came from, so one file opens on its own. Nothing dropped is
+// saved: the address names it, but only this tab holds its source, so a reload opens the example
+// of that name, if there is one, or the default. Listening on the window before anything else
+// keeps the editor from pasting the file's text in and the browser from opening it as a page; a
+// mesh dropped on the view still goes to the mesh import.
+const droppedDocs = new Map();  // name -> File, from the last folder or files dropped
+const DROPPED = "drop:";        // their dropdown values, kept apart from the examples'
+
+const isGslName = (name) => /\.gsl$/i.test(name);
+const entryFile = (entry) => new Promise((resolve, reject) => entry.file(resolve, reject));
+
+// The .gsl files under a dropped folder, as [name, File]; like the examples, at most two folders
+// below it, and hidden entries skipped.
+async function folderDocuments(dir, prefix, depth, out) {
+    const reader = dir.createReader();
+    for (;;) {
+        const batch = await new Promise((resolve, reject) => reader.readEntries(resolve, reject));
+        if (batch.length === 0) return out;
+        for (const entry of batch) {
+            if (entry.name.startsWith(".")) continue;
+            const name = `${prefix}/${entry.name}`;
+            if (entry.isDirectory) {
+                if (depth < 2) await folderDocuments(entry, name, depth + 1, out);
+            } else if (isGslName(entry.name)) {
+                out.push([name, await entryFile(entry)]);
+            }
+        }
+    }
+}
+
+// The dropped documents' groups, at the top of the dropdown.
+function listDroppedDocs() {
+    for (const el of exampleSelectEl.querySelectorAll("[data-dropped]")) el.remove();
+    const groups = new Map();
+    for (const name of droppedDocs.keys()) {
+        const slash = name.lastIndexOf("/");
+        const folder = slash < 0 ? "" : name.slice(0, slash);
+        if (!groups.has(folder)) {
+            const group = document.createElement("optgroup");
+            group.label = folder ? `${folder} (dropped)` : "(dropped)";
+            group.dataset.dropped = "";
+            groups.set(folder, group);
+        }
+        const opt = document.createElement("option");
+        opt.value = DROPPED + name;
+        opt.textContent = name.slice(slash + 1);
+        groups.get(folder).appendChild(opt);
+    }
+    const first = exampleSelectEl.firstChild;
+    for (const folder of [...groups.keys()].sort()) {
+        exampleSelectEl.insertBefore(groups.get(folder), first);
+    }
+}
+
+async function openDroppedFile(name, file, address) {
+    try {
+        const source = await file.text();
+        showDocumentInAddress(name, address, source);
+        await showDocument(name, source, droppedDocs.has(name) ? DROPPED + name : name);
+    } catch (err) {
+        const msg = err instanceof Error ? err.message : String(err);
+        showNotification(true, `Failed to open ${name}: ${msg}`);
+    }
+}
+
+window.addEventListener("dragover", (e) => {
+    if (e.dataTransfer && Array.from(e.dataTransfer.types).includes("Files")) e.preventDefault();
+}, true);
+
+window.addEventListener("drop", async (e) => {
+    if (!e.dataTransfer) return;
+    // The entries must be taken while the event runs; a browser without them gets the files.
+    const entries = Array.from(e.dataTransfer.items || [])
+        .map((item) => (item.kind === "file" && item.webkitGetAsEntry ? item.webkitGetAsEntry() : null))
+        .filter(Boolean);
+    const folders = entries.filter((entry) => entry.isDirectory);
+    const gslEntries = entries.filter((entry) => entry.isFile && isGslName(entry.name));
+    const gslFiles = entries.length > 0 ? [] : Array.from(e.dataTransfer.files).filter((f) => isGslName(f.name));
+    if (folders.length === 0 && gslEntries.length === 0 && gslFiles.length === 0) return;
+    e.preventDefault();
+    e.stopPropagation();
+    document.getElementById("canvas-container").classList.remove("cad-dragover");
+    try {
+        const docs = gslFiles.map((f) => [f.name, f]);
+        for (const entry of gslEntries) docs.push([entry.name, await entryFile(entry)]);
+        for (const folder of folders) await folderDocuments(folder, folder.name, 0, docs);
+        if (docs.length === 0) {
+            showNotification(true, "No .gsl files in what was dropped");
+            return;
+        }
+        docs.sort((a, b) => a[0].localeCompare(b[0]));
+        if (folders.length > 0 || docs.length > 1) {
+            droppedDocs.clear();
+            for (const [name, file] of docs) droppedDocs.set(name, file);
+            listDroppedDocs();
+        }
+        await openDroppedFile(docs[0][0], docs[0][1], "push");
+    } catch (err) {
+        const msg = err instanceof Error ? err.message : String(err);
+        showNotification(true, `Failed to open the dropped files: ${msg}`);
+    }
+}, true);
+
+window.addEventListener("popstate", (e) => {
+    const name = e.state?.file || new URLSearchParams(window.location.search).get("file");
+    if (!name) return;
+    if (typeof e.state?.source === "string") {
+        showDocument(name, e.state.source, droppedDocs.has(name) ? DROPPED + name : name);
+    } else {
+        loadExample(name, "none");
+    }
+});
 
 async function refreshExampleList(selectedName = "") {
     try {
@@ -1936,6 +2076,7 @@ async function refreshExampleList(selectedName = "") {
         for (const folder of [...groups.keys()].sort()) {
             exampleSelectEl.appendChild(groups.get(folder));
         }
+        listDroppedDocs();
         if (selectedName && examples.some((e) => e.name === selectedName)) {
             exampleSelectEl.value = selectedName;
         }
@@ -1948,7 +2089,10 @@ async function refreshExampleList(selectedName = "") {
 
 exampleSelectEl.addEventListener("change", () => {
     const selected = exampleSelectEl.value;
-    if (selected) {
+    if (selected.startsWith(DROPPED)) {
+        const name = selected.slice(DROPPED.length);
+        openDroppedFile(name, droppedDocs.get(name), "push");
+    } else if (selected) {
         loadExample(selected);
     }
 });
@@ -1960,7 +2104,7 @@ exampleSelectEl.addEventListener("change", () => {
         const requested = new URLSearchParams(window.location.search).get("file");
         const defaultEx = examples.find((e) => e.name === requested)
             || examples.find((e) => e.name === "mechanical/gears.gsl") || examples[0];
-        await loadExample(defaultEx.name);
+        await loadExample(defaultEx.name, "replace");
     }
 })();
 
