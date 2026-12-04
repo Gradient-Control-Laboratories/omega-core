@@ -50,7 +50,7 @@ stepCenter = [0.0, 0.0, (thinTop + thickTop) / 2.0];
 // the face leans: tilted up, the thick side overhangs the thin; tilted down,
 // the step becomes a chamfer.
 stepNormal = normalize(toThick);
-stepWall = plane(stepCenter, neg(stepNormal));
+stepWall = plane(stepCenter, -stepNormal);
 
 sharp = (fields) { return intersectSharp(fields); };
 thinSlab = box([0.0 - halfLength, 0.0 - halfWidth, 0.0], [halfLength, halfWidth, thinTop], sharp);
@@ -69,7 +69,7 @@ faceZ = stepCenter[2] - (stepNormal[0] * (at[0] - stepCenter[0]) + stepNormal[1]
 thickColumnTop = nz > 0.0 ? (faceZ <= thickTop ? thickTop : 0.0) : clamp(faceZ, 0.0, thickTop);
 lidTop = max(thinTop, thickColumnTop);
 seat = [at[0], at[1], lidTop - cbDepth];
-shankDir = neg(normalize([axis[0], axis[1], axis[2]]));
+shankDir = -normalize([axis[0], axis[1], axis[2]]);
 grip = lidTop - cbDepth;
 
 // The base comes back tapped, its material carrying the female thread.
