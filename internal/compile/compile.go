@@ -93,6 +93,11 @@ type Response struct {
 	// GradientNotes lists the returns without an analytic normal, when the
 	// request asked for AnalyticNormals.
 	GradientNotes []GradientNote `json:"gradientNotes,omitempty"`
+
+	// UsesTime is false when the animation clock changes nothing the document
+	// shows, and the viewer hides its Time slider and transport. It is always
+	// written, so a bundle without it (an older export) still shows them.
+	UsesTime bool `json:"usesTime"`
 }
 
 // Process executes the in-process GSL compilation pipeline (AST assembly, WGSL codegen, and audio JS codegen).
@@ -212,6 +217,7 @@ func Process(req Request, sourcePaths []string, progressFn ProgressFunc) *Respon
 		}
 	}
 
+	resp.UsesTime = usesTime(asmRes.Program, resp)
 	return resp
 }
 
