@@ -11,36 +11,18 @@ import (
 // color: `name.color = [r, g, b];` (a length-3 vector field in [0, 1]).
 const colorProperty = "color"
 
-// TODO: move material related functionality into separate file
-// materialProperty is the declaration-property name that authors a shape's
-// surface material: `name.material = material.chrome;`, a list of materialRows
-// vec4 rows. Row 0 is [roughness, metallic, ior, reserved], row 1 is
-// [emissive r, g, b, strength] (sRGB like color), row 2 is [transmission,
-// absorptionDistance, displacement, reserved]. Independent of color: a shape
-// may carry either, both, or neither, and each is blended and inherited across
-// booleans on its own.
-const materialProperty = "material"
-
-// materialRows is the number of vec4 rows in a material record. Rows are
-// appended, never reordered, so a document built with the material library's
-// constructors keeps working when a row is added.
-const materialRows = 4
-
-// materialUnbounded is the finite stand-in for "no upper bound" in a row
-// clamp, so one vec4 clamp covers a row that mixes [0,1] channels with open
-// ones (ior, emissive strength, displacement in mm).
-const materialUnbounded = 1e4
-
 // fieldSpec describes one self-computing declaration property the resolver
 // below blends: its name, its shape (one vector, or a list of vec4 rows), the
-// value a unit falls back to when it cannot resolve, and the per-row clamp
-// applied to a blend. The blend machinery is the same for every property; only
-// these details differ.
+// value a unit falls back to when it cannot resolve, the per-row clamp applied
+// to a blend, and an optional hook identifying rows known to be constant across
+// a package. The blend machinery is the same for every property; only these
+// details differ.
 type fieldSpec struct {
-	name     string
-	rows     int // 0: the value is one vector; K: a list of K vec4 rows
-	fallback func() *program.Operand
-	clampRow func(row int, v *program.Operand) *program.Operand
+	name         string
+	rows         int // 0: the value is one vector; K: a list of K vec4 rows
+	fallback     func() *program.Operand
+	clampRow     func(row int, v *program.Operand) *program.Operand
+	constantRows func(pkg *program.Package, getImport program.GetImportFunc) map[int]*program.Operand
 }
 
 var colorSpec = fieldSpec{
@@ -50,47 +32,6 @@ var colorSpec = fieldSpec{
 	clampRow: func(_ int, v *program.Operand) *program.Operand {
 		return call("clamp", v, rgbLiteral(0), rgbLiteral(1))
 	},
-}
-
-var materialSpec = fieldSpec{
-	name:     materialProperty,
-	rows:     materialRows,
-	fallback: materialDefault,
-	clampRow: clampMaterialRow,
-}
-
-// materialDefault is the record a shape has when it authors no material:
-// roughness 0.5, not metallic, ior 1.5, no emission, opaque, undisplaced, no
-// lay. The
-// viewer and the material library (material.standard) carry the same values.
-func materialDefault() *program.Operand {
-	return nary(program.Operation_COLLECT,
-		vec4Literal(0.5, 0, 1.5, 0),
-		vec4Literal(0, 0, 0, 0),
-		vec4Literal(0, 0, 0, 0),
-		vec4Literal(0, 0, 0, 0))
-}
-
-// clampMaterialRow bounds one blended row: roughness/metallic/transmission and
-// emissive rgb to [0,1]; ior to >= 1 (a lower ior gives a nonphysical F0);
-// emissive strength and absorption distance to >= 0; displacement signed; the
-// lay's direction free and its anisotropy to [0,1].
-func clampMaterialRow(row int, v *program.Operand) *program.Operand {
-	u := materialUnbounded
-	switch row {
-	case 0:
-		return call("clamp", v, vec4Literal(0, 0, 1, 0), vec4Literal(1, 1, u, u))
-	case 1:
-		return call("clamp", v, vec4Literal(0, 0, 0, 0), vec4Literal(1, 1, 1, u))
-	case 2:
-		return call("clamp", v, vec4Literal(0, 0, -u, 0), vec4Literal(1, u, u, u))
-	default:
-		return call("clamp", v, vec4Literal(-u, -u, -u, 0), vec4Literal(u, u, u, 1))
-	}
-}
-
-func vec4Literal(a, b, c, d float64) *program.Operand {
-	return nary(program.Operation_COLLECT, num(a), num(b), num(c), num(d))
 }
 
 // colorMarker wraps a colored shape's body as colorMarker(distance, p). It is
@@ -122,15 +63,6 @@ const colorMarker = "gsl__color"
 // further, instead of the whole thing flattening to the leaf colored shapes.
 func ColorFields(pkg *program.Package, getImport program.GetImportFunc) ([]*program.Operand, error) {
 	return propertyFields(pkg, getImport, colorSpec)
-}
-
-// MaterialFields is ColorFields for the material property: for each return of
-// pkg, the field of p whose value is the shape's material record (a list of
-// materialRows vec4 rows), or nil for a return that references no shape with a
-// material (the renderer uses its default). Blended row by row with the same
-// ∂D/∂dᵢ weights, over the material units — independent of the color units.
-func MaterialFields(pkg *program.Package, getImport program.GetImportFunc) ([]*program.Operand, error) {
-	return propertyFields(pkg, getImport, materialSpec)
 }
 
 func propertyFields(pkg *program.Package, getImport program.GetImportFunc, spec fieldSpec) ([]*program.Operand, error) {
@@ -176,8 +108,8 @@ func newResolver(pkg *program.Package, getImport program.GetImportFunc, spec fie
 		hasMemo:    map[string]bool{},
 		fieldMemo:  map[string]*program.Operand{},
 	}
-	if spec.name == materialProperty && !usesCall(pkg, getImport, layFunction) {
-		r.constantRows = map[int]*program.Operand{materialLayRow: vec4Literal(0, 0, 0, 0)}
+	if spec.constantRows != nil {
+		r.constantRows = spec.constantRows(pkg, getImport)
 	}
 	mergePackageNamespace(pkg, r.decls, r.overloads, nil)
 	if getImport != nil {

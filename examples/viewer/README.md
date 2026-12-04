@@ -26,11 +26,12 @@ in your default WebGPU-capable browser (Chrome 113+, Edge 113+, or Safari 18+ on
 - **Unified Top Bar**:
   - **Code Toggle**: Slide out the 50% width CodeMirror 6 GSL/WGSL editor (`GSL` and `WGSL` tabs,
     line-wrap toggle, and built-in GSL language/library reference).
-  - **Example Selector**: Switch between any `.gsl` file in `examples/` and immediately compile and
+  - **Example Selector**: Switch between any `.gsl` file in `examples/` or its folders (up to two
+    deep, such as `material/debug/`; the menu groups them by folder) and immediately compile and
     render it.
   - **Save As**: When you modify an example (via the code editor, parameter sliders, 3D gizmos,
     mesh imports, or surface point picking), click **Save As** to save a new `.gsl` file into
-    `examples/`.
+    `examples/`, or into an existing folder of it by naming the path (`material/brick_copy.gsl`).
 - **WebGPU Raymarching Viewport (`render/`)**:
   - Multi-tier rendering (**Simple**, **Full** PBR with environment lighting, refractions, and
     surface displacement, and progressive **Trace** path tracing).
@@ -68,7 +69,7 @@ in your default WebGPU-capable browser (Chrome 113+, Edge 113+, or Safari 18+ on
 behind it:
 
 ```bash
-./bin/gsl export examples/gears.gsl examples/can.gsl -o site
+./bin/gsl export examples/mechanical/gears.gsl examples/proof/can.gsl -o site
 ```
 
 The folder holds this viewer's files and, under `models/`, each document's source with the field it
@@ -87,7 +88,8 @@ editor shows it, saved or not (`POST /api/export`). Unzip it onto a web server.
 - `index.html`, `main.js`, `style.css`: Top-level application shell and panel wiring.
 - `host.js`: The viewer's host, the HTTP `/api/*` client: where documents come from, what compiles
   them and where they are saved. `host-static.js` answers the same calls from files beside the page
-  and compiles nothing; `gsl export` saves it as `host.js` (see Static Export).
+  and compiles nothing; `gsl export` saves it as `host.js` (see Static Export). A host's
+  `attach(page)` is where it adds to the page; `main.js` calls it once the panels are up.
 - `render/`: Three.js/WebGPU raymarching viewport (`viewer.js`), TSL/WGSL render graph, shading,
   glass, displacement, path tracing, 3D gizmos, and audio worklet processor.
 - `panels/`: Inspector panel controllers and styles (`slider-panel`, `mesh-import`, `export-panel`,
@@ -99,5 +101,5 @@ editor shows it, saved or not (`POST /api/export`). Unzip it onto a web server.
   `tooltip`).
 - `editor/`: CodeMirror 6 GSL/WGSL editor, syntax diagnostics, search panel, and buffer tabs.
 - `docs/`: Built-in GSL language guide and standard library reference viewer.
-- `vendor/`: Bundled browser dependencies (Three.js WebGPU/TSL, CodeMirror 6, `three-mesh-bvh`,
+- `lib/`: Bundled browser dependencies (Three.js WebGPU/TSL, CodeMirror 6, `three-mesh-bvh`,
   Manifold).

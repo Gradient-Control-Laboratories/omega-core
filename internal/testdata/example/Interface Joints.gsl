@@ -1,5 +1,4 @@
-// Scene Size: 100
-// Scene Grid: 10
+@scene(100)
 
 // INTERFACES FIRST: a base with a lid bolted on, a cover screwed flush, and a
 // slider running in a guide, designed from the places the parts meet.
@@ -40,16 +39,16 @@ aluminumMat, aluminumColor = metal.aluminum();
 // THE INTERFACES.
 deck = joint.planarFace([0.0, 0.0, 0.0], vector.dirZ);
 guide = joint.prismatic([0.0, 0.0, -4.0], vector.dirX, vector.dirZ, 10.0, 6.0, 0.3);
-lidAxis1 = joint.cylindrical([-20.0, 12.0, 7.5], neg(vector.dirZ), 6.0, fastener.fitMedium);
-lidAxis2 = joint.cylindrical([-20.0, -12.0, 7.5], neg(vector.dirZ), 6.0, fastener.fitMedium);
-coverAxis1 = joint.cylindrical([30.0, 13.0, 3.0], neg(vector.dirZ), 3.0, fastener.fitMedium);
-coverAxis2 = joint.cylindrical([30.0, -13.0, 3.0], neg(vector.dirZ), 3.0, fastener.fitMedium);
+lidAxis1 = joint.cylindrical([-20.0, 12.0, 7.5], -vector.dirZ, 6.0, fastener.fitMedium);
+lidAxis2 = joint.cylindrical([-20.0, -12.0, 7.5], -vector.dirZ, 6.0, fastener.fitMedium);
+coverAxis1 = joint.cylindrical([30.0, 13.0, 3.0], -vector.dirZ, 3.0, fastener.fitMedium);
+coverAxis2 = joint.cylindrical([30.0, -13.0, 3.0], -vector.dirZ, 3.0, fastener.fitMedium);
 
 // THE PARTS' BLANKS, bounded by the interfaces they meet. The lid's
 // counterbores take the M6 heads from its seats at z = 7.5 to its top at 14;
 // the cover is 3 thick, its flat heads flush in its top face.
 baseBlank = max(box([-40.0, -20.0, -25.0], [40.0, 20.0, 0.0]), joint.below(deck),
-                neg(joint.channel(guide)));
+                -joint.channel(guide));
 lidBlank = max(box([-38.0, -18.0, 0.0], [-2.0, 18.0, 14.0]), joint.above(deck));
 coverBlank = max(box([2.0, -18.0, 0.0], [38.0, 18.0, 3.0]), joint.above(deck));
 slider = max(box([25.0, -8.0, -10.0], [55.0, 8.0, 2.0]), joint.envelope(guide));

@@ -549,12 +549,11 @@ defined in [README.md](../../../README.md):
     fixtures, emit compiler deprecation warnings in `parser/internal/parser2/legacy_scene.go` when
     legacy comments are parsed, and subsequently delete `legacy_scene.go`.
 
-- [ ] **S3. Reject Legacy `not(...)`, `and(...)`, `or(...)`, and `atan2(...)` Calls with Hints**
-  - Done (warning phase): parser `SeverityWarning` diagnostics for `not(...)`, `and(...)`, and
-    `or(...)`, 2-argument `atan(y, x)` hint on `atan2`, and `cmd/fix` `logical` rewriter.
-  - Remaining (error phase): migrate any remaining test fixtures and remove `"and"`, `"or"`, and
-    `"not"` from `primitives` in `program/primitive.go` (preserving `Operation_AND`/`OR`/`NOT` for
-    `&&`/`||`/`!`).
+- [x] **S3. Reject Legacy `not(...)`, `and(...)`, `or(...)`, and `atan2(...)` Calls with Hints**
+  - Completed & superseded by track `remove_functional_operators_20261201`: removed all 9 legacy
+    functional operator primitives (`add`, `sub`, `mul`, `div`, `mod`, `neg`, `and`, `or`, `not`)
+    from `program/primitive.go`, reserved `"mod"`, wired parse-error replacement hints with
+    `gsl fix`, and added `cmd/fix` `-operators` alongside `-logical`.
 
 - [ ] **S4. Retire Legacy Prelude Import Alias Shims in Parser & Auto-Import**
   - Update legacy test fixtures across `assembler/`, `parser/`, `internal/eval/`, `eval/`,

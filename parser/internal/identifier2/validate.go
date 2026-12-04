@@ -34,6 +34,16 @@ func Validate(name string) error {
 var callReplacements = map[string]string{
 	"atan2": "atan(y, x)",
 
+	"add": "a + b (or run 'gsl fix')",
+	"sub": "a - b (or run 'gsl fix')",
+	"mul": "a * b (or run 'gsl fix')",
+	"div": "a / b (or run 'gsl fix')",
+	"mod": "a % b (or run 'gsl fix')",
+	"neg": "-x (or run 'gsl fix')",
+	"and": "a && b (or run 'gsl fix')",
+	"or":  "a || b (or run 'gsl fix')",
+	"not": "!x (or run 'gsl fix')",
+
 	"eq":     "a == b",
 	"ne":     "a != b",
 	"gt":     "a > b",

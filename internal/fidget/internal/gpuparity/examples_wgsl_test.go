@@ -73,7 +73,7 @@ func TestProfileExamplesWGSLRunsOnTheGPU(t *testing.T) {
 	if err := os.WriteFile(noisePath, noise.Bake(), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	files, err := filepath.Glob(filepath.Join(repoRoot, "examples/profile_*.gsl"))
+	files, err := filepath.Glob(filepath.Join(repoRoot, "examples/profile/*.gsl"))
 	if err != nil || len(files) == 0 {
 		t.Fatalf("no profile examples found: %v", err)
 	}

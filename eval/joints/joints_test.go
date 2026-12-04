@@ -98,7 +98,7 @@ func TestClaims(t *testing.T) {
 	if want := "max(screw1, lid1, joint.boltedSeat(([0.0, 0.0, 0.0]), ([0.0, 0.0, -1.0]), (d), (fastener.fitMedium)))"; claims[0].Expr != want {
 		t.Errorf("claim 0 = %s\nwant %s", claims[0].Expr, want)
 	}
-	if !strings.HasSuffix(claims[2].Expr, "neg((lidBody)))") || !strings.HasSuffix(claims[3].Expr, "neg((baseBody)))") {
+	if !strings.HasSuffix(claims[2].Expr, "-(lidBody))") || !strings.HasSuffix(claims[3].Expr, "-(baseBody))") {
 		t.Errorf("context claims should read the bodies the joint was handed: %s / %s", claims[2].Expr, claims[3].Expr)
 	}
 	rest := claims[4].Expr

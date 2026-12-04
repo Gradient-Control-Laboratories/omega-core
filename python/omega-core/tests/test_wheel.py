@@ -226,7 +226,7 @@ def test_gsl_viewer_serves_the_installed_viewer_and_compiles_there(opened: str, 
     """``gsl viewer`` finds the viewer and the examples the wheel installs beside its programs, serves a file's
     folder or the examples, and compiles with the bundled program; --no-open keeps it from a browser."""
     (tmp_path / "part.gsl").write_text(BOX)
-    args, start = ([str(tmp_path / "part.gsl")], "part.gsl") if opened == "a file" else ([], "gears.gsl")
+    args, start = ([str(tmp_path / "part.gsl")], "part.gsl") if opened == "a file" else ([], "mechanical/gears.gsl")
     viewer = subprocess.Popen([str(omega_core.executable()), "viewer", "--no-open", "-a", "127.0.0.1:0", *args],
                               stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
     try:

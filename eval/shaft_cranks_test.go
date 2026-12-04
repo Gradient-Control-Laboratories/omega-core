@@ -386,7 +386,7 @@ func TestShaftCranks_CoaxialControl(t *testing.T) {
 // and evaluates: solid in a main journal, a web and the pin, empty beyond the
 // end and in the space the throw leaves opposite the pin.
 func TestShaftCranks_CrankExampleCompilesToWGSL(t *testing.T) {
-	src, err := os.ReadFile("../examples/shaft_crank.gsl")
+	src, err := os.ReadFile("../examples/shaft/crank.gsl")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -395,7 +395,7 @@ func TestShaftCranks_CrankExampleCompilesToWGSL(t *testing.T) {
 	if err != nil {
 		t.Fatalf("shader: %v", err)
 	}
-	t.Logf("examples/shaft_crank.gsl: %d bytes of WGSL", len(res.Code))
+	t.Logf("examples/shaft/crank.gsl: %d bytes of WGSL", len(res.Code))
 	groups, err := e.EvalGsl(t.Context(), nil, string(src), "", []string{"crank"},
 		[][3]float64{{0, 0, 20}, {20, 0, 47}, {40, 0, 70}, {0, 0, 145}, {-20, 0, 70}})
 	if err != nil {

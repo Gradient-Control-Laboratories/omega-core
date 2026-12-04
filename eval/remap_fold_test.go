@@ -46,7 +46,7 @@ func TestFold_RemapToAConstantPoint(t *testing.T) {
 // A drilled 3 mm thru hole's feature size is the number 3, folded from its
 // probe.
 func TestFeaturePrune_DrillProbeFolds(t *testing.T) {
-	code, err := pruneShader(t, "plate = box([-20.0, -20.0, -5.0], [20.0, 20.0, 5.0]);\nplated = max(plate, neg(drill.hole(drill.thru(3.0), 5.0)));\nreturn plated;\n")
+	code, err := pruneShader(t, "plate = box([-20.0, -20.0, -5.0], [20.0, 20.0, 5.0]);\nplated = max(plate, -drill.hole(drill.thru(3.0), 5.0));\nreturn plated;\n")
 	if err != nil {
 		t.Fatal(err)
 	}

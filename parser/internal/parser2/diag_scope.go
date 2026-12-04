@@ -69,16 +69,3 @@ func warnSpan(buildScope scope.BuilderScope, pos, endPos lexer.Position, msg str
 		Message:  msg,
 	})
 }
-
-func deprecatedLogicalCallWarning(name string) (string, bool) {
-	switch name {
-	case "not":
-		return "functional `not(...)` is deprecated; use `!x` instead (or run `gsl fix`)", true
-	case "and":
-		return "functional `and(...)` is deprecated; use `&&` instead (or run `gsl fix`)", true
-	case "or":
-		return "functional `or(...)` is deprecated; use `||` instead (or run `gsl fix`)", true
-	default:
-		return "", false
-	}
-}

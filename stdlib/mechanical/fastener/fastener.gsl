@@ -454,7 +454,7 @@ ended(shank, cut, add) {
 /// A FLAT end at `zEnd` with its edge broken by `leg` at 45 degrees. The plain
 /// end, and the one every other end here is a modification of. A void.
 flatEnd(dia, zEnd, leg) {
-  return neg(((length(p.xy) - dia / 2.0) + (zEnd - p.z) + leg) * 0.7071);
+  return -(((length(p.xy) - dia / 2.0) + (zEnd - p.z) + leg) * 0.7071);
 }
 
 /// The same break on the plane `zTop` with the material BELOW it — the chamfer
@@ -462,7 +462,7 @@ flatEnd(dia, zEnd, leg) {
 /// driven down inside a threaded hole, and a sharp corner there catches on the
 /// first thread and raises a burr that keeps it from seating.
 flatTop(dia, zTop, leg) {
-  return neg(((length(p.xy) - dia / 2.0) + (p.z - zTop) + leg) * 0.7071);
+  return -(((length(p.xy) - dia / 2.0) + (p.z - zTop) + leg) * 0.7071);
 }
 
 /// A CUP end: a cone ground into the end face to `depth`, leaving a thin
@@ -470,7 +470,7 @@ flatTop(dia, zTop, leg) {
 /// shaft, because the rim bites rather than bearing flat. Pair it with a
 /// flatEnd to break the rim's outside edge. A void.
 cupEnd(dia, zEnd, depth, included) {
-  return cone([0.0, 0.0, zEnd + depth], neg(vector.dirZ), included / 2.0);
+  return cone([0.0, 0.0, zEnd + depth], -vector.dirZ, included / 2.0);
 }
 
 /// A CONE end coming to a point at `zEnd`, `included` radians across. It digs
@@ -478,7 +478,7 @@ cupEnd(dia, zEnd, depth, included) {
 /// permanent setting — and for a spotted shaft, where the cone matches a
 /// drilled detent. A void: the shank intersected with the cone.
 coneEnd(dia, zEnd, included) {
-  return neg(cone([0.0, 0.0, zEnd], vector.dirZ, included / 2.0));
+  return -cone([0.0, 0.0, zEnd], vector.dirZ, included / 2.0);
 }
 
 /// An OVAL end: the tip radiused to `radius`, which is larger than the shank
@@ -494,7 +494,7 @@ coneEnd(dia, zEnd, included) {
 ovalEnd(dia, zEnd, radius) {
   half = dia / 2.0;
   zJoin = zEnd + radius - sqrt(radius * radius - half * half);
-  return max(neg(length([p.x, p.y, p.z - (zEnd + radius)]) - radius),
+  return max(-(length([p.x, p.y, p.z - (zEnd + radius)]) - radius),
              p.z - zJoin);
 }
 
@@ -556,9 +556,9 @@ softTip(dia, zEnd, tipLength) {
 // one another rather than a single slot straight through: a slot through the
 // centre would leave two lips facing the same way and cut on one side only.
 drillFlutes(width, zEnd, fluteLength) {
-  one = max(abs(p.y - width / 2.0) - width / 2.0, neg(p.x),
+  one = max(abs(p.y - width / 2.0) - width / 2.0, -p.x,
             p.z - (zEnd + fluteLength));
-  return min(one, remap(one, [neg(p.x), neg(p.y), p.z]));
+  return min(one, remap(one, [-p.x, -p.y, p.z]));
 }
 
 /// A SELF-DRILLING point: an UNTHREADED drill standing `pointLength` below
@@ -1123,7 +1123,7 @@ flatRobertson(nominalInch, overallLength) {
 /// ABOUT the shank is not continuous across the equator; a round screw does
 /// not show it, a hex head does.
 seatedAt(seatPoint, shankDir) {
-  return domain.axisAt(seatPoint, [neg(shankDir.x), neg(shankDir.y), neg(shankDir.z)]);
+  return domain.axisAt(seatPoint, [-shankDir.x, -shankDir.y, -shankDir.z]);
 }
 
 /// An ISO 4762 socket head cap screw already placed: its head seated at
@@ -1208,7 +1208,7 @@ nut(nominalDia) {
 /// internal form cut into its bore, the counterpart of shcsThreaded. Prove
 /// against nut().
 nutThreaded(nominalDia) {
-  form = max(nut(nominalDia), neg(thread.female(nominalDia, thread.metricPitch(nominalDia))));
+  form = max(nut(nominalDia), -thread.female(nominalDia, thread.metricPitch(nominalDia)));
   form.color = plainSteel();
   stand = nutStand(nominalDia);
   stand.color = femalePaint(nominalDia, thread.metricPitch(nominalDia), catalog.nutHeight(nominalDia), 0.0, threadIso);
@@ -1219,7 +1219,7 @@ nutThreaded(nominalDia) {
 /// The hex nut with a SINUSOIDAL thread cut into its bore, the counterpart of
 /// shcsThreadedSin.
 nutThreadedSin(nominalDia) {
-  form = max(nut(nominalDia), neg(thread.femaleSin(nominalDia, thread.metricPitch(nominalDia))));
+  form = max(nut(nominalDia), -thread.femaleSin(nominalDia, thread.metricPitch(nominalDia)));
   form.color = plainSteel();
   stand = nutStand(nominalDia);
   stand.color = femalePaint(nominalDia, thread.metricPitch(nominalDia), catalog.nutHeight(nominalDia), 0.0, threadSin);
@@ -1353,7 +1353,7 @@ setScrew(nominalDia, screwLength, point) {
   dog = point > 2.5 && point < 3.5 ? dogPoint(pd, shankEnd, dogZ) : nothing;
   form = screw(noHead(), ended(shank, min(topBreak, pointCut), dog),
                drill.hexSocketAt(0.0, setScrewSocket(d), setScrewSocketDepth(d, screwLength, point)));
-  form.box = [[neg(d) / 2.0, neg(d) / 2.0, neg(screwLength)], [d / 2.0, d / 2.0, 0.0]];
+  form.box = [[-d / 2.0, -d / 2.0, -screwLength], [d / 2.0, d / 2.0, 0.0]];
   form.color = plainSteel();
   return form;
 }
@@ -1367,7 +1367,7 @@ setScrew(nominalDia, screwLength, point, finish, form) {
   threadEnd = (point > 2.5 && point < 3.5 ? setScrewDogLength(nominalDia, screwLength) : 0.0) - screwLength;
   s.material = maleFinish(finish, nominalDia, pitchVal, 0.0, threadEnd, form);
   s.color = maleColor(nominalDia, pitchVal, 0.0, threadEnd, form);
-  stand = max(length(p.xy) - nominalDia / 2.0, neg(screwLength) - p.z, p.z);
+  stand = max(length(p.xy) - nominalDia / 2.0, -screwLength - p.z, p.z);
   stand.material = finish;
   stand.color = maleStandColor(nominalDia, pitchVal, 0.0, threadEnd, form);
   s.simple = stand;

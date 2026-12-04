@@ -1,0 +1,8 @@
+import vector "vector";
+
+intersectChamferNormalized(a, b, depth, normalA, normalB) {
+   face = max(a, b)
+   edge = (((a + b) / max(length(vector.addVector(normalA, normalB)), 1e-06)) + depth)
+
+   return max(face, edge);
+}

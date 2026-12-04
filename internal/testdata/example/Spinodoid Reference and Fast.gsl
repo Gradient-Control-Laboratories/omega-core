@@ -1,5 +1,4 @@
-// Scene Size: 70
-// Scene Grid: 10
+@scene(70)
 import "lattice";
 import "lattice/spinodoid";
 

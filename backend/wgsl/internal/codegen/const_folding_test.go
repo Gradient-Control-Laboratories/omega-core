@@ -247,15 +247,15 @@ func TestConstFoldingSimple(t *testing.T) {
 			expected: "1.0",
 		},
 		{
-			input:    "return not(0.0);",
+			input:    "return !0.0;",
 			expected: "1.0",
 		},
 		{
-			input:    "return not(1.0);",
+			input:    "return !1.0;",
 			expected: "0.0",
 		},
 		{
-			input:    "return neg(1.0);",
+			input:    "return -1.0;",
 			expected: "-1.0",
 		},
 

@@ -4,9 +4,12 @@
 
 - **Go (`go 1.26`):** Core implementation language for the GSL lexer/parser, assembler passes,
   evaluator, WGSL/Audio/Tape backends, and `gsl` CLI tools (`module github.com/Gradient-Control-Laboratories/omega-core`).
-- **Rust (`Cargo.toml`):** Native Fidget interval-arithmetic / Manifold Dual Contouring (MDC)
-  meshing and bytecode VM evaluation static library linked via CGO (`internal/fidget`).
-- **C / C++:** Native Manifold 3D CSG boolean library linked via CGO (`backend/internal/manifold`).
+- **Rust (`Cargo.toml`, `internal/rust/`, `third_party/fidget/`):** Native Fidget
+  interval-arithmetic / Manifold Dual Contouring (MDC) meshing and bytecode VM evaluation library
+  linked via CGO (`internal/fidget`).
+- **C / C++ (`third_party/cpp/`):** Native Manifold 3D CSG boolean library (`backend/mesh/manifold`)
+  and OpenVDB dependencies (`blosc`, `imath`, `openvdb`, `tbb`, `zlib`) built via CMake in
+  `build.rs` (overridable via `OMEGA_CPP_DEPS_DIR`).
 - **HTML5 / CSS / Vanilla JavaScript:** Standalone local WebGPU viewer (`examples/viewer/`) using
   CodeMirror 6, Three.js, WebGPU raymarching shaders, and Manifold WASM.
 

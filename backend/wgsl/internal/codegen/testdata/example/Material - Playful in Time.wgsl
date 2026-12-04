@@ -6,23 +6,23 @@ fn ease_quadratic(t: f32, noiseTex: texture_3d<f32>) -> f32 {
   return t * t * (3.0 - 2.0 * t);
 }
 
-fn texture_mask(field: f32, edge: f32, width: f32, noiseTex: texture_3d<f32>) -> f32 {
+fn pattern_mask(field: f32, edge: f32, width: f32, noiseTex: texture_3d<f32>) -> f32 {
   let t = clamp((field - edge) / width * 0.5 + 0.5, 0.0, 1.0);
   return ease_quadratic(t, noiseTex);
 }
 
-fn texture_coverageDisc(gsl_var_distance: f32, radius: f32, noiseTex: texture_3d<f32>) -> f32 {
+fn pattern_coverageDisc(gsl_var_distance: f32, radius: f32, noiseTex: texture_3d<f32>) -> f32 {
   let drawn = max(radius, 0.5 * gsl_pw);
   let soft = max(0.5 * gsl_pw, 0.01 * radius);
-  return (1.0 - texture_mask(gsl_var_distance, drawn, soft, noiseTex)) * radius / drawn * radius / drawn;
+  return (1.0 - pattern_mask(gsl_var_distance, drawn, soft, noiseTex)) * radius / drawn * radius / drawn;
 }
 
-fn texture_fadeDetail(size: f32, noiseTex: texture_3d<f32>) -> f32 {
-  return 1.0 - texture_mask(gsl_pw, 0.375 * size, 0.125 * size, noiseTex);
+fn pattern_fadeDetail(size: f32, noiseTex: texture_3d<f32>) -> f32 {
+  return 1.0 - pattern_mask(gsl_pw, 0.375 * size, 0.125 * size, noiseTex);
 }
 
-fn texture_fadeTo(gsl_var_value: f32, mean: f32, size: f32, noiseTex: texture_3d<f32>) -> f32 {
-  return mean + (gsl_var_value - mean) * texture_fadeDetail(size, noiseTex);
+fn pattern_fadeTo(gsl_var_value: f32, mean: f32, size: f32, noiseTex: texture_3d<f32>) -> f32 {
+  return mean + (gsl_var_value - mean) * pattern_fadeDetail(size, noiseTex);
 }
 
 fn domain_repeatCentered(x: vec2<f32>, period: vec2<f32>, noiseTex: texture_3d<f32>) -> vec2<f32> {
@@ -44,7 +44,7 @@ fn gsl_remap(p: vec3<f32>, material_polishedMetal: mat4x4<f32>, color_white: vec
   let gsl_tmp_67 = domain_repeatCentered(p.xy, vec2<f32>(10.392304, 18.0), noiseTex);
   let gsl_tmp_71 = select(gsl_tmp_68, gsl_tmp_67, dot(gsl_tmp_67, gsl_tmp_67) < dot(gsl_tmp_68, gsl_tmp_68));
   let gsl_tmp_73 = select(gsl_tmp_72, gsl_tmp_71, dot(gsl_tmp_71, gsl_tmp_71) < dot(gsl_tmp_72, gsl_tmp_72));
-  let gsl_tmp_76 = gsl_tmp_74 + (vec3<f32>(1.0, 0.00000000008095291, 0.000000037273907) - gsl_tmp_74) * texture_fadeTo(texture_coverageDisc(length(vec3<f32>(gsl_tmp_73.x, gsl_tmp_73.y, p.z).xy), 2.0, noiseTex), 0.26871103, 6.0, noiseTex);
+  let gsl_tmp_76 = gsl_tmp_74 + (vec3<f32>(1.0, 0.00000000008095291, 0.000000037273907) - gsl_tmp_74) * pattern_fadeTo(pattern_coverageDisc(length(vec3<f32>(gsl_tmp_73.x, gsl_tmp_73.y, p.z).xy), 2.0, noiseTex), 0.26871103, 6.0, noiseTex);
   let gsl_tmp_77 = gsl_tmp_76.x + 0.39633778 * gsl_tmp_76.y + 0.21580376 * gsl_tmp_76.z;
   let gsl_tmp_78 = gsl_tmp_76.x - 0.105561346 * gsl_tmp_76.y - 0.06385417 * gsl_tmp_76.z;
   let gsl_tmp_79 = gsl_tmp_76.x - 0.08948418 * gsl_tmp_76.y - 1.2914855 * gsl_tmp_76.z;
@@ -139,7 +139,7 @@ fn playful_glitterShare(density: f32, noiseTex: texture_3d<f32>) -> f32 {
 }
 
 fn playful_glitterFlakes(f1: f32, flakeCellSize: f32, density: f32, noiseTex: texture_3d<f32>) -> f32 {
-  return texture_fadeTo(texture_coverageDisc(f1, density * flakeCellSize, noiseTex), playful_glitterShare(density, noiseTex), flakeCellSize, noiseTex);
+  return pattern_fadeTo(pattern_coverageDisc(f1, density * flakeCellSize, noiseTex), playful_glitterShare(density, noiseTex), flakeCellSize, noiseTex);
 }
 
 fn gsl_ball_remap(p: vec3<f32>, noiseTex: texture_3d<f32>) -> f32 {
@@ -213,7 +213,7 @@ fn gsl_materialField(p: vec3<f32>, time: f32, gsl_materialIdx: u32, noiseTex: te
       let gsl_tmp_1 = p / 1.0;
       let gsl_tmp_2 = playful_glitterFlakes(gsl_cellularScan(gsl_tmp_1, 1, noiseTex).f1 * 1.0, 1.0, 0.25, noiseTex);
       let color_white = vec3<f32>(1.0, 1.0, 1.0);
-      let gsl_simpleFull = material_withEmissive(material_blend(material_polishedMetal, mat4x4<f32>(vec4<f32>(0.08, 1.0, 1.5, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)), gsl_tmp_2, noiseTex), color_white, 8.0 * texture_fadeTo(pow(max(dot(normalize(fract(textureLoad(noiseTex, vec3<i32>(floor(gsl_cellularScan(gsl_tmp_1, 1, noiseTex).nearCell + vec3<f32>(17.0, 5.0, 3.0))) & vec3<i32>(63), 0).rgb + textureLoad(noiseTex, vec3<i32>(floor((gsl_cellularScan(gsl_tmp_1, 1, noiseTex).nearCell + vec3<f32>(17.0, 5.0, 3.0)) / 64.0)) & vec3<i32>(63), 0).rgb) * 2.0 - 1.0), normalize(vec3<f32>(sin(0.7 * time), cos(0.49 * time), sin(0.91 * time + 1.0)))), 0.0), 200.0), 0.0024875621, 1.0, noiseTex) * gsl_tmp_2, noiseTex);
+      let gsl_simpleFull = material_withEmissive(material_blend(material_polishedMetal, mat4x4<f32>(vec4<f32>(0.08, 1.0, 1.5, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)), gsl_tmp_2, noiseTex), color_white, 8.0 * pattern_fadeTo(pow(max(dot(normalize(fract(textureLoad(noiseTex, vec3<i32>(floor(gsl_cellularScan(gsl_tmp_1, 1, noiseTex).nearCell + vec3<f32>(17.0, 5.0, 3.0))) & vec3<i32>(63), 0).rgb + textureLoad(noiseTex, vec3<i32>(floor((gsl_cellularScan(gsl_tmp_1, 1, noiseTex).nearCell + vec3<f32>(17.0, 5.0, 3.0)) / 64.0)) & vec3<i32>(63), 0).rgb) * 2.0 - 1.0), normalize(vec3<f32>(sin(0.7 * time), cos(0.49 * time), sin(0.91 * time + 1.0)))), 0.0), 200.0), 0.0024875621, 1.0, noiseTex) * gsl_tmp_2, noiseTex);
       gsl_simpleValue_4 = mat4x4<f32>(mix(gsl_simpleValue_4[0], gsl_simpleFull[0], gsl_simpleDetail), mix(gsl_simpleValue_4[1], gsl_simpleFull[1], gsl_simpleDetail), mix(gsl_simpleValue_4[2], gsl_simpleFull[2], gsl_simpleDetail), mix(gsl_simpleValue_4[3], gsl_simpleFull[3], gsl_simpleDetail));
     }
     let glitterMat = gsl_simpleValue_4;

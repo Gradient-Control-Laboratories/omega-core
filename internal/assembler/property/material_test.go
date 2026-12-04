@@ -240,3 +240,105 @@ func TestMaterialDefaultMatchesSpec(t *testing.T) {
 		t.Errorf("materialDefault = %v, want %v", got, want)
 	}
 }
+
+// TestClampMaterialRowBounds checks the per-channel bounds of clampMaterialRow
+// across all four material rows.
+func TestClampMaterialRowBounds(t *testing.T) {
+	cases := []struct {
+		row  int
+		in   [4]float64
+		want [4]float64
+	}{
+		// Row 0: roughness [0,1], metallic [0,1], ior >= 1, reserved >= 0.
+		{0, [4]float64{-0.2, 1.4, 0.7, -1}, [4]float64{0, 1, 1, 0}},
+		{0, [4]float64{0.3, 0.8, 2.4, 0}, [4]float64{0.3, 0.8, 2.4, 0}},
+		// Row 1: emissive RGB [0,1], emissive strength >= 0.
+		{1, [4]float64{-0.1, 1.5, 0.4, -2}, [4]float64{0, 1, 0.4, 0}},
+		{1, [4]float64{0.9, 0.2, 0.1, 12}, [4]float64{0.9, 0.2, 0.1, 12}},
+		// Row 2: transmission [0,1], absorption >= 0, signed displacement [-u, u].
+		{2, [4]float64{1.2, -5, -3.5, -1}, [4]float64{1, 0, -3.5, 0}},
+		// Row 3: free lay direction [-u, u], anisotropy [0,1].
+		{3, [4]float64{-0.6, 0.8, -0.2, 1.7}, [4]float64{-0.6, 0.8, -0.2, 1}},
+		{3, [4]float64{0.6, -0.8, 0.2, -0.3}, [4]float64{0.6, -0.8, 0.2, 0}},
+	}
+	for _, tc := range cases {
+		clamped := clampMaterialRow(tc.row, vec4Literal(tc.in[0], tc.in[1], tc.in[2], tc.in[3]))
+		got := evalRow(t, clamped, point{})
+		for i, w := range tc.want {
+			if !closeEnough(got[i], w) {
+				t.Errorf("row %d input %v: got %v, want %v", tc.row, tc.in, got, tc.want)
+				break
+			}
+		}
+	}
+}
+
+// TestMaterialConstantRows verifies that materialConstantRows pins the lay row
+// to zero when withLay is absent, and leaves all rows live when withLay is called.
+func TestMaterialConstantRows(t *testing.T) {
+	noLay := twoMaterialPkg(bin(program.Operation_MIN, ref("ball"), ref("box")))
+	constRows := materialConstantRows(noLay, nil)
+	if len(constRows) != 1 || constRows[materialLayRow] == nil {
+		t.Fatalf("expected constant lay row when withLay is unused, got %v", constRows)
+	}
+	if got := evalVec(t, constRows[materialLayRow], point{}); fmt.Sprint(got) != "[0 0 0 0]" {
+		t.Errorf("constant lay row = %v, want [0 0 0 0]", got)
+	}
+
+	withLayPkg := &program.Package{
+		Files: []*program.PackageFile{{
+			Assignments: []*program.Assignment{
+				materialShape("ball", sphereSDF(0, 0, 0, 1),
+					call(layFunction, materialDefault(), rgb(1, 0, 0), num(0.5))),
+			},
+			Returns: []*program.Operand{ref("ball")},
+		}},
+	}
+	if got := materialConstantRows(withLayPkg, nil); got != nil {
+		t.Errorf("expected nil constantRows when %s is called, got %v", layFunction, got)
+	}
+}
+
+// TestMaterialTailForwardedMultiReturn resolves materials on shapes bound via a
+// single-expression function that tail-forwards a multi-return call.
+func TestMaterialTailForwardedMultiReturn(t *testing.T) {
+	inner := &program.Function{Returns: []*program.Operand{
+		sphereSDF(0, 0, 0, 1),
+		sphereSDF(3, 0, 0, 1),
+	}}
+	outer := &program.Function{Returns: []*program.Operand{call("inner")}}
+	assign := multiAssign(call("outer"), "s", "r")
+	assign.Variables[0].Properties = []*program.Property{{
+		Name:       materialProperty,
+		Expression: materialLit(0.1, 1, 1.5, 0, 0, 0, 0, 0, 0, 0),
+	}}
+	assign.Variables[1].Properties = []*program.Property{{
+		Name:       materialProperty,
+		Expression: materialLit(0.9, 0, 1.4, 0, 0, 0, 0, 0, 0, 0),
+	}}
+	pkg := &program.Package{Files: []*program.PackageFile{{
+		FnTypes: []*program.FnType{
+			{Name: "inner", Groups: []*program.FnGroup{{Functions: []*program.Function{inner}}}},
+			{Name: "outer", Groups: []*program.FnGroup{{Functions: []*program.Function{outer}}}},
+		},
+		Assignments: []*program.Assignment{assign},
+		Returns:     []*program.Operand{bin(program.Operation_MIN, ref("s"), ref("r"))},
+	}}}
+
+	fields, err := MaterialFields(pkg, nil)
+	if err != nil {
+		t.Fatalf("MaterialFields: %v", err)
+	}
+	if len(fields) != 1 || fields[0] == nil {
+		t.Fatalf("expected one material field, got %v", fields)
+	}
+	op := flattenRemap(fields[0])
+	op = substRef(op, "s", sphereSDF(0, 0, 0, 1))
+	op = substRef(op, "r", sphereSDF(3, 0, 0, 1))
+	row0 := foldIndex(nary(program.Operation_INDEX, op, num(0)))
+
+	near := evalRow(t, row0, point{x: 1})
+	far := evalRow(t, row0, point{x: 2})
+	expectRow(t, near, 0, 0.1, 1, 1.5, 0)
+	expectRow(t, far, 0, 0.9, 0, 1.4, 0)
+}

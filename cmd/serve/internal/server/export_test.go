@@ -18,10 +18,10 @@ import (
 func exportableViewer(t *testing.T, viewerDir string) {
 	t.Helper()
 	for name, content := range map[string]string{
-		"main.js":                     "import * as host from './host.js';",
-		"host.js":                     "// the server's host",
-		"host-static.js":              "// the static host",
-		"vendor/manifold/manifold.js": "// manifold",
+		"main.js":                  "import * as host from './host.js';",
+		"host.js":                  "// the server's host",
+		"host-static.js":           "// the static host",
+		"lib/manifold/manifold.js": "// manifold",
 	} {
 		path := filepath.Join(viewerDir, filepath.FromSlash(name))
 		if err := os.MkdirAll(filepath.Dir(path), 0755); err != nil {
@@ -118,7 +118,7 @@ func TestExport_ZipsTheViewerAndTheDocument(t *testing.T) {
 	if got := files["part-html/host.js"]; got != "// the static host" {
 		t.Errorf("host.js = %q, want the static host", got)
 	}
-	for _, name := range []string{"part-html/host-static.js", "part-html/vendor/manifold/manifold.js"} {
+	for _, name := range []string{"part-html/host-static.js", "part-html/lib/manifold/manifold.js"} {
 		if _, ok := files[name]; ok {
 			t.Errorf("the zip should not carry %s", name)
 		}

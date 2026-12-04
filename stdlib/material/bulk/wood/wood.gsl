@@ -174,7 +174,7 @@ import "noise";
 import "domain";
 import "color";
 import "material";
-import "texture";
+import "pattern";
 
 woodFinish(rough) {
   return material.make(rough, 0, 1.5);
@@ -382,7 +382,7 @@ stemGrowthAt(axisOrigin, axisDirection, ringWidth) {
 knottedGrowthAt(axisOrigin, axisDirection, ringWidth, knotSpacing, knotStyle) {
   stemTime = stemGrowthAt(axisOrigin, axisDirection, ringWidth).x;
   branchTime = knotTime(domain.axisAt(axisOrigin, axisDirection), ringWidth, max(knotSpacing, 1), 0.45, 7, knotStyle);
-  return [powerSmoothMin(max(stemTime, 0.001), branchTime, 4), texture.mask(stemTime - branchTime * 1.15, 0, 0.6)];
+  return [powerSmoothMin(max(stemTime, 0.001), branchTime, 4), pattern.mask(stemTime - branchTime * 1.15, 0, 0.6)];
 }
 
 // The ring-porous big-pore zone as a share of the ring: poreZone mm of a ring
@@ -437,7 +437,7 @@ poreDistanceAt(local, progress, poreSize, ringPorosity, poreZone) {
 // The pores' size, as a share of the full size, and the share of segments
 // holding one, `progress` through the ring; see poreDistanceAt.
 poreSizeShare(progress, ringPorosity, poreZone) {
-  earlywoodRamp = 1 - texture.mask(progress, poreZone, poreZone);
+  earlywoodRamp = 1 - pattern.mask(progress, poreZone, poreZone);
   diffuseSize = 1 - 0.15 * progress;
   semiSize = 1 - 0.5 * progress;
   ringSize = 0.35 + 0.65 * earlywoodRamp;
@@ -469,7 +469,7 @@ fibreShade(column, z) {
   index = floor(run);
   here = noiseHash3([column.x, column.y, index]).x;
   next = noiseHash3([column.x, column.y, index + 1]).x;
-  return here + (next - here) * texture.mask(run - index, 0.925, 0.075);
+  return here + (next - here) * pattern.mask(run - index, 0.925, 0.075);
 }
 
 // Resin canals: fine tubes along the fibre, one chance per cell of a 1.2 mm
@@ -483,7 +483,7 @@ resinCanal(local, share) {
   run = floor(local.z / 30 + h.z);
   held = noiseHash3([cell.x, cell.y, run]).x < share ? 1 : 0;
   across = length(q - cell - 0.2 - 0.6 * h.xy) * 1.2;
-  return held * (1 - texture.mask(across, 0.06, 0.02)) * texture.fadeDetail(0.12);
+  return held * (1 - pattern.mask(across, 0.06, 0.02)) * pattern.fadeDetail(0.12);
 }
 
 solidWood(@point axisOrigin, @direction(axisOrigin) axisDirection, ringWidth, latewoodFraction, latewoodSoftness, @color earlyColor, @color lateColor, poreSize, ringPorosity, @color poreColor, rayStrength, knotSpacing, @color knotColor) {
@@ -504,7 +504,7 @@ solidWood(@point axisOrigin, @direction(axisOrigin) axisDirection, ringWidth, la
   ringHash = noiseHash3([ringIndex, ringIndex + 11, 3 * ringIndex + 41]);
   ringShift = (ringHash.x - 0.5) * 0.3 * ringVariation;
   ringContrast = 1 + (ringHash.y - 0.5) * 2 * ringVariation;
-  latewood = texture.mask(progress, 1 - latewoodFraction + ringShift, latewoodSoftness) * ringContrast;
+  latewood = pattern.mask(progress, 1 - latewoodFraction + ringShift, latewoodSoftness) * ringContrast;
   ringTint = (noiseHash3([ringIndex, ringIndex + 5, 2 * ringIndex + 29]).x - 0.5) * 0.08;
 
   // Fibre streaks, fainter in the dense latewood. Fibres grow in radial files
@@ -519,14 +519,14 @@ solidWood(@point axisOrigin, @direction(axisOrigin) axisDirection, ringWidth, la
   fileTurn = (atan(local.y, local.x) + 3.14159265) / 6.2831853 * fileCells - 0.5;
   fileBase = floor(fileTurn);
   fileT = fileTurn - fileBase;
-  fileShadeA = fibreFile(mod(fileBase, fileCells), radius, local.z);
-  fileShadeB = fibreFile(mod(fileBase + 1, fileCells), radius, local.z);
+  fileShadeA = fibreFile(fileBase % fileCells, radius, local.z);
+  fileShadeB = fibreFile((fileBase + 1) % fileCells, radius, local.z);
   fibreBlend = fileShadeA + (fileShadeB - fileShadeA) * fileT * fileT * (3 - 2 * fileT);
   // Fine detail (name.detail): its fade reaches 0 by the pixel the viewer
   // stops drawing fine detail at, so the fibre is only worked out where it
   // can show.
   fibre = 0;
-  fibre.detail = (fibreBlend - 0.5) * 0.08 * (1 - 0.6 * latewood) * texture.fadeDetail(min(0.15, 6.2831853 * radius / fileCells));
+  fibre.detail = (fibreBlend - 0.5) * 0.08 * (1 - 0.6 * latewood) * pattern.fadeDetail(min(0.15, 6.2831853 * radius / fileCells));
 
   // Pores: see poreDistanceAt.
   poreCellSize = max(poreSize, 0.01);
@@ -535,10 +535,10 @@ solidWood(@point axisOrigin, @direction(axisOrigin) axisDirection, ringWidth, la
   // Too small to resolve, the pores fade to the darkening they average to,
   // which goes with their area. Fine detail (name.detail) of pores up to
   // 0.56 cells across, so the search is only made where they can show.
-  poreFade = texture.fadeDetail(poreCellSize * 0.56 * poreHere.y);
+  poreFade = pattern.fadeDetail(poreCellSize * 0.56 * poreHere.y);
   poreScale = poreSizeShare(progress, ringPorosity, poreZoneShare(poreZone, ringWidth)).x;
   pore = poreSize > 0 ? 0.05 * poreScale * poreScale : 0;
-  pore.detail = poreSize > 0 ? (1 - texture.mask(poreDistance, 0.28, 0.06)) * poreFade + 0.05 * poreHere.y * poreHere.y * (1 - poreFade) : 0;
+  pore.detail = poreSize > 0 ? (1 - pattern.mask(poreDistance, 0.28, 0.06)) * poreFade + 0.05 * poreHere.y * poreHere.y * (1 - poreFade) : 0;
   pore.detailSize = 0.56 * poreCellSize;
 
   // Rays: radial ribbons. The angle is cut into a whole number of cells around
@@ -552,12 +552,12 @@ solidWood(@point axisOrigin, @direction(axisOrigin) axisDirection, ringWidth, la
   // it arithmetically.
   rayCells = floor(250 / max(raySize, 0.05) + 0.001);
   turn = (atan(local.y, local.x) + 3.14159265) / 6.2831853 * rayCells;
-  rayIndex = mod(floor(turn), rayCells);
+  rayIndex = floor(turn) % rayCells;
   rayZ = local.z / (12 * raySize) + noiseHash3([rayIndex, rayIndex + 17, 3 * rayIndex + 5]).y;
   rayHash = noiseHash3([rayIndex, floor(rayZ), rayIndex + 401]);
   rayAcross = abs(turn - floor(turn) - 0.2 - 0.6 * rayHash.x) * 6.2831853 * radius / rayCells;
   rayAlong = abs(rayZ - floor(rayZ) - 0.5) * 2 / (0.35 + 0.65 * rayHash.y);
-  ray = rayStrength * (rayHash.z < 0.5 ? 1 : 0) * (1 - texture.mask(rayAcross, 0.15 * raySize, 0.05 * raySize)) * (1 - texture.mask(rayAlong, 1, 0.1)) * texture.fadeDetail(0.3 * raySize);
+  ray = rayStrength * (rayHash.z < 0.5 ? 1 : 0) * (1 - pattern.mask(rayAcross, 0.15 * raySize, 0.05 * raySize)) * (1 - pattern.mask(rayAlong, 1, 0.1)) * pattern.fadeDetail(0.3 * raySize);
 
   // Latewood bands: in elm and its kin the latewood's small pores gather with
   // pale parenchyma into wavy bands along the rings, bandSpacing mm apart,
@@ -570,17 +570,17 @@ solidWood(@point axisOrigin, @direction(axisOrigin) axisDirection, ringWidth, la
   // as streaks along the grain. The shade averages to nothing, so the ring
   // keeps its measured colour.
   bandPhase = radius / max(bandSpacing, 0.01) + noise.gradientLattice([local.x / 0.22, local.y / 0.22, local.z / 6]);
-  bandLine = 1 - texture.mask(abs(bandPhase - floor(bandPhase) - 0.5), 0.2, 0.08);
-  bandBreak = texture.mask(noise.gradientLattice([local.x / 0.6 + 31, local.y / 0.6 + 7, local.z / 8]), -0.3, 0.2);
-  bandFine = texture.fadeDetail(0.5 * max(bandSpacing, 0.01));
-  bandShade = (bandLine * bandBreak - 0.25) * bandFine + (0.8 * bandBreak - 0.5) * (1 - bandFine) * texture.fadeDetail(0.6);
+  bandLine = 1 - pattern.mask(abs(bandPhase - floor(bandPhase) - 0.5), 0.2, 0.08);
+  bandBreak = pattern.mask(noise.gradientLattice([local.x / 0.6 + 31, local.y / 0.6 + 7, local.z / 8]), -0.3, 0.2);
+  bandFine = pattern.fadeDetail(0.5 * max(bandSpacing, 0.01));
+  bandShade = (bandLine * bandBreak - 0.25) * bandFine + (0.8 * bandBreak - 0.5) * (1 - bandFine) * pattern.fadeDetail(0.6);
   band = bandStrength > 0 ? bandStrength * latewood * bandShade : 0;
 
   // Sapwood: from heartRings out, following the rings' wobble as the real
   // boundary does, over sapTransition rings, with the boundary line in the
   // last 0.6 of a ring of heartwood.
-  sapwood = texture.mask(grown.x, heartRings, 0.5 * sapTransition + 0.05);
-  boundaryLine = lineStrength * (1 - texture.mask(abs(grown.x - heartRings + 0.3), 0.3, 0.1));
+  sapwood = pattern.mask(grown.x, heartRings, 0.5 * sapTransition + 0.05);
+  boundaryLine = lineStrength * (1 - pattern.mask(abs(grown.x - heartRings + 0.3), 0.3, 0.1));
 
   // Resin canals, in the latewood.
   resin = resinCanals > 0 ? resinCanal(local, resinCanals) * latewood : 0;
@@ -589,7 +589,7 @@ solidWood(@point axisOrigin, @direction(axisOrigin) axisDirection, ringWidth, la
   // stretched far along the stem and drifting slowly around it, so a band
   // wanders across rings instead of keeping to one.
   streakNoise = streak > 0 ? noise.gradientLattice([grown.x * 0.45, local.z / 120 + local.x * 0.01, local.y * 0.01 + local.z * 0.002]) : 0;
-  streaks = streak * texture.mask(streakNoise, 0.15, 0.12);
+  streaks = streak * pattern.mask(streakNoise, 0.15, 0.12);
 
   // Every layer is mixed in Oklab, where lightening is adding to L, and the
   // result converted back once: nesting color.mixOklab and color.lighten calls
@@ -612,8 +612,8 @@ solidWood(@point axisOrigin, @direction(axisOrigin) axisDirection, ringWidth, la
 // surface. 0 to 1.
 woodChecks(local) {
   fissure = abs(noise.gradientLattice([local.x / 6, local.y / 6, local.z / 60]));
-  patchy = texture.mask(noise.gradientLattice([local.x / 30 + 17, local.y / 30, local.z / 150]), 0.25, 0.08);
-  return (1 - texture.mask(fissure, 0.08, 0.025)) * patchy;
+  patchy = pattern.mask(noise.gradientLattice([local.x / 30 + 17, local.y / 30, local.z / 150]), 0.25, 0.08);
+  return (1 - pattern.mask(fissure, 0.08, 0.025)) * patchy;
 }
 
 // Weathering, by `amount` from 0 (fresh) to 1 (years outdoors): sun and rain
@@ -677,8 +677,8 @@ poreSurface(axisOrigin, axisDirection, ringWidth, knotSpacing, knotStyle, poreSi
 poreSurfaceAt(local, progress, ringWidth, poreSize, ringPorosity, poreZone) {
   poreHere = poreDistanceAt(local, progress, poreSize, ringPorosity, poreZoneShare(poreZone, ringWidth));
   u = min(poreHere.x / 0.28, 1);
-  fade = texture.fadeDetail(poreSize * 0.56 * poreHere.y);
-  return [-0.28 * poreSize * poreHere.y * (1 - u * u) * fade, (1 - texture.mask(poreHere.x, 0.28, 0.06)) * fade];
+  fade = pattern.fadeDetail(poreSize * 0.56 * poreHere.y);
+  return [-0.28 * poreSize * poreHere.y * (1 - u * u) * fade, (1 - pattern.mask(poreHere.x, 0.28, 0.06)) * fade];
 }
 
 // ===========================================================================
@@ -890,7 +890,7 @@ gritSize(grit) {
 sandedHeight(scratches, grit) {
   d = gritSize(grit);
   groove = max(1 - abs(scratches) / 0.15, 0);
-  return -0.12 * d * groove * groove * texture.fadeDetail(d);
+  return -0.12 * d * groove * groove * pattern.fadeDetail(d);
 }
 
 // Where the sanding scratches' noise is sampled: stretched along the grain.
@@ -933,9 +933,9 @@ sawnHeight(s, noisiness, wander, washboard, fibres) {
   k = floor(q);
   t = q - k;
   uneven = 1 + (noiseHash3([k, k + 29, 2 * k + 3]).x - 0.5) * (0.4 + 1.2 * noisiness);
-  marks = depth * uneven * (abs(2 * t - 1) - 1) * texture.fadeDetail(pitch);
+  marks = depth * uneven * (abs(2 * t - 1) - 1) * pattern.fadeDetail(pitch);
   flutter = (0.1 + 0.4 * noisiness) * washboard;
-  fuzz = (0.02 + 0.08 * noisiness) * fibres * texture.fadeDetail(0.15);
+  fuzz = (0.02 + 0.08 * noisiness) * fibres * pattern.fadeDetail(0.15);
   // The marks' steepest slope, 2 * depth / pitch at their most uneven; the
   // height is scaled by its cosine, as the weathered wear is.
   slope = 2 * depth * (1.2 + 0.6 * noisiness) / pitch;
@@ -958,7 +958,7 @@ fibrePoint(local) {
 // noise at p / 40, the hand feed's unevenness.
 tableSawnHeight(sArbor, bArbor, jitter, feedRate) {
   turn = (sArbor + sqrt(max(127 * 127 - bArbor * bArbor, 0))) / 1.2 + 0.3 * feedRate;
-  return 0.5 * jitter * cos(6.2831853 * turn) * texture.fadeDetail(1.2);
+  return 0.5 * jitter * cos(6.2831853 * turn) * pattern.fadeDetail(1.2);
 }
 
 // Planer knife marks: one scallop per mark, the arc of a 38 mm cutterhead
@@ -977,7 +977,7 @@ planedHeight(s, scallop, vibration) {
   depth = scallop * scallop / (8 * 38);
   uneven = 1 + (noiseHash3([k, k + 41, 2 * k + 11]).x - 0.5) * 0.6;
   wave = 0.012 * vibration;
-  return depth * uneven * (4 * (t - 0.5) * (t - 0.5) - 1) * texture.fadeDetail(max(scallop, 0.05)) + wave;
+  return depth * uneven * (4 * (t - 0.5) * (t - 0.5) - 1) * pattern.fadeDetail(max(scallop, 0.05)) + wave;
 }
 
 // Torched relief, mm: the earlywood burned back 0.3 mm for every mm of char,
@@ -993,7 +993,7 @@ torchedHeight(progress, ringWidth, depth, acrossCrack, alongCrack) {
   wear = 0.3 * min(depth, 2);
   slope = wear / (0.12 * ringWidth);
   block = 3 + 3 * depth;
-  cracks = (1 - texture.mask(min(abs(acrossCrack), abs(alongCrack)), 0.05, 0.025)) * texture.mask(depth, 1, 0.4) * texture.fadeDetail(0.1 * block);
+  cracks = (1 - pattern.mask(min(abs(acrossCrack), abs(alongCrack)), 0.05, 0.025)) * pattern.mask(depth, 1, 0.4) * pattern.fadeDetail(0.1 * block);
   return wear / sqrt(1 + slope * slope) * (wornProfile(progress) - 0.5) - 0.4 * depth * cracks;
 }
 
@@ -1027,7 +1027,7 @@ prepHeight(prep, normal, local, progress, ringWidth, build) {
   aboveCentre = blade.w + dot(p, rise / max(length(rise), 0.000001));
   // The machine cut only faces the feed lies in: where it runs into the
   // surface, as on the end grain of a rip, its marks fade out.
-  inSurface = texture.mask(length(feed.xyz - dot(feed.xyz, n) * n) / max(length(feed.xyz), 0.000001), 0.5, 0.2);
+  inSurface = pattern.mask(length(feed.xyz - dot(feed.xyz, n) * n) / max(length(feed.xyz), 0.000001), 0.5, 0.2);
   cracks = crackPoints(local, size);
   crackAcross = cracks[0];
   crackAlong = cracks[1];
@@ -1063,7 +1063,7 @@ prepCoarseness(prep) {
 // material.hiddenShare takes the fade rather than the size, since it cannot
 // call texture back.
 hiddenShare(size, standIn) {
-  return material.hiddenShare(texture.fadeDetail(size), standIn);
+  return material.hiddenShare(pattern.fadeDetail(size), standIn);
 }
 
 // What the prepared surface's hidden relief adds to the lobe's alpha squared,
@@ -1091,7 +1091,7 @@ prepSlopes(prep, normal, grainIn, ringWidth, build, standIn) {
   size = head.y;
   amount = head.z;
   n = normal / max(length(normal), 0.000001);
-  inSurface = texture.mask(length(feed.xyz - dot(feed.xyz, n) * n) / max(length(feed.xyz), 0.000001), 0.5, 0.2);
+  inSurface = pattern.mask(length(feed.xyz - dot(feed.xyz, n) * n) / max(length(feed.xyz), 0.000001), 0.5, 0.2);
   grit = gritSize(size);
   sandKeeps = material.filmKeeps(grit, build);
   sanding = sandKeeps * sandKeeps * hiddenShare(grit, standIn);
@@ -1112,7 +1112,7 @@ prepSlopes(prep, normal, grainIn, ringWidth, build, standIn) {
   wearSlope = wear / (0.12 * ringWidth);
   ringWear = 9.47 * wear * wear / (1 + wearSlope * wearSlope) / (ringWidth * ringWidth) * burnKeeps * burnKeeps * hiddenShare(ringWidth, standIn);
   block = 3 + 3 * size;
-  crackDepth = 0.4 * size * texture.mask(size, 1, 0.4);
+  crackDepth = 0.4 * size * pattern.mask(size, 1, 0.4);
   cracking = 118 * (crackDepth / block) * (crackDepth / block) * burnKeeps * burnKeeps * hiddenShare(0.1 * block, standIn);
   alongFeed = kind < 1.5 ? 0 : (kind < 2.5 ? marks : (kind < 3.5 ? ripping : (kind < 4.5 ? planing : 0)));
   acrossGrain = kind < 1.5 ? 0.106 * grainIn * sanding : (kind < 2.5 ? fuzz : (kind > 4.5 ? grainIn * ringWear : 0));
@@ -2390,7 +2390,7 @@ colorFromRowsFinished(rings, early, late, pore, knot, sap, streak, surface, age,
   sapAging = [1, 1, 1] + (age.xyz - [1, 1, 1]) * aged;
   n = normal / max(length(normal), 0.000001);
   endGrain = dot(n, axisDirection) / max(length(axisDirection), 0.000001);
-  blotch = texture.mask(noise.gradientLattice([local.x / 6, local.y / 6, local.z / 40]), 0.1, 0.25);
+  blotch = pattern.mask(noise.gradientLattice([local.x / 6, local.y / 6, local.z / 40]), 0.1, 0.25);
   stainLook = stain[0];
   stainKind = stain[1];
   coatLook = topcoat[0];
@@ -2721,9 +2721,9 @@ decayInsects(number, rot) {
 // 0.5; in the heartwood, from amount 0.5, a front moving in from its edge that
 // reaches the pith at 1, with the amount past 0.5 behind it.
 decayReach(grown, heartRings, amount) {
-  sap = texture.mask(grown, heartRings, 0.5);
+  sap = pattern.mask(grown, heartRings, 0.5);
   heart = clamp(2 * amount - 1, 0, 1);
-  return max(sap * clamp(2 * amount, 0, 1), heart * texture.mask(grown, heartRings * (1 - heart), 2));
+  return max(sap * clamp(2 * amount, 0, 1), heart * pattern.mask(grown, heartRings * (1 - heart), 2));
 }
 
 // Spalting at `local`, the point in the stem's frame, growth time `grown`, in
@@ -2774,20 +2774,20 @@ spaltAt(local, grown, heartRings, sapRings, ringWidth, amount, fine) {
   q = [local.x / 20, local.y / 20, local.z / 120];
   colony = 2 * reach - 1 - 1.5 * noise.gradientLattice(q + [31, 7, 3]);
   walls = zoneLineAt(local, around, ringWise, reach, fine);
-  softColony = texture.mask(colony, 0, 0.4);
+  softColony = pattern.mask(colony, 0, 0.4);
   // The finer noises of the bleaching and the pigments are one, 2.5 times the
   // pigments' fineness.
   pigmentAt = [around.x * 2.5 + local.z / 150 + 5, around.y * 2.5 + 97, radius / 100];
   ragged = noise.gradientLatticeVector(pigmentAt * 2.5 + [61, 13, 37]);
-  bleach = softColony * texture.mask(noise.gradientLattice([around.x * 4 + local.z / 200 + 71, around.y * 4 + 13, radius / 60]) + 0.5 * ragged.y + 0.25 * ringWise, 0.05, 0.25);
+  bleach = softColony * pattern.mask(noise.gradientLattice([around.x * 4 + local.z / 200 + 71, around.y * 4 + 13, radius / 60]) + 0.5 * ragged.y + 0.25 * ringWise, 0.05, 0.25);
   pigmentNoise = noise.gradientLattice(pigmentAt) + 0.5 * ragged.x + 0.25 * ringWise;
-  pigment = softColony * (texture.mask(pigmentNoise, 0.25, 0.15) - texture.mask(-pigmentNoise, 0.25, 0.15));
+  pigment = softColony * (pattern.mask(pigmentNoise, 0.25, 0.15) - pattern.mask(-pigmentNoise, 0.25, 0.15));
   mold = moldAt(local, grown * ringWidth, heartRings * ringWidth, (heartRings + sapRings) * ringWidth, ringWise, amount, fine);
   return [bleach, walls, mold, pigment];
 }
 
 // The zone lines at `local`, 0 to 1, as spaltAt describes them: the walls
-// of noise.colonyWallsLattice, 0.15 mm wide (texture.coverageLine), bent by
+// of noise.colonyWallsLattice, 0.15 mm wide (pattern.coverageLine), bent by
 // the ring-wise jog, the wander and two smooth warps. A colony draws its walls
 // inside its own wood, so the wall between two living colonies is drawn from
 // both sides, and against sound wood from the living side alone, half as
@@ -2802,8 +2802,8 @@ zoneLineAt(local, around, ringWise, reach, wander) {
   walls = noise.colonyWallsLattice(q, size, 0.5, 0.33, 1);
   // A colony lives where the wood around its start is colonised; the noise is
   // spaltAt's, 20 mm across and 120 along, so 1.5 of it to a cell.
-  lives = texture.mask(2 * reach - 1 - 1.5 * noise.gradientLattice([walls.y, walls.z, walls.w] * 1.5 + [31, 7, 3]), 0, 0.05);
-  return texture.coverageLine(walls.x, 0.15) * lives;
+  lives = pattern.mask(2 * reach - 1 - 1.5 * noise.gradientLattice([walls.y, walls.z, walls.w] * 1.5 + [31, 7, 3]), 0, 0.05);
+  return pattern.coverageLine(walls.x, 0.15) * lives;
 }
 
 // The distance from q to the ellipsoid of half-axes r about the origin, mm:
@@ -2856,7 +2856,7 @@ moldAt(local, ringRadius, heartRadius, barkRadius, ringWise, amount, fine) {
     return total + present * exp(-ellipsoidDistance(e * size, size) / 5);
   }, [[-1, -1, 0], [0, -1, 0], [1, -1, 0], [-1, 0, 0], [0, 0, 0], [1, 0, 0], [-1, 1, 0], [0, 1, 0], [1, 1, 0], [-1, -1, 1], [0, -1, 1], [1, -1, 1], [-1, 0, 1], [0, 0, 1], [1, 0, 1], [-1, 1, 1], [0, 1, 1], [1, 1, 1]]);
   field = -5 * ln(max(pockets, 0.00000000000000000001)) + 2 * ringWise + 5 * noise.gradientLattice([local.x / 15 + 17, local.y / 15 + 43, local.z / 50]) + 2.5 * fine;
-  return texture.mask(ringRadius, heartRadius, 1) * (1 - texture.mask(field, 0, 6));
+  return pattern.mask(ringRadius, heartRadius, 1) * (1 - pattern.mask(field, 0, 6));
 }
 
 // Worm holes at `local`, the point in the stem's frame, in a stem whose bark
@@ -2917,7 +2917,7 @@ wormAt(local, barkRadius, heartRadius, amount, pins, grubs, fine) {
   found = reduce([0, 0, 1000, 0], (best, o) {
     column = floor(turn) + o.x;
     level = floor(local.z / 100) + o.y;
-    wrapped = mod(column, cells);
+    wrapped = column % cells;
     h = noiseHash3([wrapped, level, wrapped - level + 4099]);
     g = noise.rehash(h);
     pin = h.z < pinShare ? 1 : 0;
@@ -2944,11 +2944,11 @@ wormAt(local, barkRadius, heartRadius, amount, pins, grubs, fine) {
     radialU = length([across, (along - tilt * (radius - inner)) / elongation, radialOutward]) / size;
     galleryU = length([across, radius - inner, max(abs(along) - 15 - 30 * g.z, 0) / elongation]) / size;
     u = alongGrain > 0.5 ? galleryU : radialU;
-    hole = (pin + grub) * (1 - texture.mask(u, 1, 0.1)) * texture.fadeDetail(2 * size);
+    hole = (pin + grub) * (1 - pattern.mask(u, 1, 0.1)) * pattern.fadeDetail(2 * size);
     cover = hole * (1 - alongGrain);
     frass = hole * alongGrain;
     depth = (alongGrain > 0.5 ? 0.3 : 1.5) * size / sqrt(1 + 9);
-    height = -(pin + grub) * depth * max(1 - u * u, 0) * texture.fadeDetail(2 * size);
+    height = -(pin + grub) * depth * max(1 - u * u, 0) * pattern.fadeDetail(2 * size);
     streakLength = 60 + 240 * g.z;
     // The stain as a distance, mm: the tunnel a slender ellipsoid along the
     // radius, pointed at both ends, and the brood gallery's a little wider at
@@ -2961,7 +2961,7 @@ wormAt(local, barkRadius, heartRadius, amount, pins, grubs, fine) {
   }, [[-1, -2], [0, -2], [1, -2], [-1, -1], [0, -1], [1, -1], [-1, 0], [0, 0], [1, 0], [-1, 1], [0, 1], [1, 1], [-1, 2], [0, 2], [1, 2]]);
   // The galleries' stains run together where they meet, by the same union.
   ragged = found.z + 1.5 * fine;
-  return [found.x, found.y, 1 - texture.mask(ragged, 0, 2.5), found.w];
+  return [found.x, found.y, 1 - pattern.mask(ragged, 0, 2.5), found.w];
 }
 
 // Where the spalting and worm holes of species `number` show, as rows

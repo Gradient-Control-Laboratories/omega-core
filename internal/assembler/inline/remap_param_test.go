@@ -65,7 +65,7 @@ func TestInline_RemappedScalarParameterStaysACall(t *testing.T) {
 sized(r) {
 	return remap(length(p) - r, [p.x - 5.0, p.y, p.z]);
 }
-return sized(mod(time, 1.0) + 1.0);
+return sized(time % 1.0 + 1.0);
 `
 	prog, err := runPipeline(src)
 	if err != nil {

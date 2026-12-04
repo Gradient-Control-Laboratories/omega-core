@@ -131,7 +131,7 @@ func TestProfileXY_BlendCornerIsTheOperator(t *testing.T) {
 				convex := (v[0]-prev[0])*(next[1]-v[1])-(v[1]-prev[1])*(next[0]-v[0]) > 0
 				operator := appliedBlend(blend, fmt.Sprintf("[lineIn%d, lineOut%d]", i, i))
 				if !convex {
-					operator = "neg(" + appliedBlend(blend, fmt.Sprintf("[neg(lineIn%d), neg(lineOut%d)]", i, i)) + ")"
+					operator = "-" + appliedBlend(blend, fmt.Sprintf("[-lineIn%d, -lineOut%d]", i, i))
 				}
 				// Points within a third of the trim of the corner, on both sides.
 				var points [][3]float64

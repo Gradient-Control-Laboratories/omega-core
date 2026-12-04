@@ -2,38 +2,38 @@ fn ease_quadratic(t: f32, noiseTex: texture_3d<f32>) -> f32 {
   return t * t * (3.0 - 2.0 * t);
 }
 
-fn texture_mask(field: f32, edge: f32, width: f32, noiseTex: texture_3d<f32>) -> f32 {
+fn pattern_mask(field: f32, edge: f32, width: f32, noiseTex: texture_3d<f32>) -> f32 {
   let t = clamp((field - edge) / width * 0.5 + 0.5, 0.0, 1.0);
   return ease_quadratic(t, noiseTex);
 }
 
-fn texture_coverageDisc(gsl_var_distance: f32, radius: f32, noiseTex: texture_3d<f32>) -> f32 {
+fn pattern_coverageDisc(gsl_var_distance: f32, radius: f32, noiseTex: texture_3d<f32>) -> f32 {
   let drawn = max(radius, 0.5 * gsl_pw);
   let soft = max(0.5 * gsl_pw, 0.01 * radius);
-  return (1.0 - texture_mask(gsl_var_distance, drawn, soft, noiseTex)) * radius / drawn * radius / drawn;
+  return (1.0 - pattern_mask(gsl_var_distance, drawn, soft, noiseTex)) * radius / drawn * radius / drawn;
 }
 
-fn texture_fadeDetail(size: f32, noiseTex: texture_3d<f32>) -> f32 {
-  return 1.0 - texture_mask(gsl_pw, 0.375 * size, 0.125 * size, noiseTex);
+fn pattern_fadeDetail(size: f32, noiseTex: texture_3d<f32>) -> f32 {
+  return 1.0 - pattern_mask(gsl_pw, 0.375 * size, 0.125 * size, noiseTex);
 }
 
-fn texture_fadeTo(gsl_var_value: f32, mean: f32, size: f32, noiseTex: texture_3d<f32>) -> f32 {
-  return mean + (gsl_var_value - mean) * texture_fadeDetail(size, noiseTex);
+fn pattern_fadeTo(gsl_var_value: f32, mean: f32, size: f32, noiseTex: texture_3d<f32>) -> f32 {
+  return mean + (gsl_var_value - mean) * pattern_fadeDetail(size, noiseTex);
 }
 
 fn builtin_sphere(p: vec3<f32>, radius: f32, noiseTex: texture_3d<f32>) -> f32 {
   return length(p) - radius;
 }
 
-fn texture_squareWaveIntegral(x: f32, period: f32, noiseTex: texture_3d<f32>) -> f32 {
+fn pattern_squareWaveIntegral(x: f32, period: f32, noiseTex: texture_3d<f32>) -> f32 {
   let whole = floor(x / period);
   return whole * 0.5 * period + max(x - whole * period - 0.5 * period, 0.0);
 }
 
-fn texture_squareWave(x: f32, period: f32, noiseTex: texture_3d<f32>) -> f32 {
+fn pattern_squareWave(x: f32, period: f32, noiseTex: texture_3d<f32>) -> f32 {
   let exact = select(1.0, 0.0, fract(x / period) < 0.5);
   let width = gsl_pw;
-  let averaged = (texture_squareWaveIntegral(x + 0.5 * width, period, noiseTex) - texture_squareWaveIntegral(x - 0.5 * width, period, noiseTex)) / max(width, 0.000001);
+  let averaged = (pattern_squareWaveIntegral(x + 0.5 * width, period, noiseTex) - pattern_squareWaveIntegral(x - 0.5 * width, period, noiseTex)) / max(width, 0.000001);
   return select(exact, averaged, width > 0.0001 * period);
 }
 
@@ -80,9 +80,9 @@ fn noise_cellularEdgesZBlend(p: vec3<f32>, size: f32, zBandSize: f32, noiseTex: 
   return (f2 - f1) * size;
 }
 
-fn texture_coverageLine(gsl_var_distance: f32, width: f32, noiseTex: texture_3d<f32>) -> f32 {
+fn pattern_coverageLine(gsl_var_distance: f32, width: f32, noiseTex: texture_3d<f32>) -> f32 {
   let half = max(0.5 * width, 0.5 * gsl_pw);
-  return (1.0 - texture_mask(gsl_var_distance, half, 0.25 * half, noiseTex)) * 0.5 * width / half;
+  return (1.0 - pattern_mask(gsl_var_distance, half, 0.25 * half, noiseTex)) * 0.5 * width / half;
 }
 
 fn color_srgbToLinearChannel(s: f32, noiseTex: texture_3d<f32>) -> f32 {
@@ -144,7 +144,7 @@ fn playful_glitterShare(density: f32, noiseTex: texture_3d<f32>) -> f32 {
 }
 
 fn playful_glitterFlakes(f1: f32, flakeCellSize: f32, density: f32, noiseTex: texture_3d<f32>) -> f32 {
-  return texture_fadeTo(texture_coverageDisc(f1, density * flakeCellSize, noiseTex), playful_glitterShare(density, noiseTex), flakeCellSize, noiseTex);
+  return pattern_fadeTo(pattern_coverageDisc(f1, density * flakeCellSize, noiseTex), playful_glitterShare(density, noiseTex), flakeCellSize, noiseTex);
 }
 
 fn sdShape(p: vec3<f32>, time: f32, noiseTex: texture_3d<f32>) -> gsl_shape {
@@ -206,10 +206,10 @@ fn gsl_colorField(p: vec3<f32>, time: f32, gsl_colorIdx: u32, noiseTex: texture_
     if (gsl_simpleDetail > 0.0) {
       let color_white = vec3<f32>(1.0, 1.0, 1.0);
       let color_black = vec3<f32>(0.0, 0.0, 0.0);
-      let gsl_tmp_20 = texture_squareWave(p.x, 20.0, noiseTex);
-      let gsl_tmp_21 = texture_squareWave(p.y, 20.0, noiseTex);
+      let gsl_tmp_20 = pattern_squareWave(p.x, 20.0, noiseTex);
+      let gsl_tmp_21 = pattern_squareWave(p.y, 20.0, noiseTex);
       let gsl_tmp_23 = gsl_tmp_20 + gsl_tmp_21 - 2.0 * gsl_tmp_20 * gsl_tmp_21;
-      let gsl_tmp_22 = texture_squareWave(p.z, 20.0, noiseTex);
+      let gsl_tmp_22 = pattern_squareWave(p.z, 20.0, noiseTex);
       gsl_simpleValue_2 = mix(gsl_simpleValue_2, color_mixOklab(color_white, color_black, gsl_tmp_23 + gsl_tmp_22 - 2.0 * gsl_tmp_23 * gsl_tmp_22, noiseTex), gsl_simpleDetail);
     }
     return vec4<f32>(gsl_simpleValue_2, 1.0);
@@ -219,7 +219,7 @@ fn gsl_colorField(p: vec3<f32>, time: f32, gsl_colorIdx: u32, noiseTex: texture_
     if (gsl_simpleDetail > 0.0) {
       let color_white = vec3<f32>(1.0, 1.0, 1.0);
       let color_teal = vec3<f32>(0.0, 0.5, 0.5);
-      gsl_simpleValue_3 = mix(gsl_simpleValue_3, color_mixOklab(color_white, color_teal, texture_fadeTo(texture_coverageLine(noise_cellularEdgesZBlend(p, 5.0, 2.5, noiseTex), 1.0, noiseTex), 0.228, 5.0, noiseTex), noiseTex), gsl_simpleDetail);
+      gsl_simpleValue_3 = mix(gsl_simpleValue_3, color_mixOklab(color_white, color_teal, pattern_fadeTo(pattern_coverageLine(noise_cellularEdgesZBlend(p, 5.0, 2.5, noiseTex), 1.0, noiseTex), 0.228, 5.0, noiseTex), noiseTex), gsl_simpleDetail);
     }
     let skinColor = gsl_simpleValue_3;
     return vec4<f32>(skinColor, 1.0);

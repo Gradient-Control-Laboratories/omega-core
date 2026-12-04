@@ -25,7 +25,7 @@ rel = thread.maleSinRelief(6.0, 1.0, 5.0, -5.0);
 shaftDisp = (length(p.xy) - 3.0) - rel;
 mal = thread.maleSin(6.0, 1.0);
 partMin = (thread.minorDia(6.0, 1.0) / 2.0 - length(p.xy)) - thread.femaleSinRelief(6.0, 1.0, 5.0, -5.0);
-voidMin = neg(thread.femaleSin(6.0, 1.0));
+voidMin = -thread.femaleSin(6.0, 1.0);
 femMin = thread.femaleSinRelief(6.0, 1.0, 5.0, -5.0);
 return mal;
 `

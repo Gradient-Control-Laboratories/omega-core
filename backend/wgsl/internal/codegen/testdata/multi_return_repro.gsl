@@ -13,7 +13,7 @@ armPortXThicknessB = 0.4;
 intersectRound2(d1, d2, k) {
   c1 = max(d1 + k, 0);
   c2 = max(d2 + k, 0);
-  return min(neg(k), max(d1, d2)) + length([c1, c2]);
+  return min(-k, max(d1, d2)) + length([c1, c2]);
 }
 
 armPortFoldedXY() {

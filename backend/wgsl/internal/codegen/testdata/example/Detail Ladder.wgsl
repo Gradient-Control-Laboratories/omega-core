@@ -112,23 +112,23 @@ fn ease_quadratic(t: f32, noiseTex: texture_3d<f32>) -> f32 {
   return t * t * (3.0 - 2.0 * t);
 }
 
-fn texture_mask(field: f32, edge: f32, width: f32, noiseTex: texture_3d<f32>) -> f32 {
+fn pattern_mask(field: f32, edge: f32, width: f32, noiseTex: texture_3d<f32>) -> f32 {
   let t = clamp((field - edge) / width * 0.5 + 0.5, 0.0, 1.0);
   return ease_quadratic(t, noiseTex);
 }
 
-fn texture_coverageDisc(gsl_var_distance: f32, radius: f32, noiseTex: texture_3d<f32>) -> f32 {
+fn pattern_coverageDisc(gsl_var_distance: f32, radius: f32, noiseTex: texture_3d<f32>) -> f32 {
   let drawn = max(radius, 0.5 * gsl_pw);
   let soft = max(0.5 * gsl_pw, 0.01 * radius);
-  return (1.0 - texture_mask(gsl_var_distance, drawn, soft, noiseTex)) * radius / drawn * radius / drawn;
+  return (1.0 - pattern_mask(gsl_var_distance, drawn, soft, noiseTex)) * radius / drawn * radius / drawn;
 }
 
-fn texture_fadeDetail(size: f32, noiseTex: texture_3d<f32>) -> f32 {
-  return 1.0 - texture_mask(gsl_pw, 0.375 * size, 0.125 * size, noiseTex);
+fn pattern_fadeDetail(size: f32, noiseTex: texture_3d<f32>) -> f32 {
+  return 1.0 - pattern_mask(gsl_pw, 0.375 * size, 0.125 * size, noiseTex);
 }
 
-fn texture_fadeTo(gsl_var_value: f32, mean: f32, size: f32, noiseTex: texture_3d<f32>) -> f32 {
-  return mean + (gsl_var_value - mean) * texture_fadeDetail(size, noiseTex);
+fn pattern_fadeTo(gsl_var_value: f32, mean: f32, size: f32, noiseTex: texture_3d<f32>) -> f32 {
+  return mean + (gsl_var_value - mean) * pattern_fadeDetail(size, noiseTex);
 }
 
 fn gsl_remap_3(p: vec3<f32>, material_brushedMetal: mat4x4<f32>, noiseTex: texture_3d<f32>) -> vec3<f32> {
@@ -139,7 +139,7 @@ fn gsl_remap_3(p: vec3<f32>, material_brushedMetal: mat4x4<f32>, noiseTex: textu
   let gsl_tmp_15 = domain_repeatCentered(p.xy, vec2<f32>(1.7320508, 3.0), noiseTex);
   let gsl_tmp_19 = select(gsl_tmp_16, gsl_tmp_15, dot(gsl_tmp_15, gsl_tmp_15) < dot(gsl_tmp_16, gsl_tmp_16));
   let gsl_tmp_21 = select(gsl_tmp_20, gsl_tmp_19, dot(gsl_tmp_19, gsl_tmp_19) < dot(gsl_tmp_20, gsl_tmp_20));
-  let gsl_tmp_25 = vec3<f32>(0.6151075, -0.05253712, -0.094294235) + vec3<f32>(0.38489252, 0.05253712, 0.09429427) * texture_fadeTo(texture_coverageDisc(length(vec3<f32>(gsl_tmp_21.x, gsl_tmp_21.y, p.z).xy), 0.25, noiseTex), 0.15114996, 1.0, noiseTex);
+  let gsl_tmp_25 = vec3<f32>(0.6151075, -0.05253712, -0.094294235) + vec3<f32>(0.38489252, 0.05253712, 0.09429427) * pattern_fadeTo(pattern_coverageDisc(length(vec3<f32>(gsl_tmp_21.x, gsl_tmp_21.y, p.z).xy), 0.25, noiseTex), 0.15114996, 1.0, noiseTex);
   let gsl_tmp_26 = gsl_tmp_25.x + 0.39633778 * gsl_tmp_25.y + 0.21580376 * gsl_tmp_25.z;
   let gsl_tmp_27 = gsl_tmp_25.x - 0.105561346 * gsl_tmp_25.y - 0.06385417 * gsl_tmp_25.z;
   let gsl_tmp_28 = gsl_tmp_25.x - 0.08948418 * gsl_tmp_25.y - 1.2914855 * gsl_tmp_25.z;
@@ -170,7 +170,7 @@ fn gsl_remap_6(p: vec3<f32>, material_brushedMetal: mat4x4<f32>, color_gray: vec
   let gsl_tmp_48 = domain_repeatCentered(p.xy, vec2<f32>(3.4641016, 6.0), noiseTex);
   let gsl_tmp_52 = select(gsl_tmp_49, gsl_tmp_48, dot(gsl_tmp_48, gsl_tmp_48) < dot(gsl_tmp_49, gsl_tmp_49));
   let gsl_tmp_54 = select(gsl_tmp_53, gsl_tmp_52, dot(gsl_tmp_52, gsl_tmp_52) < dot(gsl_tmp_53, gsl_tmp_53));
-  let gsl_tmp_58 = vec3<f32>(0.6151075, -0.05253712, -0.094294235) + vec3<f32>(0.38489252, 0.05253712, 0.09429427) * texture_fadeTo(texture_coverageDisc(length(vec3<f32>(gsl_tmp_54.x, gsl_tmp_54.y, p.z).xy), 0.5, noiseTex), 0.15114996, 2.0, noiseTex);
+  let gsl_tmp_58 = vec3<f32>(0.6151075, -0.05253712, -0.094294235) + vec3<f32>(0.38489252, 0.05253712, 0.09429427) * pattern_fadeTo(pattern_coverageDisc(length(vec3<f32>(gsl_tmp_54.x, gsl_tmp_54.y, p.z).xy), 0.5, noiseTex), 0.15114996, 2.0, noiseTex);
   let gsl_tmp_59 = gsl_tmp_58.x + 0.39633778 * gsl_tmp_58.y + 0.21580376 * gsl_tmp_58.z;
   let gsl_tmp_60 = gsl_tmp_58.x - 0.105561346 * gsl_tmp_58.y - 0.06385417 * gsl_tmp_58.z;
   let gsl_tmp_61 = gsl_tmp_58.x - 0.08948418 * gsl_tmp_58.y - 1.2914855 * gsl_tmp_58.z;
@@ -197,7 +197,7 @@ fn gsl_remap_9(p: vec3<f32>, material_brushedMetal: mat4x4<f32>, color_gray: vec
   let gsl_tmp_81 = domain_repeatCentered(p.xy, vec2<f32>(6.928203, 12.0), noiseTex);
   let gsl_tmp_85 = select(gsl_tmp_82, gsl_tmp_81, dot(gsl_tmp_81, gsl_tmp_81) < dot(gsl_tmp_82, gsl_tmp_82));
   let gsl_tmp_87 = select(gsl_tmp_86, gsl_tmp_85, dot(gsl_tmp_85, gsl_tmp_85) < dot(gsl_tmp_86, gsl_tmp_86));
-  let gsl_tmp_91 = vec3<f32>(0.6151075, -0.05253712, -0.094294235) + vec3<f32>(0.38489252, 0.05253712, 0.09429427) * texture_fadeTo(texture_coverageDisc(length(vec3<f32>(gsl_tmp_87.x, gsl_tmp_87.y, p.z).xy), 1.0, noiseTex), 0.15114996, 4.0, noiseTex);
+  let gsl_tmp_91 = vec3<f32>(0.6151075, -0.05253712, -0.094294235) + vec3<f32>(0.38489252, 0.05253712, 0.09429427) * pattern_fadeTo(pattern_coverageDisc(length(vec3<f32>(gsl_tmp_87.x, gsl_tmp_87.y, p.z).xy), 1.0, noiseTex), 0.15114996, 4.0, noiseTex);
   let gsl_tmp_92 = gsl_tmp_91.x + 0.39633778 * gsl_tmp_91.y + 0.21580376 * gsl_tmp_91.z;
   let gsl_tmp_93 = gsl_tmp_91.x - 0.105561346 * gsl_tmp_91.y - 0.06385417 * gsl_tmp_91.z;
   let gsl_tmp_94 = gsl_tmp_91.x - 0.08948418 * gsl_tmp_91.y - 1.2914855 * gsl_tmp_91.z;
@@ -224,7 +224,7 @@ fn gsl_remap_12(p: vec3<f32>, material_brushedMetal: mat4x4<f32>, color_gray: ve
   let gsl_tmp_114 = domain_repeatCentered(p.xy, vec2<f32>(13.856406, 24.0), noiseTex);
   let gsl_tmp_118 = select(gsl_tmp_115, gsl_tmp_114, dot(gsl_tmp_114, gsl_tmp_114) < dot(gsl_tmp_115, gsl_tmp_115));
   let gsl_tmp_120 = select(gsl_tmp_119, gsl_tmp_118, dot(gsl_tmp_118, gsl_tmp_118) < dot(gsl_tmp_119, gsl_tmp_119));
-  let gsl_tmp_124 = vec3<f32>(0.6151075, -0.05253712, -0.094294235) + vec3<f32>(0.38489252, 0.05253712, 0.09429427) * texture_fadeTo(texture_coverageDisc(length(vec3<f32>(gsl_tmp_120.x, gsl_tmp_120.y, p.z).xy), 2.0, noiseTex), 0.15114996, 8.0, noiseTex);
+  let gsl_tmp_124 = vec3<f32>(0.6151075, -0.05253712, -0.094294235) + vec3<f32>(0.38489252, 0.05253712, 0.09429427) * pattern_fadeTo(pattern_coverageDisc(length(vec3<f32>(gsl_tmp_120.x, gsl_tmp_120.y, p.z).xy), 2.0, noiseTex), 0.15114996, 8.0, noiseTex);
   let gsl_tmp_125 = gsl_tmp_124.x + 0.39633778 * gsl_tmp_124.y + 0.21580376 * gsl_tmp_124.z;
   let gsl_tmp_126 = gsl_tmp_124.x - 0.105561346 * gsl_tmp_124.y - 0.06385417 * gsl_tmp_124.z;
   let gsl_tmp_127 = gsl_tmp_124.x - 0.08948418 * gsl_tmp_124.y - 1.2914855 * gsl_tmp_124.z;
@@ -251,7 +251,7 @@ fn gsl_remap_15(p: vec3<f32>, material_brushedMetal: mat4x4<f32>, color_gray: ve
   let gsl_tmp_147 = domain_repeatCentered(p.xy, vec2<f32>(27.712812, 48.0), noiseTex);
   let gsl_tmp_151 = select(gsl_tmp_148, gsl_tmp_147, dot(gsl_tmp_147, gsl_tmp_147) < dot(gsl_tmp_148, gsl_tmp_148));
   let gsl_tmp_153 = select(gsl_tmp_152, gsl_tmp_151, dot(gsl_tmp_151, gsl_tmp_151) < dot(gsl_tmp_152, gsl_tmp_152));
-  let gsl_tmp_157 = vec3<f32>(0.6151075, -0.05253712, -0.094294235) + vec3<f32>(0.38489252, 0.05253712, 0.09429427) * texture_fadeTo(texture_coverageDisc(length(vec3<f32>(gsl_tmp_153.x, gsl_tmp_153.y, p.z).xy), 4.0, noiseTex), 0.15114996, 16.0, noiseTex);
+  let gsl_tmp_157 = vec3<f32>(0.6151075, -0.05253712, -0.094294235) + vec3<f32>(0.38489252, 0.05253712, 0.09429427) * pattern_fadeTo(pattern_coverageDisc(length(vec3<f32>(gsl_tmp_153.x, gsl_tmp_153.y, p.z).xy), 4.0, noiseTex), 0.15114996, 16.0, noiseTex);
   let gsl_tmp_158 = gsl_tmp_157.x + 0.39633778 * gsl_tmp_157.y + 0.21580376 * gsl_tmp_157.z;
   let gsl_tmp_159 = gsl_tmp_157.x - 0.105561346 * gsl_tmp_157.y - 0.06385417 * gsl_tmp_157.z;
   let gsl_tmp_160 = gsl_tmp_157.x - 0.08948418 * gsl_tmp_157.y - 1.2914855 * gsl_tmp_157.z;
@@ -274,15 +274,15 @@ fn gsl_remap_17(p: vec3<f32>, material_brushedMetal: mat4x4<f32>, color_gray: ve
   return gslCarry2;
 }
 
-fn texture_squareWaveIntegral(x: f32, period: f32, noiseTex: texture_3d<f32>) -> f32 {
+fn pattern_squareWaveIntegral(x: f32, period: f32, noiseTex: texture_3d<f32>) -> f32 {
   let whole = floor(x / period);
   return whole * 0.5 * period + max(x - whole * period - 0.5 * period, 0.0);
 }
 
-fn texture_squareWave(x: f32, period: f32, noiseTex: texture_3d<f32>) -> f32 {
+fn pattern_squareWave(x: f32, period: f32, noiseTex: texture_3d<f32>) -> f32 {
   let exact = select(1.0, 0.0, fract(x / period) < 0.5);
   let width = gsl_pw;
-  let averaged = (texture_squareWaveIntegral(x + 0.5 * width, period, noiseTex) - texture_squareWaveIntegral(x - 0.5 * width, period, noiseTex)) / max(width, 0.000001);
+  let averaged = (pattern_squareWaveIntegral(x + 0.5 * width, period, noiseTex) - pattern_squareWaveIntegral(x - 0.5 * width, period, noiseTex)) / max(width, 0.000001);
   return select(exact, averaged, width > 0.0001 * period);
 }
 
@@ -510,10 +510,10 @@ fn noise_gradientLattice(q: vec3<f32>, noiseTex: texture_3d<f32>) -> f32 {
 fn playful_checkerboard(p: vec3<f32>, cellSize: f32, colorA: vec3<f32>, colorB: vec3<f32>, noiseTex: texture_3d<f32>) -> vec3<f32> {
   var gsl_simpleValue = color_mixOklab(colorA, colorB, 0.5, noiseTex);
   if (gsl_simpleDetail > 0.0) {
-    let x = texture_squareWave(p.x, 2.0 * cellSize, noiseTex);
-    let y = texture_squareWave(p.y, 2.0 * cellSize, noiseTex);
+    let x = pattern_squareWave(p.x, 2.0 * cellSize, noiseTex);
+    let y = pattern_squareWave(p.y, 2.0 * cellSize, noiseTex);
     let xy = x + y - 2.0 * x * y;
-    let z = texture_squareWave(p.z, 2.0 * cellSize, noiseTex);
+    let z = pattern_squareWave(p.z, 2.0 * cellSize, noiseTex);
     let odd = xy + z - 2.0 * xy * z;
     gsl_simpleValue = mix(gsl_simpleValue, color_mixOklab(colorA, colorB, odd, noiseTex), gsl_simpleDetail);
   }

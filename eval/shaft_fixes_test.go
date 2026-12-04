@@ -99,7 +99,7 @@ func fixesShader(t *testing.T, doc string) string {
 func TestShaftFixes_TurnedPartBoxGrowsLinearly(t *testing.T) {
 	sizes := make([]int, 4)
 	for depth := 1; depth <= 3; depth++ {
-		shape := "box([neg(r), neg(2.0 * r), neg(3.0 * r)], [r, 2.0 * r, 3.0 * r])"
+		shape := "box([-r, -(2.0 * r), -(3.0 * r)], [r, 2.0 * r, 3.0 * r])"
 		for k, turn := range []string{"rotateX", "rotateY", "rotateZ"}[:depth] {
 			shape = fmt.Sprintf("transform.%s(%s, %s)", turn, shape, []string{"a", "b", "c"}[k])
 		}
@@ -202,12 +202,12 @@ func TestShaftFixes_SegmentSectionEvaluatedOnce(t *testing.T) {
 		name     string
 		maxBytes int
 	}{
-		{"shaft_pinion", 45000}, // was 87,263 B before vec4 segment return
-		{"shaft_hobbed", 40000}, // was 50,963 B before vec4 segment return; includes .simple stand-in across remap
+		{"pinion", 45000}, // was 87,263 B before vec4 segment return
+		{"hobbed", 40000}, // was 50,963 B before vec4 segment return; includes .simple stand-in across remap
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			src, err := os.ReadFile("../examples/" + tc.name + ".gsl")
+			src, err := os.ReadFile("../examples/shaft/" + tc.name + ".gsl")
 			if err != nil {
 				t.Fatal(err)
 			}

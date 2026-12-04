@@ -6,17 +6,17 @@ fn ease_quadratic(t: f32, noiseTex: texture_3d<f32>) -> f32 {
   return t * t * (3.0 - 2.0 * t);
 }
 
-fn texture_mask(field: f32, edge: f32, width: f32, noiseTex: texture_3d<f32>) -> f32 {
+fn pattern_mask(field: f32, edge: f32, width: f32, noiseTex: texture_3d<f32>) -> f32 {
   let t = clamp((field - edge) / width * 0.5 + 0.5, 0.0, 1.0);
   return ease_quadratic(t, noiseTex);
 }
 
-fn texture_fadeDetail(size: f32, noiseTex: texture_3d<f32>) -> f32 {
-  return 1.0 - texture_mask(gsl_pw, 0.375 * size, 0.125 * size, noiseTex);
+fn pattern_fadeDetail(size: f32, noiseTex: texture_3d<f32>) -> f32 {
+  return 1.0 - pattern_mask(gsl_pw, 0.375 * size, 0.125 * size, noiseTex);
 }
 
 fn texture_reliefRoughness(roughness: f32, slope: f32, size: f32, noiseTex: texture_3d<f32>) -> f32 {
-  return sqrt(roughness * roughness + (1.0 - texture_fadeDetail(size, noiseTex) * gsl_dispDrawn) * slope * slope);
+  return sqrt(roughness * roughness + (1.0 - pattern_fadeDetail(size, noiseTex) * gsl_dispDrawn) * slope * slope);
 }
 
 fn material_make(rough: f32, metal: f32, index: f32, noiseTex: texture_3d<f32>) -> mat4x4<f32> {
@@ -107,7 +107,7 @@ fn animated_rainRing(r: f32, age: f32, dropSize: f32, noiseTex: texture_3d<f32>)
   let a = max(age, 0.001);
   let k = r / (1.5 * a) * r / (1.5 * a) / 72800.0;
   let amplitude = 0.1 * dropSize * dropSize / (dropSize + r) * exp(-2.0 * k * k * a);
-  let calm = texture_mask(r / a, 177.0, 30.0, noiseTex);
+  let calm = pattern_mask(r / a, 177.0, 30.0, noiseTex);
   return amplitude * calm * cos(r * r * r / (491400.0 * a * a));
 }
 
@@ -120,7 +120,7 @@ fn animated_rain_gsl_anon(p: vec3<f32>, base: vec3<f32>, time: f32, period: f32,
   let x = p.x - (cell.x + spot.x) * cellSize;
   let y = p.y - (cell.y + spot.y) * cellSize;
   let r = sqrt(x * x + y * y);
-  let fade = 1.0 - texture_mask(r, 48.0, 9.0, noiseTex);
+  let fade = 1.0 - pattern_mask(r, 48.0, 9.0, noiseTex);
   return acc + fade * animated_rainRing(r, fract(cycles) * period, dropSize, noiseTex);
 }
 
@@ -137,7 +137,7 @@ fn animated_rain(p: vec3<f32>, time: f32, intensity: f32, dropSize: f32, noiseTe
     let relief = gsl_fold;
     let ringSize = 3.0 * dropSize;
     let water = material_make(sqrt(texture_reliefRoughness(0.0004, 30.0 * abs(relief) / ringSize, ringSize, noiseTex)), 0.0, 1.33, noiseTex);
-    let gsl_simpleFull = material_withDisplacement(water, relief * texture_fadeDetail(ringSize, noiseTex), noiseTex);
+    let gsl_simpleFull = material_withDisplacement(water, relief * pattern_fadeDetail(ringSize, noiseTex), noiseTex);
     gsl_simpleValue = mat4x4<f32>(mix(gsl_simpleValue[0], gsl_simpleFull[0], gsl_simpleDetail), mix(gsl_simpleValue[1], gsl_simpleFull[1], gsl_simpleDetail), mix(gsl_simpleValue[2], gsl_simpleFull[2], gsl_simpleDetail), mix(gsl_simpleValue[3], gsl_simpleFull[3], gsl_simpleDetail));
   }
   let pool = gsl_simpleValue;
@@ -155,8 +155,8 @@ fn animated_mudBubble(r: f32, phase: f32, cycle: f32, size: f32, thinness: f32, 
   let rim = 0.25 * radius * exp(-((r - radius) / (0.25 * radius)) * (r - radius) / (0.25 * radius));
   let age = max(phase - 0.8, 0.0) * cycle;
   let relax = exp(-age / (cycle * (0.02 + 0.6 * (1.0 - thinness))));
-  let front = texture_mask(radius + 150.0 * age - r, 0.0, 0.5, noiseTex);
-  let rings = thinness * 0.1 * radius * cos(6.2831855 * (r - 150.0 * age) / (0.6 * radius)) * exp(-age / 0.3) * front * texture_mask(r, radius, 0.2 * radius, noiseTex);
+  let front = pattern_mask(radius + 150.0 * age - r, 0.0, 0.5, noiseTex);
+  let rings = thinness * 0.1 * radius * cos(6.2831855 * (r - 150.0 * age) / (0.6 * radius)) * exp(-age / 0.3) * front * pattern_mask(r, radius, 0.2 * radius, noiseTex);
   let swell = clamp(phase / 0.8, 0.0, 1.0);
   let grown = radius * pow(swell, 0.33);
   let inside = max(1.0 - r / max(grown, 0.001) * r / max(grown, 0.001), 0.0);
@@ -183,7 +183,7 @@ fn animated_mudPot(p: vec3<f32>, time: f32, bubbleSize: f32, period: f32, thinne
     gsl_fold = animated_mudPot_gsl_anon(p, base, cellSize, period, time, bubbleSize, thinness, gsl_fold, f32(gsl_i), noiseTex);
   }
   let found = gsl_fold;
-  let dry = texture_mask(found.y / cellSize, 0.55, 0.15, noiseTex);
+  let dry = pattern_mask(found.y / cellSize, 0.55, 0.15, noiseTex);
   var gsl_simpleValue = material_withDisplacement(mat4x4<f32>(vec4<f32>(0.25855, 0.0, 1.4167, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)), 0.003 * bubbleSize, noiseTex);
   if (gsl_simpleDetail > 0.0) {
     let gsl_simpleFull = material_withDisplacement(material_blend(mat4x4<f32>(vec4<f32>(0.15, 0.0, 1.4, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)), mat4x4<f32>(vec4<f32>(0.8, 0.0, 1.5, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)), dry, noiseTex), found.x, noiseTex);
@@ -203,9 +203,9 @@ fn animated_mudPot(p: vec3<f32>, time: f32, bubbleSize: f32, period: f32, thinne
   return gsl_result;
 }
 
-fn gsl_shapeParts(p: vec3<f32>, time: f32, gsl_param_10_26: f32, gsl_param_14_25: f32, noiseTex: texture_3d<f32>) -> array<f32, 2> {
+fn gsl_shapeParts(p: vec3<f32>, time: f32, gsl_param_9_26: f32, gsl_param_13_25: f32, noiseTex: texture_3d<f32>) -> array<f32, 2> {
   gsl_partNear = vec3<f32>(1e10, 1e10, 1e10);
-  let rainfall = gsl_param_10_26;
+  let rainfall = gsl_param_9_26;
   let gsl_result = animated_rain(p, time, rainfall, 2.0, noiseTex);
   let rainHeight = gsl_result.v_3;
   let gsl_partLo = vec3<f32>(-28.0 - max(rainHeight, 0.0), -12.0 - max(rainHeight, 0.0), -4.0 - max(rainHeight, 0.0));
@@ -219,7 +219,7 @@ fn gsl_shapeParts(p: vec3<f32>, time: f32, gsl_param_10_26: f32, gsl_param_14_25
     if (abs(gsl_part) < gsl_partNear.x) { gsl_partNear = vec3<f32>(abs(gsl_part), gsl_partVanish.zw); }
   }
   let rain = gsl_part;
-  let thinness = gsl_param_14_25;
+  let thinness = gsl_param_13_25;
   let gsl_result_2 = animated_mudPot(p, time, 6.0, 2.0, thinness, noiseTex);
   let mudHeight = gsl_result_2.v_3;
   let gsl_partLo_2 = vec3<f32>(4.0 - max(mudHeight, 0.0), -12.0 - max(mudHeight, 0.0), -4.0 - max(mudHeight, 0.0));
@@ -236,36 +236,36 @@ fn gsl_shapeParts(p: vec3<f32>, time: f32, gsl_param_10_26: f32, gsl_param_14_25
   return array<f32, 2>(rain, mud);
 }
 
-fn sdShape(p: vec3<f32>, time: f32, gsl_param_10_26: f32, gsl_param_14_25: f32, noiseTex: texture_3d<f32>) -> gsl_shape {
-  let gsl_d = gsl_shapeParts(p, time, gsl_param_10_26, gsl_param_14_25, noiseTex);
+fn sdShape(p: vec3<f32>, time: f32, gsl_param_9_26: f32, gsl_param_13_25: f32, noiseTex: texture_3d<f32>) -> gsl_shape {
+  let gsl_d = gsl_shapeParts(p, time, gsl_param_9_26, gsl_param_13_25, noiseTex);
   let gsl_s1 = gsl_shape(gsl_d[0], 1u);
   let gsl_s2 = gsl_shape(gsl_d[1], 2u);
   return gsl_min(gsl_s1, gsl_s2);
 }
-fn gsl_colorField(p: vec3<f32>, time: f32, gsl_colorIdx: u32, gsl_param_10_26: f32, gsl_param_14_25: f32, noiseTex: texture_3d<f32>) -> vec4<f32> {
+fn gsl_colorField(p: vec3<f32>, time: f32, gsl_colorIdx: u32, gsl_param_9_26: f32, gsl_param_13_25: f32, noiseTex: texture_3d<f32>) -> vec4<f32> {
   if (gsl_colorIdx == 1u) {
-    let rainfall = gsl_param_10_26;
+    let rainfall = gsl_param_9_26;
     let gsl_result = animated_rain(p, time, rainfall, 2.0, noiseTex);
     let rainColor = gsl_result.v_2;
     return vec4<f32>(rainColor, 1.0);
   }
   if (gsl_colorIdx == 2u) {
-    let thinness = gsl_param_14_25;
+    let thinness = gsl_param_13_25;
     let gsl_result_2 = animated_mudPot(p, time, 6.0, 2.0, thinness, noiseTex);
     let mudColor = gsl_result_2.v_2;
     return vec4<f32>(mudColor, 1.0);
   }
   return vec4<f32>(0.0, 0.0, 0.0, 0.0);
 }
-fn gsl_materialField(p: vec3<f32>, time: f32, gsl_materialIdx: u32, gsl_param_10_26: f32, gsl_param_14_25: f32, noiseTex: texture_3d<f32>) -> gsl_material {
+fn gsl_materialField(p: vec3<f32>, time: f32, gsl_materialIdx: u32, gsl_param_9_26: f32, gsl_param_13_25: f32, noiseTex: texture_3d<f32>) -> gsl_material {
   if (gsl_materialIdx == 1u) {
-    let rainfall = gsl_param_10_26;
+    let rainfall = gsl_param_9_26;
     let gsl_result = animated_rain(p, time, rainfall, 2.0, noiseTex);
     let rainMat = gsl_result.v_1;
     let gsl_m = rainMat; return gsl_material(gsl_m[0], gsl_m[1], gsl_m[2], gsl_m[3], 1.0);
   }
   if (gsl_materialIdx == 2u) {
-    let thinness = gsl_param_14_25;
+    let thinness = gsl_param_13_25;
     let gsl_result_2 = animated_mudPot(p, time, 6.0, 2.0, thinness, noiseTex);
     let mudMat = gsl_result_2.v_1;
     let gsl_m = mudMat; return gsl_material(gsl_m[0], gsl_m[1], gsl_m[2], gsl_m[3], 1.0);
@@ -295,11 +295,11 @@ var<private> gsl_simpleDetail: f32 = 1.0;
 
 var<private> gsl_dispDrawn: f32 = 0.0;
 
-fn gsl_heights(p: vec3<f32>, time: f32, gsl_param_10_26: f32, gsl_param_14_25: f32, noiseTex: texture_3d<f32>) -> array<vec2<f32>, 2> {
-  let rainfall = gsl_param_10_26;
+fn gsl_heights(p: vec3<f32>, time: f32, gsl_param_9_26: f32, gsl_param_13_25: f32, noiseTex: texture_3d<f32>) -> array<vec2<f32>, 2> {
+  let rainfall = gsl_param_9_26;
   let gsl_result = animated_rain(p, time, rainfall, 2.0, noiseTex);
   let rainMat = gsl_result.v_1;
-  let thinness = gsl_param_14_25;
+  let thinness = gsl_param_13_25;
   let gsl_result_2 = animated_mudPot(p, time, 6.0, 2.0, thinness, noiseTex);
   let mudMat = gsl_result_2.v_1;
   let gsl_v0 = rainMat[2];
@@ -307,9 +307,9 @@ fn gsl_heights(p: vec3<f32>, time: f32, gsl_param_10_26: f32, gsl_param_14_25: f
   return array<vec2<f32>, 2>(vec2<f32>(gsl_v0.z, gsl_v0.w), vec2<f32>(gsl_v1.z, gsl_v1.w));
 }
 
-fn gsl_sdShapeDisplaced(p: vec3<f32>, time: f32, gsl_dispK: f32, gsl_buildK: f32, gsl_param_10_26: f32, gsl_param_14_25: f32, noiseTex: texture_3d<f32>) -> gsl_shape {
-  let gsl_d = gsl_shapeParts(p, time, gsl_param_10_26, gsl_param_14_25, noiseTex);
-  let gsl_h = gsl_heights(p, time, gsl_param_10_26, gsl_param_14_25, noiseTex);
+fn gsl_sdShapeDisplaced(p: vec3<f32>, time: f32, gsl_dispK: f32, gsl_buildK: f32, gsl_param_9_26: f32, gsl_param_13_25: f32, noiseTex: texture_3d<f32>) -> gsl_shape {
+  let gsl_d = gsl_shapeParts(p, time, gsl_param_9_26, gsl_param_13_25, noiseTex);
+  let gsl_h = gsl_heights(p, time, gsl_param_9_26, gsl_param_13_25, noiseTex);
   let gsl_s1 = gsl_shape(gsl_d[0] - (gsl_h[0].x - gsl_h[0].y) * gsl_dispK - gsl_h[0].y * gsl_buildK, 1u);
   let gsl_s2 = gsl_shape(gsl_d[1] - (gsl_h[1].x - gsl_h[1].y) * gsl_dispK - gsl_h[1].y * gsl_buildK, 2u);
   return gsl_min(gsl_s1, gsl_s2);
