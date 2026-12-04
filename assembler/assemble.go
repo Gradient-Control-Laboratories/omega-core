@@ -15,6 +15,7 @@ import (
 	"github.com/Gradient-Control-Laboratories/omega-core/internal/assembler/constspec"
 	"github.com/Gradient-Control-Laboratories/omega-core/internal/assembler/deadcode"
 	"github.com/Gradient-Control-Laboratories/omega-core/internal/assembler/inline"
+	"github.com/Gradient-Control-Laboratories/omega-core/internal/assembler/lift"
 	"github.com/Gradient-Control-Laboratories/omega-core/internal/assembler/listlen"
 	"github.com/Gradient-Control-Laboratories/omega-core/internal/assembler/listsize"
 	"github.com/Gradient-Control-Laboratories/omega-core/internal/assembler/property"
@@ -556,6 +557,19 @@ func optimizeProgram(prog *program.Program, o *options, srcMgr source.Manager) (
 		}
 		if modSpec {
 			modifiedAny = true
+		}
+
+		// 3c. Opt-in: move what a function computes from its parameters alone
+		// to its callers, where the next inline and fold reduce it to a number
+		// wherever the arguments are constant
+		if o.parameterLift {
+			modLift, err := lift.Transform(prog)
+			if err != nil {
+				return nil, err
+			}
+			if modLift {
+				modifiedAny = true
+			}
 		}
 
 		// 4. Re-link and type-check before lowering

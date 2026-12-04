@@ -26,6 +26,7 @@ type options struct {
 	progressFn            progress.Callback
 	analyticGradient      bool
 	conditionDerivatives  bool
+	parameterLift         bool
 }
 
 // WithParser supplies a custom package parser (such as parser.CachingParser.ParsePackage)
@@ -212,6 +213,18 @@ func WithAnalyticGradient() Option {
 func WithConditionDerivatives() Option {
 	return func(o *options) {
 		o.conditionDerivatives = true
+	}
+}
+
+// WithParameterLift moves what a function computes from its parameters alone
+// out to its callers (internal/assembler/lift), so a catalog lookup or a
+// gear's constants, written inside a function that reads p, are folded where
+// the call's arguments are constant instead of evaluated at every point.
+// Experimental and off by default: the field is the same, the program that
+// computes it is not.
+func WithParameterLift() Option {
+	return func(o *options) {
+		o.parameterLift = true
 	}
 }
 
