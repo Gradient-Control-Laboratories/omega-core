@@ -300,10 +300,6 @@ func buildPrimitiveCall(
 		}
 	}
 
-	if msg, deprecated := deprecatedLogicalCallWarning(primFunc.Name); deprecated {
-		warnSpan(buildScope, pos, endPos, msg)
-	}
-
 	// GSL atan with 2 arguments maps to the Operation_ATAN2 operation
 	primOperation := primFunc.Op
 	if primOperation == program.Operation_ATAN && len(arguments) == 2 {

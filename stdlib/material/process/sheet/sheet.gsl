@@ -16,7 +16,8 @@
 // Doc convention follows builtin/base.gsl: `///` lines are public docs.
 
 import "material";
-import "texture";
+import "material/texture";
+import "pattern";
 import "noise";
 import "color";
 import "material/bulk/metal";
@@ -39,7 +40,7 @@ hotRolled(baseMaterial, @color baseColor, @range(0, 1) flaking) {
   // fbmBump4 is scaled to its size, about a twelfth of it either way; the
   // threshold runs from above the field at flaking 0 to below it at 1.
   blotch = noise.fbmBump4(40, 0.5, 2.0) / 3.3 + noise.gradient(8) * 0.15;
-  flaked = texture.mask(blotch, 1.1 - 2.2 * f, 0.15);
+  flaked = pattern.mask(blotch, 1.1 - 2.2 * f, 0.15);
   scaled = material.withLay(material.withRoughness(material.withMetallic(baseMaterial, 0), 0.65), [0, 0, 0], 0);
   skin = material.blend(scaled, baseMaterial, flaked);
   skin.simple = material.blend(scaled, baseMaterial, f * f);
@@ -117,7 +118,7 @@ checkerPlate(baseMaterial, @color baseColor, @point origin, @direction(origin) a
 stuccoEmbossed(baseMaterial, @color baseColor, @range(1, 8) pebble, @range(0.05, 0.4) depth) {
   f1, f2, cell = noise.cellularCell(pebble);
   bump = clamp(1 - f1 / (0.6 * pebble), 0, 1);
-  height = depth * bump * bump * texture.fadeDetail(pebble);
+  height = depth * bump * bump * pattern.fadeDetail(pebble);
   return baseMaterial, baseColor, height + material.displacement(baseMaterial), 2 * depth / pebble;
 }
 

@@ -18,7 +18,8 @@
 // Doc convention follows builtin/base.gsl: `///` lines are public docs.
 
 import "material";
-import "texture";
+import "material/texture";
+import "pattern";
 import "noise";
 import "color";
 
@@ -31,11 +32,11 @@ openCell(@color foamColor, @range(0.2, 3) cellSize) {
   // Half the face: r / spacing is the cube root of 0.5 / 3.5.
   f1, f2, cell = noise.cellularCell(radius / 0.523);
   dome = f1 < radius ? sqrt(max(0, 1 - f1 * f1 / (radius * radius))) : 0;
-  pit = texture.fadeTo(texture.mask(radius - f1, 0, max(0.1 * cellSize, pixelSize())), 0.5, cellSize);
+  pit = pattern.fadeTo(pattern.mask(radius - f1, 0, max(0.1 * cellSize, pixelSize())), 0.5, cellSize);
   tone = foamColor * (1 - 0.45 * pit) * texture.grainShade(0.3 * cellSize, 0.06);
   tone.simple = foamColor * (1 - 0.45 * 0.5);
   // A hemisphere's mean over the face is 0.6 of the share inside it.
-  cut = material.withDisplacement(material.make(0.9, 0, 1.45), -0.4 * cellSize * dome * texture.fadeDetail(cellSize));
+  cut = material.withDisplacement(material.make(0.9, 0, 1.45), -0.4 * cellSize * dome * pattern.fadeDetail(cellSize));
   cut.simple = material.withDisplacement(material.make(0.9, 0, 1.45), -0.4 * cellSize * 0.6 * 0.5);
   return cut, tone, 0, 0;
 }
@@ -59,12 +60,12 @@ closedCell(@color foamColor, @range(0.2, 2) cellSize) {
 beaded(@color foamColor, @range(2, 8) beadSize) {
   f1, f2, cell = noise.cellularCell(beadSize);
   pick = noiseHash3(cell + [29, 5, 67]);
-  seam = 1 - texture.mask(f2 - f1, 0.08 * beadSize, max(0.03 * beadSize, pixelSize()));
+  seam = 1 - pattern.mask(f2 - f1, 0.08 * beadSize, max(0.03 * beadSize, pixelSize()));
   seamShare = 0.2;
-  tone = foamColor * (1 + 0.04 * (2 * pick.x - 1)) * (1 - 0.25 * texture.fadeTo(seam, seamShare, beadSize));
+  tone = foamColor * (1 + 0.04 * (2 * pick.x - 1)) * (1 - 0.25 * pattern.fadeTo(seam, seamShare, beadSize));
   tone.simple = foamColor * (1 - 0.25 * seamShare);
   crown = 0.0625 * beadSize * min(1, (f2 - f1) / (0.4 * beadSize));
-  fused = material.withDisplacement(material.make(0.5, 0, 1.6), crown * texture.fadeDetail(beadSize));
+  fused = material.withDisplacement(material.make(0.5, 0, 1.6), crown * pattern.fadeDetail(beadSize));
   fused.simple = material.withDisplacement(material.make(0.5, 0, 1.6), 0.0625 * beadSize * 0.6);
   return fused, tone, 0, 0;
 }

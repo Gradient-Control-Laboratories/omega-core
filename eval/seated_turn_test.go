@@ -21,7 +21,7 @@ func TestSeatedAtTurnsNotMirrors(t *testing.T) {
 
 	const doc = `
 up = fastener.seatedAt([1.0, 1.0, 1.0], vector.dirZ);
-down = fastener.seatedAt([1.0, 1.0, 1.0], neg(vector.dirZ));
+down = fastener.seatedAt([1.0, 1.0, 1.0], -vector.dirZ);
 return sphere(1.0);
 `
 	pt := [3]float64{2, 3, 4}

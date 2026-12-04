@@ -21,13 +21,14 @@ import (
 // told apart by name AND arity throughout, since a name's overloads are
 // distinct functions with distinct bodies and needs.
 type companions struct {
-	exp     *expansion                     // the run this registry belongs to; nil only in isolation
-	pkg     *program.Package               // the package whose functions these are
-	decls   map[string]*program.Operand    // package-level assignment bodies
-	funcs   map[string][]*program.Function // package-level functions (with overloads)
-	own     map[string]int                 // overloads per name declared by pkg itself, for naming
-	imports map[string]*namespace          // qualified imports, so a tangent can read vector.dirY
-	tainted map[string]bool                // fnKey of functions that transitively contain an operator
+	exp        *expansion                     // the run this registry belongs to; nil only in isolation
+	pkg        *program.Package               // the package whose functions these are
+	decls      map[string]*program.Operand    // package-level assignment bodies
+	multiDecls map[string]multiBinding        // package-level destructured assignment bindings
+	funcs      map[string][]*program.Function // package-level functions (with overloads)
+	own        map[string]int                 // overloads per name declared by pkg itself, for naming
+	imports    map[string]*namespace          // qualified imports, so a tangent can read vector.dirY
+	tainted    map[string]bool                // fnKey of functions that transitively contain an operator
 
 	generated  map[string]*companionFn // fnKey -> generated companion
 	needed     map[string]paramNeeds   // fnKey -> which params need which tangents
@@ -66,11 +67,12 @@ func (r callRef) key() string { return fnKey(r.name, r.argc) }
 func fnKey(name string, arity int) string { return fmt.Sprintf("%s/%d", name, arity) }
 
 func newCompanions(exp *expansion, pkg *program.Package, decls map[string]*program.Operand,
-	funcs map[string][]*program.Function, imports map[string]*namespace) *companions {
+	multiDecls map[string]multiBinding, funcs map[string][]*program.Function, imports map[string]*namespace) *companions {
 	c := &companions{
 		exp:        exp,
 		pkg:        pkg,
 		decls:      decls,
+		multiDecls: multiDecls,
 		funcs:      funcs,
 		own:        map[string]int{},
 		imports:    imports,
@@ -262,18 +264,30 @@ func (c *companions) ensure(fnName string, arity int) error {
 	for name, childFns := range collectFunctions(fn.FnTypes) {
 		mergedFuncs[name] = append(mergedFuncs[name], childFns...)
 	}
-	decls := merge(c.decls, collectAssignments(fn.Assignments))
+	localDecls := collectAssignments(fn.Assignments)
+	localMulti := collectMultiAssignments(fn.Assignments)
+	decls := merge(c.decls, localDecls)
+	multiDecls := mergeMulti(c.multiDecls, localMulti)
+	// Local destructuring shadows package single-value declarations and vice versa.
+	for name := range localMulti {
+		delete(decls, name)
+	}
+	for name := range localDecls {
+		delete(multiDecls, name)
+	}
 	// A parameter shadows a package declaration of the same name: Slider
 	// Mechanism's top-level `a` was differentiated in place of
 	// normalizeCurve's parameter a.
 	for _, p := range fn.Parameters {
 		delete(decls, p.Name)
+		delete(multiDecls, p.Name)
 	}
 	scoped := &derivative{
-		decls:   decls,
-		funcs:   mergedFuncs,
-		imports: c.imports,
-		params:  pts,
+		decls:      decls,
+		multiDecls: multiDecls,
+		funcs:      mergedFuncs,
+		imports:    c.imports,
+		params:     pts,
 	}
 	r := &rewriter{deriv: scoped, comp: c}
 	if c.names != nil {
@@ -558,6 +572,14 @@ func (c *companions) reachableParams(fn *program.Function) (paramNeeds, error) {
 		params[p.Name] = true
 	}
 	locals := collectAssignments(fn.Assignments)
+	for _, a := range fn.Assignments {
+		if a == nil || len(a.Variables) < 2 {
+			continue
+		}
+		for _, v := range a.Variables {
+			locals[v.Name] = a.Expression
+		}
+	}
 	needs := paramNeeds{}
 
 	mark := func(target *program.Operand, dp bool) {
@@ -709,6 +731,20 @@ func paramIndex(fn *program.Function, name string) int {
 
 func merge(a, b map[string]*program.Operand) map[string]*program.Operand {
 	out := make(map[string]*program.Operand, len(a)+len(b))
+	for k, v := range a {
+		out[k] = v
+	}
+	for k, v := range b {
+		out[k] = v
+	}
+	return out
+}
+
+func mergeMulti(a, b map[string]multiBinding) map[string]multiBinding {
+	if len(a) == 0 && len(b) == 0 {
+		return nil
+	}
+	out := make(map[string]multiBinding, len(a)+len(b))
 	for k, v := range a {
 		out[k] = v
 	}

@@ -11,6 +11,12 @@ import (
 const sha1x = "0123456789abcdef0123456789abcdef01234567"
 const sha2x = "89abcdef0123456789abcdef0123456789abcdef"
 
+func TestDefaultVendorDir(t *testing.T) {
+	if defaultVendorDir != "third_party/fidget" {
+		t.Fatalf("defaultVendorDir = %q, want %q", defaultVendorDir, "third_party/fidget")
+	}
+}
+
 func TestParsePin(t *testing.T) {
 	good := "# a comment\n\nfork: https://example.com/fidget\nbranch: omega\ncommit: " + sha1x +
 		"\nupstream: https://example.com/upstream\nupstream-base: " + sha2x + "\n"

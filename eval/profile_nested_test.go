@@ -181,7 +181,7 @@ func TestNested_SolidWithAVoid(t *testing.T) {
 	const doc = `@scene(60)
 corner = abs(p) - [15, 10, 8];
 block = length(max(corner, 0)) + min(max(corner.x, max(corner.y, corner.z)), 0);
-hollow = neg(length(p - [3, 0, 0]) - 5);
+hollow = -(length(p - [3, 0, 0]) - 5);
 solid = nested([block, hollow]);
 return solid;
 `

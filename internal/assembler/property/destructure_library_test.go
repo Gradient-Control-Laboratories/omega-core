@@ -205,3 +205,94 @@ func TestDerivDestructuredLibraryMultiReturn(t *testing.T) {
 		t.Errorf("grad b at (5,0,0) = %v, want [1 0 0]", got)
 	}
 }
+
+// TestDestructuredLibraryTailForwarded covers both a library function that
+// tail-forwards a sibling multi-return (`lib.wrappedPair()`) and a primary-scope
+// function that tail-forwards a library multi-return (`localWrap() { return lib.pair(); }`),
+// across derivDomain (.dp), gradDomain (.color), and secondDomain (.second).
+func TestDestructuredLibraryTailForwarded(t *testing.T) {
+	pair := &program.Function{Returns: []*program.Operand{
+		sphereSDF(0, 0, 0, 1),
+		sphereSDF(3, 0, 0, 1),
+	}}
+	wrappedPair := &program.Function{Returns: []*program.Operand{call("pair")}}
+	lib := &program.Package{Files: []*program.PackageFile{{
+		FnTypes: []*program.FnType{
+			{Name: "pair", Groups: []*program.FnGroup{{ParamCount: 0, Functions: []*program.Function{pair}}}},
+			{Name: "wrappedPair", Groups: []*program.FnGroup{{ParamCount: 0, Functions: []*program.Function{wrappedPair}}}},
+		},
+	}}}
+	getImport := func(path string) (*program.Package, error) { return lib, nil }
+
+	// 1. derivDomain: gradient through lib.wrappedPair() slot 1.
+	callWrapped := libCall("wrappedPair")
+	derivPkg := &program.Package{Files: []*program.PackageFile{{
+		Imports:     []*program.Import{{Path: "lib"}},
+		Assignments: []*program.Assignment{multiAssign(callWrapped, "a", "b")},
+	}}}
+	d := &derivative{
+		decls: map[string]*program.Operand{},
+		multiDecls: map[string]multiBinding{
+			"a": {value: callWrapped, index: 0},
+			"b": {value: callWrapped, index: 1},
+		},
+		funcs:   map[string][]*program.Function{},
+		imports: collectImportNamespaces(derivPkg, getImport),
+	}
+	db, err := d.gradient(ref("b"))
+	if err != nil {
+		t.Fatalf("gradient(b) via lib.wrappedPair: %v", err)
+	}
+	if got := evalVec(t, db, point{x: 5}); len(got) != 3 || !closeEnough(got[0], 1) || !closeEnough(got[1], 0) || !closeEnough(got[2], 0) {
+		t.Errorf("grad b at (5,0,0) = %v, want [1 0 0]", got)
+	}
+
+	// 2. Opaque domains (.color and .second): localWrap() { return lib.wrappedPair(); }
+	// bound at package scope (`a, b = localWrap()`), where a and b are live names.
+	localWrap := &program.Function{Returns: []*program.Operand{libCall("wrappedPair")}}
+	colorPkg := &program.Package{Files: []*program.PackageFile{{
+		Imports: []*program.Import{{Path: "lib"}},
+		FnTypes: []*program.FnType{
+			{Name: "localWrap", Groups: []*program.FnGroup{{ParamCount: 0, Functions: []*program.Function{localWrap}}}},
+		},
+		Assignments: []*program.Assignment{
+			destructureWith(call("localWrap"), colorProperty,
+				map[string]*program.Operand{"a": rgb(1, 0, 0), "b": rgb(0, 0, 1)}, "a", "b"),
+		},
+		Returns: []*program.Operand{bin(program.Operation_MIN, ref("a"), ref("b"))},
+	}}}
+	fields, err := ColorFields(colorPkg, getImport)
+	if err != nil {
+		t.Fatalf("ColorFields via localWrap: %v", err)
+	}
+	if len(fields) != 1 || fields[0] == nil {
+		t.Fatalf("expected one color field, got %v", fields)
+	}
+	shapes := map[string]*program.Operand{"a": sphereSDF(0, 0, 0, 1), "b": sphereSDF(3, 0, 0, 1)}
+	expectColor(t, fieldAt(t, fields[0], shapes, point{x: 1}), 1, 0, 0)
+	expectColor(t, fieldAt(t, fields[0], shapes, point{x: 2}), 0, 0, 1)
+
+	secondPkg := &program.Program{
+		Primary: &program.Package{Files: []*program.PackageFile{{
+			Imports: []*program.Import{{Path: "lib"}},
+			FnTypes: []*program.FnType{
+				{Name: "localWrap", Groups: []*program.FnGroup{{ParamCount: 0, Functions: []*program.Function{localWrap}}}},
+			},
+			Assignments: []*program.Assignment{multiAssign(call("localWrap"), "a", "b")},
+			Returns:     []*program.Operand{sc(bin(program.Operation_MIN, ref("a"), ref("b")))},
+		}}},
+		Dependencies: []*program.Package{{Path: "lib", Files: lib.Files}},
+	}
+	expanded, err := Expand(secondPkg)
+	if err != nil {
+		t.Fatalf("Expand(.second) via localWrap: %v", err)
+	}
+	secOp := expanded.Primary.Files[0].Returns[0]
+	for name, sdf := range shapes {
+		secOp = substRef(secOp, name, sdf)
+	}
+	// At x=0, d(a) = -1 and d(b) = 2 -> second-smallest distance is 2.
+	if got := evalScalar(t, secOp, point{x: 0}); !closeEnough(got, 2) {
+		t.Errorf("min(a, b).second at origin = %v, want 2", got)
+	}
+}

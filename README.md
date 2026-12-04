@@ -80,7 +80,7 @@ omega-core/
 │       ├── fonts/             # Self-hosted UI (PublicSans) and code (IBMPlexMono) fonts
 │       ├── icons/             # SVG toolbar and inspector icons
 │       ├── materials/         # PBR material catalog, BRDF lookup tables, and swatches
-│       └── vendor/            # Vendored browser libraries (Three.js, CodeMirror, Manifold)
+│       └── lib/               # Bundled browser libraries (Three.js, CodeMirror, Manifold)
 ├── parser/                    # Lexer and Parser
 ├── program/                   # Core Program/AST models and definitions
 │   ├── program.proto          # Protobuf AST schema definitions
@@ -125,6 +125,13 @@ in GitHub Actions) and pass their directory via `CGO_LDFLAGS` and `LD_LIBRARY_PA
 `DYLD_LIBRARY_PATH`.
 
 ## Building the Toolchain
+
+If you are building native libraries (`./tool/build-fidget.sh`) from a fresh clone, initialize and
+populate the Git submodules (`third_party/cpp/*` and `third_party/fidget`) first:
+
+```bash
+git submodule update --init --recursive
+```
 
 Compile the `gsl`, `compile`, `serve`, and `fix` binaries into `bin/`:
 

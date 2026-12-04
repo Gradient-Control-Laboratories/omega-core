@@ -57,9 +57,9 @@ gradients = intersectChamferNormalized(d1, d2, 1.5);
 oldUnion = unionChamfer(d1, d2, 1.5 * length(n1 + n2));
 normUnion = unionChamferNormalized(d1, d2, 1.5, n1, n2);
 normUnionGradients = unionChamferNormalized(d1, d2, 1.5);
-oldDifference = differenceChamfer(d1, neg(d2), 1.5 * length(n1 + n2));
-normDifference = differenceChamferNormalized(d1, neg(d2), 1.5, n1, neg(n2));
-normDifferenceGradients = differenceChamferNormalized(d1, neg(d2), 1.5);
+oldDifference = differenceChamfer(d1, -d2, 1.5 * length(n1 + n2));
+normDifference = differenceChamferNormalized(d1, -d2, 1.5, n1, -n2);
+normDifferenceGradients = differenceChamferNormalized(d1, -d2, 1.5);
 return old;
 `, vec(n1), vec(n2))
 }

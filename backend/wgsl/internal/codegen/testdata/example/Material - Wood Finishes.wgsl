@@ -16,7 +16,7 @@ fn builtin_intersectSharp(fields: vec3<f32>, noiseTex: texture_3d<f32>) -> f32 {
 
 fn builtin_intersectExponential(fields: vec3<f32>, width: f32, noiseTex: texture_3d<f32>) -> f32 {
   let peak = builtin_intersectSharp(fields, noiseTex);
-  let scale = width / 2.7182817;
+  let scale = width / 2.0;
   let total = 0.0 + exp((fields.x - peak) / scale) + exp((fields.y - peak) / scale) + exp((fields.z - peak) / scale);
   return peak + scale * log(total);
 }
@@ -71,7 +71,7 @@ fn ease_quadratic(t: f32, noiseTex: texture_3d<f32>) -> f32 {
   return t * t * (3.0 - 2.0 * t);
 }
 
-fn texture_mask(field: f32, edge: f32, width: f32, noiseTex: texture_3d<f32>) -> f32 {
+fn pattern_mask(field: f32, edge: f32, width: f32, noiseTex: texture_3d<f32>) -> f32 {
   let t = clamp((field - edge) / width * 0.5 + 0.5, 0.0, 1.0);
   return ease_quadratic(t, noiseTex);
 }
@@ -92,8 +92,8 @@ fn color_gammaEncode(c: vec3<f32>, noiseTex: texture_3d<f32>) -> vec3<f32> {
   return vec3<f32>(color_linearToSrgbChannel(c.x, noiseTex), color_linearToSrgbChannel(c.y, noiseTex), color_linearToSrgbChannel(c.z, noiseTex));
 }
 
-fn texture_fadeDetail(size: f32, noiseTex: texture_3d<f32>) -> f32 {
-  return 1.0 - texture_mask(gsl_pw, 0.375 * size, 0.125 * size, noiseTex);
+fn pattern_fadeDetail(size: f32, noiseTex: texture_3d<f32>) -> f32 {
+  return 1.0 - pattern_mask(gsl_pw, 0.375 * size, 0.125 * size, noiseTex);
 }
 
 fn color_cbrt(x: f32, noiseTex: texture_3d<f32>) -> f32 {
@@ -261,97 +261,97 @@ fn wood_stemGrowthAt(p: vec3<f32>, axisOrigin: vec3<f32>, axisDirection: vec3<f3
 }
 
 fn wood_whorlTime(local: vec3<f32>, whorl: f32, ringWidth: f32, spacing: f32, branchRate: f32, seed: f32, style: vec4<f32>, noiseTex: texture_3d<f32>) -> f32 {
-  let gsl_tmp_67 = fract(textureLoad(noiseTex, vec3<i32>(floor(vec3<f32>(whorl, whorl + 0.0 + seed, 2.0 * whorl + 3.0))) & vec3<i32>(63), 0).rgb + textureLoad(noiseTex, vec3<i32>(floor((vec3<f32>(whorl, whorl + 0.0 + seed, 2.0 * whorl + 3.0)) / 64.0)) & vec3<i32>(63), 0).rgb);
-  let gsl_tmp_72 = local - vec3<f32>(0.0, 0.0, (whorl + style.w * (gsl_tmp_67.y - 0.5)) * spacing);
-  let gsl_tmp_70 = (0.0 + 0.6 * gsl_tmp_67.x) * 6.2831855 / max(style.x, 1.0);
-  let gsl_tmp_71 = vec2<f32>(cos(gsl_tmp_70), sin(gsl_tmp_70));
-  let gsl_tmp_73 = max(dot(gsl_tmp_72.xy, gsl_tmp_71), 0.0);
-  let gsl_tmp_74 = length(gsl_tmp_72.xy - gsl_tmp_71 * gsl_tmp_73);
-  let gsl_tmp_68 = 1.0 + 0.6 * gsl_tmp_67.z * gsl_tmp_67.z;
-  let gsl_tmp_69 = style.z * (0.34 + 1.2 * (min(gsl_tmp_68, 1.0) - 0.45));
-  let gsl_tmp_75 = gsl_tmp_69 / (1.0 + gsl_tmp_73 / 60.0);
-  let gsl_tmp_76 = (gsl_tmp_72.z - gsl_tmp_69 * 60.0 * log(1.0 + gsl_tmp_73 / 60.0)) / sqrt(1.0 + gsl_tmp_75 * gsl_tmp_75);
-  let gsl_tmp_77 = sqrt(gsl_tmp_74 * gsl_tmp_74 + gsl_tmp_76 * gsl_tmp_76);
-  let gsl_tmp_78 = select(1000.0, min(1000.0, (gsl_tmp_77 + 4.0 * max(gsl_tmp_77 - 12.5 * gsl_tmp_68, 0.0)) / (ringWidth * branchRate)), 0.0 < style.x);
-  let gsl_tmp_79 = fract(textureLoad(noiseTex, vec3<i32>(floor(vec3<f32>(whorl, whorl + 7.0 + seed, 2.0 * whorl + 3.0))) & vec3<i32>(63), 0).rgb + textureLoad(noiseTex, vec3<i32>(floor((vec3<f32>(whorl, whorl + 7.0 + seed, 2.0 * whorl + 3.0)) / 64.0)) & vec3<i32>(63), 0).rgb);
-  let gsl_tmp_84 = local - vec3<f32>(0.0, 0.0, (whorl + style.w * (gsl_tmp_79.y - 0.5)) * spacing);
-  let gsl_tmp_82 = (1.0 + 0.6 * gsl_tmp_79.x) * 6.2831855 / max(style.x, 1.0);
-  let gsl_tmp_83 = vec2<f32>(cos(gsl_tmp_82), sin(gsl_tmp_82));
-  let gsl_tmp_85 = max(dot(gsl_tmp_84.xy, gsl_tmp_83), 0.0);
-  let gsl_tmp_86 = length(gsl_tmp_84.xy - gsl_tmp_83 * gsl_tmp_85);
-  let gsl_tmp_80 = 0.45 + 0.4 * gsl_tmp_79.z;
-  let gsl_tmp_81 = style.z * (0.34 + 1.2 * (min(gsl_tmp_80, 1.0) - 0.45));
-  let gsl_tmp_87 = gsl_tmp_81 / (1.0 + gsl_tmp_85 / 60.0);
-  let gsl_tmp_88 = (gsl_tmp_84.z - gsl_tmp_81 * 60.0 * log(1.0 + gsl_tmp_85 / 60.0)) / sqrt(1.0 + gsl_tmp_87 * gsl_tmp_87);
-  let gsl_tmp_89 = sqrt(gsl_tmp_86 * gsl_tmp_86 + gsl_tmp_88 * gsl_tmp_88);
-  let gsl_tmp_90 = select(gsl_tmp_78, min(gsl_tmp_78, (gsl_tmp_89 + 4.0 * max(gsl_tmp_89 - 12.5 * gsl_tmp_80, 0.0)) / (ringWidth * branchRate)), 1.0 < style.x);
-  let gsl_tmp_91 = fract(textureLoad(noiseTex, vec3<i32>(floor(vec3<f32>(whorl, whorl + 14.0 + seed, 2.0 * whorl + 3.0))) & vec3<i32>(63), 0).rgb + textureLoad(noiseTex, vec3<i32>(floor((vec3<f32>(whorl, whorl + 14.0 + seed, 2.0 * whorl + 3.0)) / 64.0)) & vec3<i32>(63), 0).rgb);
-  let gsl_tmp_96 = local - vec3<f32>(0.0, 0.0, (whorl + style.w * (gsl_tmp_91.y - 0.5)) * spacing);
-  let gsl_tmp_94 = (2.0 + 0.6 * gsl_tmp_91.x) * 6.2831855 / max(style.x, 1.0);
-  let gsl_tmp_95 = vec2<f32>(cos(gsl_tmp_94), sin(gsl_tmp_94));
-  let gsl_tmp_97 = max(dot(gsl_tmp_96.xy, gsl_tmp_95), 0.0);
-  let gsl_tmp_98 = length(gsl_tmp_96.xy - gsl_tmp_95 * gsl_tmp_97);
-  let gsl_tmp_92 = 0.45 + 0.4 * gsl_tmp_91.z;
-  let gsl_tmp_93 = style.z * (0.34 + 1.2 * (min(gsl_tmp_92, 1.0) - 0.45));
-  let gsl_tmp_99 = gsl_tmp_93 / (1.0 + gsl_tmp_97 / 60.0);
-  let gsl_tmp_100 = (gsl_tmp_96.z - gsl_tmp_93 * 60.0 * log(1.0 + gsl_tmp_97 / 60.0)) / sqrt(1.0 + gsl_tmp_99 * gsl_tmp_99);
-  let gsl_tmp_101 = sqrt(gsl_tmp_98 * gsl_tmp_98 + gsl_tmp_100 * gsl_tmp_100);
-  let gsl_tmp_102 = select(gsl_tmp_90, min(gsl_tmp_90, (gsl_tmp_101 + 4.0 * max(gsl_tmp_101 - 12.5 * gsl_tmp_92, 0.0)) / (ringWidth * branchRate)), 2.0 < style.x);
-  let gsl_tmp_103 = fract(textureLoad(noiseTex, vec3<i32>(floor(vec3<f32>(whorl, whorl + 21.0 + seed, 2.0 * whorl + 3.0))) & vec3<i32>(63), 0).rgb + textureLoad(noiseTex, vec3<i32>(floor((vec3<f32>(whorl, whorl + 21.0 + seed, 2.0 * whorl + 3.0)) / 64.0)) & vec3<i32>(63), 0).rgb);
-  let gsl_tmp_108 = local - vec3<f32>(0.0, 0.0, (whorl + style.w * (gsl_tmp_103.y - 0.5)) * spacing);
-  let gsl_tmp_106 = (3.0 + 0.6 * gsl_tmp_103.x) * 6.2831855 / max(style.x, 1.0);
-  let gsl_tmp_107 = vec2<f32>(cos(gsl_tmp_106), sin(gsl_tmp_106));
-  let gsl_tmp_109 = max(dot(gsl_tmp_108.xy, gsl_tmp_107), 0.0);
-  let gsl_tmp_110 = length(gsl_tmp_108.xy - gsl_tmp_107 * gsl_tmp_109);
-  let gsl_tmp_104 = 0.45 + 0.4 * gsl_tmp_103.z;
-  let gsl_tmp_105 = style.z * (0.34 + 1.2 * (min(gsl_tmp_104, 1.0) - 0.45));
-  let gsl_tmp_111 = gsl_tmp_105 / (1.0 + gsl_tmp_109 / 60.0);
-  let gsl_tmp_112 = (gsl_tmp_108.z - gsl_tmp_105 * 60.0 * log(1.0 + gsl_tmp_109 / 60.0)) / sqrt(1.0 + gsl_tmp_111 * gsl_tmp_111);
-  let gsl_tmp_113 = sqrt(gsl_tmp_110 * gsl_tmp_110 + gsl_tmp_112 * gsl_tmp_112);
-  let gsl_tmp_114 = select(gsl_tmp_102, min(gsl_tmp_102, (gsl_tmp_113 + 4.0 * max(gsl_tmp_113 - 12.5 * gsl_tmp_104, 0.0)) / (ringWidth * branchRate)), 3.0 < style.x);
-  let gsl_tmp_115 = fract(textureLoad(noiseTex, vec3<i32>(floor(vec3<f32>(whorl, whorl + 28.0 + seed, 2.0 * whorl + 3.0))) & vec3<i32>(63), 0).rgb + textureLoad(noiseTex, vec3<i32>(floor((vec3<f32>(whorl, whorl + 28.0 + seed, 2.0 * whorl + 3.0)) / 64.0)) & vec3<i32>(63), 0).rgb);
-  let gsl_tmp_120 = local - vec3<f32>(0.0, 0.0, (whorl + style.w * (gsl_tmp_115.y - 0.5)) * spacing);
-  let gsl_tmp_118 = (4.0 + 0.6 * gsl_tmp_115.x) * 6.2831855 / max(style.x, 1.0);
-  let gsl_tmp_119 = vec2<f32>(cos(gsl_tmp_118), sin(gsl_tmp_118));
-  let gsl_tmp_121 = max(dot(gsl_tmp_120.xy, gsl_tmp_119), 0.0);
-  let gsl_tmp_122 = length(gsl_tmp_120.xy - gsl_tmp_119 * gsl_tmp_121);
-  let gsl_tmp_116 = 0.45 + 0.4 * gsl_tmp_115.z;
-  let gsl_tmp_117 = style.z * (0.34 + 1.2 * (min(gsl_tmp_116, 1.0) - 0.45));
-  let gsl_tmp_123 = gsl_tmp_117 / (1.0 + gsl_tmp_121 / 60.0);
-  let gsl_tmp_124 = (gsl_tmp_120.z - gsl_tmp_117 * 60.0 * log(1.0 + gsl_tmp_121 / 60.0)) / sqrt(1.0 + gsl_tmp_123 * gsl_tmp_123);
-  let gsl_tmp_125 = sqrt(gsl_tmp_122 * gsl_tmp_122 + gsl_tmp_124 * gsl_tmp_124);
-  let gsl_tmp_126 = select(gsl_tmp_114, min(gsl_tmp_114, (gsl_tmp_125 + 4.0 * max(gsl_tmp_125 - 12.5 * gsl_tmp_116, 0.0)) / (ringWidth * branchRate)), 4.0 < style.x);
-  let gsl_tmp_127 = fract(textureLoad(noiseTex, vec3<i32>(floor(vec3<f32>(whorl, whorl + 35.0 + seed, 2.0 * whorl + 3.0))) & vec3<i32>(63), 0).rgb + textureLoad(noiseTex, vec3<i32>(floor((vec3<f32>(whorl, whorl + 35.0 + seed, 2.0 * whorl + 3.0)) / 64.0)) & vec3<i32>(63), 0).rgb);
-  let gsl_tmp_132 = local - vec3<f32>(0.0, 0.0, (whorl + style.w * (gsl_tmp_127.y - 0.5)) * spacing);
-  let gsl_tmp_130 = (5.0 + 0.6 * gsl_tmp_127.x) * 6.2831855 / max(style.x, 1.0);
-  let gsl_tmp_131 = vec2<f32>(cos(gsl_tmp_130), sin(gsl_tmp_130));
-  let gsl_tmp_133 = max(dot(gsl_tmp_132.xy, gsl_tmp_131), 0.0);
-  let gsl_tmp_134 = length(gsl_tmp_132.xy - gsl_tmp_131 * gsl_tmp_133);
-  let gsl_tmp_128 = 0.45 + 0.4 * gsl_tmp_127.z;
-  let gsl_tmp_129 = style.z * (0.34 + 1.2 * (min(gsl_tmp_128, 1.0) - 0.45));
-  let gsl_tmp_135 = gsl_tmp_129 / (1.0 + gsl_tmp_133 / 60.0);
-  let gsl_tmp_136 = (gsl_tmp_132.z - gsl_tmp_129 * 60.0 * log(1.0 + gsl_tmp_133 / 60.0)) / sqrt(1.0 + gsl_tmp_135 * gsl_tmp_135);
-  let gsl_tmp_137 = sqrt(gsl_tmp_134 * gsl_tmp_134 + gsl_tmp_136 * gsl_tmp_136);
-  return select(gsl_tmp_126, min(gsl_tmp_126, (gsl_tmp_137 + 4.0 * max(gsl_tmp_137 - 12.5 * gsl_tmp_128, 0.0)) / (ringWidth * branchRate)), 5.0 < style.x);
+  let gsl_tmp_64 = fract(textureLoad(noiseTex, vec3<i32>(floor(vec3<f32>(whorl, whorl + 0.0 + seed, 2.0 * whorl + 3.0))) & vec3<i32>(63), 0).rgb + textureLoad(noiseTex, vec3<i32>(floor((vec3<f32>(whorl, whorl + 0.0 + seed, 2.0 * whorl + 3.0)) / 64.0)) & vec3<i32>(63), 0).rgb);
+  let gsl_tmp_69 = local - vec3<f32>(0.0, 0.0, (whorl + style.w * (gsl_tmp_64.y - 0.5)) * spacing);
+  let gsl_tmp_67 = (0.0 + 0.6 * gsl_tmp_64.x) * 6.2831855 / max(style.x, 1.0);
+  let gsl_tmp_68 = vec2<f32>(cos(gsl_tmp_67), sin(gsl_tmp_67));
+  let gsl_tmp_70 = max(dot(gsl_tmp_69.xy, gsl_tmp_68), 0.0);
+  let gsl_tmp_71 = length(gsl_tmp_69.xy - gsl_tmp_68 * gsl_tmp_70);
+  let gsl_tmp_65 = 1.0 + 0.6 * gsl_tmp_64.z * gsl_tmp_64.z;
+  let gsl_tmp_66 = style.z * (0.34 + 1.2 * (min(gsl_tmp_65, 1.0) - 0.45));
+  let gsl_tmp_72 = gsl_tmp_66 / (1.0 + gsl_tmp_70 / 60.0);
+  let gsl_tmp_73 = (gsl_tmp_69.z - gsl_tmp_66 * 60.0 * log(1.0 + gsl_tmp_70 / 60.0)) / sqrt(1.0 + gsl_tmp_72 * gsl_tmp_72);
+  let gsl_tmp_74 = sqrt(gsl_tmp_71 * gsl_tmp_71 + gsl_tmp_73 * gsl_tmp_73);
+  let gsl_tmp_75 = select(1000.0, min(1000.0, (gsl_tmp_74 + 4.0 * max(gsl_tmp_74 - 12.5 * gsl_tmp_65, 0.0)) / (ringWidth * branchRate)), 0.0 < style.x);
+  let gsl_tmp_76 = fract(textureLoad(noiseTex, vec3<i32>(floor(vec3<f32>(whorl, whorl + 7.0 + seed, 2.0 * whorl + 3.0))) & vec3<i32>(63), 0).rgb + textureLoad(noiseTex, vec3<i32>(floor((vec3<f32>(whorl, whorl + 7.0 + seed, 2.0 * whorl + 3.0)) / 64.0)) & vec3<i32>(63), 0).rgb);
+  let gsl_tmp_81 = local - vec3<f32>(0.0, 0.0, (whorl + style.w * (gsl_tmp_76.y - 0.5)) * spacing);
+  let gsl_tmp_79 = (1.0 + 0.6 * gsl_tmp_76.x) * 6.2831855 / max(style.x, 1.0);
+  let gsl_tmp_80 = vec2<f32>(cos(gsl_tmp_79), sin(gsl_tmp_79));
+  let gsl_tmp_82 = max(dot(gsl_tmp_81.xy, gsl_tmp_80), 0.0);
+  let gsl_tmp_83 = length(gsl_tmp_81.xy - gsl_tmp_80 * gsl_tmp_82);
+  let gsl_tmp_77 = 0.45 + 0.4 * gsl_tmp_76.z;
+  let gsl_tmp_78 = style.z * (0.34 + 1.2 * (min(gsl_tmp_77, 1.0) - 0.45));
+  let gsl_tmp_84 = gsl_tmp_78 / (1.0 + gsl_tmp_82 / 60.0);
+  let gsl_tmp_85 = (gsl_tmp_81.z - gsl_tmp_78 * 60.0 * log(1.0 + gsl_tmp_82 / 60.0)) / sqrt(1.0 + gsl_tmp_84 * gsl_tmp_84);
+  let gsl_tmp_86 = sqrt(gsl_tmp_83 * gsl_tmp_83 + gsl_tmp_85 * gsl_tmp_85);
+  let gsl_tmp_87 = select(gsl_tmp_75, min(gsl_tmp_75, (gsl_tmp_86 + 4.0 * max(gsl_tmp_86 - 12.5 * gsl_tmp_77, 0.0)) / (ringWidth * branchRate)), 1.0 < style.x);
+  let gsl_tmp_88 = fract(textureLoad(noiseTex, vec3<i32>(floor(vec3<f32>(whorl, whorl + 14.0 + seed, 2.0 * whorl + 3.0))) & vec3<i32>(63), 0).rgb + textureLoad(noiseTex, vec3<i32>(floor((vec3<f32>(whorl, whorl + 14.0 + seed, 2.0 * whorl + 3.0)) / 64.0)) & vec3<i32>(63), 0).rgb);
+  let gsl_tmp_93 = local - vec3<f32>(0.0, 0.0, (whorl + style.w * (gsl_tmp_88.y - 0.5)) * spacing);
+  let gsl_tmp_91 = (2.0 + 0.6 * gsl_tmp_88.x) * 6.2831855 / max(style.x, 1.0);
+  let gsl_tmp_92 = vec2<f32>(cos(gsl_tmp_91), sin(gsl_tmp_91));
+  let gsl_tmp_94 = max(dot(gsl_tmp_93.xy, gsl_tmp_92), 0.0);
+  let gsl_tmp_95 = length(gsl_tmp_93.xy - gsl_tmp_92 * gsl_tmp_94);
+  let gsl_tmp_89 = 0.45 + 0.4 * gsl_tmp_88.z;
+  let gsl_tmp_90 = style.z * (0.34 + 1.2 * (min(gsl_tmp_89, 1.0) - 0.45));
+  let gsl_tmp_96 = gsl_tmp_90 / (1.0 + gsl_tmp_94 / 60.0);
+  let gsl_tmp_97 = (gsl_tmp_93.z - gsl_tmp_90 * 60.0 * log(1.0 + gsl_tmp_94 / 60.0)) / sqrt(1.0 + gsl_tmp_96 * gsl_tmp_96);
+  let gsl_tmp_98 = sqrt(gsl_tmp_95 * gsl_tmp_95 + gsl_tmp_97 * gsl_tmp_97);
+  let gsl_tmp_99 = select(gsl_tmp_87, min(gsl_tmp_87, (gsl_tmp_98 + 4.0 * max(gsl_tmp_98 - 12.5 * gsl_tmp_89, 0.0)) / (ringWidth * branchRate)), 2.0 < style.x);
+  let gsl_tmp_100 = fract(textureLoad(noiseTex, vec3<i32>(floor(vec3<f32>(whorl, whorl + 21.0 + seed, 2.0 * whorl + 3.0))) & vec3<i32>(63), 0).rgb + textureLoad(noiseTex, vec3<i32>(floor((vec3<f32>(whorl, whorl + 21.0 + seed, 2.0 * whorl + 3.0)) / 64.0)) & vec3<i32>(63), 0).rgb);
+  let gsl_tmp_105 = local - vec3<f32>(0.0, 0.0, (whorl + style.w * (gsl_tmp_100.y - 0.5)) * spacing);
+  let gsl_tmp_103 = (3.0 + 0.6 * gsl_tmp_100.x) * 6.2831855 / max(style.x, 1.0);
+  let gsl_tmp_104 = vec2<f32>(cos(gsl_tmp_103), sin(gsl_tmp_103));
+  let gsl_tmp_106 = max(dot(gsl_tmp_105.xy, gsl_tmp_104), 0.0);
+  let gsl_tmp_107 = length(gsl_tmp_105.xy - gsl_tmp_104 * gsl_tmp_106);
+  let gsl_tmp_101 = 0.45 + 0.4 * gsl_tmp_100.z;
+  let gsl_tmp_102 = style.z * (0.34 + 1.2 * (min(gsl_tmp_101, 1.0) - 0.45));
+  let gsl_tmp_108 = gsl_tmp_102 / (1.0 + gsl_tmp_106 / 60.0);
+  let gsl_tmp_109 = (gsl_tmp_105.z - gsl_tmp_102 * 60.0 * log(1.0 + gsl_tmp_106 / 60.0)) / sqrt(1.0 + gsl_tmp_108 * gsl_tmp_108);
+  let gsl_tmp_110 = sqrt(gsl_tmp_107 * gsl_tmp_107 + gsl_tmp_109 * gsl_tmp_109);
+  let gsl_tmp_111 = select(gsl_tmp_99, min(gsl_tmp_99, (gsl_tmp_110 + 4.0 * max(gsl_tmp_110 - 12.5 * gsl_tmp_101, 0.0)) / (ringWidth * branchRate)), 3.0 < style.x);
+  let gsl_tmp_112 = fract(textureLoad(noiseTex, vec3<i32>(floor(vec3<f32>(whorl, whorl + 28.0 + seed, 2.0 * whorl + 3.0))) & vec3<i32>(63), 0).rgb + textureLoad(noiseTex, vec3<i32>(floor((vec3<f32>(whorl, whorl + 28.0 + seed, 2.0 * whorl + 3.0)) / 64.0)) & vec3<i32>(63), 0).rgb);
+  let gsl_tmp_117 = local - vec3<f32>(0.0, 0.0, (whorl + style.w * (gsl_tmp_112.y - 0.5)) * spacing);
+  let gsl_tmp_115 = (4.0 + 0.6 * gsl_tmp_112.x) * 6.2831855 / max(style.x, 1.0);
+  let gsl_tmp_116 = vec2<f32>(cos(gsl_tmp_115), sin(gsl_tmp_115));
+  let gsl_tmp_118 = max(dot(gsl_tmp_117.xy, gsl_tmp_116), 0.0);
+  let gsl_tmp_119 = length(gsl_tmp_117.xy - gsl_tmp_116 * gsl_tmp_118);
+  let gsl_tmp_113 = 0.45 + 0.4 * gsl_tmp_112.z;
+  let gsl_tmp_114 = style.z * (0.34 + 1.2 * (min(gsl_tmp_113, 1.0) - 0.45));
+  let gsl_tmp_120 = gsl_tmp_114 / (1.0 + gsl_tmp_118 / 60.0);
+  let gsl_tmp_121 = (gsl_tmp_117.z - gsl_tmp_114 * 60.0 * log(1.0 + gsl_tmp_118 / 60.0)) / sqrt(1.0 + gsl_tmp_120 * gsl_tmp_120);
+  let gsl_tmp_122 = sqrt(gsl_tmp_119 * gsl_tmp_119 + gsl_tmp_121 * gsl_tmp_121);
+  let gsl_tmp_123 = select(gsl_tmp_111, min(gsl_tmp_111, (gsl_tmp_122 + 4.0 * max(gsl_tmp_122 - 12.5 * gsl_tmp_113, 0.0)) / (ringWidth * branchRate)), 4.0 < style.x);
+  let gsl_tmp_124 = fract(textureLoad(noiseTex, vec3<i32>(floor(vec3<f32>(whorl, whorl + 35.0 + seed, 2.0 * whorl + 3.0))) & vec3<i32>(63), 0).rgb + textureLoad(noiseTex, vec3<i32>(floor((vec3<f32>(whorl, whorl + 35.0 + seed, 2.0 * whorl + 3.0)) / 64.0)) & vec3<i32>(63), 0).rgb);
+  let gsl_tmp_129 = local - vec3<f32>(0.0, 0.0, (whorl + style.w * (gsl_tmp_124.y - 0.5)) * spacing);
+  let gsl_tmp_127 = (5.0 + 0.6 * gsl_tmp_124.x) * 6.2831855 / max(style.x, 1.0);
+  let gsl_tmp_128 = vec2<f32>(cos(gsl_tmp_127), sin(gsl_tmp_127));
+  let gsl_tmp_130 = max(dot(gsl_tmp_129.xy, gsl_tmp_128), 0.0);
+  let gsl_tmp_131 = length(gsl_tmp_129.xy - gsl_tmp_128 * gsl_tmp_130);
+  let gsl_tmp_125 = 0.45 + 0.4 * gsl_tmp_124.z;
+  let gsl_tmp_126 = style.z * (0.34 + 1.2 * (min(gsl_tmp_125, 1.0) - 0.45));
+  let gsl_tmp_132 = gsl_tmp_126 / (1.0 + gsl_tmp_130 / 60.0);
+  let gsl_tmp_133 = (gsl_tmp_129.z - gsl_tmp_126 * 60.0 * log(1.0 + gsl_tmp_130 / 60.0)) / sqrt(1.0 + gsl_tmp_132 * gsl_tmp_132);
+  let gsl_tmp_134 = sqrt(gsl_tmp_131 * gsl_tmp_131 + gsl_tmp_133 * gsl_tmp_133);
+  return select(gsl_tmp_123, min(gsl_tmp_123, (gsl_tmp_134 + 4.0 * max(gsl_tmp_134 - 12.5 * gsl_tmp_125, 0.0)) / (ringWidth * branchRate)), 5.0 < style.x);
 }
 
 fn wood_interTime(local: vec3<f32>, whorl: f32, ringWidth: f32, spacing: f32, branchRate: f32, seed: f32, count: f32, noiseTex: texture_3d<f32>) -> f32 {
-  let gsl_tmp_138 = fract(textureLoad(noiseTex, vec3<i32>(floor(vec3<f32>(whorl, whorl + 101.0 + seed, 3.0 * whorl + 5.0))) & vec3<i32>(63), 0).rgb + textureLoad(noiseTex, vec3<i32>(floor((vec3<f32>(whorl, whorl + 101.0 + seed, 3.0 * whorl + 5.0)) / 64.0)) & vec3<i32>(63), 0).rgb);
-  let gsl_tmp_140 = local - vec3<f32>(0.0, 0.0, (whorl + 0.2 + 0.6 * gsl_tmp_138.y) * spacing);
-  let gsl_tmp_139 = vec2<f32>(cos(6.2831855 * gsl_tmp_138.x), sin(6.2831855 * gsl_tmp_138.x));
-  let gsl_tmp_141 = max(dot(gsl_tmp_140.xy, gsl_tmp_139), 0.0);
-  let gsl_tmp_142 = length(gsl_tmp_140.xy - gsl_tmp_139 * gsl_tmp_141);
-  let gsl_tmp_143 = (gsl_tmp_140.z - 0.1 * gsl_tmp_141) / 1.005;
-  let gsl_tmp_144 = sqrt(gsl_tmp_142 * gsl_tmp_142 + gsl_tmp_143 * gsl_tmp_143);
-  let gsl_tmp_145 = select(1000.0, min(1000.0, (gsl_tmp_144 + 4.0 * max(gsl_tmp_144 - 3.5 - 2.0 * gsl_tmp_138.z, 0.0)) / (ringWidth * branchRate)), 0.0 < count);
-  let gsl_tmp_146 = fract(textureLoad(noiseTex, vec3<i32>(floor(vec3<f32>(whorl, whorl + 114.0 + seed, 3.0 * whorl + 5.0))) & vec3<i32>(63), 0).rgb + textureLoad(noiseTex, vec3<i32>(floor((vec3<f32>(whorl, whorl + 114.0 + seed, 3.0 * whorl + 5.0)) / 64.0)) & vec3<i32>(63), 0).rgb);
-  let gsl_tmp_148 = local - vec3<f32>(0.0, 0.0, (whorl + 0.2 + 0.6 * gsl_tmp_146.y) * spacing);
-  let gsl_tmp_147 = vec2<f32>(cos(6.2831855 * gsl_tmp_146.x), sin(6.2831855 * gsl_tmp_146.x));
-  let gsl_tmp_149 = max(dot(gsl_tmp_148.xy, gsl_tmp_147), 0.0);
-  let gsl_tmp_150 = length(gsl_tmp_148.xy - gsl_tmp_147 * gsl_tmp_149);
-  let gsl_tmp_151 = (gsl_tmp_148.z - 0.1 * gsl_tmp_149) / 1.005;
-  let gsl_tmp_152 = sqrt(gsl_tmp_150 * gsl_tmp_150 + gsl_tmp_151 * gsl_tmp_151);
-  return select(gsl_tmp_145, min(gsl_tmp_145, (gsl_tmp_152 + 4.0 * max(gsl_tmp_152 - 3.5 - 2.0 * gsl_tmp_146.z, 0.0)) / (ringWidth * branchRate)), 1.0 < count);
+  let gsl_tmp_135 = fract(textureLoad(noiseTex, vec3<i32>(floor(vec3<f32>(whorl, whorl + 101.0 + seed, 3.0 * whorl + 5.0))) & vec3<i32>(63), 0).rgb + textureLoad(noiseTex, vec3<i32>(floor((vec3<f32>(whorl, whorl + 101.0 + seed, 3.0 * whorl + 5.0)) / 64.0)) & vec3<i32>(63), 0).rgb);
+  let gsl_tmp_137 = local - vec3<f32>(0.0, 0.0, (whorl + 0.2 + 0.6 * gsl_tmp_135.y) * spacing);
+  let gsl_tmp_136 = vec2<f32>(cos(6.2831855 * gsl_tmp_135.x), sin(6.2831855 * gsl_tmp_135.x));
+  let gsl_tmp_138 = max(dot(gsl_tmp_137.xy, gsl_tmp_136), 0.0);
+  let gsl_tmp_139 = length(gsl_tmp_137.xy - gsl_tmp_136 * gsl_tmp_138);
+  let gsl_tmp_140 = (gsl_tmp_137.z - 0.1 * gsl_tmp_138) / 1.005;
+  let gsl_tmp_141 = sqrt(gsl_tmp_139 * gsl_tmp_139 + gsl_tmp_140 * gsl_tmp_140);
+  let gsl_tmp_142 = select(1000.0, min(1000.0, (gsl_tmp_141 + 4.0 * max(gsl_tmp_141 - 3.5 - 2.0 * gsl_tmp_135.z, 0.0)) / (ringWidth * branchRate)), 0.0 < count);
+  let gsl_tmp_143 = fract(textureLoad(noiseTex, vec3<i32>(floor(vec3<f32>(whorl, whorl + 114.0 + seed, 3.0 * whorl + 5.0))) & vec3<i32>(63), 0).rgb + textureLoad(noiseTex, vec3<i32>(floor((vec3<f32>(whorl, whorl + 114.0 + seed, 3.0 * whorl + 5.0)) / 64.0)) & vec3<i32>(63), 0).rgb);
+  let gsl_tmp_145 = local - vec3<f32>(0.0, 0.0, (whorl + 0.2 + 0.6 * gsl_tmp_143.y) * spacing);
+  let gsl_tmp_144 = vec2<f32>(cos(6.2831855 * gsl_tmp_143.x), sin(6.2831855 * gsl_tmp_143.x));
+  let gsl_tmp_146 = max(dot(gsl_tmp_145.xy, gsl_tmp_144), 0.0);
+  let gsl_tmp_147 = length(gsl_tmp_145.xy - gsl_tmp_144 * gsl_tmp_146);
+  let gsl_tmp_148 = (gsl_tmp_145.z - 0.1 * gsl_tmp_146) / 1.005;
+  let gsl_tmp_149 = sqrt(gsl_tmp_147 * gsl_tmp_147 + gsl_tmp_148 * gsl_tmp_148);
+  return select(gsl_tmp_142, min(gsl_tmp_142, (gsl_tmp_149 + 4.0 * max(gsl_tmp_149 - 3.5 - 2.0 * gsl_tmp_143.z, 0.0)) / (ringWidth * branchRate)), 1.0 < count);
 }
 
 fn wood_knotTime(local: vec3<f32>, ringWidth: f32, spacing: f32, branchRate: f32, seed: f32, style: vec4<f32>, noiseTex: texture_3d<f32>) -> f32 {
@@ -370,7 +370,7 @@ fn wood_powerSmoothMin(a: f32, b: f32, k: f32, noiseTex: texture_3d<f32>) -> f32
 fn wood_knottedGrowthAt(p: vec3<f32>, axisOrigin: vec3<f32>, axisDirection: vec3<f32>, ringWidth: f32, knotSpacing: f32, knotStyle: vec4<f32>, noiseTex: texture_3d<f32>) -> vec2<f32> {
   let stemTime = wood_stemGrowthAt(p, axisOrigin, axisDirection, ringWidth, noiseTex).x;
   let branchTime = wood_knotTime(domain_axisAt(p, axisOrigin, axisDirection, noiseTex), ringWidth, max(knotSpacing, 1.0), 0.45, 7.0, knotStyle, noiseTex);
-  return vec2<f32>(wood_powerSmoothMin(max(stemTime, 0.001), branchTime, 4.0, noiseTex), texture_mask(stemTime - branchTime * 1.15, 0.0, 0.6, noiseTex));
+  return vec2<f32>(wood_powerSmoothMin(max(stemTime, 0.001), branchTime, 4.0, noiseTex), pattern_mask(stemTime - branchTime * 1.15, 0.0, 0.6, noiseTex));
 }
 
 fn wood_ringBoundary(k: f32, seed: f32, noiseTex: texture_3d<f32>) -> f32 {
@@ -399,7 +399,7 @@ fn wood_fibreShade(column: vec2<f32>, z: f32, noiseTex: texture_3d<f32>) -> f32 
   let index = floor(run);
   let here = fract(textureLoad(noiseTex, vec3<i32>(floor(vec3<f32>(column.x, column.y, index))) & vec3<i32>(63), 0).rgb + textureLoad(noiseTex, vec3<i32>(floor((vec3<f32>(column.x, column.y, index)) / 64.0)) & vec3<i32>(63), 0).rgb).x;
   let next = fract(textureLoad(noiseTex, vec3<i32>(floor(vec3<f32>(column.x, column.y, index + 1.0))) & vec3<i32>(63), 0).rgb + textureLoad(noiseTex, vec3<i32>(floor((vec3<f32>(column.x, column.y, index + 1.0)) / 64.0)) & vec3<i32>(63), 0).rgb).x;
-  return here + (next - here) * texture_mask(run - index, 0.925, 0.075, noiseTex);
+  return here + (next - here) * pattern_mask(run - index, 0.925, 0.075, noiseTex);
 }
 
 fn wood_fibreFile(file: f32, radius: f32, z: f32, noiseTex: texture_3d<f32>) -> f32 {
@@ -416,7 +416,7 @@ fn wood_poreZoneShare(poreZone: f32, ringWidth: f32, noiseTex: texture_3d<f32>) 
 
 fn wood_poreSizeShare(progress: f32, ringPorosity: f32, poreZone: f32, noiseTex: texture_3d<f32>) -> vec2<f32> {
   let semiSize = 1.0 - 0.5 * progress;
-  let earlywoodRamp = 1.0 - texture_mask(progress, poreZone, poreZone, noiseTex);
+  let earlywoodRamp = 1.0 - pattern_mask(progress, poreZone, poreZone, noiseTex);
   let ringSize = 0.35 + 0.65 * earlywoodRamp;
   let diffuseSize = 1.0 - 0.15 * progress;
   let size = select(semiSize + (ringSize - semiSize) * (2.0 * ringPorosity - 1.0), diffuseSize + (semiSize - diffuseSize) * 2.0 * ringPorosity, ringPorosity < 0.5);
@@ -427,29 +427,29 @@ fn wood_poreDistanceAt(local: vec3<f32>, progress: f32, poreSize: f32, ringPoros
   let poreCellSize = max(poreSize, 0.01);
   let poreQ = local.xy / poreCellSize;
   let poreBase = floor(poreQ - 0.5);
-  let gsl_tmp_153 = poreBase + vec2<f32>(0.0, 0.0);
-  let gsl_tmp_154 = local.z / (poreCellSize * 8.0) + fract(textureLoad(noiseTex, vec3<i32>(floor(vec3<f32>(gsl_tmp_153.x, gsl_tmp_153.y, gsl_tmp_153.x - gsl_tmp_153.y + 6007.0))) & vec3<i32>(63), 0).rgb + textureLoad(noiseTex, vec3<i32>(floor((vec3<f32>(gsl_tmp_153.x, gsl_tmp_153.y, gsl_tmp_153.x - gsl_tmp_153.y + 6007.0)) / 64.0)) & vec3<i32>(63), 0).rgb).y;
-  let gsl_tmp_155 = floor(gsl_tmp_154);
-  let gsl_tmp_156 = fract(textureLoad(noiseTex, vec3<i32>(floor(vec3<f32>(gsl_tmp_153.x, gsl_tmp_153.y, gsl_tmp_155))) & vec3<i32>(63), 0).rgb + textureLoad(noiseTex, vec3<i32>(floor((vec3<f32>(gsl_tmp_153.x, gsl_tmp_153.y, gsl_tmp_155)) / 64.0)) & vec3<i32>(63), 0).rgb);
+  let gsl_tmp_150 = poreBase + vec2<f32>(0.0, 0.0);
+  let gsl_tmp_151 = local.z / (poreCellSize * 8.0) + fract(textureLoad(noiseTex, vec3<i32>(floor(vec3<f32>(gsl_tmp_150.x, gsl_tmp_150.y, gsl_tmp_150.x - gsl_tmp_150.y + 6007.0))) & vec3<i32>(63), 0).rgb + textureLoad(noiseTex, vec3<i32>(floor((vec3<f32>(gsl_tmp_150.x, gsl_tmp_150.y, gsl_tmp_150.x - gsl_tmp_150.y + 6007.0)) / 64.0)) & vec3<i32>(63), 0).rgb).y;
+  let gsl_tmp_152 = floor(gsl_tmp_151);
+  let gsl_tmp_153 = fract(textureLoad(noiseTex, vec3<i32>(floor(vec3<f32>(gsl_tmp_150.x, gsl_tmp_150.y, gsl_tmp_152))) & vec3<i32>(63), 0).rgb + textureLoad(noiseTex, vec3<i32>(floor((vec3<f32>(gsl_tmp_150.x, gsl_tmp_150.y, gsl_tmp_152)) / 64.0)) & vec3<i32>(63), 0).rgb);
   let sizeShare = wood_poreSizeShare(progress, ringPorosity, poreZone, noiseTex);
   let size = sizeShare.x;
   let poreShare = sizeShare.y;
-  let gsl_tmp_157 = select(10.0, min(10.0, length(vec2<f32>(length(poreQ - (gsl_tmp_153 + gsl_tmp_156.xy)), max(abs(gsl_tmp_154 - gsl_tmp_155 - 0.5) - 0.2 - 0.25 * gsl_tmp_156.x, 0.0) * 8.0)) / size), gsl_tmp_156.z < poreShare);
-  let gsl_tmp_158 = poreBase + vec2<f32>(1.0, 0.0);
-  let gsl_tmp_159 = local.z / (poreCellSize * 8.0) + fract(textureLoad(noiseTex, vec3<i32>(floor(vec3<f32>(gsl_tmp_158.x, gsl_tmp_158.y, gsl_tmp_158.x - gsl_tmp_158.y + 6007.0))) & vec3<i32>(63), 0).rgb + textureLoad(noiseTex, vec3<i32>(floor((vec3<f32>(gsl_tmp_158.x, gsl_tmp_158.y, gsl_tmp_158.x - gsl_tmp_158.y + 6007.0)) / 64.0)) & vec3<i32>(63), 0).rgb).y;
-  let gsl_tmp_160 = floor(gsl_tmp_159);
-  let gsl_tmp_161 = fract(textureLoad(noiseTex, vec3<i32>(floor(vec3<f32>(gsl_tmp_158.x, gsl_tmp_158.y, gsl_tmp_160))) & vec3<i32>(63), 0).rgb + textureLoad(noiseTex, vec3<i32>(floor((vec3<f32>(gsl_tmp_158.x, gsl_tmp_158.y, gsl_tmp_160)) / 64.0)) & vec3<i32>(63), 0).rgb);
-  let gsl_tmp_162 = select(gsl_tmp_157, min(gsl_tmp_157, length(vec2<f32>(length(poreQ - (gsl_tmp_158 + gsl_tmp_161.xy)), max(abs(gsl_tmp_159 - gsl_tmp_160 - 0.5) - 0.2 - 0.25 * gsl_tmp_161.x, 0.0) * 8.0)) / size), gsl_tmp_161.z < poreShare);
-  let gsl_tmp_163 = poreBase + vec2<f32>(0.0, 1.0);
-  let gsl_tmp_164 = local.z / (poreCellSize * 8.0) + fract(textureLoad(noiseTex, vec3<i32>(floor(vec3<f32>(gsl_tmp_163.x, gsl_tmp_163.y, gsl_tmp_163.x - gsl_tmp_163.y + 6007.0))) & vec3<i32>(63), 0).rgb + textureLoad(noiseTex, vec3<i32>(floor((vec3<f32>(gsl_tmp_163.x, gsl_tmp_163.y, gsl_tmp_163.x - gsl_tmp_163.y + 6007.0)) / 64.0)) & vec3<i32>(63), 0).rgb).y;
-  let gsl_tmp_165 = floor(gsl_tmp_164);
-  let gsl_tmp_166 = fract(textureLoad(noiseTex, vec3<i32>(floor(vec3<f32>(gsl_tmp_163.x, gsl_tmp_163.y, gsl_tmp_165))) & vec3<i32>(63), 0).rgb + textureLoad(noiseTex, vec3<i32>(floor((vec3<f32>(gsl_tmp_163.x, gsl_tmp_163.y, gsl_tmp_165)) / 64.0)) & vec3<i32>(63), 0).rgb);
-  let gsl_tmp_167 = select(gsl_tmp_162, min(gsl_tmp_162, length(vec2<f32>(length(poreQ - (gsl_tmp_163 + gsl_tmp_166.xy)), max(abs(gsl_tmp_164 - gsl_tmp_165 - 0.5) - 0.2 - 0.25 * gsl_tmp_166.x, 0.0) * 8.0)) / size), gsl_tmp_166.z < poreShare);
-  let gsl_tmp_168 = poreBase + vec2<f32>(1.0, 1.0);
-  let gsl_tmp_169 = local.z / (poreCellSize * 8.0) + fract(textureLoad(noiseTex, vec3<i32>(floor(vec3<f32>(gsl_tmp_168.x, gsl_tmp_168.y, gsl_tmp_168.x - gsl_tmp_168.y + 6007.0))) & vec3<i32>(63), 0).rgb + textureLoad(noiseTex, vec3<i32>(floor((vec3<f32>(gsl_tmp_168.x, gsl_tmp_168.y, gsl_tmp_168.x - gsl_tmp_168.y + 6007.0)) / 64.0)) & vec3<i32>(63), 0).rgb).y;
-  let gsl_tmp_170 = floor(gsl_tmp_169);
-  let gsl_tmp_171 = fract(textureLoad(noiseTex, vec3<i32>(floor(vec3<f32>(gsl_tmp_168.x, gsl_tmp_168.y, gsl_tmp_170))) & vec3<i32>(63), 0).rgb + textureLoad(noiseTex, vec3<i32>(floor((vec3<f32>(gsl_tmp_168.x, gsl_tmp_168.y, gsl_tmp_170)) / 64.0)) & vec3<i32>(63), 0).rgb);
-  let nearestPore = select(gsl_tmp_167, min(gsl_tmp_167, length(vec2<f32>(length(poreQ - (gsl_tmp_168 + gsl_tmp_171.xy)), max(abs(gsl_tmp_169 - gsl_tmp_170 - 0.5) - 0.2 - 0.25 * gsl_tmp_171.x, 0.0) * 8.0)) / size), gsl_tmp_171.z < poreShare);
+  let gsl_tmp_154 = select(10.0, min(10.0, length(vec2<f32>(length(poreQ - (gsl_tmp_150 + gsl_tmp_153.xy)), max(abs(gsl_tmp_151 - gsl_tmp_152 - 0.5) - 0.2 - 0.25 * gsl_tmp_153.x, 0.0) * 8.0)) / size), gsl_tmp_153.z < poreShare);
+  let gsl_tmp_155 = poreBase + vec2<f32>(1.0, 0.0);
+  let gsl_tmp_156 = local.z / (poreCellSize * 8.0) + fract(textureLoad(noiseTex, vec3<i32>(floor(vec3<f32>(gsl_tmp_155.x, gsl_tmp_155.y, gsl_tmp_155.x - gsl_tmp_155.y + 6007.0))) & vec3<i32>(63), 0).rgb + textureLoad(noiseTex, vec3<i32>(floor((vec3<f32>(gsl_tmp_155.x, gsl_tmp_155.y, gsl_tmp_155.x - gsl_tmp_155.y + 6007.0)) / 64.0)) & vec3<i32>(63), 0).rgb).y;
+  let gsl_tmp_157 = floor(gsl_tmp_156);
+  let gsl_tmp_158 = fract(textureLoad(noiseTex, vec3<i32>(floor(vec3<f32>(gsl_tmp_155.x, gsl_tmp_155.y, gsl_tmp_157))) & vec3<i32>(63), 0).rgb + textureLoad(noiseTex, vec3<i32>(floor((vec3<f32>(gsl_tmp_155.x, gsl_tmp_155.y, gsl_tmp_157)) / 64.0)) & vec3<i32>(63), 0).rgb);
+  let gsl_tmp_159 = select(gsl_tmp_154, min(gsl_tmp_154, length(vec2<f32>(length(poreQ - (gsl_tmp_155 + gsl_tmp_158.xy)), max(abs(gsl_tmp_156 - gsl_tmp_157 - 0.5) - 0.2 - 0.25 * gsl_tmp_158.x, 0.0) * 8.0)) / size), gsl_tmp_158.z < poreShare);
+  let gsl_tmp_160 = poreBase + vec2<f32>(0.0, 1.0);
+  let gsl_tmp_161 = local.z / (poreCellSize * 8.0) + fract(textureLoad(noiseTex, vec3<i32>(floor(vec3<f32>(gsl_tmp_160.x, gsl_tmp_160.y, gsl_tmp_160.x - gsl_tmp_160.y + 6007.0))) & vec3<i32>(63), 0).rgb + textureLoad(noiseTex, vec3<i32>(floor((vec3<f32>(gsl_tmp_160.x, gsl_tmp_160.y, gsl_tmp_160.x - gsl_tmp_160.y + 6007.0)) / 64.0)) & vec3<i32>(63), 0).rgb).y;
+  let gsl_tmp_162 = floor(gsl_tmp_161);
+  let gsl_tmp_163 = fract(textureLoad(noiseTex, vec3<i32>(floor(vec3<f32>(gsl_tmp_160.x, gsl_tmp_160.y, gsl_tmp_162))) & vec3<i32>(63), 0).rgb + textureLoad(noiseTex, vec3<i32>(floor((vec3<f32>(gsl_tmp_160.x, gsl_tmp_160.y, gsl_tmp_162)) / 64.0)) & vec3<i32>(63), 0).rgb);
+  let gsl_tmp_164 = select(gsl_tmp_159, min(gsl_tmp_159, length(vec2<f32>(length(poreQ - (gsl_tmp_160 + gsl_tmp_163.xy)), max(abs(gsl_tmp_161 - gsl_tmp_162 - 0.5) - 0.2 - 0.25 * gsl_tmp_163.x, 0.0) * 8.0)) / size), gsl_tmp_163.z < poreShare);
+  let gsl_tmp_165 = poreBase + vec2<f32>(1.0, 1.0);
+  let gsl_tmp_166 = local.z / (poreCellSize * 8.0) + fract(textureLoad(noiseTex, vec3<i32>(floor(vec3<f32>(gsl_tmp_165.x, gsl_tmp_165.y, gsl_tmp_165.x - gsl_tmp_165.y + 6007.0))) & vec3<i32>(63), 0).rgb + textureLoad(noiseTex, vec3<i32>(floor((vec3<f32>(gsl_tmp_165.x, gsl_tmp_165.y, gsl_tmp_165.x - gsl_tmp_165.y + 6007.0)) / 64.0)) & vec3<i32>(63), 0).rgb).y;
+  let gsl_tmp_167 = floor(gsl_tmp_166);
+  let gsl_tmp_168 = fract(textureLoad(noiseTex, vec3<i32>(floor(vec3<f32>(gsl_tmp_165.x, gsl_tmp_165.y, gsl_tmp_167))) & vec3<i32>(63), 0).rgb + textureLoad(noiseTex, vec3<i32>(floor((vec3<f32>(gsl_tmp_165.x, gsl_tmp_165.y, gsl_tmp_167)) / 64.0)) & vec3<i32>(63), 0).rgb);
+  let nearestPore = select(gsl_tmp_164, min(gsl_tmp_164, length(vec2<f32>(length(poreQ - (gsl_tmp_165 + gsl_tmp_168.xy)), max(abs(gsl_tmp_166 - gsl_tmp_167 - 0.5) - 0.2 - 0.25 * gsl_tmp_168.x, 0.0) * 8.0)) / size), gsl_tmp_168.z < poreShare);
   return vec2<f32>(nearestPore, size);
 }
 
@@ -460,7 +460,7 @@ fn wood_resinCanal(local: vec3<f32>, share: f32, noiseTex: texture_3d<f32>) -> f
   let run = floor(local.z / 30.0 + h.z);
   let held = select(0.0, 1.0, fract(textureLoad(noiseTex, vec3<i32>(floor(vec3<f32>(cell.x, cell.y, run))) & vec3<i32>(63), 0).rgb + textureLoad(noiseTex, vec3<i32>(floor((vec3<f32>(cell.x, cell.y, run)) / 64.0)) & vec3<i32>(63), 0).rgb).x < share);
   let across = length(q - cell - 0.2 - h.xy * 0.6) * 1.2;
-  return held * (1.0 - texture_mask(across, 0.06, 0.02, noiseTex)) * (1.0 - texture_mask(gsl_pw, 0.045, 0.015, noiseTex));
+  return held * (1.0 - pattern_mask(across, 0.06, 0.02, noiseTex)) * (1.0 - pattern_mask(gsl_pw, 0.045, 0.015, noiseTex));
 }
 
 fn wood_solidWood(p: vec3<f32>, axisOrigin: vec3<f32>, axisDirection: vec3<f32>, ringWidth: f32, latewoodFraction: f32, latewoodSoftness: f32, earlyColor: vec3<f32>, lateColor: vec3<f32>, poreSize: f32, ringPorosity: f32, poreColor: vec3<f32>, rayStrength: f32, raySize: f32, knotSpacing: f32, knotStyle: vec4<f32>, knotColor: vec3<f32>, heartRings: f32, sapColor: vec3<f32>, resinCanals: f32, streak: f32, streakColor: vec3<f32>, ringVariation: f32, bandStrength: f32, bandSpacing: f32, poreZone: f32, sapTransition: f32, lineColor: vec3<f32>, lineStrength: f32, noiseTex: texture_3d<f32>) -> vec3<f32> {
@@ -472,7 +472,7 @@ fn wood_solidWood(p: vec3<f32>, axisOrigin: vec3<f32>, axisDirection: vec3<f32>,
   let ringHash = fract(textureLoad(noiseTex, vec3<i32>(floor(vec3<f32>(ringIndex, ringIndex + 11.0, 3.0 * ringIndex + 41.0))) & vec3<i32>(63), 0).rgb + textureLoad(noiseTex, vec3<i32>(floor((vec3<f32>(ringIndex, ringIndex + 11.0, 3.0 * ringIndex + 41.0)) / 64.0)) & vec3<i32>(63), 0).rgb);
   let ringShift = (ringHash.x - 0.5) * 0.3 * ringVariation;
   let ringContrast = 1.0 + (ringHash.y - 0.5) * 2.0 * ringVariation;
-  let latewood = texture_mask(progress, 1.0 - latewoodFraction + ringShift, latewoodSoftness, noiseTex) * ringContrast;
+  let latewood = pattern_mask(progress, 1.0 - latewoodFraction + ringShift, latewoodSoftness, noiseTex) * ringContrast;
   let ringTint = (fract(textureLoad(noiseTex, vec3<i32>(floor(vec3<f32>(ringIndex, ringIndex + 5.0, 2.0 * ringIndex + 29.0))) & vec3<i32>(63), 0).rgb + textureLoad(noiseTex, vec3<i32>(floor((vec3<f32>(ringIndex, ringIndex + 5.0, 2.0 * ringIndex + 29.0)) / 64.0)) & vec3<i32>(63), 0).rgb).x - 0.5) * 0.08;
   let local = domain_axisAt(p, axisOrigin, axisDirection, noiseTex);
   let radius = length(local.xy);
@@ -484,7 +484,7 @@ fn wood_solidWood(p: vec3<f32>, axisOrigin: vec3<f32>, axisDirection: vec3<f32>,
     let fileShadeB = wood_fibreFile(gsl_floored((fileBase + 1.0), 3351.0), radius, local.z, noiseTex);
     let fileT = fileTurn - fileBase;
     let fibreBlend = fileShadeA + (fileShadeB - fileShadeA) * fileT * fileT * (3.0 - 2.0 * fileT);
-    gsl_detailValue = (fibreBlend - 0.5) * 0.08 * (1.0 - 0.6 * latewood) * texture_fadeDetail(min(0.15, 6.2831855 * radius / 3351.0), noiseTex);
+    gsl_detailValue = (fibreBlend - 0.5) * 0.08 * (1.0 - 0.6 * latewood) * pattern_fadeDetail(min(0.15, 6.2831855 * radius / 3351.0), noiseTex);
     gsl_pw = gsl_detailOuterPw;
   }
   let fibre = gsl_detailValue;
@@ -495,20 +495,20 @@ fn wood_solidWood(p: vec3<f32>, axisOrigin: vec3<f32>, axisDirection: vec3<f32>,
   let rayHash = fract(textureLoad(noiseTex, vec3<i32>(floor(vec3<f32>(rayIndex, floor(rayZ), rayIndex + 401.0))) & vec3<i32>(63), 0).rgb + textureLoad(noiseTex, vec3<i32>(floor((vec3<f32>(rayIndex, floor(rayZ), rayIndex + 401.0)) / 64.0)) & vec3<i32>(63), 0).rgb);
   let rayAcross = abs(turn - floor(turn) - 0.2 - 0.6 * rayHash.x) * 6.2831855 * radius / rayCells;
   let rayAlong = abs(rayZ - floor(rayZ) - 0.5) * 2.0 / (0.35 + 0.65 * rayHash.y);
-  let ray = rayStrength * select(0.0, 1.0, rayHash.z < 0.5) * (1.0 - texture_mask(rayAcross, 0.15 * raySize, 0.05 * raySize, noiseTex)) * (1.0 - texture_mask(rayAlong, 1.0, 0.1, noiseTex)) * texture_fadeDetail(0.3 * raySize, noiseTex);
+  let ray = rayStrength * select(0.0, 1.0, rayHash.z < 0.5) * (1.0 - pattern_mask(rayAcross, 0.15 * raySize, 0.05 * raySize, noiseTex)) * (1.0 - pattern_mask(rayAlong, 1.0, 0.1, noiseTex)) * pattern_fadeDetail(0.3 * raySize, noiseTex);
   let bandPhase = radius / max(bandSpacing, 0.01) + noise_gradientLattice(vec3<f32>(local.x / 0.22, local.y / 0.22, local.z / 6.0), noiseTex);
-  let bandLine = 1.0 - texture_mask(abs(bandPhase - floor(bandPhase) - 0.5), 0.2, 0.08, noiseTex);
-  let bandBreak = texture_mask(noise_gradientLattice(vec3<f32>(local.x / 0.6 + 31.0, local.y / 0.6 + 7.0, local.z / 8.0), noiseTex), -0.3, 0.2, noiseTex);
-  let bandFine = texture_fadeDetail(0.5 * max(bandSpacing, 0.01), noiseTex);
-  let bandShade = (bandLine * bandBreak - 0.25) * bandFine + (0.8 * bandBreak - 0.5) * (1.0 - bandFine) * (1.0 - texture_mask(gsl_pw, 0.225, 0.075, noiseTex));
+  let bandLine = 1.0 - pattern_mask(abs(bandPhase - floor(bandPhase) - 0.5), 0.2, 0.08, noiseTex);
+  let bandBreak = pattern_mask(noise_gradientLattice(vec3<f32>(local.x / 0.6 + 31.0, local.y / 0.6 + 7.0, local.z / 8.0), noiseTex), -0.3, 0.2, noiseTex);
+  let bandFine = pattern_fadeDetail(0.5 * max(bandSpacing, 0.01), noiseTex);
+  let bandShade = (bandLine * bandBreak - 0.25) * bandFine + (0.8 * bandBreak - 0.5) * (1.0 - bandFine) * (1.0 - pattern_mask(gsl_pw, 0.225, 0.075, noiseTex));
   let band = select(0.0, bandStrength * latewood * bandShade, bandStrength > 0.0);
   let wood = earlyLab + (color_rgb2oklab(lateColor, noiseTex) - earlyLab) * latewood + vec3<f32>(ringTint + fibre + 0.1 * ray + band, 0.0, 0.0);
-  let sapwood = texture_mask(grown.x, heartRings, 0.5 * sapTransition + 0.05, noiseTex);
+  let sapwood = pattern_mask(grown.x, heartRings, 0.5 * sapTransition + 0.05, noiseTex);
   let sapped = wood + (color_rgb2oklab(sapColor, noiseTex) - earlyLab) * sapwood;
-  let boundaryLine = lineStrength * (1.0 - texture_mask(abs(grown.x - heartRings + 0.3), 0.3, 0.1, noiseTex));
+  let boundaryLine = lineStrength * (1.0 - pattern_mask(abs(grown.x - heartRings + 0.3), 0.3, 0.1, noiseTex));
   let lined = sapped + (color_rgb2oklab(lineColor, noiseTex) - sapped) * boundaryLine;
   let streakNoise = select(0.0, noise_gradientLattice(vec3<f32>(grown.x * 0.45, local.z / 120.0 + local.x * 0.01, local.y * 0.01 + local.z * 0.002), noiseTex), streak > 0.0);
-  let streaks = streak * texture_mask(streakNoise, 0.15, 0.12, noiseTex);
+  let streaks = streak * pattern_mask(streakNoise, 0.15, 0.12, noiseTex);
   let streaked = lined + (color_rgb2oklab(streakColor, noiseTex) - lined) * streaks;
   let poreCellSize = max(poreSize, 0.01);
   let poreScale = wood_poreSizeShare(progress, ringPorosity, wood_poreZoneShare(poreZone, ringWidth, noiseTex), noiseTex).x;
@@ -516,8 +516,8 @@ fn wood_solidWood(p: vec3<f32>, axisOrigin: vec3<f32>, axisDirection: vec3<f32>,
   if (max(gsl_pw, gsl_detailPw) < 0.5 * (0.56 * poreCellSize)) { let gsl_detailOuterPw_2 = gsl_pw; gsl_pw = max(gsl_pw, gsl_detailPw);
     let poreHere = wood_poreDistanceAt(local, progress, poreSize, ringPorosity, wood_poreZoneShare(poreZone, ringWidth, noiseTex), noiseTex);
     let poreDistance = poreHere.x;
-    let poreFade = texture_fadeDetail(poreCellSize * 0.56 * poreHere.y, noiseTex);
-    gsl_detailValue_2 = select(0.0, (1.0 - texture_mask(poreDistance, 0.28, 0.06, noiseTex)) * poreFade + 0.05 * poreHere.y * poreHere.y * (1.0 - poreFade), poreSize > 0.0);
+    let poreFade = pattern_fadeDetail(poreCellSize * 0.56 * poreHere.y, noiseTex);
+    gsl_detailValue_2 = select(0.0, (1.0 - pattern_mask(poreDistance, 0.28, 0.06, noiseTex)) * poreFade + 0.05 * poreHere.y * poreHere.y * (1.0 - poreFade), poreSize > 0.0);
     gsl_pw = gsl_detailOuterPw_2;
   }
   let pore = gsl_detailValue_2;
@@ -534,8 +534,8 @@ fn wood_woodStandIn(earlyColor: vec3<f32>, lateColor: vec3<f32>, latewoodFractio
 
 fn wood_woodChecks(local: vec3<f32>, noiseTex: texture_3d<f32>) -> f32 {
   let fissure = abs(noise_gradientLattice(vec3<f32>(local.x / 6.0, local.y / 6.0, local.z / 60.0), noiseTex));
-  let patchy = texture_mask(noise_gradientLattice(vec3<f32>(local.x / 30.0 + 17.0, local.y / 30.0, local.z / 150.0), noiseTex), 0.25, 0.08, noiseTex);
-  return (1.0 - texture_mask(fissure, 0.08, 0.025, noiseTex)) * patchy;
+  let patchy = pattern_mask(noise_gradientLattice(vec3<f32>(local.x / 30.0 + 17.0, local.y / 30.0, local.z / 150.0), noiseTex), 0.25, 0.08, noiseTex);
+  return (1.0 - pattern_mask(fissure, 0.08, 0.025, noiseTex)) * patchy;
 }
 
 fn wood_weatheredColor(p: vec3<f32>, axisOrigin: vec3<f32>, axisDirection: vec3<f32>, freshColor: vec3<f32>, amount: f32, noiseTex: texture_3d<f32>) -> vec3<f32> {
@@ -556,7 +556,7 @@ fn wood_colorFromRowsFinished(p: vec3<f32>, rings: vec4<f32>, early: vec4<f32>, 
   let n = normal / max(length(normal), 0.000001);
   let endGrain = dot(n, axisDirection) / max(length(axisDirection), 0.000001);
   let local = domain_axisAt(p, axisOrigin, axisDirection, noiseTex);
-  let blotch = texture_mask(noise_gradientLattice(vec3<f32>(local.x / 6.0, local.y / 6.0, local.z / 40.0), noiseTex), 0.1, 0.25, noiseTex);
+  let blotch = pattern_mask(noise_gradientLattice(vec3<f32>(local.x / 6.0, local.y / 6.0, local.z / 40.0), noiseTex), 0.1, 0.25, noiseTex);
   let stainKind = stain[1];
   let pigment = stainKind.x;
   let taken = stainLook.w * (1.0 + 1.5 * endGrain * endGrain) * (1.0 + 0.6 * uptake.w * blotch * (1.0 - endGrain * endGrain)) * select(1.0, wood_prepCoarseness(prep, noiseTex), pigment > 0.5);
@@ -587,8 +587,8 @@ fn wood_speciesColor(p: vec3<f32>, number: f32, axisOrigin: vec3<f32>, axisDirec
 fn wood_poreSurfaceAt(local: vec3<f32>, progress: f32, ringWidth: f32, poreSize: f32, ringPorosity: f32, poreZone: f32, noiseTex: texture_3d<f32>) -> vec2<f32> {
   let poreHere = wood_poreDistanceAt(local, progress, poreSize, ringPorosity, wood_poreZoneShare(poreZone, ringWidth, noiseTex), noiseTex);
   let u = min(poreHere.x / 0.28, 1.0);
-  let fade = texture_fadeDetail(poreSize * 0.56 * poreHere.y, noiseTex);
-  return vec2<f32>(-0.28 * poreSize * poreHere.y * (1.0 - u * u) * fade, (1.0 - texture_mask(poreHere.x, 0.28, 0.06, noiseTex)) * fade);
+  let fade = pattern_fadeDetail(poreSize * 0.56 * poreHere.y, noiseTex);
+  return vec2<f32>(-0.28 * poreSize * poreHere.y * (1.0 - u * u) * fade, (1.0 - pattern_mask(poreHere.x, 0.28, 0.06, noiseTex)) * fade);
 }
 
 fn wood_crackPoints(local: vec3<f32>, depth: f32, noiseTex: texture_3d<f32>) -> mat2x4<f32> {
@@ -611,7 +611,7 @@ fn wood_fibrePoint(local: vec3<f32>, noiseTex: texture_3d<f32>) -> vec3<f32> {
 fn wood_sandedHeight(scratches: f32, grit: f32, noiseTex: texture_3d<f32>) -> f32 {
   let d = wood_gritSize(grit, noiseTex);
   let groove = max(1.0 - abs(scratches) / 0.15, 0.0);
-  return -0.12 * d * groove * groove * texture_fadeDetail(d, noiseTex);
+  return -0.12 * d * groove * groove * pattern_fadeDetail(d, noiseTex);
 }
 
 fn wood_sawnPitch(noisiness: f32, noiseTex: texture_3d<f32>) -> f32 {
@@ -625,16 +625,16 @@ fn wood_sawnHeight(s: f32, noisiness: f32, wander: f32, washboard: f32, fibres: 
   let k = floor(q);
   let uneven = 1.0 + (fract(textureLoad(noiseTex, vec3<i32>(floor(vec3<f32>(k, k + 29.0, 2.0 * k + 3.0))) & vec3<i32>(63), 0).rgb + textureLoad(noiseTex, vec3<i32>(floor((vec3<f32>(k, k + 29.0, 2.0 * k + 3.0)) / 64.0)) & vec3<i32>(63), 0).rgb).x - 0.5) * (0.4 + 1.2 * noisiness);
   let t = q - k;
-  let marks = depth * uneven * (abs(2.0 * t - 1.0) - 1.0) * texture_fadeDetail(pitch, noiseTex);
+  let marks = depth * uneven * (abs(2.0 * t - 1.0) - 1.0) * pattern_fadeDetail(pitch, noiseTex);
   let flutter = (0.1 + 0.4 * noisiness) * washboard;
-  let fuzz = (0.02 + 0.08 * noisiness) * fibres * (1.0 - texture_mask(gsl_pw, 0.05625, 0.01875, noiseTex));
+  let fuzz = (0.02 + 0.08 * noisiness) * fibres * (1.0 - pattern_mask(gsl_pw, 0.05625, 0.01875, noiseTex));
   let slope = 2.0 * depth * (1.2 + 0.6 * noisiness) / pitch;
   return (marks + flutter + fuzz) / sqrt(1.0 + slope * slope);
 }
 
 fn wood_tableSawnHeight(sArbor: f32, bArbor: f32, jitter: f32, feedRate: f32, noiseTex: texture_3d<f32>) -> f32 {
   let turn = (sArbor + sqrt(max(16129.0 - bArbor * bArbor, 0.0))) / 1.2 + 0.3 * feedRate;
-  return 0.5 * jitter * cos(6.2831855 * turn) * (1.0 - texture_mask(gsl_pw, 0.45, 0.15, noiseTex));
+  return 0.5 * jitter * cos(6.2831855 * turn) * (1.0 - pattern_mask(gsl_pw, 0.45, 0.15, noiseTex));
 }
 
 fn wood_planedHeight(s: f32, scallop: f32, vibration: f32, noiseTex: texture_3d<f32>) -> f32 {
@@ -644,7 +644,7 @@ fn wood_planedHeight(s: f32, scallop: f32, vibration: f32, noiseTex: texture_3d<
   let uneven = 1.0 + (fract(textureLoad(noiseTex, vec3<i32>(floor(vec3<f32>(k, k + 41.0, 2.0 * k + 11.0))) & vec3<i32>(63), 0).rgb + textureLoad(noiseTex, vec3<i32>(floor((vec3<f32>(k, k + 41.0, 2.0 * k + 11.0)) / 64.0)) & vec3<i32>(63), 0).rgb).x - 0.5) * 0.6;
   let t = q - k;
   let wave = 0.012 * vibration;
-  return depth * uneven * (4.0 * (t - 0.5) * (t - 0.5) - 1.0) * texture_fadeDetail(max(scallop, 0.05), noiseTex) + wave;
+  return depth * uneven * (4.0 * (t - 0.5) * (t - 0.5) - 1.0) * pattern_fadeDetail(max(scallop, 0.05), noiseTex) + wave;
 }
 
 fn wood_wornProfile(progress: f32, noiseTex: texture_3d<f32>) -> f32 {
@@ -655,7 +655,7 @@ fn wood_torchedHeight(progress: f32, ringWidth: f32, depth: f32, acrossCrack: f3
   let wear = 0.3 * min(depth, 2.0);
   let slope = wear / (0.12 * ringWidth);
   let block = 3.0 + 3.0 * depth;
-  let cracks = (1.0 - texture_mask(min(abs(acrossCrack), abs(alongCrack)), 0.05, 0.025, noiseTex)) * texture_mask(depth, 1.0, 0.4, noiseTex) * texture_fadeDetail(0.1 * block, noiseTex);
+  let cracks = (1.0 - pattern_mask(min(abs(acrossCrack), abs(alongCrack)), 0.05, 0.025, noiseTex)) * pattern_mask(depth, 1.0, 0.4, noiseTex) * pattern_fadeDetail(0.1 * block, noiseTex);
   return wear / sqrt(1.0 + slope * slope) * (wood_wornProfile(progress, noiseTex) - 0.5) - 0.4 * depth * cracks;
 }
 
@@ -683,7 +683,7 @@ fn wood_prepHeight(p: vec3<f32>, prep: mat3x4<f32>, normal: vec3<f32>, local: ve
   let ripping = select(0.0, select(0.0, wood_tableSawnHeight(s, aboveCentre, amount, first, noiseTex) * material_filmKeeps(1.2, build, noiseTex), kind < 3.5), kind > 2.5);
   let planing = select(0.0, select(0.0, wood_planedHeight(s, size, first, noiseTex) * material_filmKeeps(size, build, noiseTex), kind < 4.5), kind > 3.5);
   let n = normal / max(length(normal), 0.000001);
-  let inSurface = texture_mask(length(feed.xyz - n * dot(feed.xyz, n)) / max(length(feed.xyz), 0.000001), 0.5, 0.2, noiseTex);
+  let inSurface = pattern_mask(length(feed.xyz - n * dot(feed.xyz, n)) / max(length(feed.xyz), 0.000001), 0.5, 0.2, noiseTex);
   let burning = select(0.0, wood_torchedHeight(progress, ringWidth, size, first, second, noiseTex) * material_filmKeeps(0.3 * size, build, noiseTex), kind > 4.5);
   return sanding + (sawing + ripping + planing) * inSurface + burning;
 }
@@ -696,7 +696,7 @@ fn wood_weatheredSurfaceAt(local: vec3<f32>, progress: f32, ringWidth: f32, reli
 }
 
 fn wood_hiddenShare(size: f32, standIn: f32, noiseTex: texture_3d<f32>) -> f32 {
-  return material_hiddenShare(texture_fadeDetail(size, noiseTex), standIn, noiseTex);
+  return material_hiddenShare(pattern_fadeDetail(size, noiseTex), standIn, noiseTex);
 }
 
 fn wood_prepSlopes(prep: mat3x4<f32>, normal: vec3<f32>, grainIn: f32, ringWidth: f32, build: f32, standIn: f32, noiseTex: texture_3d<f32>) -> vec3<f32> {
@@ -704,7 +704,7 @@ fn wood_prepSlopes(prep: mat3x4<f32>, normal: vec3<f32>, grainIn: f32, ringWidth
   let size = head.y;
   let feed = prep[1];
   let n = normal / max(length(normal), 0.000001);
-  let inSurface = texture_mask(length(feed.xyz - n * dot(feed.xyz, n)) / max(length(feed.xyz), 0.000001), 0.5, 0.2, noiseTex);
+  let inSurface = pattern_mask(length(feed.xyz - n * dot(feed.xyz, n)) / max(length(feed.xyz), 0.000001), 0.5, 0.2, noiseTex);
   let planeKeeps = material_filmKeeps(size, build, noiseTex) * inSurface;
   let planing = 0.000119 * size * size * planeKeeps * planeKeeps * wood_hiddenShare(max(size, 0.05), standIn, noiseTex);
   let kind = head.x;
@@ -728,7 +728,7 @@ fn wood_prepSlopes(prep: mat3x4<f32>, normal: vec3<f32>, grainIn: f32, ringWidth
   let sandKeeps = material_filmKeeps(grit, build, noiseTex);
   let sanding = sandKeeps * sandKeeps * wood_hiddenShare(grit, standIn, noiseTex);
   let acrossGrain = select(select(select(0.0, grainIn * ringWear, kind > 4.5), fuzz, kind < 2.5), 0.106 * grainIn * sanding, kind < 1.5);
-  let crackDepth = 0.4 * size * texture_mask(size, 1.0, 0.4, noiseTex);
+  let crackDepth = 0.4 * size * pattern_mask(size, 1.0, 0.4, noiseTex);
   let block = 3.0 + 3.0 * size;
   let cracking = 118.0 * crackDepth / block * crackDepth / block * burnKeeps * burnKeeps * wood_hiddenShare(0.1 * block, standIn, noiseTex);
   let everyWay = select(select(0.0, (1.0 - grainIn) * ringWear + cracking, kind > 4.5), 0.101 * (1.0 - grainIn) * sanding, kind < 1.5);
@@ -832,13 +832,13 @@ fn cube(p: vec3<f32>, x: f32, y: f32, noiseTex: texture_3d<f32>) -> f32 {
   return max(flat, blended);
 }
 
-fn sdShape(p: vec3<f32>, time: f32, gsl_param_29_20: f32, gsl_param_30_24: f32, noiseTex: texture_3d<f32>) -> gsl_shape {
+fn sdShape(p: vec3<f32>, time: f32, gsl_param_28_20: f32, gsl_param_29_24: f32, noiseTex: texture_3d<f32>) -> gsl_shape {
   let cubes = min(min(min(min(min(min(min(min(min(min(min(min(min(min(min(1000.0, cube(p, -360.0, 105.0, noiseTex)), cube(p, -300.0, 105.0, noiseTex)), cube(p, -240.0, 105.0, noiseTex)), cube(p, -180.0, 105.0, noiseTex)), cube(p, -120.0, 105.0, noiseTex)), cube(p, -60.0, 105.0, noiseTex)), cube(p, 0.0, 105.0, noiseTex)), cube(p, 60.0, 105.0, noiseTex)), cube(p, 120.0, 105.0, noiseTex)), cube(p, 180.0, 105.0, noiseTex)), cube(p, 240.0, 105.0, noiseTex)), cube(p, 300.0, 105.0, noiseTex)), cube(p, 360.0, 105.0, noiseTex)), min(min(min(min(min(min(min(min(min(min(min(min(min(1000.0, cube(p, -360.0, 35.0, noiseTex)), cube(p, -300.0, 35.0, noiseTex)), cube(p, -240.0, 35.0, noiseTex)), cube(p, -180.0, 35.0, noiseTex)), cube(p, -120.0, 35.0, noiseTex)), cube(p, -60.0, 35.0, noiseTex)), cube(p, 0.0, 35.0, noiseTex)), cube(p, 60.0, 35.0, noiseTex)), cube(p, 120.0, 35.0, noiseTex)), cube(p, 180.0, 35.0, noiseTex)), cube(p, 240.0, 35.0, noiseTex)), cube(p, 300.0, 35.0, noiseTex)), cube(p, 360.0, 35.0, noiseTex))), min(min(min(min(min(min(min(min(min(min(min(min(min(min(1000.0, cube(p, -360.0, -35.0, noiseTex)), cube(p, -300.0, -35.0, noiseTex)), cube(p, -240.0, -35.0, noiseTex)), cube(p, -180.0, -35.0, noiseTex)), cube(p, -120.0, -35.0, noiseTex)), cube(p, -60.0, -35.0, noiseTex)), cube(p, 0.0, -35.0, noiseTex)), cube(p, 60.0, -35.0, noiseTex)), cube(p, 120.0, -35.0, noiseTex)), cube(p, 180.0, -35.0, noiseTex)), cube(p, 240.0, -35.0, noiseTex)), cube(p, 300.0, -35.0, noiseTex)), cube(p, 360.0, -35.0, noiseTex)), min(min(min(min(min(min(min(min(min(min(min(min(min(1000.0, cube(p, -360.0, -105.0, noiseTex)), cube(p, -300.0, -105.0, noiseTex)), cube(p, -240.0, -105.0, noiseTex)), cube(p, -180.0, -105.0, noiseTex)), cube(p, -120.0, -105.0, noiseTex)), cube(p, -60.0, -105.0, noiseTex)), cube(p, 0.0, -105.0, noiseTex)), cube(p, 60.0, -105.0, noiseTex)), cube(p, 120.0, -105.0, noiseTex)), cube(p, 180.0, -105.0, noiseTex)), cube(p, 240.0, -105.0, noiseTex)), cube(p, 300.0, -105.0, noiseTex)), cube(p, 360.0, -105.0, noiseTex))));
   let gsl_s1 = gsl_shape(cubes, 1u);
   return gsl_s1;
 }
 
-fn gsl_colorField(p: vec3<f32>, time: f32, gsl_colorIdx: u32, gsl_param_29_20: f32, gsl_param_30_24: f32, noiseTex: texture_3d<f32>) -> vec4<f32> {
+fn gsl_colorField(p: vec3<f32>, time: f32, gsl_colorIdx: u32, gsl_param_28_20: f32, gsl_param_29_24: f32, noiseTex: texture_3d<f32>) -> vec4<f32> {
   if (gsl_colorIdx == 1u) {
     let material_bulk_wood_pineNumber = 14.0;
     let material_bulk_wood_sugarMapleNumber = 6.0;
@@ -849,67 +849,64 @@ fn gsl_colorField(p: vec3<f32>, time: f32, gsl_colorIdx: u32, gsl_param_29_20: f
     let column = clamp(floor(p.x / 60.0 + 6.5), 0.0, 12.0);
     let centre = vec2<f32>((column - 6.0) * 60.0, (1.5 - rank) * 70.0);
     let stem = vec3<f32>(centre.x - 60.0, centre.y - 35.0, 0.0);
-    let age = gsl_param_29_20;
-    let weather = gsl_param_30_24;
+    let age = gsl_param_28_20;
+    let weather = gsl_param_29_24;
     let look = vec3<f32>(0.0, age, weather);
-    let gsl_tmp_17 = floor(p.x / 60.0 + 6.5);
-    let gsl_tmp_18 = floor((140.0 - p.y) / 70.0);
-    let gsl_tmp_19 = vec2<f32>(select(select(0.0, 0.0, clamp(gsl_tmp_17, 0.0, 12.0) < gsl_tmp_17), 0.0, clamp(gsl_tmp_17, 0.0, 12.0) > gsl_tmp_17) * 60.0, -select(select(0.0, 0.0, clamp(gsl_tmp_18, 0.0, 3.0) < gsl_tmp_18), 0.0, clamp(gsl_tmp_18, 0.0, 3.0) > gsl_tmp_18) * 70.0);
+    let gsl_tmp_16 = floor(p.x / 60.0 + 6.5);
+    let gsl_tmp_17 = floor((140.0 - p.y) / 70.0);
+    let gsl_tmp_18 = vec2<f32>(select(select(0.0, 0.0, clamp(gsl_tmp_16, 0.0, 12.0) < gsl_tmp_16), 0.0, clamp(gsl_tmp_16, 0.0, 12.0) > gsl_tmp_16) * 60.0, -select(select(0.0, 0.0, clamp(gsl_tmp_17, 0.0, 3.0) < gsl_tmp_17), 0.0, clamp(gsl_tmp_17, 0.0, 3.0) > gsl_tmp_17) * 70.0);
     let gsl_tmp_10 = centre.x - 20.0 - p.x;
     let gsl_tmp_11 = centre.y - 20.0 - p.y;
-    let gsl_tmp_23 = select(-0.0, select(gsl_tmp_19.y - 0.0, gsl_tmp_19.x - 1.0, gsl_tmp_10 > gsl_tmp_11), max(gsl_tmp_10, gsl_tmp_11) > -p.z);
+    let gsl_tmp_22 = select(-0.0, select(gsl_tmp_18.y - 0.0, gsl_tmp_18.x - 1.0, gsl_tmp_10 > gsl_tmp_11), max(gsl_tmp_10, gsl_tmp_11) > -p.z);
     let gsl_tmp_12 = max(max(gsl_tmp_10, gsl_tmp_11), -p.z);
-    let gsl_tmp_13 = centre.x - 20.0 - p.x - gsl_tmp_12;
-    let gsl_tmp_14 = centre.y - 20.0 - p.y - gsl_tmp_12;
-    let gsl_tmp_15 = exp((-p.z - gsl_tmp_12) / 2.9430356);
-    let gsl_tmp_16 = 0.0 + exp(gsl_tmp_13 / 2.9430356) + exp(gsl_tmp_14 / 2.9430356) + gsl_tmp_15;
-    let gsl_tmp_20 = 1.0 - gsl_tmp_19.x;
-    let gsl_tmp_21 = 0.0 - gsl_tmp_19.y;
-    let gsl_tmp_22 = gsl_tmp_20 + gsl_tmp_21 + 0.0;
+    let gsl_tmp_13 = exp((centre.x - 20.0 - p.x - gsl_tmp_12) / 4.0);
+    let gsl_tmp_14 = exp((centre.y - 20.0 - p.y - gsl_tmp_12) / 4.0);
+    let gsl_tmp_15 = exp((-p.z - gsl_tmp_12) / 4.0);
+    let gsl_tmp_19 = 1.0 - gsl_tmp_18.x;
+    let gsl_tmp_20 = 0.0 - gsl_tmp_18.y;
+    let gsl_tmp_21 = gsl_tmp_19 + gsl_tmp_20 + 0.0;
     let gsl_tmp_5 = p.x - (centre.x + 20.0);
     let gsl_tmp_6 = p.y - (centre.y + 20.0);
     let gsl_tmp_8 = gsl_tmp_5 + gsl_tmp_6 + p.z - 40.0;
     let gsl_tmp_9 = gsl_tmp_8 - min(min(gsl_tmp_5, gsl_tmp_6), p.z - 40.0) + 2.0;
     let gsl_tmp_7 = max(max(gsl_tmp_5, gsl_tmp_6), p.z - 40.0);
-    let gsl_tmp_36 = floor(p.x / 60.0 + 6.5);
-    let gsl_tmp_37 = floor((140.0 - p.y) / 70.0);
-    let gsl_tmp_38 = vec2<f32>(select(select(0.0, 0.0, clamp(gsl_tmp_36, 0.0, 12.0) < gsl_tmp_36), 0.0, clamp(gsl_tmp_36, 0.0, 12.0) > gsl_tmp_36) * 60.0, -select(select(0.0, 0.0, clamp(gsl_tmp_37, 0.0, 3.0) < gsl_tmp_37), 0.0, clamp(gsl_tmp_37, 0.0, 3.0) > gsl_tmp_37) * 70.0);
-    let gsl_tmp_29 = centre.x - 20.0 - p.x;
-    let gsl_tmp_30 = centre.y - 20.0 - p.y;
-    let gsl_tmp_42 = select(-0.0, select(gsl_tmp_38.y - 1.0, gsl_tmp_38.x - 0.0, gsl_tmp_29 > gsl_tmp_30), max(gsl_tmp_29, gsl_tmp_30) > -p.z);
-    let gsl_tmp_31 = max(max(gsl_tmp_29, gsl_tmp_30), -p.z);
-    let gsl_tmp_32 = centre.x - 20.0 - p.x - gsl_tmp_31;
-    let gsl_tmp_33 = centre.y - 20.0 - p.y - gsl_tmp_31;
-    let gsl_tmp_34 = exp((-p.z - gsl_tmp_31) / 2.9430356);
-    let gsl_tmp_35 = 0.0 + exp(gsl_tmp_32 / 2.9430356) + exp(gsl_tmp_33 / 2.9430356) + gsl_tmp_34;
-    let gsl_tmp_39 = 0.0 - gsl_tmp_38.x;
-    let gsl_tmp_40 = 1.0 - gsl_tmp_38.y;
-    let gsl_tmp_41 = gsl_tmp_39 + gsl_tmp_40 + 0.0;
-    let gsl_tmp_24 = p.x - (centre.x + 20.0);
-    let gsl_tmp_25 = p.y - (centre.y + 20.0);
-    let gsl_tmp_27 = gsl_tmp_24 + gsl_tmp_25 + p.z - 40.0;
-    let gsl_tmp_28 = gsl_tmp_27 - min(min(gsl_tmp_24, gsl_tmp_25), p.z - 40.0) + 2.0;
-    let gsl_tmp_26 = max(max(gsl_tmp_24, gsl_tmp_25), p.z - 40.0);
-    let gsl_tmp_55 = floor(p.x / 60.0 + 6.5);
-    let gsl_tmp_56 = floor((140.0 - p.y) / 70.0);
-    let gsl_tmp_57 = vec2<f32>(select(select(0.0, 0.0, clamp(gsl_tmp_55, 0.0, 12.0) < gsl_tmp_55), 0.0, clamp(gsl_tmp_55, 0.0, 12.0) > gsl_tmp_55) * 60.0, -select(select(0.0, 0.0, clamp(gsl_tmp_56, 0.0, 3.0) < gsl_tmp_56), 0.0, clamp(gsl_tmp_56, 0.0, 3.0) > gsl_tmp_56) * 70.0);
-    let gsl_tmp_48 = centre.x - 20.0 - p.x;
-    let gsl_tmp_49 = centre.y - 20.0 - p.y;
-    let gsl_tmp_61 = select(-1.0, select(gsl_tmp_57.y - 0.0, gsl_tmp_57.x - 0.0, gsl_tmp_48 > gsl_tmp_49), max(gsl_tmp_48, gsl_tmp_49) > -p.z);
-    let gsl_tmp_50 = max(max(gsl_tmp_48, gsl_tmp_49), -p.z);
-    let gsl_tmp_51 = centre.x - 20.0 - p.x - gsl_tmp_50;
-    let gsl_tmp_52 = centre.y - 20.0 - p.y - gsl_tmp_50;
-    let gsl_tmp_53 = exp((-p.z - gsl_tmp_50) / 2.9430356);
-    let gsl_tmp_54 = 0.0 + exp(gsl_tmp_51 / 2.9430356) + exp(gsl_tmp_52 / 2.9430356) + gsl_tmp_53;
-    let gsl_tmp_58 = 0.0 - gsl_tmp_57.x;
-    let gsl_tmp_59 = 0.0 - gsl_tmp_57.y;
-    let gsl_tmp_60 = gsl_tmp_58 + gsl_tmp_59 + 1.0;
-    let gsl_tmp_43 = p.x - (centre.x + 20.0);
-    let gsl_tmp_44 = p.y - (centre.y + 20.0);
-    let gsl_tmp_46 = gsl_tmp_43 + gsl_tmp_44 + p.z - 40.0;
-    let gsl_tmp_47 = gsl_tmp_46 - min(min(gsl_tmp_43, gsl_tmp_44), p.z - 40.0) + 2.0;
-    let gsl_tmp_45 = max(max(gsl_tmp_43, gsl_tmp_44), p.z - 40.0);
-    let normal = vec3<f32>(select(gsl_tmp_23 + -0.0 * log(gsl_tmp_16) + 2.9430356 * (exp(gsl_tmp_13 / 2.9430356) * ((gsl_tmp_19.x - 1.0 - gsl_tmp_23) * 2.9430356 - gsl_tmp_13 * -0.0) / 8.661458 + exp(gsl_tmp_14 / 2.9430356) * ((gsl_tmp_19.y - 0.0 - gsl_tmp_23) * 2.9430356 - gsl_tmp_14 * -0.0) / 8.661458 + gsl_tmp_15 * ((-0.0 - gsl_tmp_23) * 2.9430356 - (-p.z - gsl_tmp_12) * -0.0) / 8.661458) / gsl_tmp_16, select((gsl_tmp_22 * 1.7320508 - (gsl_tmp_8 + 2.0) * 0.0) / 3.0, select(((gsl_tmp_22 - select(0.0, select(gsl_tmp_21, gsl_tmp_20, gsl_tmp_5 < gsl_tmp_6), min(gsl_tmp_5, gsl_tmp_6) < p.z - 40.0)) * 1.4142135 - gsl_tmp_9 * 0.0) / 2.0, select(0.0, select(gsl_tmp_21, gsl_tmp_20, gsl_tmp_5 > gsl_tmp_6), max(gsl_tmp_5, gsl_tmp_6) > p.z - 40.0), gsl_tmp_7 > gsl_tmp_9 / 1.4142135), max(gsl_tmp_7, gsl_tmp_9 / 1.4142135) > (gsl_tmp_8 + 2.0) / 1.7320508), max(max(gsl_tmp_7, gsl_tmp_9 / 1.4142135), (gsl_tmp_8 + 2.0) / 1.7320508) > gsl_tmp_12 + 2.9430356 * log(gsl_tmp_16)), select(gsl_tmp_42 + -0.0 * log(gsl_tmp_35) + 2.9430356 * (exp(gsl_tmp_32 / 2.9430356) * ((gsl_tmp_38.x - 0.0 - gsl_tmp_42) * 2.9430356 - gsl_tmp_32 * -0.0) / 8.661458 + exp(gsl_tmp_33 / 2.9430356) * ((gsl_tmp_38.y - 1.0 - gsl_tmp_42) * 2.9430356 - gsl_tmp_33 * -0.0) / 8.661458 + gsl_tmp_34 * ((-0.0 - gsl_tmp_42) * 2.9430356 - (-p.z - gsl_tmp_31) * -0.0) / 8.661458) / gsl_tmp_35, select((gsl_tmp_41 * 1.7320508 - (gsl_tmp_27 + 2.0) * 0.0) / 3.0, select(((gsl_tmp_41 - select(0.0, select(gsl_tmp_40, gsl_tmp_39, gsl_tmp_24 < gsl_tmp_25), min(gsl_tmp_24, gsl_tmp_25) < p.z - 40.0)) * 1.4142135 - gsl_tmp_28 * 0.0) / 2.0, select(0.0, select(gsl_tmp_40, gsl_tmp_39, gsl_tmp_24 > gsl_tmp_25), max(gsl_tmp_24, gsl_tmp_25) > p.z - 40.0), gsl_tmp_26 > gsl_tmp_28 / 1.4142135), max(gsl_tmp_26, gsl_tmp_28 / 1.4142135) > (gsl_tmp_27 + 2.0) / 1.7320508), max(max(gsl_tmp_26, gsl_tmp_28 / 1.4142135), (gsl_tmp_27 + 2.0) / 1.7320508) > gsl_tmp_31 + 2.9430356 * log(gsl_tmp_35)), select(gsl_tmp_61 + -0.0 * log(gsl_tmp_54) + 2.9430356 * (exp(gsl_tmp_51 / 2.9430356) * ((gsl_tmp_57.x - 0.0 - gsl_tmp_61) * 2.9430356 - gsl_tmp_51 * -0.0) / 8.661458 + exp(gsl_tmp_52 / 2.9430356) * ((gsl_tmp_57.y - 0.0 - gsl_tmp_61) * 2.9430356 - gsl_tmp_52 * -0.0) / 8.661458 + gsl_tmp_53 * ((-1.0 - gsl_tmp_61) * 2.9430356 - (-p.z - gsl_tmp_50) * -0.0) / 8.661458) / gsl_tmp_54, select((gsl_tmp_60 * 1.7320508 - (gsl_tmp_46 + 2.0) * 0.0) / 3.0, select(((gsl_tmp_60 - select(1.0, select(gsl_tmp_59, gsl_tmp_58, gsl_tmp_43 < gsl_tmp_44), min(gsl_tmp_43, gsl_tmp_44) < p.z - 40.0)) * 1.4142135 - gsl_tmp_47 * 0.0) / 2.0, select(1.0, select(gsl_tmp_59, gsl_tmp_58, gsl_tmp_43 > gsl_tmp_44), max(gsl_tmp_43, gsl_tmp_44) > p.z - 40.0), gsl_tmp_45 > gsl_tmp_47 / 1.4142135), max(gsl_tmp_45, gsl_tmp_47 / 1.4142135) > (gsl_tmp_46 + 2.0) / 1.7320508), max(max(gsl_tmp_45, gsl_tmp_47 / 1.4142135), (gsl_tmp_46 + 2.0) / 1.7320508) > gsl_tmp_50 + 2.9430356 * log(gsl_tmp_54)));
+    let gsl_tmp_34 = floor(p.x / 60.0 + 6.5);
+    let gsl_tmp_35 = floor((140.0 - p.y) / 70.0);
+    let gsl_tmp_36 = vec2<f32>(select(select(0.0, 0.0, clamp(gsl_tmp_34, 0.0, 12.0) < gsl_tmp_34), 0.0, clamp(gsl_tmp_34, 0.0, 12.0) > gsl_tmp_34) * 60.0, -select(select(0.0, 0.0, clamp(gsl_tmp_35, 0.0, 3.0) < gsl_tmp_35), 0.0, clamp(gsl_tmp_35, 0.0, 3.0) > gsl_tmp_35) * 70.0);
+    let gsl_tmp_28 = centre.x - 20.0 - p.x;
+    let gsl_tmp_29 = centre.y - 20.0 - p.y;
+    let gsl_tmp_40 = select(-0.0, select(gsl_tmp_36.y - 1.0, gsl_tmp_36.x - 0.0, gsl_tmp_28 > gsl_tmp_29), max(gsl_tmp_28, gsl_tmp_29) > -p.z);
+    let gsl_tmp_30 = max(max(gsl_tmp_28, gsl_tmp_29), -p.z);
+    let gsl_tmp_31 = exp((centre.x - 20.0 - p.x - gsl_tmp_30) / 4.0);
+    let gsl_tmp_32 = exp((centre.y - 20.0 - p.y - gsl_tmp_30) / 4.0);
+    let gsl_tmp_33 = exp((-p.z - gsl_tmp_30) / 4.0);
+    let gsl_tmp_37 = 0.0 - gsl_tmp_36.x;
+    let gsl_tmp_38 = 1.0 - gsl_tmp_36.y;
+    let gsl_tmp_39 = gsl_tmp_37 + gsl_tmp_38 + 0.0;
+    let gsl_tmp_23 = p.x - (centre.x + 20.0);
+    let gsl_tmp_24 = p.y - (centre.y + 20.0);
+    let gsl_tmp_26 = gsl_tmp_23 + gsl_tmp_24 + p.z - 40.0;
+    let gsl_tmp_27 = gsl_tmp_26 - min(min(gsl_tmp_23, gsl_tmp_24), p.z - 40.0) + 2.0;
+    let gsl_tmp_25 = max(max(gsl_tmp_23, gsl_tmp_24), p.z - 40.0);
+    let gsl_tmp_52 = floor(p.x / 60.0 + 6.5);
+    let gsl_tmp_53 = floor((140.0 - p.y) / 70.0);
+    let gsl_tmp_54 = vec2<f32>(select(select(0.0, 0.0, clamp(gsl_tmp_52, 0.0, 12.0) < gsl_tmp_52), 0.0, clamp(gsl_tmp_52, 0.0, 12.0) > gsl_tmp_52) * 60.0, -select(select(0.0, 0.0, clamp(gsl_tmp_53, 0.0, 3.0) < gsl_tmp_53), 0.0, clamp(gsl_tmp_53, 0.0, 3.0) > gsl_tmp_53) * 70.0);
+    let gsl_tmp_46 = centre.x - 20.0 - p.x;
+    let gsl_tmp_47 = centre.y - 20.0 - p.y;
+    let gsl_tmp_58 = select(-1.0, select(gsl_tmp_54.y - 0.0, gsl_tmp_54.x - 0.0, gsl_tmp_46 > gsl_tmp_47), max(gsl_tmp_46, gsl_tmp_47) > -p.z);
+    let gsl_tmp_48 = max(max(gsl_tmp_46, gsl_tmp_47), -p.z);
+    let gsl_tmp_49 = exp((centre.x - 20.0 - p.x - gsl_tmp_48) / 4.0);
+    let gsl_tmp_50 = exp((centre.y - 20.0 - p.y - gsl_tmp_48) / 4.0);
+    let gsl_tmp_51 = exp((-p.z - gsl_tmp_48) / 4.0);
+    let gsl_tmp_55 = 0.0 - gsl_tmp_54.x;
+    let gsl_tmp_56 = 0.0 - gsl_tmp_54.y;
+    let gsl_tmp_57 = gsl_tmp_55 + gsl_tmp_56 + 1.0;
+    let gsl_tmp_41 = p.x - (centre.x + 20.0);
+    let gsl_tmp_42 = p.y - (centre.y + 20.0);
+    let gsl_tmp_44 = gsl_tmp_41 + gsl_tmp_42 + p.z - 40.0;
+    let gsl_tmp_45 = gsl_tmp_44 - min(min(gsl_tmp_41, gsl_tmp_42), p.z - 40.0) + 2.0;
+    let gsl_tmp_43 = max(max(gsl_tmp_41, gsl_tmp_42), p.z - 40.0);
+    let normal = vec3<f32>(select(gsl_tmp_22 + 4.0 * (gsl_tmp_13 * (gsl_tmp_18.x - 1.0 - gsl_tmp_22) * 4.0 / 16.0 + gsl_tmp_14 * (gsl_tmp_18.y - 0.0 - gsl_tmp_22) * 4.0 / 16.0 + gsl_tmp_15 * (-0.0 - gsl_tmp_22) * 4.0 / 16.0) / (0.0 + gsl_tmp_13 + gsl_tmp_14 + gsl_tmp_15), select((gsl_tmp_21 * 1.7320508 - (gsl_tmp_8 + 2.0) * 0.0) / 3.0, select(((gsl_tmp_21 - select(0.0, select(gsl_tmp_20, gsl_tmp_19, gsl_tmp_5 < gsl_tmp_6), min(gsl_tmp_5, gsl_tmp_6) < p.z - 40.0)) * 1.4142135 - gsl_tmp_9 * 0.0) / 2.0, select(0.0, select(gsl_tmp_20, gsl_tmp_19, gsl_tmp_5 > gsl_tmp_6), max(gsl_tmp_5, gsl_tmp_6) > p.z - 40.0), gsl_tmp_7 > gsl_tmp_9 / 1.4142135), max(gsl_tmp_7, gsl_tmp_9 / 1.4142135) > (gsl_tmp_8 + 2.0) / 1.7320508), max(max(gsl_tmp_7, gsl_tmp_9 / 1.4142135), (gsl_tmp_8 + 2.0) / 1.7320508) > gsl_tmp_12 + 4.0 * log(0.0 + gsl_tmp_13 + gsl_tmp_14 + gsl_tmp_15)), select(gsl_tmp_40 + 4.0 * (gsl_tmp_31 * (gsl_tmp_36.x - 0.0 - gsl_tmp_40) * 4.0 / 16.0 + gsl_tmp_32 * (gsl_tmp_36.y - 1.0 - gsl_tmp_40) * 4.0 / 16.0 + gsl_tmp_33 * (-0.0 - gsl_tmp_40) * 4.0 / 16.0) / (0.0 + gsl_tmp_31 + gsl_tmp_32 + gsl_tmp_33), select((gsl_tmp_39 * 1.7320508 - (gsl_tmp_26 + 2.0) * 0.0) / 3.0, select(((gsl_tmp_39 - select(0.0, select(gsl_tmp_38, gsl_tmp_37, gsl_tmp_23 < gsl_tmp_24), min(gsl_tmp_23, gsl_tmp_24) < p.z - 40.0)) * 1.4142135 - gsl_tmp_27 * 0.0) / 2.0, select(0.0, select(gsl_tmp_38, gsl_tmp_37, gsl_tmp_23 > gsl_tmp_24), max(gsl_tmp_23, gsl_tmp_24) > p.z - 40.0), gsl_tmp_25 > gsl_tmp_27 / 1.4142135), max(gsl_tmp_25, gsl_tmp_27 / 1.4142135) > (gsl_tmp_26 + 2.0) / 1.7320508), max(max(gsl_tmp_25, gsl_tmp_27 / 1.4142135), (gsl_tmp_26 + 2.0) / 1.7320508) > gsl_tmp_30 + 4.0 * log(0.0 + gsl_tmp_31 + gsl_tmp_32 + gsl_tmp_33)), select(gsl_tmp_58 + 4.0 * (gsl_tmp_49 * (gsl_tmp_54.x - 0.0 - gsl_tmp_58) * 4.0 / 16.0 + gsl_tmp_50 * (gsl_tmp_54.y - 0.0 - gsl_tmp_58) * 4.0 / 16.0 + gsl_tmp_51 * (-1.0 - gsl_tmp_58) * 4.0 / 16.0) / (0.0 + gsl_tmp_49 + gsl_tmp_50 + gsl_tmp_51), select((gsl_tmp_57 * 1.7320508 - (gsl_tmp_44 + 2.0) * 0.0) / 3.0, select(((gsl_tmp_57 - select(1.0, select(gsl_tmp_56, gsl_tmp_55, gsl_tmp_41 < gsl_tmp_42), min(gsl_tmp_41, gsl_tmp_42) < p.z - 40.0)) * 1.4142135 - gsl_tmp_45 * 0.0) / 2.0, select(1.0, select(gsl_tmp_56, gsl_tmp_55, gsl_tmp_41 > gsl_tmp_42), max(gsl_tmp_41, gsl_tmp_42) > p.z - 40.0), gsl_tmp_43 > gsl_tmp_45 / 1.4142135), max(gsl_tmp_43, gsl_tmp_45 / 1.4142135) > (gsl_tmp_44 + 2.0) / 1.7320508), max(max(gsl_tmp_43, gsl_tmp_45 / 1.4142135), (gsl_tmp_44 + 2.0) / 1.7320508) > gsl_tmp_48 + 4.0 * log(0.0 + gsl_tmp_49 + gsl_tmp_50 + gsl_tmp_51)));
     let prep = mat3x4<f32>(select(select(select(select(select(select(select(select(select(select(select(select(select(vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(1.0, 80.0, 0.0, 0.0), 0.0 == column), vec4<f32>(1.0, 220.0, 0.0, 0.0), 1.0 == column), vec4<f32>(4.0, 1.5, 0.0, 0.0), 2.0 == column), vec4<f32>(2.0, 0.0, 0.0, 0.0), 3.0 == column), vec4<f32>(2.0, 0.0, 1.0, 0.0), 4.0 == column), vec4<f32>(3.0, 0.0, 0.05, 0.0), 5.0 == column), vec4<f32>(1.0, 220.0, 0.0, 0.0), 6.0 == column), vec4<f32>(1.0, 220.0, 0.0, 0.0), 7.0 == column), vec4<f32>(1.0, 220.0, 0.0, 0.0), 8.0 == column), vec4<f32>(1.0, 220.0, 0.0, 0.0), 9.0 == column), vec4<f32>(1.0, 220.0, 0.0, 0.0), 10.0 == column), vec4<f32>(1.0, 220.0, 0.0, 0.0), 11.0 == column), vec4<f32>(5.0, 0.8, 0.0, 0.0), 12.0 == column), vec4<f32>(0.0, 0.0, 1.0, 0.0), vec4<f32>(0.7071, 0.7071, 0.0, 92.0 - 0.7071 * (centre.x + centre.y)));
     let stain = mat2x4<f32>(select(select(select(select(select(select(select(select(select(select(select(select(select(vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(1.0, 1.0, 1.0, 0.0), 0.0 == column), vec4<f32>(1.0, 1.0, 1.0, 0.0), 1.0 == column), vec4<f32>(1.0, 1.0, 1.0, 0.0), 2.0 == column), vec4<f32>(1.0, 1.0, 1.0, 0.0), 3.0 == column), vec4<f32>(1.0, 1.0, 1.0, 0.0), 4.0 == column), vec4<f32>(1.0, 1.0, 1.0, 0.0), 5.0 == column), vec4<f32>(1.0, 1.0, 1.0, 0.0), 6.0 == column), vec4<f32>(1.0, 1.0, 1.0, 0.0), 7.0 == column), vec4<f32>(1.0, 1.0, 1.0, 0.0), 8.0 == column), vec4<f32>(1.0, 1.0, 1.0, 0.0), 9.0 == column), vec4<f32>(0.55, 0.36, 0.22, 0.8), 10.0 == column), vec4<f32>(0.62, 0.3, 0.2, 1.0), 11.0 == column), vec4<f32>(1.0, 1.0, 1.0, 0.0), 12.0 == column), select(select(select(select(select(select(select(select(select(select(select(select(select(vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), 0.0 == column), vec4<f32>(0.0, 0.0, 0.0, 0.0), 1.0 == column), vec4<f32>(0.0, 0.0, 0.0, 0.0), 2.0 == column), vec4<f32>(0.0, 0.0, 0.0, 0.0), 3.0 == column), vec4<f32>(0.0, 0.0, 0.0, 0.0), 4.0 == column), vec4<f32>(0.0, 0.0, 0.0, 0.0), 5.0 == column), vec4<f32>(0.0, 0.0, 0.0, 0.0), 6.0 == column), vec4<f32>(0.0, 0.0, 0.0, 0.0), 7.0 == column), vec4<f32>(0.0, 0.0, 0.0, 0.0), 8.0 == column), vec4<f32>(0.0, 0.0, 0.0, 0.0), 9.0 == column), vec4<f32>(1.0, 0.0, 0.0, 0.0), 10.0 == column), vec4<f32>(0.0, 0.0, 0.0, 0.0), 11.0 == column), vec4<f32>(0.0, 0.0, 0.0, 0.0), 12.0 == column));
     let topcoat = mat2x4<f32>(select(select(select(select(select(select(select(select(select(select(select(select(select(vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(1.0, 1.0, 1.0, 3.0), 0.0 == column), vec4<f32>(1.0, 1.0, 1.0, 3.0), 1.0 == column), vec4<f32>(1.0, 1.0, 1.0, 3.0), 2.0 == column), vec4<f32>(1.0, 1.0, 1.0, 3.0), 3.0 == column), vec4<f32>(1.0, 1.0, 1.0, 3.0), 4.0 == column), vec4<f32>(1.0, 1.0, 1.0, 3.0), 5.0 == column), vec4<f32>(1.0, 0.98227686, 0.895115, 4.0), 6.0 == column), vec4<f32>(1.0, 0.99812025, 0.9884352, 4.0), 7.0 == column), vec4<f32>(1.0, 0.9721525, 0.839227, 85.0), 8.0 == column), vec4<f32>(1.0, 0.9915674, 0.9489476, 30.0), 9.0 == column), vec4<f32>(1.0, 0.9915674, 0.9489476, 30.0), 10.0 == column), vec4<f32>(1.0, 0.94771874, 0.7155904, 60.0), 11.0 == column), vec4<f32>(1.0, 1.0, 1.0, 3.0), 12.0 == column), select(select(select(select(select(select(select(select(select(select(select(select(select(vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), 0.0 == column), vec4<f32>(0.0, 0.0, 0.0, 0.0), 1.0 == column), vec4<f32>(0.0, 0.0, 0.0, 0.0), 2.0 == column), vec4<f32>(0.0, 0.0, 0.0, 0.0), 3.0 == column), vec4<f32>(0.0, 0.0, 0.0, 0.0), 4.0 == column), vec4<f32>(0.0, 0.0, 0.0, 0.0), 5.0 == column), vec4<f32>(1.0, 0.005, 0.89, 0.3), 6.0 == column), vec4<f32>(1.0, 0.005, 0.91, 0.5), 7.0 == column), vec4<f32>(2.0, 0.08, 1.0, 0.8), 8.0 == column), vec4<f32>(2.0, 0.06, 0.44, 0.0), 9.0 == column), vec4<f32>(2.0, 0.06, 0.44, 0.0), 10.0 == column), vec4<f32>(2.0, 0.03, 1.0, 0.2), 11.0 == column), vec4<f32>(0.0, 0.0, 0.0, 0.0), 12.0 == column));
@@ -917,7 +914,7 @@ fn gsl_colorField(p: vec3<f32>, time: f32, gsl_colorIdx: u32, gsl_param_29_20: f
   }
   return vec4<f32>(0.0, 0.0, 0.0, 0.0);
 }
-fn gsl_materialField(p: vec3<f32>, time: f32, gsl_materialIdx: u32, gsl_param_29_20: f32, gsl_param_30_24: f32, noiseTex: texture_3d<f32>) -> gsl_material {
+fn gsl_materialField(p: vec3<f32>, time: f32, gsl_materialIdx: u32, gsl_param_28_20: f32, gsl_param_29_24: f32, noiseTex: texture_3d<f32>) -> gsl_material {
   if (gsl_materialIdx == 1u) {
     let material_bulk_wood_pineNumber = 14.0;
     let material_bulk_wood_sugarMapleNumber = 6.0;
@@ -928,67 +925,64 @@ fn gsl_materialField(p: vec3<f32>, time: f32, gsl_materialIdx: u32, gsl_param_29
     let column = clamp(floor(p.x / 60.0 + 6.5), 0.0, 12.0);
     let centre = vec2<f32>((column - 6.0) * 60.0, (1.5 - rank) * 70.0);
     let stem = vec3<f32>(centre.x - 60.0, centre.y - 35.0, 0.0);
-    let age = gsl_param_29_20;
-    let weather = gsl_param_30_24;
+    let age = gsl_param_28_20;
+    let weather = gsl_param_29_24;
     let look = vec3<f32>(0.0, age, weather);
-    let gsl_tmp_17 = floor(p.x / 60.0 + 6.5);
-    let gsl_tmp_18 = floor((140.0 - p.y) / 70.0);
-    let gsl_tmp_19 = vec2<f32>(select(select(0.0, 0.0, clamp(gsl_tmp_17, 0.0, 12.0) < gsl_tmp_17), 0.0, clamp(gsl_tmp_17, 0.0, 12.0) > gsl_tmp_17) * 60.0, -select(select(0.0, 0.0, clamp(gsl_tmp_18, 0.0, 3.0) < gsl_tmp_18), 0.0, clamp(gsl_tmp_18, 0.0, 3.0) > gsl_tmp_18) * 70.0);
+    let gsl_tmp_16 = floor(p.x / 60.0 + 6.5);
+    let gsl_tmp_17 = floor((140.0 - p.y) / 70.0);
+    let gsl_tmp_18 = vec2<f32>(select(select(0.0, 0.0, clamp(gsl_tmp_16, 0.0, 12.0) < gsl_tmp_16), 0.0, clamp(gsl_tmp_16, 0.0, 12.0) > gsl_tmp_16) * 60.0, -select(select(0.0, 0.0, clamp(gsl_tmp_17, 0.0, 3.0) < gsl_tmp_17), 0.0, clamp(gsl_tmp_17, 0.0, 3.0) > gsl_tmp_17) * 70.0);
     let gsl_tmp_10 = centre.x - 20.0 - p.x;
     let gsl_tmp_11 = centre.y - 20.0 - p.y;
-    let gsl_tmp_23 = select(-0.0, select(gsl_tmp_19.y - 0.0, gsl_tmp_19.x - 1.0, gsl_tmp_10 > gsl_tmp_11), max(gsl_tmp_10, gsl_tmp_11) > -p.z);
+    let gsl_tmp_22 = select(-0.0, select(gsl_tmp_18.y - 0.0, gsl_tmp_18.x - 1.0, gsl_tmp_10 > gsl_tmp_11), max(gsl_tmp_10, gsl_tmp_11) > -p.z);
     let gsl_tmp_12 = max(max(gsl_tmp_10, gsl_tmp_11), -p.z);
-    let gsl_tmp_13 = centre.x - 20.0 - p.x - gsl_tmp_12;
-    let gsl_tmp_14 = centre.y - 20.0 - p.y - gsl_tmp_12;
-    let gsl_tmp_15 = exp((-p.z - gsl_tmp_12) / 2.9430356);
-    let gsl_tmp_16 = 0.0 + exp(gsl_tmp_13 / 2.9430356) + exp(gsl_tmp_14 / 2.9430356) + gsl_tmp_15;
-    let gsl_tmp_20 = 1.0 - gsl_tmp_19.x;
-    let gsl_tmp_21 = 0.0 - gsl_tmp_19.y;
-    let gsl_tmp_22 = gsl_tmp_20 + gsl_tmp_21 + 0.0;
+    let gsl_tmp_13 = exp((centre.x - 20.0 - p.x - gsl_tmp_12) / 4.0);
+    let gsl_tmp_14 = exp((centre.y - 20.0 - p.y - gsl_tmp_12) / 4.0);
+    let gsl_tmp_15 = exp((-p.z - gsl_tmp_12) / 4.0);
+    let gsl_tmp_19 = 1.0 - gsl_tmp_18.x;
+    let gsl_tmp_20 = 0.0 - gsl_tmp_18.y;
+    let gsl_tmp_21 = gsl_tmp_19 + gsl_tmp_20 + 0.0;
     let gsl_tmp_5 = p.x - (centre.x + 20.0);
     let gsl_tmp_6 = p.y - (centre.y + 20.0);
     let gsl_tmp_8 = gsl_tmp_5 + gsl_tmp_6 + p.z - 40.0;
     let gsl_tmp_9 = gsl_tmp_8 - min(min(gsl_tmp_5, gsl_tmp_6), p.z - 40.0) + 2.0;
     let gsl_tmp_7 = max(max(gsl_tmp_5, gsl_tmp_6), p.z - 40.0);
-    let gsl_tmp_36 = floor(p.x / 60.0 + 6.5);
-    let gsl_tmp_37 = floor((140.0 - p.y) / 70.0);
-    let gsl_tmp_38 = vec2<f32>(select(select(0.0, 0.0, clamp(gsl_tmp_36, 0.0, 12.0) < gsl_tmp_36), 0.0, clamp(gsl_tmp_36, 0.0, 12.0) > gsl_tmp_36) * 60.0, -select(select(0.0, 0.0, clamp(gsl_tmp_37, 0.0, 3.0) < gsl_tmp_37), 0.0, clamp(gsl_tmp_37, 0.0, 3.0) > gsl_tmp_37) * 70.0);
-    let gsl_tmp_29 = centre.x - 20.0 - p.x;
-    let gsl_tmp_30 = centre.y - 20.0 - p.y;
-    let gsl_tmp_42 = select(-0.0, select(gsl_tmp_38.y - 1.0, gsl_tmp_38.x - 0.0, gsl_tmp_29 > gsl_tmp_30), max(gsl_tmp_29, gsl_tmp_30) > -p.z);
-    let gsl_tmp_31 = max(max(gsl_tmp_29, gsl_tmp_30), -p.z);
-    let gsl_tmp_32 = centre.x - 20.0 - p.x - gsl_tmp_31;
-    let gsl_tmp_33 = centre.y - 20.0 - p.y - gsl_tmp_31;
-    let gsl_tmp_34 = exp((-p.z - gsl_tmp_31) / 2.9430356);
-    let gsl_tmp_35 = 0.0 + exp(gsl_tmp_32 / 2.9430356) + exp(gsl_tmp_33 / 2.9430356) + gsl_tmp_34;
-    let gsl_tmp_39 = 0.0 - gsl_tmp_38.x;
-    let gsl_tmp_40 = 1.0 - gsl_tmp_38.y;
-    let gsl_tmp_41 = gsl_tmp_39 + gsl_tmp_40 + 0.0;
-    let gsl_tmp_24 = p.x - (centre.x + 20.0);
-    let gsl_tmp_25 = p.y - (centre.y + 20.0);
-    let gsl_tmp_27 = gsl_tmp_24 + gsl_tmp_25 + p.z - 40.0;
-    let gsl_tmp_28 = gsl_tmp_27 - min(min(gsl_tmp_24, gsl_tmp_25), p.z - 40.0) + 2.0;
-    let gsl_tmp_26 = max(max(gsl_tmp_24, gsl_tmp_25), p.z - 40.0);
-    let gsl_tmp_55 = floor(p.x / 60.0 + 6.5);
-    let gsl_tmp_56 = floor((140.0 - p.y) / 70.0);
-    let gsl_tmp_57 = vec2<f32>(select(select(0.0, 0.0, clamp(gsl_tmp_55, 0.0, 12.0) < gsl_tmp_55), 0.0, clamp(gsl_tmp_55, 0.0, 12.0) > gsl_tmp_55) * 60.0, -select(select(0.0, 0.0, clamp(gsl_tmp_56, 0.0, 3.0) < gsl_tmp_56), 0.0, clamp(gsl_tmp_56, 0.0, 3.0) > gsl_tmp_56) * 70.0);
-    let gsl_tmp_48 = centre.x - 20.0 - p.x;
-    let gsl_tmp_49 = centre.y - 20.0 - p.y;
-    let gsl_tmp_61 = select(-1.0, select(gsl_tmp_57.y - 0.0, gsl_tmp_57.x - 0.0, gsl_tmp_48 > gsl_tmp_49), max(gsl_tmp_48, gsl_tmp_49) > -p.z);
-    let gsl_tmp_50 = max(max(gsl_tmp_48, gsl_tmp_49), -p.z);
-    let gsl_tmp_51 = centre.x - 20.0 - p.x - gsl_tmp_50;
-    let gsl_tmp_52 = centre.y - 20.0 - p.y - gsl_tmp_50;
-    let gsl_tmp_53 = exp((-p.z - gsl_tmp_50) / 2.9430356);
-    let gsl_tmp_54 = 0.0 + exp(gsl_tmp_51 / 2.9430356) + exp(gsl_tmp_52 / 2.9430356) + gsl_tmp_53;
-    let gsl_tmp_58 = 0.0 - gsl_tmp_57.x;
-    let gsl_tmp_59 = 0.0 - gsl_tmp_57.y;
-    let gsl_tmp_60 = gsl_tmp_58 + gsl_tmp_59 + 1.0;
-    let gsl_tmp_43 = p.x - (centre.x + 20.0);
-    let gsl_tmp_44 = p.y - (centre.y + 20.0);
-    let gsl_tmp_46 = gsl_tmp_43 + gsl_tmp_44 + p.z - 40.0;
-    let gsl_tmp_47 = gsl_tmp_46 - min(min(gsl_tmp_43, gsl_tmp_44), p.z - 40.0) + 2.0;
-    let gsl_tmp_45 = max(max(gsl_tmp_43, gsl_tmp_44), p.z - 40.0);
-    let normal = vec3<f32>(select(gsl_tmp_23 + -0.0 * log(gsl_tmp_16) + 2.9430356 * (exp(gsl_tmp_13 / 2.9430356) * ((gsl_tmp_19.x - 1.0 - gsl_tmp_23) * 2.9430356 - gsl_tmp_13 * -0.0) / 8.661458 + exp(gsl_tmp_14 / 2.9430356) * ((gsl_tmp_19.y - 0.0 - gsl_tmp_23) * 2.9430356 - gsl_tmp_14 * -0.0) / 8.661458 + gsl_tmp_15 * ((-0.0 - gsl_tmp_23) * 2.9430356 - (-p.z - gsl_tmp_12) * -0.0) / 8.661458) / gsl_tmp_16, select((gsl_tmp_22 * 1.7320508 - (gsl_tmp_8 + 2.0) * 0.0) / 3.0, select(((gsl_tmp_22 - select(0.0, select(gsl_tmp_21, gsl_tmp_20, gsl_tmp_5 < gsl_tmp_6), min(gsl_tmp_5, gsl_tmp_6) < p.z - 40.0)) * 1.4142135 - gsl_tmp_9 * 0.0) / 2.0, select(0.0, select(gsl_tmp_21, gsl_tmp_20, gsl_tmp_5 > gsl_tmp_6), max(gsl_tmp_5, gsl_tmp_6) > p.z - 40.0), gsl_tmp_7 > gsl_tmp_9 / 1.4142135), max(gsl_tmp_7, gsl_tmp_9 / 1.4142135) > (gsl_tmp_8 + 2.0) / 1.7320508), max(max(gsl_tmp_7, gsl_tmp_9 / 1.4142135), (gsl_tmp_8 + 2.0) / 1.7320508) > gsl_tmp_12 + 2.9430356 * log(gsl_tmp_16)), select(gsl_tmp_42 + -0.0 * log(gsl_tmp_35) + 2.9430356 * (exp(gsl_tmp_32 / 2.9430356) * ((gsl_tmp_38.x - 0.0 - gsl_tmp_42) * 2.9430356 - gsl_tmp_32 * -0.0) / 8.661458 + exp(gsl_tmp_33 / 2.9430356) * ((gsl_tmp_38.y - 1.0 - gsl_tmp_42) * 2.9430356 - gsl_tmp_33 * -0.0) / 8.661458 + gsl_tmp_34 * ((-0.0 - gsl_tmp_42) * 2.9430356 - (-p.z - gsl_tmp_31) * -0.0) / 8.661458) / gsl_tmp_35, select((gsl_tmp_41 * 1.7320508 - (gsl_tmp_27 + 2.0) * 0.0) / 3.0, select(((gsl_tmp_41 - select(0.0, select(gsl_tmp_40, gsl_tmp_39, gsl_tmp_24 < gsl_tmp_25), min(gsl_tmp_24, gsl_tmp_25) < p.z - 40.0)) * 1.4142135 - gsl_tmp_28 * 0.0) / 2.0, select(0.0, select(gsl_tmp_40, gsl_tmp_39, gsl_tmp_24 > gsl_tmp_25), max(gsl_tmp_24, gsl_tmp_25) > p.z - 40.0), gsl_tmp_26 > gsl_tmp_28 / 1.4142135), max(gsl_tmp_26, gsl_tmp_28 / 1.4142135) > (gsl_tmp_27 + 2.0) / 1.7320508), max(max(gsl_tmp_26, gsl_tmp_28 / 1.4142135), (gsl_tmp_27 + 2.0) / 1.7320508) > gsl_tmp_31 + 2.9430356 * log(gsl_tmp_35)), select(gsl_tmp_61 + -0.0 * log(gsl_tmp_54) + 2.9430356 * (exp(gsl_tmp_51 / 2.9430356) * ((gsl_tmp_57.x - 0.0 - gsl_tmp_61) * 2.9430356 - gsl_tmp_51 * -0.0) / 8.661458 + exp(gsl_tmp_52 / 2.9430356) * ((gsl_tmp_57.y - 0.0 - gsl_tmp_61) * 2.9430356 - gsl_tmp_52 * -0.0) / 8.661458 + gsl_tmp_53 * ((-1.0 - gsl_tmp_61) * 2.9430356 - (-p.z - gsl_tmp_50) * -0.0) / 8.661458) / gsl_tmp_54, select((gsl_tmp_60 * 1.7320508 - (gsl_tmp_46 + 2.0) * 0.0) / 3.0, select(((gsl_tmp_60 - select(1.0, select(gsl_tmp_59, gsl_tmp_58, gsl_tmp_43 < gsl_tmp_44), min(gsl_tmp_43, gsl_tmp_44) < p.z - 40.0)) * 1.4142135 - gsl_tmp_47 * 0.0) / 2.0, select(1.0, select(gsl_tmp_59, gsl_tmp_58, gsl_tmp_43 > gsl_tmp_44), max(gsl_tmp_43, gsl_tmp_44) > p.z - 40.0), gsl_tmp_45 > gsl_tmp_47 / 1.4142135), max(gsl_tmp_45, gsl_tmp_47 / 1.4142135) > (gsl_tmp_46 + 2.0) / 1.7320508), max(max(gsl_tmp_45, gsl_tmp_47 / 1.4142135), (gsl_tmp_46 + 2.0) / 1.7320508) > gsl_tmp_50 + 2.9430356 * log(gsl_tmp_54)));
+    let gsl_tmp_34 = floor(p.x / 60.0 + 6.5);
+    let gsl_tmp_35 = floor((140.0 - p.y) / 70.0);
+    let gsl_tmp_36 = vec2<f32>(select(select(0.0, 0.0, clamp(gsl_tmp_34, 0.0, 12.0) < gsl_tmp_34), 0.0, clamp(gsl_tmp_34, 0.0, 12.0) > gsl_tmp_34) * 60.0, -select(select(0.0, 0.0, clamp(gsl_tmp_35, 0.0, 3.0) < gsl_tmp_35), 0.0, clamp(gsl_tmp_35, 0.0, 3.0) > gsl_tmp_35) * 70.0);
+    let gsl_tmp_28 = centre.x - 20.0 - p.x;
+    let gsl_tmp_29 = centre.y - 20.0 - p.y;
+    let gsl_tmp_40 = select(-0.0, select(gsl_tmp_36.y - 1.0, gsl_tmp_36.x - 0.0, gsl_tmp_28 > gsl_tmp_29), max(gsl_tmp_28, gsl_tmp_29) > -p.z);
+    let gsl_tmp_30 = max(max(gsl_tmp_28, gsl_tmp_29), -p.z);
+    let gsl_tmp_31 = exp((centre.x - 20.0 - p.x - gsl_tmp_30) / 4.0);
+    let gsl_tmp_32 = exp((centre.y - 20.0 - p.y - gsl_tmp_30) / 4.0);
+    let gsl_tmp_33 = exp((-p.z - gsl_tmp_30) / 4.0);
+    let gsl_tmp_37 = 0.0 - gsl_tmp_36.x;
+    let gsl_tmp_38 = 1.0 - gsl_tmp_36.y;
+    let gsl_tmp_39 = gsl_tmp_37 + gsl_tmp_38 + 0.0;
+    let gsl_tmp_23 = p.x - (centre.x + 20.0);
+    let gsl_tmp_24 = p.y - (centre.y + 20.0);
+    let gsl_tmp_26 = gsl_tmp_23 + gsl_tmp_24 + p.z - 40.0;
+    let gsl_tmp_27 = gsl_tmp_26 - min(min(gsl_tmp_23, gsl_tmp_24), p.z - 40.0) + 2.0;
+    let gsl_tmp_25 = max(max(gsl_tmp_23, gsl_tmp_24), p.z - 40.0);
+    let gsl_tmp_52 = floor(p.x / 60.0 + 6.5);
+    let gsl_tmp_53 = floor((140.0 - p.y) / 70.0);
+    let gsl_tmp_54 = vec2<f32>(select(select(0.0, 0.0, clamp(gsl_tmp_52, 0.0, 12.0) < gsl_tmp_52), 0.0, clamp(gsl_tmp_52, 0.0, 12.0) > gsl_tmp_52) * 60.0, -select(select(0.0, 0.0, clamp(gsl_tmp_53, 0.0, 3.0) < gsl_tmp_53), 0.0, clamp(gsl_tmp_53, 0.0, 3.0) > gsl_tmp_53) * 70.0);
+    let gsl_tmp_46 = centre.x - 20.0 - p.x;
+    let gsl_tmp_47 = centre.y - 20.0 - p.y;
+    let gsl_tmp_58 = select(-1.0, select(gsl_tmp_54.y - 0.0, gsl_tmp_54.x - 0.0, gsl_tmp_46 > gsl_tmp_47), max(gsl_tmp_46, gsl_tmp_47) > -p.z);
+    let gsl_tmp_48 = max(max(gsl_tmp_46, gsl_tmp_47), -p.z);
+    let gsl_tmp_49 = exp((centre.x - 20.0 - p.x - gsl_tmp_48) / 4.0);
+    let gsl_tmp_50 = exp((centre.y - 20.0 - p.y - gsl_tmp_48) / 4.0);
+    let gsl_tmp_51 = exp((-p.z - gsl_tmp_48) / 4.0);
+    let gsl_tmp_55 = 0.0 - gsl_tmp_54.x;
+    let gsl_tmp_56 = 0.0 - gsl_tmp_54.y;
+    let gsl_tmp_57 = gsl_tmp_55 + gsl_tmp_56 + 1.0;
+    let gsl_tmp_41 = p.x - (centre.x + 20.0);
+    let gsl_tmp_42 = p.y - (centre.y + 20.0);
+    let gsl_tmp_44 = gsl_tmp_41 + gsl_tmp_42 + p.z - 40.0;
+    let gsl_tmp_45 = gsl_tmp_44 - min(min(gsl_tmp_41, gsl_tmp_42), p.z - 40.0) + 2.0;
+    let gsl_tmp_43 = max(max(gsl_tmp_41, gsl_tmp_42), p.z - 40.0);
+    let normal = vec3<f32>(select(gsl_tmp_22 + 4.0 * (gsl_tmp_13 * (gsl_tmp_18.x - 1.0 - gsl_tmp_22) * 4.0 / 16.0 + gsl_tmp_14 * (gsl_tmp_18.y - 0.0 - gsl_tmp_22) * 4.0 / 16.0 + gsl_tmp_15 * (-0.0 - gsl_tmp_22) * 4.0 / 16.0) / (0.0 + gsl_tmp_13 + gsl_tmp_14 + gsl_tmp_15), select((gsl_tmp_21 * 1.7320508 - (gsl_tmp_8 + 2.0) * 0.0) / 3.0, select(((gsl_tmp_21 - select(0.0, select(gsl_tmp_20, gsl_tmp_19, gsl_tmp_5 < gsl_tmp_6), min(gsl_tmp_5, gsl_tmp_6) < p.z - 40.0)) * 1.4142135 - gsl_tmp_9 * 0.0) / 2.0, select(0.0, select(gsl_tmp_20, gsl_tmp_19, gsl_tmp_5 > gsl_tmp_6), max(gsl_tmp_5, gsl_tmp_6) > p.z - 40.0), gsl_tmp_7 > gsl_tmp_9 / 1.4142135), max(gsl_tmp_7, gsl_tmp_9 / 1.4142135) > (gsl_tmp_8 + 2.0) / 1.7320508), max(max(gsl_tmp_7, gsl_tmp_9 / 1.4142135), (gsl_tmp_8 + 2.0) / 1.7320508) > gsl_tmp_12 + 4.0 * log(0.0 + gsl_tmp_13 + gsl_tmp_14 + gsl_tmp_15)), select(gsl_tmp_40 + 4.0 * (gsl_tmp_31 * (gsl_tmp_36.x - 0.0 - gsl_tmp_40) * 4.0 / 16.0 + gsl_tmp_32 * (gsl_tmp_36.y - 1.0 - gsl_tmp_40) * 4.0 / 16.0 + gsl_tmp_33 * (-0.0 - gsl_tmp_40) * 4.0 / 16.0) / (0.0 + gsl_tmp_31 + gsl_tmp_32 + gsl_tmp_33), select((gsl_tmp_39 * 1.7320508 - (gsl_tmp_26 + 2.0) * 0.0) / 3.0, select(((gsl_tmp_39 - select(0.0, select(gsl_tmp_38, gsl_tmp_37, gsl_tmp_23 < gsl_tmp_24), min(gsl_tmp_23, gsl_tmp_24) < p.z - 40.0)) * 1.4142135 - gsl_tmp_27 * 0.0) / 2.0, select(0.0, select(gsl_tmp_38, gsl_tmp_37, gsl_tmp_23 > gsl_tmp_24), max(gsl_tmp_23, gsl_tmp_24) > p.z - 40.0), gsl_tmp_25 > gsl_tmp_27 / 1.4142135), max(gsl_tmp_25, gsl_tmp_27 / 1.4142135) > (gsl_tmp_26 + 2.0) / 1.7320508), max(max(gsl_tmp_25, gsl_tmp_27 / 1.4142135), (gsl_tmp_26 + 2.0) / 1.7320508) > gsl_tmp_30 + 4.0 * log(0.0 + gsl_tmp_31 + gsl_tmp_32 + gsl_tmp_33)), select(gsl_tmp_58 + 4.0 * (gsl_tmp_49 * (gsl_tmp_54.x - 0.0 - gsl_tmp_58) * 4.0 / 16.0 + gsl_tmp_50 * (gsl_tmp_54.y - 0.0 - gsl_tmp_58) * 4.0 / 16.0 + gsl_tmp_51 * (-1.0 - gsl_tmp_58) * 4.0 / 16.0) / (0.0 + gsl_tmp_49 + gsl_tmp_50 + gsl_tmp_51), select((gsl_tmp_57 * 1.7320508 - (gsl_tmp_44 + 2.0) * 0.0) / 3.0, select(((gsl_tmp_57 - select(1.0, select(gsl_tmp_56, gsl_tmp_55, gsl_tmp_41 < gsl_tmp_42), min(gsl_tmp_41, gsl_tmp_42) < p.z - 40.0)) * 1.4142135 - gsl_tmp_45 * 0.0) / 2.0, select(1.0, select(gsl_tmp_56, gsl_tmp_55, gsl_tmp_41 > gsl_tmp_42), max(gsl_tmp_41, gsl_tmp_42) > p.z - 40.0), gsl_tmp_43 > gsl_tmp_45 / 1.4142135), max(gsl_tmp_43, gsl_tmp_45 / 1.4142135) > (gsl_tmp_44 + 2.0) / 1.7320508), max(max(gsl_tmp_43, gsl_tmp_45 / 1.4142135), (gsl_tmp_44 + 2.0) / 1.7320508) > gsl_tmp_48 + 4.0 * log(0.0 + gsl_tmp_49 + gsl_tmp_50 + gsl_tmp_51)));
     let prep = mat3x4<f32>(select(select(select(select(select(select(select(select(select(select(select(select(select(vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(1.0, 80.0, 0.0, 0.0), 0.0 == column), vec4<f32>(1.0, 220.0, 0.0, 0.0), 1.0 == column), vec4<f32>(4.0, 1.5, 0.0, 0.0), 2.0 == column), vec4<f32>(2.0, 0.0, 0.0, 0.0), 3.0 == column), vec4<f32>(2.0, 0.0, 1.0, 0.0), 4.0 == column), vec4<f32>(3.0, 0.0, 0.05, 0.0), 5.0 == column), vec4<f32>(1.0, 220.0, 0.0, 0.0), 6.0 == column), vec4<f32>(1.0, 220.0, 0.0, 0.0), 7.0 == column), vec4<f32>(1.0, 220.0, 0.0, 0.0), 8.0 == column), vec4<f32>(1.0, 220.0, 0.0, 0.0), 9.0 == column), vec4<f32>(1.0, 220.0, 0.0, 0.0), 10.0 == column), vec4<f32>(1.0, 220.0, 0.0, 0.0), 11.0 == column), vec4<f32>(5.0, 0.8, 0.0, 0.0), 12.0 == column), vec4<f32>(0.0, 0.0, 1.0, 0.0), vec4<f32>(0.7071, 0.7071, 0.0, 92.0 - 0.7071 * (centre.x + centre.y)));
     let topcoat = mat2x4<f32>(select(select(select(select(select(select(select(select(select(select(select(select(select(vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(1.0, 1.0, 1.0, 3.0), 0.0 == column), vec4<f32>(1.0, 1.0, 1.0, 3.0), 1.0 == column), vec4<f32>(1.0, 1.0, 1.0, 3.0), 2.0 == column), vec4<f32>(1.0, 1.0, 1.0, 3.0), 3.0 == column), vec4<f32>(1.0, 1.0, 1.0, 3.0), 4.0 == column), vec4<f32>(1.0, 1.0, 1.0, 3.0), 5.0 == column), vec4<f32>(1.0, 0.98227686, 0.895115, 4.0), 6.0 == column), vec4<f32>(1.0, 0.99812025, 0.9884352, 4.0), 7.0 == column), vec4<f32>(1.0, 0.9721525, 0.839227, 85.0), 8.0 == column), vec4<f32>(1.0, 0.9915674, 0.9489476, 30.0), 9.0 == column), vec4<f32>(1.0, 0.9915674, 0.9489476, 30.0), 10.0 == column), vec4<f32>(1.0, 0.94771874, 0.7155904, 60.0), 11.0 == column), vec4<f32>(1.0, 1.0, 1.0, 3.0), 12.0 == column), select(select(select(select(select(select(select(select(select(select(select(select(select(vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), 0.0 == column), vec4<f32>(0.0, 0.0, 0.0, 0.0), 1.0 == column), vec4<f32>(0.0, 0.0, 0.0, 0.0), 2.0 == column), vec4<f32>(0.0, 0.0, 0.0, 0.0), 3.0 == column), vec4<f32>(0.0, 0.0, 0.0, 0.0), 4.0 == column), vec4<f32>(0.0, 0.0, 0.0, 0.0), 5.0 == column), vec4<f32>(1.0, 0.005, 0.89, 0.3), 6.0 == column), vec4<f32>(1.0, 0.005, 0.91, 0.5), 7.0 == column), vec4<f32>(2.0, 0.08, 1.0, 0.8), 8.0 == column), vec4<f32>(2.0, 0.06, 0.44, 0.0), 9.0 == column), vec4<f32>(2.0, 0.06, 0.44, 0.0), 10.0 == column), vec4<f32>(2.0, 0.03, 1.0, 0.2), 11.0 == column), vec4<f32>(0.0, 0.0, 0.0, 0.0), 12.0 == column));
     let gsl_m = wood_speciesMaterial(p, number, stem, vec3<f32>(0.0, 0.0, 1.0), look, 0.0, normal, prep, topcoat, noiseTex); return gsl_material(gsl_m[0], gsl_m[1], gsl_m[2], gsl_m[3], 1.0);

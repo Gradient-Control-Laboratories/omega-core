@@ -834,22 +834,28 @@ func isZeroLit(a *program.Operand) bool {
 }
 
 // isZeroTangent reports whether an operand is structurally zero: the literal 0,
-// or a collection of zeros, which is what a constant vector or list of vectors
-// differentiates to.
+// a negation of a zero tangent, or a collection of zero tangents (which is what
+// a constant vector or list of vectors differentiates to).
 func isZeroTangent(a *program.Operand) bool {
 	if isZeroLit(a) {
 		return true
 	}
 	e, ok := a.T.(*program.Operand_Expression)
-	if !ok || e.Expression.Operation != program.Operation_COLLECT || len(e.Expression.Operands) == 0 {
+	if !ok || len(e.Expression.Operands) == 0 {
 		return false
 	}
-	for _, x := range e.Expression.Operands {
-		if !isZeroTangent(x) {
-			return false
+	switch e.Expression.Operation {
+	case program.Operation_NEG:
+		return len(e.Expression.Operands) == 1 && isZeroTangent(e.Expression.Operands[0])
+	case program.Operation_COLLECT:
+		for _, x := range e.Expression.Operands {
+			if !isZeroTangent(x) {
+				return false
+			}
 		}
+		return true
 	}
-	return true
+	return false
 }
 
 // add and sub drop a literal zero rather than emitting it. That is the usual

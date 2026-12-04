@@ -481,7 +481,7 @@ func TestShaftCounterweight_AddsNothingWhenThereIsNothingToAdd(t *testing.T) {
 	}
 }
 
-// exampleCrank is the shipped examples/shaft_crank.gsl with its sliders moved
+// exampleCrank is the shipped examples/shaft/crank.gsl with its sliders moved
 // by defs, and the document text, evaluated as its `crank` in the shaft's own
 // frame.
 func exampleCrank(t *testing.T, src, defs string, pts [][3]float64) []float64 {
@@ -503,7 +503,7 @@ func exampleCrank(t *testing.T, src, defs string, pts [][3]float64) []float64 {
 // of 1 takes the moment along the pin (+x at the example's angle of 0) to
 // nothing at every throw, where a balance of 0 leaves it out toward the pin.
 func TestShaftCounterweight_ExampleStaysBalancedAsTheThrowMoves(t *testing.T) {
-	raw, err := os.ReadFile("../examples/shaft_crank.gsl")
+	raw, err := os.ReadFile("../examples/shaft/crank.gsl")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -549,7 +549,7 @@ func TestShaftCounterweight_ExampleStaysBalancedAsTheThrowMoves(t *testing.T) {
 // field is the same on the counterweights' faces and edges, clear of the
 // journals and the pin.
 func TestShaftCounterweight_ExampleFilletsLeaveTheCounterweightAlone(t *testing.T) {
-	raw, err := os.ReadFile("../examples/shaft_crank.gsl")
+	raw, err := os.ReadFile("../examples/shaft/crank.gsl")
 	if err != nil {
 		t.Fatal(err)
 	}

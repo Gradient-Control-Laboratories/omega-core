@@ -158,7 +158,7 @@ body(segments) {
   extentLow = reduce((n, seg) { return min(n, seg(0.0, 0.0, 8.0).x); }, segments, 100000.0);
   extentHigh = reduce((n, seg) { return min(n, seg(0.0, 0.0, 9.0).x); }, segments, 100000.0);
   boxLow = reduce((below, seg) { return min(below, seg(0.0, 0.0, 8.0).x < 50000.0 ? seg(0.0, 0.0, 8.0).x : seg(0.0, 0.0, 1.0).x); }, segments, 100000.0);
-  boxHigh = reduce((above, seg) { return max(above, seg(0.0, 0.0, 9.0).x < 50000.0 ? neg(seg(0.0, 0.0, 9.0).x) : seg(0.0, 0.0, 2.0).x); }, segments, -100000.0);
+  boxHigh = reduce((above, seg) { return max(above, seg(0.0, 0.0, 9.0).x < 50000.0 ? -seg(0.0, 0.0, 9.0).x : seg(0.0, 0.0, 2.0).x); }, segments, -100000.0);
   // The stand-in: the envelope, when any segment has detail to give up
   // (seg(0, 0, 12): a gear, spline, thread, knurl or bevel), and nothing
   // otherwise, which the viewer takes for no stand-in, so a plain shaft is
@@ -175,7 +175,7 @@ body(segments) {
             i < 0.5 ? q.z : min(max(openRuns, q.w), q.z)];
   }, segments, [100000.0, 100000.0]);
   solid = max(shaftSoFar.x, -cuts);
-  solid.box = [[neg(reach), neg(reach), extentLow < 50000.0 ? boxLow : bottomFace],
+  solid.box = [[-reach, -reach, extentLow < 50000.0 ? boxLow : bottomFace],
                [reach, reach, extentHigh < 50000.0 ? boxHigh : topFace]];
   solid.simple = detailed < 50000.0 ? envelopeSoFar.x : nothing;
   return solid;
@@ -216,7 +216,7 @@ body(segments, bottomHole, topHole) {
   extentLow = reduce((n, seg) { return min(n, seg(0.0, 0.0, 8.0).x); }, segments, 100000.0);
   extentHigh = reduce((n, seg) { return min(n, seg(0.0, 0.0, 9.0).x); }, segments, 100000.0);
   boxLow = reduce((below, seg) { return min(below, seg(0.0, 0.0, 8.0).x < 50000.0 ? seg(0.0, 0.0, 8.0).x : seg(0.0, 0.0, 1.0).x); }, segments, 100000.0);
-  boxHigh = reduce((above, seg) { return max(above, seg(0.0, 0.0, 9.0).x < 50000.0 ? neg(seg(0.0, 0.0, 9.0).x) : seg(0.0, 0.0, 2.0).x); }, segments, -100000.0);
+  boxHigh = reduce((above, seg) { return max(above, seg(0.0, 0.0, 9.0).x < 50000.0 ? -seg(0.0, 0.0, 9.0).x : seg(0.0, 0.0, 2.0).x); }, segments, -100000.0);
   // The stand-in: the envelope, when any segment has detail to give up
   // (seg(0, 0, 12): a gear, spline, thread, knurl or bevel), and nothing
   // otherwise, which the viewer takes for no stand-in, so a plain shaft is
@@ -233,7 +233,7 @@ body(segments, bottomHole, topHole) {
             i < 0.5 ? q.z : min(max(openRuns, q.w), q.z)];
   }, segments, [100000.0, 100000.0]);
   solid = max(shaftSoFar.x, -cuts, -topVoid, -bottomVoid);
-  solid.box = [[neg(reach), neg(reach), extentLow < 50000.0 ? boxLow : bottomFace],
+  solid.box = [[-reach, -reach, extentLow < 50000.0 ? boxLow : bottomFace],
                [reach, reach, extentHigh < 50000.0 ? boxHigh : topFace]];
   solid.simple = detailed < 50000.0 ? max(envelopeSoFar.x, -topVoid, -bottomVoid) : nothing;
   return solid;
@@ -266,9 +266,9 @@ envelope(segments) {
   extentLow = reduce((n, seg) { return min(n, seg(0.0, 0.0, 8.0).x); }, segments, 100000.0);
   extentHigh = reduce((n, seg) { return min(n, seg(0.0, 0.0, 9.0).x); }, segments, 100000.0);
   boxLow = reduce((below, seg) { return min(below, seg(0.0, 0.0, 8.0).x < 50000.0 ? seg(0.0, 0.0, 8.0).x : seg(0.0, 0.0, 1.0).x); }, segments, 100000.0);
-  boxHigh = reduce((above, seg) { return max(above, seg(0.0, 0.0, 9.0).x < 50000.0 ? neg(seg(0.0, 0.0, 9.0).x) : seg(0.0, 0.0, 2.0).x); }, segments, -100000.0);
+  boxHigh = reduce((above, seg) { return max(above, seg(0.0, 0.0, 9.0).x < 50000.0 ? -seg(0.0, 0.0, 9.0).x : seg(0.0, 0.0, 2.0).x); }, segments, -100000.0);
   solid = shaftSoFar.x;
-  solid.box = [[neg(reach), neg(reach), extentLow < 50000.0 ? boxLow : bottomFace],
+  solid.box = [[-reach, -reach, extentLow < 50000.0 ? boxLow : bottomFace],
                [reach, reach, extentHigh < 50000.0 ? boxHigh : topFace]];
   return solid;
 }
@@ -294,9 +294,9 @@ envelope(segments, bottomHole, topHole) {
   extentLow = reduce((n, seg) { return min(n, seg(0.0, 0.0, 8.0).x); }, segments, 100000.0);
   extentHigh = reduce((n, seg) { return min(n, seg(0.0, 0.0, 9.0).x); }, segments, 100000.0);
   boxLow = reduce((below, seg) { return min(below, seg(0.0, 0.0, 8.0).x < 50000.0 ? seg(0.0, 0.0, 8.0).x : seg(0.0, 0.0, 1.0).x); }, segments, 100000.0);
-  boxHigh = reduce((above, seg) { return max(above, seg(0.0, 0.0, 9.0).x < 50000.0 ? neg(seg(0.0, 0.0, 9.0).x) : seg(0.0, 0.0, 2.0).x); }, segments, -100000.0);
+  boxHigh = reduce((above, seg) { return max(above, seg(0.0, 0.0, 9.0).x < 50000.0 ? -seg(0.0, 0.0, 9.0).x : seg(0.0, 0.0, 2.0).x); }, segments, -100000.0);
   solid = max(shaftSoFar.x, -topVoid, -bottomVoid);
-  solid.box = [[neg(reach), neg(reach), extentLow < 50000.0 ? boxLow : bottomFace],
+  solid.box = [[-reach, -reach, extentLow < 50000.0 ? boxLow : bottomFace],
                [reach, reach, extentHigh < 50000.0 ? boxHigh : topFace]];
   return solid;
 }
@@ -324,7 +324,7 @@ relief(segments) {
 ///   knob.color = shaft.paint(steelColor, segments);
 paint(baseColor, segments) {
   // Each segment answers minus the fraction of its depth here to want 11.
-  depth = clamp(neg(reduce((d, seg) { return min(d, seg(0.0, 0.0, 11.0).x); }, segments, 0.0)), 0.0, 1.0);
+  depth = clamp(-reduce((d, seg) { return min(d, seg(0.0, 0.0, 11.0).x); }, segments, 0.0), 0.0, 1.0);
   painted = color.mixOklab(baseColor, baseColor * 0.35, depth * (1.0 - displacementDrawn()));
   painted.simple = baseColor;
   return painted;
@@ -361,9 +361,9 @@ body(segments, finish) {
   extentLow = reduce((n, seg) { return min(n, seg(0.0, 0.0, 8.0).x); }, segments, 100000.0);
   extentHigh = reduce((n, seg) { return min(n, seg(0.0, 0.0, 9.0).x); }, segments, 100000.0);
   boxLow = reduce((below, seg) { return min(below, seg(0.0, 0.0, 8.0).x < 50000.0 ? seg(0.0, 0.0, 8.0).x : seg(0.0, 0.0, 1.0).x); }, segments, 100000.0);
-  boxHigh = reduce((above, seg) { return max(above, seg(0.0, 0.0, 9.0).x < 50000.0 ? neg(seg(0.0, 0.0, 9.0).x) : seg(0.0, 0.0, 2.0).x); }, segments, -100000.0);
+  boxHigh = reduce((above, seg) { return max(above, seg(0.0, 0.0, 9.0).x < 50000.0 ? -seg(0.0, 0.0, 9.0).x : seg(0.0, 0.0, 2.0).x); }, segments, -100000.0);
   relief = reduce((h, seg) { return min(h, seg(0.0, 0.0, 10.0).x); }, segments, 0.0);
-  depth = clamp(neg(reduce((d, seg) { return min(d, seg(0.0, 0.0, 11.0).x); }, segments, 0.0)), 0.0, 1.0);
+  depth = clamp(-reduce((d, seg) { return min(d, seg(0.0, 0.0, 11.0).x); }, segments, 0.0), 0.0, 1.0);
   envelopeSoFar = reduce((acc, seg, i, prev) {
     openRuns = acc.y;
     filletR = i < 0.5 ? nothing : prev(0.0, 0.0, 6.0).x;
@@ -381,10 +381,10 @@ body(segments, finish) {
   standTint.simple = steelColor;
   stand = envelopeSoFar.x;
   stand.color = standTint;
-  stand.box = [[neg(reach), neg(reach), extentLow < 50000.0 ? boxLow : bottomFace],
+  stand.box = [[-reach, -reach, extentLow < 50000.0 ? boxLow : bottomFace],
                [reach, reach, extentHigh < 50000.0 ? boxHigh : topFace]];
   solid = max(shaftSoFar.x, -cuts);
-  solid.box = [[neg(reach), neg(reach), extentLow < 50000.0 ? boxLow : bottomFace],
+  solid.box = [[-reach, -reach, extentLow < 50000.0 ? boxLow : bottomFace],
                [reach, reach, extentHigh < 50000.0 ? boxHigh : topFace]];
   solid.material = material.withDisplacement(finish, material.displacement(finish) + relief);
   solid.color = tint;
@@ -414,9 +414,9 @@ body(segments, bottomHole, topHole, finish) {
   extentLow = reduce((n, seg) { return min(n, seg(0.0, 0.0, 8.0).x); }, segments, 100000.0);
   extentHigh = reduce((n, seg) { return min(n, seg(0.0, 0.0, 9.0).x); }, segments, 100000.0);
   boxLow = reduce((below, seg) { return min(below, seg(0.0, 0.0, 8.0).x < 50000.0 ? seg(0.0, 0.0, 8.0).x : seg(0.0, 0.0, 1.0).x); }, segments, 100000.0);
-  boxHigh = reduce((above, seg) { return max(above, seg(0.0, 0.0, 9.0).x < 50000.0 ? neg(seg(0.0, 0.0, 9.0).x) : seg(0.0, 0.0, 2.0).x); }, segments, -100000.0);
+  boxHigh = reduce((above, seg) { return max(above, seg(0.0, 0.0, 9.0).x < 50000.0 ? -seg(0.0, 0.0, 9.0).x : seg(0.0, 0.0, 2.0).x); }, segments, -100000.0);
   relief = reduce((h, seg) { return min(h, seg(0.0, 0.0, 10.0).x); }, segments, 0.0);
-  depth = clamp(neg(reduce((d, seg) { return min(d, seg(0.0, 0.0, 11.0).x); }, segments, 0.0)), 0.0, 1.0);
+  depth = clamp(-reduce((d, seg) { return min(d, seg(0.0, 0.0, 11.0).x); }, segments, 0.0), 0.0, 1.0);
   envelopeSoFar = reduce((acc, seg, i, prev) {
     openRuns = acc.y;
     filletR = i < 0.5 ? nothing : prev(0.0, 0.0, 6.0).x;
@@ -434,10 +434,10 @@ body(segments, bottomHole, topHole, finish) {
   standTint.simple = steelColor;
   stand = max(envelopeSoFar.x, -topVoid, -bottomVoid);
   stand.color = standTint;
-  stand.box = [[neg(reach), neg(reach), extentLow < 50000.0 ? boxLow : bottomFace],
+  stand.box = [[-reach, -reach, extentLow < 50000.0 ? boxLow : bottomFace],
                [reach, reach, extentHigh < 50000.0 ? boxHigh : topFace]];
   solid = max(shaftSoFar.x, -cuts, -topVoid, -bottomVoid);
-  solid.box = [[neg(reach), neg(reach), extentLow < 50000.0 ? boxLow : bottomFace],
+  solid.box = [[-reach, -reach, extentLow < 50000.0 ? boxLow : bottomFace],
                [reach, reach, extentHigh < 50000.0 ? boxHigh : topFace]];
   solid.material = material.withDisplacement(finish, material.displacement(finish) + relief);
   solid.color = tint;
@@ -969,7 +969,7 @@ prismQuad(sectionField, from, to) {
 // A 90-degree knurl tooth's profile, 0 on its crest and -0.5 at its root, in
 // pitches, u pitches along: material/process/machined's tooth.
 knurlTooth(u) {
-  return neg(abs(u - floor(u) - 0.5));
+  return -abs(u - floor(u) - 0.5);
 }
 
 // A knurl's teeth as a displacement height in the shaft's frame. Round the
@@ -998,7 +998,7 @@ knurlHeight(dia, pitchVal, pattern, from, to) {
   depth = pitchVal / 2.0;
   r = length(p.xy);
   runout = max(0.0, 0.5 * min(to - p.z, p.z - from, dia / 2.0 + depth - r));
-  return neg(min(neg(tooth) * pitchVal, runout, max(0.0, r - (dia / 2.0 - 2.0 * depth))));
+  return -min(-tooth * pitchVal, runout, max(0.0, r - (dia / 2.0 - 2.0 * depth)));
 }
 
 webSection(mainR, pinR, offset, angle) {
@@ -1022,7 +1022,7 @@ webMoment(mainR, pinR, offset) {
   cb = (mainR - pinR) / offset;
   sb = sqrt(1.0 - cb * cb);
   b = acos(cb);
-  bigSector = neg(2.0 / 3.0) * mainR * mainR * mainR * sb;
+  bigSector = -(2.0 / 3.0) * mainR * mainR * mainR * sb;
   smallSector = b * pinR * pinR * offset + 2.0 / 3.0 * pinR * pinR * pinR * sb;
   trapezoids = offset * sb * (mainR * (mainR * cb + offset + pinR * cb) + pinR * (2.0 * offset + pinR * cb)) / 3.0;
   return bigSector + smallSector + trapezoids;
@@ -1057,10 +1057,10 @@ weightedWebSection(mainR, pinR, offset, angle, from, to, weight) {
   half = asin(min(1.5 * moment / ((to - from) * max(reach, 0.000000001)), weightSinMax(mainR, pinR, offset)));
   c = cos(angle);
   s = sin(angle);
-  q = [neg(p.x * c + p.y * s), abs(p.y * c - p.x * s)];
+  q = [-(p.x * c + p.y * s), abs(p.y * c - p.x * s)];
   e = [cos(half), sin(half)];
   pie = max(length(q) - swingR, length(q - e * clamp(dot(q, e), 0.0, swingR)) * sign(e.x * q.y - e.y * q.x));
-  return min(webSection(mainR, pinR, offset, angle), max(pie, moment > 0.0 ? neg(nothing) : nothing));
+  return min(webSection(mainR, pinR, offset, angle), max(pie, moment > 0.0 ? -nothing : nothing));
 }
 
 // The hexagon's six corners, counterclockwise from 30 degrees, so its flats
@@ -1069,7 +1069,7 @@ hexSection(acrossFlats) {
   r = acrossFlats / 1.7320508075688772;
   cx = r * 0.8660254037844386;
   cy = r * 0.5;
-  return profileXY([[cx, cy], [0.0, r], [neg(cx), cy], [neg(cx), neg(cy)], [0.0, neg(r)], [cx, neg(cy)]]);
+  return profileXY([[cx, cy], [0.0, r], [-cx, cy], [-cx, -cy], [0.0, -r], [cx, -cy]]);
 }
 
 // The D: round from the top of the flat, through -x, to its bottom, in two
@@ -1078,7 +1078,7 @@ dFlatSection(dia, acrossFlat) {
   r = dia / 2.0;
   flatX = acrossFlat - r;
   flatY = sqrt(r * r - flatX * flatX);
-  return profileXY([[flatX, flatY], [neg(r), 0.0], [flatX, neg(flatY)]], [1.0 / r, 1.0 / r, 0.0]);
+  return profileXY([[flatX, flatY], [-r, 0.0], [flatX, -flatY]], [1.0 / r, 1.0 / r, 0.0]);
 }
 
 // The double D: up the +x flat, over the top arc, down the -x flat and under
@@ -1087,7 +1087,7 @@ doubleDSection(dia, acrossFlats) {
   r = dia / 2.0;
   flatX = acrossFlats / 2.0;
   flatY = sqrt(r * r - flatX * flatX);
-  return profileXY([[flatX, neg(flatY)], [flatX, flatY], [neg(flatX), flatY], [neg(flatX), neg(flatY)]],
+  return profileXY([[flatX, -flatY], [flatX, flatY], [-flatX, flatY], [-flatX, -flatY]],
                    [0.0, 1.0 / r, 0.0, 1.0 / r]);
 }
 
@@ -1099,7 +1099,7 @@ splineSection(count, minor, major, width) {
   halfWidth = width / 2.0;
   majorR = major / 2.0;
   tipX = sqrt(majorR * majorR - halfWidth * halfWidth);
-  tooth = remap(profileXY([[0.0, neg(halfWidth)], [tipX, neg(halfWidth)], [tipX, halfWidth], [0.0, halfWidth]],
+  tooth = remap(profileXY([[0.0, -halfWidth], [tipX, -halfWidth], [tipX, halfWidth], [0.0, halfWidth]],
                           [0.0, 1.0 / majorR, 0.0, 0.0]),
                 domain.patternPolarXY(count));
   return min(length(p.xy) - minor / 2.0, tooth);
@@ -1162,7 +1162,7 @@ bevelSegment(teeth, numTeeth, mateTeeth, moduleVal, shaftAngle, faceWidth, apex,
   cosD = cos(pitchAngle);
   outerCone = numTeeth * moduleVal / (2.0 * sinD);
   innerCone = outerCone - faceWidth;
-  lz = (apex > to ? neg(1.0) : 1.0) * (p.z - apex);
+  lz = (apex > to ? -1.0 : 1.0) * (p.z - apex);
   baseToe = min(abs(from - apex), abs(to - apex));
   baseHeel = max(abs(from - apex), abs(to - apex));
   extDownToe = apex > to ? 0.0 : 100000.0;
@@ -1171,7 +1171,7 @@ bevelSegment(teeth, numTeeth, mateTeeth, moduleVal, shaftAngle, faceWidth, apex,
   extUpHeel = apex > to ? 0.0 : 100000.0;
   elementDist = length(p.xy) * sinD + lz * cosD;
   tipAngle = pitchAngle + moduleVal / outerCone;
-  tipCone = length([p.x, p.y, lz]) * sin(clamp(atan(length(p.xy), lz) - tipAngle, neg(pi) / 2.0, pi / 2.0));
+  tipCone = length([p.x, p.y, lz]) * sin(clamp(atan(length(p.xy), lz) - tipAngle, -pi / 2.0, pi / 2.0));
   ends00 = bevelEnds(outerCone, innerCone, elementDist, lz, baseToe, baseHeel);
   ends10 = bevelEnds(outerCone, innerCone, elementDist, lz, baseToe - extDownToe, baseHeel + extDownHeel);
   ends01 = bevelEnds(outerCone, innerCone, elementDist, lz, baseToe - extUpToe, baseHeel + extUpHeel);
@@ -1195,12 +1195,12 @@ bevelBoxAnswer(numTeeth, mateTeeth, moduleVal, shaftAngle, faceWidth, apex, from
   addendumAngle = moduleVal / outerCone;
   toeTeeth = min(min(abs(from - apex), abs(to - apex)), (outerCone - faceWidth) * cos(pitchAngle + addendumAngle) / cos(addendumAngle));
   return want < 5.5 ? outerCone * sin(pitchAngle + addendumAngle) / cos(addendumAngle)
-       : (want < 8.5 ? (apex > to ? nothing : apex + toeTeeth) : (apex > to ? neg(apex - toeTeeth) : nothing));
+       : (want < 8.5 ? (apex > to ? nothing : apex + toeTeeth) : (apex > to ? -(apex - toeTeeth) : nothing));
 }
 
 // The bevel's teeth, gears.bevelTeeth, in the frame bevelSegment describes.
 bevelTeethField(numTeeth, mateTeeth, moduleVal, pressureAngle, shaftAngle, spiralAngle, backlash, apex, to) {
-  facing = apex > to ? neg(1.0) : 1.0;
+  facing = apex > to ? -1.0 : 1.0;
   return remap(gears.bevelTeeth(numTeeth, moduleVal, pressureAngle, gears.bevelPitchAngle(numTeeth, mateTeeth, shaftAngle), spiralAngle, 0.0, backlash, 0.25, 0.05 * moduleVal),
                [p.x, facing * p.y, facing * (p.z - apex)]);
 }
@@ -1219,8 +1219,8 @@ machinedSegment(sectionField, blankR, rootR, from, to, want, bottomEnd, topEnd) 
   s = sectionField;
   r = length(p.xy);
   radial = r - blankR;
-  chamferBottom = min((radial + (from - p.z) + bottomEnd.y) / sqrt2, bottomEnd.x > 1.5 ? nothing : neg(nothing));
-  chamferTop = min((radial + (p.z - to) + topEnd.y) / sqrt2, topEnd.x > 1.5 ? nothing : neg(nothing));
+  chamferBottom = min((radial + (from - p.z) + bottomEnd.y) / sqrt2, bottomEnd.x > 1.5 ? nothing : -nothing);
+  chamferTop = min((radial + (p.z - to) + topEnd.y) / sqrt2, topEnd.x > 1.5 ? nothing : -nothing);
   q = prismQuad(s, from, to);
   ownQuad = [max(q.x, chamferBottom, chamferTop),
              max(q.y, chamferBottom, chamferTop),
@@ -1228,9 +1228,9 @@ machinedSegment(sectionField, blankR, rootR, from, to, want, bottomEnd, topEnd) 
              max(q.w, chamferBottom, chamferTop)];
   runoutBottom = bottomEnd.x > 0.5 && bottomEnd.x < 1.5;
   runoutTop = topEnd.x > 0.5 && topEnd.x < 1.5;
-  reachBottom = max(length([r - (rootR + bottomEnd.y), p.z - from]) - bottomEnd.y, runoutBottom ? neg(nothing) : nothing);
-  reachTop = max(length([r - (rootR + topEnd.y), p.z - to]) - topEnd.y, runoutTop ? neg(nothing) : nothing);
-  cut = max(neg(s), min(reachBottom, reachTop));
+  reachBottom = max(length([r - (rootR + bottomEnd.y), p.z - from]) - bottomEnd.y, runoutBottom ? -nothing : nothing);
+  reachTop = max(length([r - (rootR + topEnd.y), p.z - to]) - topEnd.y, runoutTop ? -nothing : nothing);
+  cut = max(-s, min(reachBottom, reachTop));
   return want > 2.5 ? q1(runoutBottom || runoutTop ? cut : nothing) : ownQuad;
 }
 
@@ -1253,15 +1253,15 @@ threadedSegment(major, pitchVal, from, to, want, bottomEnd, topEnd) {
   depth = majorR - rootR;
   bottomLine = (depth * (from - p.z) - (r - rootR) * bottomEnd.y) / length([depth, bottomEnd.y]);
   topLine = (depth * (p.z - to) - (r - rootR) * topEnd.y) / length([depth, topEnd.y]);
-  reachBottom = max(bottomLine, p.z - from, r - majorR, bottomEnd.x > 2.5 && bottomEnd.x < 3.5 ? neg(nothing) : nothing);
-  reachTop = max(topLine, to - p.z, r - majorR, topEnd.x > 2.5 && topEnd.x < 3.5 ? neg(nothing) : nothing);
-  runoutCut = max(neg(section), min(reachBottom, reachTop));
+  reachBottom = max(bottomLine, p.z - from, r - majorR, bottomEnd.x > 2.5 && bottomEnd.x < 3.5 ? -nothing : nothing);
+  reachTop = max(topLine, to - p.z, r - majorR, topEnd.x > 2.5 && topEnd.x < 3.5 ? -nothing : nothing);
+  runoutCut = max(-section, min(reachBottom, reachTop));
   // A DIN 76 undercut at an end (kind 4, its size the form): the threaded part
   // cut by the groove's flank, and the groove's floor and fillet added back
   // over it, overlapping the threaded part under its last teeth so no surface
   // lies inside between them.
-  flank = max(topEnd.x > 3.5 ? undercutFlank(major, pitchVal, topEnd.y, to, -1.0) : neg(nothing),
-              bottomEnd.x > 3.5 ? undercutFlank(major, pitchVal, bottomEnd.y, from, 1.0) : neg(nothing));
+  flank = max(topEnd.x > 3.5 ? undercutFlank(major, pitchVal, topEnd.y, to, -1.0) : -nothing,
+              bottomEnd.x > 3.5 ? undercutFlank(major, pitchVal, bottomEnd.y, from, 1.0) : -nothing);
   gTop0 = topEnd.x > 3.5 ? undercutGroove(major, pitchVal, topEnd.y, to, -1.0, 0.0) : nothing;
   gTopE = topEnd.x > 3.5 ? undercutGroove(major, pitchVal, topEnd.y, to, -1.0, 100000.0) : nothing;
   gBot0 = bottomEnd.x > 3.5 ? undercutGroove(major, pitchVal, bottomEnd.y, from, 1.0, 0.0) : nothing;
@@ -1302,12 +1302,12 @@ undercutGroove(major, pitchVal, form, plane, inward, ext) {
   floorR = isoThread.undercutDia(major, pitchVal) / 2.0;
   rho = isoThread.undercutRadius(pitchVal, form);
   g2 = isoThread.undercutLength(pitchVal, form);
-  floorAxial = max(neg(ext) - w, w - g2);
+  floorAxial = max(-ext - w, w - g2);
   floorBox = length([max(r - floorR, 0.0), max(floorAxial, 0.0)]) + min(max(r - floorR, floorAxial), 0.0);
-  cornerAxial = max(neg(ext) - w, w - rho);
+  cornerAxial = max(-ext - w, w - rho);
   cornerBox = length([max(r - floorR - rho, 0.0), max(cornerAxial, 0.0)]) + min(max(r - floorR - rho, cornerAxial), 0.0);
   disc = length([r - floorR - rho, w - rho]) - rho;
-  return min(floorBox, max(cornerBox, neg(disc)));
+  return min(floorBox, max(cornerBox, -disc));
 }
 
 // What a joint answers, other than its blend: nothing as a field, capped or
@@ -1321,11 +1321,11 @@ undercutGroove(major, pitchVal, form, plane, inward, ext) {
 // the segments it joins.
 jointAnswer(eDown, eUp, want) {
   return want > 4.5 ? q1(0.0)
-       : (want > 3.5 ? [nothing, nothing, nothing, neg(nothing)]
+       : (want > 3.5 ? [nothing, nothing, nothing, -nothing]
        : (want > 2.5 ? q1(nothing)
-       : (want > 1.5 ? q1(neg(nothing))
+       : (want > 1.5 ? q1(-nothing)
        : (want > 0.5 ? q1(nothing)
-                     : [nothing, nothing, nothing, neg(nothing)]))));
+                     : [nothing, nothing, nothing, -nothing]))));
 }
 
 // A section segment's reach from the axis: unbounded. Its field is the
@@ -1382,7 +1382,7 @@ turnedTaperWith(q, slope, radiusHere, r0, r1, from, to, low, high) {
   topCap = length([max(q.x - r1, 0.0), p.z - high]);
   nearest = min(bottomCap, sideBelow, slope, sideAbove, topCap);
   containment = max(low - p.z, p.z - high, q.x - radiusHere);
-  return containment > 0.0 ? nearest : neg(nearest);
+  return containment > 0.0 ? nearest : -nearest;
 }
 
 taperQuad(r0, r1, from, to) {

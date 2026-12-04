@@ -3,7 +3,7 @@
 ripples(size, period) {
   base = floor([p.x / size, p.y / size, 0]);
   return reduce(0.0, (acc, i) {
-    cell = base + [mod(i, 3) - 1, floor(i / 3) - 1, 0];
+    cell = base + [i % 3 - 1, floor(i / 3) - 1, 0];
     return acc + sin(length([p.x, p.y, 0] - cell * size) / period);
   }, [0, 1, 2, 3, 4, 5, 6, 7, 8]);
 }

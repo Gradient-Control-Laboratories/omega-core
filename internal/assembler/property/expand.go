@@ -220,7 +220,7 @@ func (exp *expansion) scopeFor(pkg *program.Package) *pkgScope {
 		}},
 	}
 	exp.scopes[pkg] = s
-	s.comp = newCompanions(exp, pkg, decls, funcsList, s.imports)
+	s.comp = newCompanions(exp, pkg, decls, multiDecls, funcsList, s.imports)
 	if exp.share {
 		s.comp.names = s.names
 	}

@@ -39,10 +39,23 @@ Breaking or surface-level GSL language changes follow a four-stage rollout:
   rounds (`unionRoundExact` / `intersectRoundExact`), exact chamfers, conics/quadrics, feature
   pruning (`.featureSize` / `pruneBelow`), stand-ins anywhere (`.simple`), and
   `mechanical/{shaft,bearing,tolerance}`.
+- **Unified Surface Model & Tolerances:** Shipped `.tolerance` working tolerances
+  (`CertifyOverTolerances`, viewer most/least-material & band modes), field conditions
+  (`as-built`/`nominal`/`as-made`/`max-material`), displaced meshes (`--coatings`, `--relief`),
+  section coatings/relief/color/clipping, and relief depth.
+- **API & Standard Library Cleanup:** Renamed `map` package to `domain` (`gsl fix -domain`), added
+  `list(n)`/`list(n, fn)`, arbitrary-size matrices, `With…` Go options, single-list
+  `min(list)`/`max(list)` and vector-over-list broadcast, and tiered `gsl skill` docs.
+- **Meshing, Rendering, & Spinodoids:** Made `mdc-repair` the default mesher with fold repair
+  against the field, added server-side Manifold mesh booleans, added omega tape protobuf/JSON
+  export, shipped reference vs. fast Gabor spinodoids on GPU, replaced `eval.Render` with
+  `eval.RenderLit` (`Device: "fidget"`), and added crank counterweights (`shaft.counterweight`).
 - **Diagnostics & Postfix Modifiers:** Generalized left-to-right postfix modifier chaining (`S1`),
-  surfaced parser/compiler warnings in `gsl viewer` (`S20`, `S21`), added deprecation warnings and
-  `gsl fix` rules for `import . "omega"` (`S22`) and functional logical calls / `atan2` hint (`S3`),
-  and enforced `tool/analyze-deps -rules` in `tool/check.sh` (`S6`).
+  surfaced parser/compiler warnings in `gsl viewer` (`S20`, `S21`), shipped did-you-mean with docs
+  and reserved-name call suggestions, added deprecation warnings and `gsl fix` rules for
+  `import . "omega"` (`S22`), retired all 9 legacy functional operator primitives (`add`, `sub`,
+  `mul`, `div`, `mod`, `neg`, `and`, `or`, `not`) with parse-error hints and `gsl fix -operators`
+  / `-logical` (`S3`), and enforced `tool/analyze-deps -rules` in `tool/check.sh` (`S6`).
 
 ---
 
@@ -68,8 +81,7 @@ Items bridging [gsl_lang_spec_current.md](gsl_lang_spec_current.md) to
   - Retire `uiPoint`, `uiTransform`, and `uiSpline` in favor of `@point`, `@transform`, `@spline`
     (`M3`).
   - Retire legacy `// Scene Size:` and `// Scene Grid:` header comments (`S2`).
-  - Retire legacy `not(...)`, `and(...)`, `or(...)` after the warning period, retire legacy
-    `import . "omega"` (`S23`), and remove prelude alias shims (`S4`).
+  - Retire legacy `import . "omega"` (`S23`) and remove prelude alias shims (`S4`).
 - **Language & Tooling Ergonomics:**
   - Complete 3-argument `reduce(fn, collection, initial)` and retire legacy argument order (`M4`).
   - Strict lexical declaration-order enforcement in the assembler (`M6`).
@@ -101,6 +113,6 @@ Conductor tracks:
     [eval_answers_20261115](../conductor/tracks/eval_answers_20261115/spec.md),
     [eval_fixes_20261115](../conductor/tracks/eval_fixes_20261115/spec.md)).
   - Complete `cubicBaldwinReinforced` lattice (`M12`) and `stdlib/text` `cxf2gsl` generator (`M11`).
-- **Diagnostics & Interactive Viewer (`M5`, `M9`, `S24`):** Richer cold-path error diagnostics with
-  provenance chains, hybrid/mesh-only `mesh(...)` preview in `cmd/serve`, and a viewer `Fix` button
-  for `gsl fix` warnings.
+- **Diagnostics & Interactive Viewer (`M5`, `M9`, `S24`):** Remaining cold-path error diagnostics
+  with provenance chains (did-you-mean and reserved-call suggestions are shipped), hybrid/mesh-only
+  `mesh(...)` preview in `cmd/serve`, and a viewer `Fix` button for `gsl fix` warnings.

@@ -32,7 +32,7 @@ involute(radius) {
   ang = atan(p.y, p.x);
   ratioVal = radius / max(rho, radius);
   invField = tanLen - (acos(ratioVal) + ang) * radius;
-  circumField = neg(ang) * radius;
+  circumField = -ang * radius;
   result = (rho > radius) ? invField : circumField;
   return result;
 }
@@ -47,7 +47,7 @@ involuteRadial(radius) {
   ang = atan(p.y, p.x);
   ratioVal = radius / max(rho, radius);
   invField = tanLen - (acos(ratioVal) + ang) * radius;
-  radialField = neg(p.y);
+  radialField = -p.y;
   result = (rho > radius) ? invField : radialField;
   return result;
 }
@@ -81,12 +81,12 @@ gearProfile(numTeeth, moduleVal, pressureAngle, rotOffset, dedendumClearance, kS
 
   rotInv() {
     rx = p.x * cosR + p.y * sinR;
-    ry = neg(p.x) * sinR + p.y * cosR;
+    ry = -p.x * sinR + p.y * cosR;
     return remap(involuteRadial(baseRadius), [rx, ry, p.z]);
   }
 
   reflInv() {
-    return remap(rotInv(), [p.x, neg(p.y), p.z]);
+    return remap(rotInv(), [p.x, -p.y, p.z]);
   }
 
   singleTooth() {
@@ -98,7 +98,7 @@ gearProfile(numTeeth, moduleVal, pressureAngle, rotOffset, dedendumClearance, kS
   cosO = cos(rotOffset);
   sinO = sin(rotOffset);
   opx = p.x * cosO + p.y * sinO;
-  opy = neg(p.x) * sinO + p.y * cosO;
+  opy = -p.x * sinO + p.y * cosO;
 
   pRho = length([opx, opy]);
   pAngle = atan(opy, opx);
@@ -121,7 +121,7 @@ gearProfile(numTeeth, moduleVal, pressureAngle, rotOffset, dedendumClearance, kS
   tipRoll = sqrt(addendumRadius * addendumRadius - baseRadius * baseRadius) / baseRadius;
   tipCorner = [cos(tipRoll) + tipRoll * sin(tipRoll), sin(tipRoll) - tipRoll * cos(tipRoll)];
   toothProfile = intersectChamferNormalized(repeatedTooth, addClip, kSmall,
-                                            [sin(tipRoll), neg(cos(tipRoll))], tipCorner / length(tipCorner));
+                                            [sin(tipRoll), -cos(tipRoll)], tipCorner / length(tipCorner));
   dedBody = remap(circleXY([0, 0], dedendumRadius), [opx, opy, p.z]);
   profile = unionRound(toothProfile, dedBody, roundK);
   // Give way to the pitch circle when the teeth are too small to see (builtin
@@ -150,7 +150,7 @@ gearTop(thickness, standoffHeight, standoffChamfer) {
 }
 
 gearBottom(thickness, standoffChamfer) {
-  return neg(max(thickness / 2, standoffChamfer));
+  return -max(thickness / 2, standoffChamfer);
 }
 
 /// 3D gear: extrudes gearProfile along Z with an optional helix, adds
@@ -163,14 +163,14 @@ gear(numTeeth, moduleVal, pressureAngle, rotOffset, thickness, helixAngle, stand
   cosTw = cos(twistAngle);
   sinTw = sin(twistAngle);
   tpx = p.x * cosTw + p.y * sinTw;
-  tpy = neg(p.x) * sinTw + p.y * cosTw;
+  tpy = -p.x * sinTw + p.y * cosTw;
   profile = remap(gearProfile(numTeeth, moduleVal, pressureAngle, rotOffset, dedendumClearance, kSmall), [tpx, tpy, p.z]);
   slab = abs(p.z) - thickness / 2;
   gearBody = intersectChamfer(profile, slab, kSmall);
 
   standoffRadius = standoffDiameter / 2;
   standoffCyl = cylinderZ(vector.zero, standoffRadius);
-  standoffSlabZ = intersectChamfer(neg(p.z), p.z - standoffHeight, kSmall);
+  standoffSlabZ = intersectChamfer(-p.z, p.z - standoffHeight, kSmall);
   standoffSolid = intersectChamfer(standoffCyl, standoffSlabZ, kSmall);
 
   withStandoff = unionChamfer(gearBody, standoffSolid, standoffChamfer);
@@ -180,7 +180,7 @@ gear(numTeeth, moduleVal, pressureAngle, rotOffset, thickness, helixAngle, stand
 
   reach = gearReach(numTeeth, moduleVal, standoffDiameter, standoffChamfer);
   form = differenceChamfer(withStandoff, bore, kSmall);
-  form.box = [[neg(reach), neg(reach), gearBottom(thickness, standoffChamfer)],
+  form.box = [[-reach, -reach, gearBottom(thickness, standoffChamfer)],
               [reach, reach, gearTop(thickness, standoffHeight, standoffChamfer)]];
   return form;
 }
@@ -239,10 +239,10 @@ rackShift(numTeeth, moduleVal, travel) {
 /// origin except depth, which hangs below the pitch line y = 0).
 rack(moduleVal, pressureAngle, shift, backlash, length, depth, thickness, dedendumClearance, kSmall) {
   profile = rackProfile(moduleVal, pressureAngle, shift, backlash, dedendumClearance, kSmall);
-  bounds = max(abs(p.x) - length / 2, neg(p.y) - depth, abs(p.z) - thickness / 2);
+  bounds = max(abs(p.x) - length / 2, -p.y - depth, abs(p.z) - thickness / 2);
   form = intersectChamfer(profile, bounds, kSmall);
   // The tooth tips are the top; the fillets at their roots stay below them.
-  form.box = [[neg(length) / 2, neg(depth), neg(thickness) / 2],
+  form.box = [[-length / 2, -depth, -thickness / 2],
               [length / 2, moduleVal, thickness / 2]];
   return form;
 }
@@ -268,7 +268,7 @@ rackAndPinion(numTeeth, moduleVal, pressureAngle, travel, backlash, dedendumClea
 /// tangent, returned as a multi-value (g1, g2). `phase` advances both
 /// gears in lock-step (gear 1 by pitchAng1 * phase * 2; gear 2 by
 /// pitchAng2 * phase * 2, in the opposite direction) — pass e.g.
-/// mod(time, 1) to animate.
+/// `time % 1` to animate.
 gearPair(numTeeth1, numTeeth2, moduleVal, pressureAngle, thickness, helixAngle, standoffDiam1, standoffDiam2, standoffHeight, standoffChamfer, boreDiam1, boreDiam2, dedendumClearance, kSmall, phase) {
   pitchR1 = (numTeeth1 / 2.0) * moduleVal;
   pitchR2 = (numTeeth2 / 2.0) * moduleVal;
@@ -277,7 +277,7 @@ gearPair(numTeeth1, numTeeth2, moduleVal, pressureAngle, thickness, helixAngle, 
   pitchAng2 = pi / numTeeth2;
 
   rot1 = pitchAng1 * 0.5 + pitchAng1 * phase * 2;
-  rot2 = neg(pitchAng2) * 0.5 + pitchAng2 * phase * 2;
+  rot2 = -pitchAng2 * 0.5 + pitchAng2 * phase * 2;
 
   // Each gear's own box, moved along x to where it sits; the second one's
   // mirror leaves its box as it is.
@@ -287,9 +287,9 @@ gearPair(numTeeth1, numTeeth2, moduleVal, pressureAngle, thickness, helixAngle, 
   top = gearTop(thickness, standoffHeight, standoffChamfer);
 
   g1 = remap(gear(numTeeth1, moduleVal, pressureAngle, rot1, thickness, helixAngle, standoffDiam1, standoffHeight, standoffChamfer, boreDiam1, dedendumClearance, kSmall), [p.x + pitchR1, p.y, p.z]);
-  g1.box = [[neg(pitchR1) - reach1, neg(reach1), bottom], [reach1 - pitchR1, reach1, top]];
-  g2 = remap(gear(numTeeth2, moduleVal, pressureAngle, rot2, thickness, helixAngle, standoffDiam2, standoffHeight, standoffChamfer, boreDiam2, dedendumClearance, kSmall), [neg(p.x) + pitchR2, p.y, p.z]);
-  g2.box = [[pitchR2 - reach2, neg(reach2), bottom], [pitchR2 + reach2, reach2, top]];
+  g1.box = [[-pitchR1 - reach1, -reach1, bottom], [reach1 - pitchR1, reach1, top]];
+  g2 = remap(gear(numTeeth2, moduleVal, pressureAngle, rot2, thickness, helixAngle, standoffDiam2, standoffHeight, standoffChamfer, boreDiam2, dedendumClearance, kSmall), [-p.x + pitchR2, p.y, p.z]);
+  g2.box = [[pitchR2 - reach2, -reach2, bottom], [pitchR2 + reach2, reach2, top]];
 
   return g1, g2;
 }
@@ -380,14 +380,14 @@ bevelTeeth(numTeeth, moduleVal, pressureAngle, pitchAngle, spiralAngle, rotOffse
   theta = atan(length(p.xy), p.z);
   twoPi = 2 * pi;
 
-  spiral = neg(tan(spiralAngle)) * ln(max(coneDist, outerCone * 0.001) / outerCone) / sinD;
+  spiral = -tan(spiralAngle) * ln(max(coneDist, outerCone * 0.001) / outerCone) / sinD;
   phi = atan(p.y, p.x) - rotOffset + spiral;
   phiWrapped = ((phi + pi) % twoPi + twoPi) % twoPi - pi;
   psi = phiWrapped * cosD;
 
   u = backCone + outerCone * (theta - pitchAngle);
   dev = remap(gearProfile(virtualTeeth, moduleVal, pressureAngle, 0.0, dedendumClearance, kSmall), [u * cos(psi), u * sin(psi), 0.0]) + backlash / 2;
-  return coneDist * sin(clamp(dev / outerCone, neg(pi) / 2, pi / 2));
+  return coneDist * sin(clamp(dev / outerCone, -pi / 2, pi / 2));
 }
 
 // bevelReach, bevelLow and bevelHigh bound a bevel gear from its axis and
@@ -497,7 +497,7 @@ bevelGear(numTeeth, moduleVal, pressureAngle, pitchAngle, spiralAngle, rotOffset
 
   reach = bevelReach(numTeeth, moduleVal, pitchAngle, standoffDiameter, standoffChamfer);
   form = differenceChamfer(withStandoff, bore, kSmall);
-  form.box = [[neg(reach), neg(reach), bevelLow(numTeeth, moduleVal, pitchAngle, faceWidth, recess, standoffChamfer)],
+  form.box = [[-reach, -reach, bevelLow(numTeeth, moduleVal, pitchAngle, faceWidth, recess, standoffChamfer)],
               [reach, reach, bevelHigh(numTeeth, moduleVal, pitchAngle, crownToBack, standoffHeight, standoffChamfer)]];
   return form;
 }
@@ -530,7 +530,7 @@ bevelTooth(moduleVal, pressureAngle, shaftAngle, spiralAngle, faceWidth, crownTo
 /// XZ plane at `shaftAngle` from it, both apexes are the origin, and the
 /// two share one module and one outer cone distance. `phase` advances the
 /// pair by one tooth per unit — gear 1 forward, gear 2 back by the tooth
-/// ratio — so mod(time, 1) animates the drive. `spiralAngle` is gear 1's
+/// ratio — so `time % 1` animates the drive. `spiralAngle` is gear 1's
 /// hand; gear 2 is given the opposite hand automatically, which is not a
 /// nicety but the meshing condition: a same-hand pair collides rather than
 /// meshes. Give `backlash` a few hundredths of the module for a running
@@ -556,7 +556,7 @@ bevelPair(numTeeth1, numTeeth2, moduleVal, pressureAngle, shaftAngle, spiralAngl
   rot2 = pi * (numTeeth2 - 1) / numTeeth2 - 2 * pi * phase / numTeeth2;
 
   g1 = bevelGear(numTeeth1, moduleVal, pressureAngle, pitchAngle1, spiralAngle, rot1, faceWidth, crownToBack, recess, backlash, standoffDiam1, standoffHeight, standoffChamfer, boreDiam1, dedendumClearance, kSmall);
-  g2 = bevelGear(numTeeth2, moduleVal, pressureAngle, pitchAngle2, neg(spiralAngle), rot2, faceWidth, crownToBack, recess, backlash, standoffDiam2, standoffHeight, standoffChamfer, boreDiam2, dedendumClearance, kSmall);
+  g2 = bevelGear(numTeeth2, moduleVal, pressureAngle, pitchAngle2, -spiralAngle, rot2, faceWidth, crownToBack, recess, backlash, standoffDiam2, standoffHeight, standoffChamfer, boreDiam2, dedendumClearance, kSmall);
 
   cosS = cos(shaftAngle);
   sinS = sin(shaftAngle);
@@ -567,7 +567,7 @@ bevelPair(numTeeth1, numTeeth2, moduleVal, pressureAngle, shaftAngle, spiralAngl
   low2 = bevelLow(numTeeth2, moduleVal, pitchAngle2, faceWidth, recess, standoffChamfer);
   high2 = bevelHigh(numTeeth2, moduleVal, pitchAngle2, crownToBack, standoffHeight, standoffChamfer);
   turned = remap(g2, [cosS * p.x - sinS * p.z, p.y, sinS * p.x + cosS * p.z]);
-  turned.box = [[min(sinS * low2, sinS * high2) - abs(cosS) * reach2, neg(reach2),
+  turned.box = [[min(sinS * low2, sinS * high2) - abs(cosS) * reach2, -reach2,
                  min(cosS * low2, cosS * high2) - abs(sinS) * reach2],
                 [max(sinS * low2, sinS * high2) + abs(cosS) * reach2, reach2,
                  max(cosS * low2, cosS * high2) + abs(sinS) * reach2]];

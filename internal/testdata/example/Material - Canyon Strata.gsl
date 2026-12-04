@@ -1,5 +1,4 @@
-// Scene Size: 200
-// Scene Grid: 20
+@scene(200, 10)
 
 // A 120 mm desert tile cut by a meandering canyon. The canyon follows the
 // zero set of a large, slow noise field: the closer to it, the deeper the
@@ -28,7 +27,7 @@ canyonProfile(x) {
 meander = noise.gradient(120);
 cut = 10 * canyonProfile(abs(meander));
 terrace = 2.5;
-terraced = floor(cut / terrace) * terrace + terrace * texture.mask(fract(cut / terrace), 0.6, 0.4);
+terraced = floor(cut / terrace) * terrace + terrace * pattern.mask(fract(cut / terrace), 0.6, 0.4);
 ground = p.z + terraced;
 
 tile = boxCentered([0, 0, -20], [120, 120, 40]);

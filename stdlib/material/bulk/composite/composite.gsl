@@ -16,7 +16,7 @@
 // Doc convention follows builtin/base.gsl: `///` lines are public docs.
 
 import "material";
-import "texture";
+import "pattern";
 import "noise";
 import "color";
 import "material/coat/coating";
@@ -35,10 +35,10 @@ resinOver(woven, glossUnits, build, pitch) {
 // top, their crimp `crimp` mm high as relief, under epoxy at glossUnits.
 // Returns material and colour.
 fabric(x, y, uAxis, vAxis, pitch, towWidth, over, under, towColor, shade, crimp, glossUnits) {
-  height, warpTop, tow = texture.weave(x, y, pitch, pitch, towWidth, over, under);
+  height, warpTop, tow = pattern.weave(x, y, pitch, pitch, towWidth, over, under);
   towDir = warpTop > 0.5 ? vAxis : uAxis;
   pick = noiseHash3([tow, 3, 7]);
-  woven = material.withDisplacement(material.withLay(material.make(0.3, 0, 1.55), towDir, 0.7), crimp * height * texture.fadeDetail(pitch));
+  woven = material.withDisplacement(material.withLay(material.make(0.3, 0, 1.55), towDir, 0.7), crimp * height * pattern.fadeDetail(pitch));
   laid = resinOver(woven, glossUnits, 0.15, pitch);
   // Stand-in: the tows too fine to see, their lay averaged out to a round
   // lobe, the crimp at its mean, 0.6 of its height, under the same resin, so

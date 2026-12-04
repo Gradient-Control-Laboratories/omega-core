@@ -12,6 +12,13 @@ from `1.0.0` onward).
 
 ### Breaking
 
+- **Removed legacy functional operator primitives (`add`, `sub`, `mul`, `div`, `mod`, `neg`, `and`, `or`, `not`)**:
+  Calling any of these 9 legacy functional primitives is now a parse error suggesting the equivalent
+  prefix/infix operator (`+`, `-`, `*`, `/`, `%`, unary `-`, `&&`, `||`, `!`) and `gsl fix`
+  (matching `eq`, `ne`, `gt`, `ge`, `lt`, `le`, and `modulo`). `"mod"` is now reserved alongside
+  `"modulo"`, `and`/`or`/`not`/`neg` are no longer listed as callable primitives by `gsl skill`, and
+  all `stdlib/` and `examples/` documents have been migrated. Run `gsl fix` (`-operators` /
+  `-logical`) to migrate existing documents automatically.
 - **`tolerance.shaftDia` / `holeDia` and `bearing.seatDia` / `housingDia` give the size made**: the
   three-argument forms that took a material condition, and `tolerance.maxMaterial` / `minMaterial`,
   are removed. The two-argument forms return the zone's middle, the size a part is made to
@@ -101,6 +108,43 @@ from `1.0.0` onward).
   sits in the zone, with feed, nose radius, grinding, undercut and zinc plate on sliders, and the
   certify claims that prove or disprove the fit). `sphere_cube_torus.gsl` gains a point handle on the
   sphere and a transform handle on the torus. `kepler_orbit.gsl` is retired in favor of `kepler_planet.gsl`.
+- **Streaming and zero-copy local asset resolution (`assembler/source`)**: Added optional
+  `AssetOpener` (`OpenAsset`) and `LocalAssetResolver` (`LocalAssetPath`) interfaces, fallback
+  helpers `source.OpenAsset` and `source.LocalAssetPath`, and sentinel `source.ErrAssetNotFound`
+  so large `.stl`/`.step`/`.vdb` assets can stream or resolve directly to local paths without
+  copying into heap `[]byte`. Deprecated `source.Manager.Asset` in favor of `AssetOpener.OpenAsset`
+  (to be replaced in a future release). Eliminated heap allocations on `ErrPkgNotFound` /
+  `ErrAssetNotFound` lookup misses across `internal/source` managers, added shadowing-aware
+  `MultiSourceManager.LocalAssetPath`, and hardened `LocalManager` against path traversal and
+  symlink escapes.
+- **`gsl fix -texture` rewriter & graded spinodoid notes**: Added a default-enabled `texture` fixer
+  to `cmd/fix` that migrates references and imports after splitting stdlib `"texture"` into
+  `"pattern"` and `"material/texture"` (rewriting moved pattern symbols from `texture.*` to
+  `pattern.*` while keeping `material/texture` symbols under `texture.*`), and added line-numbered
+  manual migration notes in `gsl fix -stdlib` for graded spinodoid calls missing their trailing
+  `box` argument.
+- **45 more examples in `examples/`**: the documents omega-release's web application offered and
+  this folder lacked (`glass_block_blends.gsl`, `gyroid_tpms.gsl`, `violin.gsl`, `water_waves.gsl`,
+  the three `ai_*` documents and 23 `material_*` documents among them), under this folder's
+  snake_case names. Their text is the copy in `internal/testdata/example/`; `material_brick.gsl`,
+  `material_concrete.gsl` and `material_test_no_displacement.gsl` take the larger `@scene` that
+  omega-release gave them so the scene holds all their geometry. omega-release then needs no
+  examples of its own.
+- **`gsl fix -operators` rewriter**: Added a default-enabled `operators` fixer to `cmd/fix` that
+  rewrites legacy `neg(...)`, `add(...)`, `sub(...)`, `mul(...)`, `div(...)`, and `mod(...)` calls
+  to unary `-` and infix `+`, `-`, `*`, `/`, `%` with operator-precedence and associativity-preserving
+  parenthesization.
+- **`mdc-repair` as default mesher**: Made `mdc-repair` (Manifold Dual Contouring with fold repair
+  against the field) the default meshing algorithm across `gsl compile`, `gsl eval`, and the viewer
+  Export panel.
+- **Server-side Manifold mesh booleans**: Composed multi-body mesh plans server-side using Manifold
+  CSG booleans, with static Manifold linking in the Python wheel.
+- **Omega tape export (protobuf & JSON)**: Added Export panel support for saving compiled omega
+  tapes as binary protobuf or JSON.
+- **Vector-over-list broadcast & single-list `min`/`max`**: Supported broadcasting a vector over a
+  list of vectors of the same width, and single-list `min(list)` / `max(list)` reductions.
+- **GSL diagnostic improvements**: Added did-you-mean suggestions with inline documentation,
+  reserved-name call replacements, `remap` point checks, and inline `@range` error diagnostics.
 - **Meshes with their coats on (`--coatings`, `--relief`)**: `gsl compile -t stl|3mf|glb --coatings --relief`,
   `gsl eval`'s mesh op (`"coatings"`, `"relief"`), the server's mesh request (`coatings`, `relief`), the
   viewer's Export panel (Coatings and Relief, for the server meshers) and `mesh.WithDisplacement`
@@ -200,6 +244,31 @@ from `1.0.0` onward).
   radius that can. Exact outside, and the body's box holds the swing radius. The six-argument `web`
   is unchanged. `examples/shaft_crank.gsl` now counterweights its webs, with `balance` and `margin`
   sliders.
+- The viewer's hosts export `saves`: a host that keeps no documents sets it false and the page
+  hides Save As. `host.js` sets it true and `host-static.js` false, so `gsl serve`, `gsl viewer`
+  and `gsl export` are unchanged (an exported page already hid Save As).
+- The viewer can mesh in the browser again, for a host that feeds it. `examples/viewer/mesh/` holds
+  marching cubes on a WebGPU compute device, dual contouring of a tape with fidget-wasm, the
+  Manifold booleans and the 3MF writer. A host says what it answers with three flags beside
+  `editable`: `serverMeshing` (the Server meshers), `meshPlans` (`exportPlan()` slices a document
+  into an export plan, for Browser MC) and `bodyTapes` (`tape()` answers one return's tape over
+  its own box, for Browser DC). `main.js` loads the meshers only for a host with one of the last
+  two, so a page `gsl export` wrote loads none of them. `gsl serve` sets neither yet: its page
+  still offers the Server meshers alone.
+- The viewer shows the Omega mark at the left of its top bar and uses it as the page's icon
+  (`examples/viewer/favicon.svg`).
+- The viewer draws spinodoid documents when its host bakes their tables. It sends the hash of the
+  spinodoid texture it holds with each compile (`spinodoidHash`), takes the texture from the
+  compile answer's `spinodoidBinding` (`{ hash, dims, texelsB64 }`) and binds it as `spinodoidTex`.
+  `gsl serve` bakes none yet, so its own page still cannot draw them.
+- The viewer's hosts export `attach(page)`, which `main.js` calls once the panels are up with
+  `{ getSource, setSource, compile }`: the document's source, a way to replace it and the compile
+  path. A host that takes `host.js`'s place can add its own panels to the page without changing
+  `main.js`. `host.js` and `host-static.js` add nothing, so `gsl serve`, `gsl viewer` and
+  `gsl export` are unchanged.
+- A viewer host can give an error in the editor its own quick fixes: the page passed to `attach`
+  has `setErrorActions(fn)`, where `fn` maps the error's text to `[{ name, apply }]`, shown as
+  links in the error's tooltip. No host here sets any.
 - Emitted `program.SeverityWarning` deprecation diagnostics in `parser/internal/parser2` for
   functional `not(...)`, `and(...)`, and `or(...)` calls advising `!x`, `&&`, `||`, and `gsl fix`,
   and added a 2-argument `atan(y, x)` hint when reserved `atan2` is referenced.
@@ -341,6 +410,20 @@ from `1.0.0` onward).
   process for seconds, and every page stopped drawing: 2.4 s for the motorcycle gearbox and 1.5 s
   for the casting demo in Chrome, now at most about 0.1 s. Captures still draw at once.
 
+- **The example fixtures declare their scene with `@scene`**: `gsl fix` was run over
+  `internal/testdata/example/` and the three `gallery_*.gsl` documents in
+  `backend/wgsl/internal/codegen/testdata/`, replacing their legacy `// Scene Size:` and
+  `// Scene Grid:` comments (the only thing it changed). Where two comment lines became one
+  directive, the lines below moved up by one, and 21 goldens in
+  `backend/wgsl/internal/codegen/testdata/example/` follow: a generated parameter name carries its
+  source line (`gsl_param_7_28` is now `gsl_param_6_28`), and nothing else in them changed.
+- **Aligned non-Go directory layout (`internal/rust/`, `third_party/fidget/`, `third_party/cpp/`)**:
+  Consolidated all 9 internal Rust crates (`render`, `manifold_glue`, `tape-core`, `tape-py`,
+  `wgpu-gbuf`, `gpu-eval`, `wgpu-render`, `wasm`, `wgpu-web`) under `internal/rust/`, moved the
+  vendored `Gradient-Control-Laboratories/fidget` fork (preserving upstream layout) to
+  `third_party/fidget/`, unified all 6 C++ submodules (`blosc`, `imath`, `manifold`, `openvdb`,
+  `tbb`, `zlib`) under `third_party/cpp/`, and added strict absolute-path `OMEGA_CPP_DEPS_DIR` and
+  `OMEGA_TAPE_PROTO` environment overrides in `build.rs` for offline downstream builds.
 - **Process and coat reliefs are measured down from their peaks**: `sheet.checkerPlateSteel` and
   `stuccoEmbossedAluminum`, `coating.powderCoat`, `wrinkleCoat`, `sandCoat`, `hammertone` and
   `chippedPaint`, `cast.sandCast`, `printed.fdm`, `resin` and `powderBed`, and `molded.leatherGrain`
@@ -361,12 +444,22 @@ from `1.0.0` onward).
   changes. Reads at a surface point pack four to a remap, so a coat's height and build share one and
   the march evaluates as many remaps as before; the *Material - Layered Paint* and
   *Material - Machined* WGSL goldens change in text only.
+- The viewer's bundled libraries moved from `examples/viewer/vendor/` to `examples/viewer/lib/`
+  (three.js, CodeMirror, Manifold, and the fidget bundles `tool/build-fidget.sh --wasm-out` writes).
+  Go leaves every `vendor/` directory out of a module, so a project that takes the viewer from the
+  omega-core module got it without them. Build the browser Fidget bundle with
+  `--wasm-out examples/viewer/lib`.
 - Gear teeth and threads keep their detail longer when zooming out: their `featureSize` is four
   times what it was for gears (`4 * pi * m / 2` for `gears.gearProfile`, so every gear and
   `shaft.gear`) and eight times for threads (`8 * P / 2` for `thread.basicForm` and `sinForm`, so
   every thread and `shaft.thread`). A tooth now gives way to the pitch cylinder at a quarter of the
   screen size it did, and a crest at an eighth, instead of reading as simple while still plainly
   visible.
+- `intersectExponential` (and `unionExponential`, `differenceExponential`) blends with a log-sum-exp
+  scale of `width / 2`, where it used `width / e`. As the exponent grows, `intersectLp(fields,
+  width * p / 2, p)` converges to it: the exponential blend at a width is the infinite-exponent end
+  of the Lp blends that are the round fillet of that width at p = 2. At the same width an
+  exponential blend now rounds about 36% more.
 - `coating.levelled` (and every coating laid over a base through it: `clearCoat`, `galvanized`, and
   the `powderCoat`, `wrinkleCoat`, `sandCoat` and `hammertone` overloads) adds the film's `build` to
   the base's build and levels only the base's relief, where it used to level the base's whole
@@ -447,6 +540,14 @@ from `1.0.0` onward).
 - **`@point`, `@transform`, `@direction`, `@color` and `@spline` values are differentiable**: the
   handles are identities, but `.dp` and `.d(var)` stopped at them with "cannot differentiate
   builtin". The derivative now passes straight through to the value's own.
+- **Multi-return tail-forwarding across properties and derivatives**: Fixed functions that
+  tail-forward a multi-return call (`return fn(...);`) so `.color`, `.material`, `.dp`
+  differentiation, and carried properties unwrap and propagate cleanly without requiring manual
+  destructuring (`m, c = fn(...); return m, c;`).
+- **Stand-in (`.simple`) scope resolution**: Fixed variable scoping when emitting stand-in proxy
+  expressions in WGSL codegen so stand-ins declared in nested scopes resolve cleanly.
+- **Feature-weight shadowing**: Fixed variable shadowing in feature-pruning weight calculations so
+  pruned features do not collide with outer-scope bindings.
 - **`fract` keeps its interval bounds on the CPU (fidget) path**: it was built as `x - floor(x)`,
   which interval arithmetic bounds by `[-10, 10]` over `x` in `[100, 110]`, so every periodic
   surface built on it (turned grooves, face-mill arcs) lost its bounds and certify, interval

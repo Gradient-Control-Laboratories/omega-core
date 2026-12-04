@@ -1,5 +1,5 @@
 // The viewers' import map, as a Node resolve hook (see register-three.mjs).
-const vendor = new URL("../../../../../examples/viewer/vendor/three/", import.meta.url);
+const vendor = new URL("../../../../../examples/viewer/lib/three/", import.meta.url);
 
 const MAP = {
   "three": "three.webgpu.js",

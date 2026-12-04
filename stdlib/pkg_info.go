@@ -24,7 +24,7 @@ import (
 // material/bulk/metal) while excluding '_'-prefixed helper directories such as
 // text/_tools/ so offline font generation assets do not bloat compiled binaries.
 //
-//go:embed builtin color domain draft ease lattice material matrix mechanical noise synth text texture transform vector
+//go:embed builtin color domain draft ease lattice material matrix mechanical noise pattern synth text transform vector
 var stdlibFS embed.FS
 
 // curatedImportPaths defines the canonical order in which standard library
@@ -55,6 +55,7 @@ var curatedImportPaths = []string{
 	"text",
 	"ease",
 	"noise",
+	"pattern",
 	"synth",
 	"synth/seq",
 	"synth/drum",
@@ -63,11 +64,11 @@ var curatedImportPaths = []string{
 	"vector",
 	"color",
 	"material",
+	"material/texture",
 	"material/bulk/metal",
 	"material/bulk/alloy",
 	"material/bulk/glass",
 	"material/bulk/physical",
-	"texture",
 	"material/bulk/stone",
 	"material/bulk/wood",
 	"material/coat/weathering",
@@ -119,6 +120,27 @@ func All() []PkgInfo {
 		}
 	}
 	return out
+}
+
+// SourceFile is one .gsl file of a library package.
+type SourceFile struct {
+	Name   string // file name, e.g. "booleans_basic.gsl"
+	Source string
+}
+
+// SourceFiles returns importPath's .gsl files in parse order (package.yaml's,
+// for a package of several), each with its file name. All joins the same
+// sources without names.
+func SourceFiles(importPath string) ([]SourceFile, error) {
+	names, sources, err := stdpkg.LoadNamedSources(stdlibFS, importPath)
+	if err != nil {
+		return nil, err
+	}
+	files := make([]SourceFile, len(names))
+	for i := range names {
+		files[i] = SourceFile{Name: names[i], Source: sources[i]}
+	}
+	return files, nil
 }
 
 // pathByPrefix inverts the import statement: it maps the prefix a reference

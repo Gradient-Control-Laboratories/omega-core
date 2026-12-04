@@ -214,7 +214,7 @@ arcTwoPointTangentExtendedXY(pointA, pointB, tangentA) {
 profilePoolsXY(points) {
   count = reduce([0, 0], (sum, point) { return sum + 1; }, points).x;
   return reduce([nothing, nothing, nothing], (pools, start, index) {
-    return min(pools, profilePolygonStepXY(points[mod(index - 1 + count, count)], start, points[mod(index + 1, count)]));
+    return min(pools, profilePolygonStepXY(points[(index - 1 + count) % count], start, points[(index + 1) % count]));
   }, points);
 }
 
@@ -229,7 +229,7 @@ profilePolygonStepXY(previous, start, end) {
   along = dot(offset, edge) / edgeLength;
   turn = (incoming.x * edge.y - incoming.y * edge.x) / (length(incoming) * edgeLength);
   side = offset.x * edge.y - offset.y * edge.x;
-  lineDistance = abs(side) / edgeLength + 2 * max(0, neg(along), along - edgeLength);
+  lineDistance = abs(side) / edgeLength + 2 * max(0, -along, along - edgeLength);
   return min(profileVertexSidedXY(start, turn),
              profileSidedXY(lineDistance, side >= 0 ? 0 : nothing, side >= 0 ? nothing : 0, 0));
 }
@@ -242,9 +242,9 @@ profilePolygonStepXY(previous, start, end) {
 /// to the point of the loop nearest p, in mm.
 profileXY(points) {
   pools = profilePoolsXY(points);
-  form = pools.x <= pools.y ? pools.z : neg(pools.z);
+  form = pools.x <= pools.y ? pools.z : -pools.z;
   low, high = profileBoundsXY(points);
-  form.box = [[low.x, low.y, neg(nothing)], [high.x, high.y, nothing]];
+  form.box = [[low.x, low.y, -nothing], [high.x, high.y, nothing]];
   form.u = profileRunXY(points);
   return form;
 }
@@ -271,11 +271,11 @@ profileBoundsXY(points) {
 profileRunXY(points) {
   count = reduce([0, 0], (sum, point) { return sum + 1; }, points).x;
   nearest = reduce([nothing, 0], (best, start, index) {
-    run = profileEdgeRun(start, points[mod(index + 1, count)]);
+    run = profileEdgeRun(start, points[(index + 1) % count]);
     return [min(best.x, run.x), 0];
   }, points).x;
   return reduce([0, 0], (best, start, index) {
-    run = profileEdgeRun(start, points[mod(index + 1, count)]);
+    run = profileEdgeRun(start, points[(index + 1) % count]);
     return [max(best.x, run.x <= nearest + 1e-4 ? best.y + run.y : 0), best.y + run.z];
   }, points).x;
 }
@@ -294,7 +294,7 @@ profileEdgeRun(start, end) {
 profileLengthXY(points) {
   count = reduce([0, 0], (sum, point) { return sum + 1; }, points).x;
   return reduce([0, 0], (sum, start, index) {
-    return sum + length(points[mod(index + 1, count)] - start);
+    return sum + length(points[(index + 1) % count] - start);
   }, points).x;
 }
 
@@ -323,8 +323,8 @@ profileLengthXY(points) {
 profileArcPoolsXY(points, curvatures) {
   count = reduce([0, 0], (sum, point) { return sum + 1; }, points).x;
   return reduce([nothing, nothing, nothing], (pools, start, index) {
-    previousIndex = mod(index - 1 + count, count);
-    return min(pools, profileArcStepXY(points[previousIndex], start, points[mod(index + 1, count)],
+    previousIndex = (index - 1 + count) % count;
+    return min(pools, profileArcStepXY(points[previousIndex], start, points[(index + 1) % count],
                                        curvatures[previousIndex], curvatures[index]));
   }, points);
 }
@@ -353,10 +353,10 @@ profileArcStepXY(previous, start, end, previousCurvature, curvature) {
   carrier = offset.x * startTangent.y - offset.y * startTangent.x + curvature / 2 * dot(offset, offset);
   carrierDistance = 2 * carrier / (1 + sqrt(max(1 + 2 * curvature * carrier, 0)));
   fromEnd = p.xy - end;
-  overshoot = max(0, neg(dot(offset, startTangent)), dot(fromEnd, endTangent));
+  overshoot = max(0, -dot(offset, startTangent), dot(fromEnd, endTangent));
   startDepth = 1 + curvature * (offset.x * startTangent.y - offset.y * startTangent.x);
   endDepth = 1 + curvature * (fromEnd.x * endTangent.y - fromEnd.y * endTangent.x);
-  behindCenter = max(0, neg(max(startDepth, endDepth))) / max(abs(curvature), 1e-30);
+  behindCenter = max(0, -max(startDepth, endDepth)) / max(abs(curvature), 1e-30);
 
   return min(profileVertexSidedXY(start, turn),
              profileSidedXY(abs(carrierDistance) + 2 * overshoot + 2 * behindCenter,
@@ -374,7 +374,7 @@ profileArcStepXY(previous, start, end, previousCurvature, curvature) {
 /// the distance along an arc being its arc length.
 profileXY(points, curvatures) {
   pools = profileArcPoolsXY(points, curvatures);
-  form = pools.x <= pools.y ? pools.z : neg(pools.z);
+  form = pools.x <= pools.y ? pools.z : -pools.z;
   form.u = profileArcRunXY(points, curvatures);
   return form;
 }
@@ -386,8 +386,8 @@ profileXY(points, curvatures) {
 profileArcBoundsXY(points, curvatures) {
   count = reduce([0, 0], (sum, point) { return sum + 1; }, points).x;
   last = reduce([0, 0], (sum, curvature) { return sum + 1; }, curvatures).x;
-  box = reduce([nothing, nothing, neg(nothing), neg(nothing)], (box, start, index) {
-    edge = profileArcEdgeBoxXY(start, points[mod(index + 1, count)], curvatures[min(index, last - 1)]);
+  box = reduce([nothing, nothing, -nothing, -nothing], (box, start, index) {
+    edge = profileArcEdgeBoxXY(start, points[(index + 1) % count], curvatures[min(index, last - 1)]);
     own = index < last ? edge : [start.x, start.y, start.x, start.y];
     return [min(box.x, own.x), min(box.y, own.y), max(box.z, own.z), max(box.w, own.w)];
   }, points);
@@ -421,7 +421,7 @@ profileArcEdgeBoxXY(start, end, curvature) {
   bend = profileArcCurvature(curvature);
   radius = 1 / abs(bend);
   rise = sqrt(max(radius * radius - chordLength * chordLength / 4, 0));
-  center = (start + end) / 2 + [neg(chord.y), chord.x] / chordLength * rise * sign(bend);
+  center = (start + end) / 2 + [-chord.y, chord.x] / chordLength * rise * sign(bend);
   curved = abs(curvature) > 1e-6;
   east = profileArcExtremeXY(start, chord, center + [radius, 0], bend, curved);
   west = profileArcExtremeXY(start, chord, center - [radius, 0], bend, curved);
@@ -437,7 +437,7 @@ profileArcEdgeBoxXY(start, end, curvature) {
 // the chord the arc bulges to; the arc's start where it does not.
 profileArcExtremeXY(start, chord, extreme, bend, curved) {
   offset = extreme - start;
-  bulges = neg(bend) * (chord.x * offset.y - chord.y * offset.x) > 0;
+  bulges = -bend * (chord.x * offset.y - chord.y * offset.x) > 0;
   return curved && bulges ? extreme : start;
 }
 
@@ -468,7 +468,7 @@ profileAnyEdgeBoxXY(start, end, edge) {
 // angle divided by it: a straight edge is read as an arc of a million mm
 // radius, whose lengths are the straight ones to a part in a million.
 profileArcCurvature(curvature) {
-  return curvature >= 0 ? max(curvature, 1e-6) : min(curvature, neg(1e-6));
+  return curvature >= 0 ? max(curvature, 1e-6) : min(curvature, -1e-6);
 }
 
 // An arc profile's u, as profileRunXY. Along an edge the distance is the angle
@@ -479,11 +479,11 @@ profileArcCurvature(curvature) {
 profileArcRunXY(points, curvatures) {
   count = reduce([0, 0], (sum, point) { return sum + 1; }, points).x;
   nearest = reduce([nothing, 0], (best, start, index) {
-    run = profileArcEdgeRun(start, points[mod(index + 1, count)], curvatures[index]);
+    run = profileArcEdgeRun(start, points[(index + 1) % count], curvatures[index]);
     return [min(best.x, run.x), 0];
   }, points).x;
   return reduce([0, 0], (best, start, index) {
-    run = profileArcEdgeRun(start, points[mod(index + 1, count)], curvatures[index]);
+    run = profileArcEdgeRun(start, points[(index + 1) % count], curvatures[index]);
     return [max(best.x, run.x <= nearest + 1e-4 ? best.y + run.y : 0), best.y + run.z];
   }, points).x;
 }
@@ -497,7 +497,7 @@ profileArcEdgeRun(start, end, edgeCurvature) {
   sine = curvature * chordLength / 2;
   cosine = sqrt(max(1 - sine * sine, 0));
   startTangent = [along.x * cosine + along.y * sine, along.y * cosine - along.x * sine];
-  edgeLength = 2 * asin(clamp(sine, neg(1), 1)) / curvature;
+  edgeLength = 2 * asin(clamp(sine, -1, 1)) / curvature;
 
   offset = p.xy - start;
   across = offset.x * startTangent.y - offset.y * startTangent.x;
@@ -516,8 +516,8 @@ profileLengthXY(points, curvatures) {
   count = reduce([0, 0], (sum, point) { return sum + 1; }, points).x;
   return reduce([0, 0], (sum, start, index) {
     curvature = profileArcCurvature(curvatures[index]);
-    sine = curvature * length(points[mod(index + 1, count)] - start) / 2;
-    return sum + 2 * asin(clamp(sine, neg(1), 1)) / curvature;
+    sine = curvature * length(points[(index + 1) % count] - start) / 2;
+    return sum + 2 * asin(clamp(sine, -1, 1)) / curvature;
   }, points).x;
 }
 
@@ -546,13 +546,13 @@ openProfilePolygonPoolsXY(points) {
   chain = reduce([nothing, nothing, nothing], (pools, start, index) {
     inner = index > 0 ? 1 : 0;
     shut = index < count - 1 ? 0 : nothing;
-    end = points[mod(index + 1, count)];
-    previous = points[mod(index - 1 + count, count)] * inner + (2 * start - end) * (1 - inner);
+    end = points[(index + 1) % count];
+    previous = points[(index - 1 + count) % count] * inner + (2 * start - end) * (1 - inner);
     return min(pools, max(profilePolygonStepXY(previous, start, end), [shut, shut, shut]));
   }, points);
   first = normalize(points[1] - points[0]);
   last = normalize(points[count - 1] - points[count - 2]);
-  rays = min(profileRaySidedXY(points[0], first, neg(1)), profileRaySidedXY(points[count - 1], last, 1));
+  rays = min(profileRaySidedXY(points[0], first, -1), profileRaySidedXY(points[count - 1], last, 1));
   return [min(chain.x, rays.x), min(chain.y, rays.y), chain.z, rays.z];
 }
 
@@ -565,15 +565,15 @@ openProfilePoolsXY(points, curvatures) {
   chain = reduce([nothing, nothing, nothing], (pools, start, index) {
     inner = index > 0 ? 1 : 0;
     shut = index < count - 1 ? 0 : nothing;
-    end = points[mod(index + 1, count)];
+    end = points[(index + 1) % count];
     curvature = curvatures[min(index, count - 2)];
-    previous = points[mod(index - 1 + count, count)] * inner + (2 * start - end) * (1 - inner);
+    previous = points[(index - 1 + count) % count] * inner + (2 * start - end) * (1 - inner);
     previousCurvature = curvatures[max(index - 1, 0)] * inner - curvature * (1 - inner);
     return min(pools, max(profileArcStepXY(previous, start, end, previousCurvature, curvature), [shut, shut, shut]));
   }, points);
   first = profileEdgeTangentsXY(points[0], points[1], curvatures[0]);
   last = profileEdgeTangentsXY(points[count - 2], points[count - 1], curvatures[count - 2]);
-  rays = min(profileRaySidedXY(points[0], first.xy, neg(1)), profileRaySidedXY(points[count - 1], last.zw, 1));
+  rays = min(profileRaySidedXY(points[0], first.xy, -1), profileRaySidedXY(points[count - 1], last.zw, 1));
   return [min(chain.x, rays.x), min(chain.y, rays.y), chain.z, rays.z];
 }
 
@@ -597,7 +597,7 @@ profileEdgeTangentsXY(start, end, curvature) {
 profileRaySidedXY(at, tangent, outward) {
   offset = p.xy - at;
   side = offset.x * tangent.y - offset.y * tangent.x;
-  overshoot = max(0, neg(outward * dot(offset, tangent)));
+  overshoot = max(0, -(outward * dot(offset, tangent)));
   return profileSidedXY(abs(side) + 2 * overshoot, side >= 0 ? 0 : nothing, side >= 0 ? nothing : 0, 0);
 }
 
@@ -618,7 +618,7 @@ profileRaySidedXY(at, tangent, outward) {
 openProfileXY(points) {
   pools = openProfilePolygonPoolsXY(points);
   nearest = min(pools.z, pools.w);
-  form = pools.x <= pools.y ? nearest : neg(nearest);
+  form = pools.x <= pools.y ? nearest : -nearest;
   form.u = openProfileRunXY(points);
   return form;
 }
@@ -632,7 +632,7 @@ openProfileXY(points) {
 openProfileXY(points, curvatures) {
   pools = openProfilePoolsXY(points, curvatures);
   nearest = min(pools.z, pools.w);
-  form = pools.x <= pools.y ? nearest : neg(nearest);
+  form = pools.x <= pools.y ? nearest : -nearest;
   form.u = openProfileArcRunXY(points, curvatures);
   return form;
 }
@@ -645,13 +645,13 @@ openProfileRunXY(points) {
   count = reduce([0, 0], (sum, point) { return sum + 1; }, points).x;
   nearest = reduce([nothing, 0], (best, start, index) {
     shut = index < count - 1 ? 0 : nothing;
-    run = profileEdgeRun(start, points[mod(index + 1, count)]);
+    run = profileEdgeRun(start, points[(index + 1) % count]);
     return [min(best.x, max(run.x, shut)), 0];
   }, points).x;
   chain = reduce([0, 0], (best, start, index) {
     shut = index < count - 1 ? 0 : nothing;
     keep = index < count - 1 ? 1 : 0;
-    run = profileEdgeRun(start, points[mod(index + 1, count)]);
+    run = profileEdgeRun(start, points[(index + 1) % count]);
     return [max(best.x, max(run.x, shut) <= nearest + 1e-4 ? best.y + run.y : 0), best.y + run.z * keep];
   }, points);
   first = normalize(points[1] - points[0]);
@@ -665,13 +665,13 @@ openProfileArcRunXY(points, curvatures) {
   count = reduce([0, 0], (sum, point) { return sum + 1; }, points).x;
   nearest = reduce([nothing, 0], (best, start, index) {
     shut = index < count - 1 ? 0 : nothing;
-    run = profileArcEdgeRun(start, points[mod(index + 1, count)], curvatures[min(index, count - 2)]);
+    run = profileArcEdgeRun(start, points[(index + 1) % count], curvatures[min(index, count - 2)]);
     return [min(best.x, max(run.x, shut)), 0];
   }, points).x;
   chain = reduce([0, 0], (best, start, index) {
     shut = index < count - 1 ? 0 : nothing;
     keep = index < count - 1 ? 1 : 0;
-    run = profileArcEdgeRun(start, points[mod(index + 1, count)], curvatures[min(index, count - 2)]);
+    run = profileArcEdgeRun(start, points[(index + 1) % count], curvatures[min(index, count - 2)]);
     return [max(best.x, max(run.x, shut) <= nearest + 1e-4 ? best.y + run.y : 0), best.y + run.z * keep];
   }, points);
   first = profileEdgeTangentsXY(points[0], points[1], curvatures[0]);
@@ -683,13 +683,13 @@ openProfileArcRunXY(points, curvatures) {
 // nearest point of the chain itself, and `chain` its pass's [u, length].
 openProfileRaysRun(first, firstTangent, last, lastTangent, chainNearest, chain) {
   fromFirst = p.xy - first;
-  back = max(0, neg(dot(fromFirst, firstTangent)));
+  back = max(0, -dot(fromFirst, firstTangent));
   firstReach = length(fromFirst + firstTangent * back);
   fromLast = p.xy - last;
   onward = max(0, dot(fromLast, lastTangent));
   lastReach = length(fromLast - lastTangent * onward);
   nearest = min(chainNearest, firstReach, lastReach);
-  return firstReach <= nearest + 1e-4 ? neg(back) : (lastReach <= nearest + 1e-4 ? chain.y + onward : chain.x);
+  return firstReach <= nearest + 1e-4 ? -back : (lastReach <= nearest + 1e-4 ? chain.y + onward : chain.x);
 }
 
 // The low and high corners of an open chain's box in XY, without its rays,
@@ -801,17 +801,17 @@ profileBezierRootsXY(start, control, end) {
   h = qq * qq + 4.0 * pp * pp * pp;
   sh = sqrt(max(h, 0.0));
   w1 = (sh - qq) / 2.0;
-  w2 = (neg(sh) - qq) / 2.0;
+  w2 = (-sh - qq) / 2.0;
   u1 = sign(w1) * exp(ln(max(abs(w1), 1e-12)) / 3.0);
   u2 = sign(w2) * exp(ln(max(abs(w2), 1e-12)) / 3.0);
   t1 = clamp(u1 + u2 - kx, 0.0, 1.0);
-  zz = sqrt(max(neg(pp), 0.0));
+  zz = sqrt(max(-pp, 0.0));
   // The trigonometric roots are read only where pp < 0, so the divisor is held
   // below zero, which changes no value and keeps an interval of it off zero.
-  v = acos(clamp(qq / (min(2.0 * pp * zz, 0.0) - 1e-20), neg(1.0), 1.0)) / 3.0;
+  v = acos(clamp(qq / (min(2.0 * pp * zz, 0.0) - 1e-20), -1.0, 1.0)) / 3.0;
   m = cos(v);
   n = sin(v) * 1.732050808;
-  roots = [t1, clamp((m + m) * zz - kx, 0.0, 1.0), clamp((neg(n) - m) * zz - kx, 0.0, 1.0), clamp((n - m) * zz - kx, 0.0, 1.0)];
+  roots = [t1, clamp((m + m) * zz - kx, 0.0, 1.0), clamp((-n - m) * zz - kx, 0.0, 1.0), clamp((n - m) * zz - kx, 0.0, 1.0)];
   return roots;
 }
 
@@ -861,7 +861,7 @@ profileBezierSidedXY(start, control, end) {
   bisector = tangents.xy + tangents.zw;
   across = e.x * bisector.y - e.y * bisector.x;
   bend = f.x * bisector.y - f.y * bisector.x;
-  split = clamp(neg(across) * bend / max(bend * bend, 1e-30), 0.001, 0.999);
+  split = clamp(-across * bend / max(bend * bend, 1e-30), 0.001, 0.999);
   middle = start + 2 * e * split + f * split * split;
   first = profileBezierPieceSidedXY(start, start + e * split, middle);
   second = profileBezierPieceSidedXY(middle, control + (end - control) * split, end);
@@ -920,7 +920,7 @@ profileBezierPieceSidedXY(start, control, end) {
   fromControl = control - start;
   bulge = chord.x * fromControl.y - chord.y * fromControl.x;
   chordSide = chord.x * q.y - chord.y * q.x;
-  winding = bulge >= 0 ? neg(1) : 1;
+  winding = bulge >= 0 ? -1 : 1;
   sideA = fromControl.x * q.y - fromControl.y * q.x;
   sideB = (end - control).x * (p.xy - control).y - (end - control).y * (p.xy - control).x;
   sideC = (start - end).x * (p.xy - end).y - (start - end).y * (p.xy - end).x;
@@ -928,8 +928,8 @@ profileBezierPieceSidedXY(start, control, end) {
   // measure positive) and inside the parabola: one measure, positive there,
   // so no mix of || and && reaches the WGSL, which refuses one unbracketed.
   triangle = min(winding * sideA, winding * sideB, winding * sideC);
-  concave = max(neg(chordSide * bulge), min(triangle, turning * across - bend * bend));
-  right = straight ? neg(chordSide) : (concave >= 0 ? neg(1) : 1) * sign(turning);
+  concave = max(-(chordSide * bulge), min(triangle, turning * across - bend * bend));
+  right = straight ? -chordSide : (concave >= 0 ? -1 : 1) * sign(turning);
 
   // Past its ends it is held off by twice the overshoot past the normals
   // there, in the sided pools only. On its concave side the normals meet, and
@@ -937,7 +937,7 @@ profileBezierPieceSidedXY(start, control, end) {
   // so the nearest pool takes the distance itself and the magnitude is always
   // exact.
   tangents = profileBezierTangentsXY(start, control, end);
-  overshoot = max(0, neg(dot(q, tangents.xy)), dot(p.xy - end, tangents.zw));
+  overshoot = max(0, -dot(q, tangents.xy), dot(p.xy - end, tangents.zw));
   held = reach + 2 * overshoot;
   return [max(held, right >= 0 ? 0 : nothing), max(held, right >= 0 ? nothing : 0), reach];
 }
@@ -966,8 +966,8 @@ profileEdgesStepXY(previous, start, end, previousEdge, edge) {
 profileEdgesPoolsXY(points, edges) {
   count = reduce([0, 0], (sum, point) { return sum + 1; }, points).x;
   return reduce([nothing, nothing, nothing], (pools, start, index) {
-    previousIndex = mod(index - 1 + count, count);
-    return min(pools, profileEdgesStepXY(points[previousIndex], start, points[mod(index + 1, count)],
+    previousIndex = (index - 1 + count) % count;
+    return min(pools, profileEdgesStepXY(points[previousIndex], start, points[(index + 1) % count],
                                          edges[previousIndex], edges[index]));
   }, points);
 }
@@ -1030,11 +1030,11 @@ profileAnyEdgeRun(start, end, edge) {
 profileEdgesRunXY(points, edges) {
   count = reduce([0, 0], (sum, point) { return sum + 1; }, points).x;
   nearest = reduce([nothing, 0], (best, start, index) {
-    run = profileAnyEdgeRun(start, points[mod(index + 1, count)], edges[index]);
+    run = profileAnyEdgeRun(start, points[(index + 1) % count], edges[index]);
     return [min(best.x, run.x), 0];
   }, points).x;
   return reduce([0, 0], (best, start, index) {
-    run = profileAnyEdgeRun(start, points[mod(index + 1, count)], edges[index]);
+    run = profileAnyEdgeRun(start, points[(index + 1) % count], edges[index]);
     return [max(best.x, run.x <= nearest + 1e-4 ? best.y + run.y : 0), best.y + run.z];
   }, points).x;
 }
@@ -1056,8 +1056,8 @@ profileEdgesHighXY(points, edges) {
 profileEdgesBoundsXY(points, edges) {
   count = reduce([0, 0], (sum, point) { return sum + 1; }, points).x;
   last = reduce([0, 0], (sum, edge) { return sum + 1; }, edges).x;
-  return reduce([nothing, nothing, neg(nothing), neg(nothing)], (box, start, index) {
-    edge = profileAnyEdgeBoxXY(start, points[mod(index + 1, count)], edges[min(index, last - 1)]);
+  return reduce([nothing, nothing, -nothing, -nothing], (box, start, index) {
+    edge = profileAnyEdgeBoxXY(start, points[(index + 1) % count], edges[min(index, last - 1)]);
     own = index < last ? edge : [start.x, start.y, start.x, start.y];
     return [min(box.x, own.x), min(box.y, own.y), max(box.z, own.z), max(box.w, own.w)];
   }, points);
@@ -1073,7 +1073,7 @@ profileEdgesBoundsXY(points, edges) {
 /// to the point of the loop nearest p, the arc length along a curve.
 profileEdgesXY(points, edges) {
   pools = profileEdgesPoolsXY(points, edges);
-  form = pools.x <= pools.y ? pools.z : neg(pools.z);
+  form = pools.x <= pools.y ? pools.z : -pools.z;
   form.u = profileEdgesRunXY(points, edges);
   return form;
 }
@@ -1084,13 +1084,13 @@ openProfileEdgesPoolsXY(points, edges) {
   chain = reduce([nothing, nothing, nothing], (pools, start, index) {
     inner = index > 0 ? 1 : 0;
     shut = index < count - 1 ? 0 : nothing;
-    end = points[mod(index + 1, count)];
+    end = points[(index + 1) % count];
     edge = edges[min(index, count - 2)];
     previousEdge = edges[max(index - 1, 0)];
     // At the first point, the edge before is this one mirrored behind it:
     // the same edge from 2 start - end, whose end tangent is this edge's
     // start tangent, so the turn there is nothing.
-    previous = points[mod(index - 1 + count, count)] * inner + (2 * start - end) * (1 - inner);
+    previous = points[(index - 1 + count) % count] * inner + (2 * start - end) * (1 - inner);
     tangents = profileAnyEdgeTangentsXY(start, end, edge);
     incoming = profileAnyEdgeTangentsXY(previous, start, previousEdge).zw * inner + tangents.xy * (1 - inner);
     turn = incoming.x * tangents.y - incoming.y * tangents.x;
@@ -1099,7 +1099,7 @@ openProfileEdgesPoolsXY(points, edges) {
   }, points);
   first = profileAnyEdgeTangentsXY(points[0], points[1], edges[0]);
   last = profileAnyEdgeTangentsXY(points[count - 2], points[count - 1], edges[count - 2]);
-  rays = min(profileRaySidedXY(points[0], first.xy, neg(1)), profileRaySidedXY(points[count - 1], last.zw, 1));
+  rays = min(profileRaySidedXY(points[0], first.xy, -1), profileRaySidedXY(points[count - 1], last.zw, 1));
   return [min(chain.x, rays.x), min(chain.y, rays.y), chain.z, rays.z];
 }
 
@@ -1108,13 +1108,13 @@ openProfileEdgesRunXY(points, edges) {
   count = reduce([0, 0], (sum, point) { return sum + 1; }, points).x;
   nearest = reduce([nothing, 0], (best, start, index) {
     shut = index < count - 1 ? 0 : nothing;
-    run = profileAnyEdgeRun(start, points[mod(index + 1, count)], edges[min(index, count - 2)]);
+    run = profileAnyEdgeRun(start, points[(index + 1) % count], edges[min(index, count - 2)]);
     return [min(best.x, max(run.x, shut)), 0];
   }, points).x;
   chain = reduce([0, 0], (best, start, index) {
     shut = index < count - 1 ? 0 : nothing;
     keep = index < count - 1 ? 1 : 0;
-    run = profileAnyEdgeRun(start, points[mod(index + 1, count)], edges[min(index, count - 2)]);
+    run = profileAnyEdgeRun(start, points[(index + 1) % count], edges[min(index, count - 2)]);
     return [max(best.x, max(run.x, shut) <= nearest + 1e-4 ? best.y + run.y : 0), best.y + run.z * keep];
   }, points);
   first = profileAnyEdgeTangentsXY(points[0], points[1], edges[0]);
@@ -1130,7 +1130,7 @@ openProfileEdgesRunXY(points, edges) {
 openProfileEdgesXY(points, edges) {
   pools = openProfileEdgesPoolsXY(points, edges);
   nearest = min(pools.z, pools.w);
-  form = pools.x <= pools.y ? nearest : neg(nearest);
+  form = pools.x <= pools.y ? nearest : -nearest;
   form.u = openProfileEdgesRunXY(points, edges);
   return form;
 }
@@ -1191,7 +1191,7 @@ everyCorner(points, corner) {
 /// the loop nearest p, in mm.
 profileXY(points, curvatures, corners) {
   pools = profileCornerPoolsXY(points, curvatures, corners);
-  form = pools.x <= pools.y ? pools.z : neg(pools.z);
+  form = pools.x <= pools.y ? pools.z : -pools.z;
   form.u = profileCornerRunXY(points, curvatures, corners, 0);
   return form;
 }
@@ -1208,7 +1208,7 @@ profileXY(points, curvatures, corners) {
 /// end. Along a blended corner .u follows its two edges into the corner.
 profileXY(points, curvatures, corners, blend) {
   pools = profileCornerBlendPoolsXY(points, curvatures, corners, blend);
-  form = pools.x <= pools.y ? pools.z : neg(pools.z);
+  form = pools.x <= pools.y ? pools.z : -pools.z;
   form.u = profileCornerBlendRunXY(points, curvatures, corners, blend);
   return form;
 }
@@ -1257,10 +1257,10 @@ profileEdgeSidedXY(start, end, curvature) {
   carrier = offset.x * startTangent.y - offset.y * startTangent.x + curvature / 2 * dot(offset, offset);
   carrierDistance = 2 * carrier / (1 + sqrt(max(1 + 2 * curvature * carrier, 0)));
   fromEnd = p.xy - end;
-  overshoot = max(0, neg(dot(offset, startTangent)), dot(fromEnd, endTangent));
+  overshoot = max(0, -dot(offset, startTangent), dot(fromEnd, endTangent));
   startDepth = 1 + curvature * (offset.x * startTangent.y - offset.y * startTangent.x);
   endDepth = 1 + curvature * (fromEnd.x * endTangent.y - fromEnd.y * endTangent.x);
-  behindCenter = max(0, neg(max(startDepth, endDepth))) / max(abs(curvature), 1e-30);
+  behindCenter = max(0, -max(startDepth, endDepth)) / max(abs(curvature), 1e-30);
   return profileSidedXY(abs(carrierDistance) + 2 * overshoot + 2 * behindCenter,
                         carrier >= 0 ? 0 : nothing, carrier >= 0 ? nothing : 0, 0);
 }
@@ -1268,7 +1268,7 @@ profileEdgeSidedXY(start, end, curvature) {
 // The feature of one corner point, offered by its turn: outside where it
 // turns left, inside where it turns right, in no pool where it does not turn.
 profileVertexSidedXY(at, turn) {
-  return profileSidedXY(length(p.xy - at), turn > 1e-6 ? 0 : nothing, turn < neg(1e-6) ? 0 : nothing, abs(turn) > 1e-6 ? 0 : nothing);
+  return profileSidedXY(length(p.xy - at), turn > 1e-6 ? 0 : nothing, turn < -1e-6 ? 0 : nothing, abs(turn) > 1e-6 ? 0 : nothing);
 }
 
 // profileArcPoolsXY with corners blended, its three pools in one pass:
@@ -1279,8 +1279,8 @@ profileCornerPoolsXY(points, curvatures, corners) {
   count = reduce([0, 0], (sum, point) { return sum + 1; }, points).x;
   trims = profileCornerTrimsXY(points, curvatures, corners, 0);
   return reduce([nothing, nothing, nothing], (pools, start, index) {
-    previousIndex = mod(index - 1 + count, count);
-    nextIndex = mod(index + 1, count);
+    previousIndex = (index - 1 + count) % count;
+    nextIndex = (index + 1) % count;
     return min(pools, profileCornerStepXY(points[previousIndex], start, points[nextIndex],
       corners[index], trims[index], trims[nextIndex], curvatures[previousIndex], curvatures[index]));
   }, points);
@@ -1291,8 +1291,8 @@ profileCornerPoolsXY(points, curvatures, corners) {
 profileCornerTrimsXY(points, curvatures, corners, blending) {
   count = reduce([0, 0], (sum, point) { return sum + 1; }, points).x;
   return map((point, index) {
-    previousIndex = mod(index - 1 + count, count);
-    return profileCornerTrimXY(points[previousIndex], point, points[mod(index + 1, count)], corners[index],
+    previousIndex = (index - 1 + count) % count;
+    return profileCornerTrimXY(points[previousIndex], point, points[(index + 1) % count], corners[index],
       curvatures[previousIndex], curvatures[index], blending);
   }, points);
 }
@@ -1304,8 +1304,8 @@ profileCornerBlendPoolsXY(points, curvatures, corners, blend) {
   count = reduce([0, 0], (sum, point) { return sum + 1; }, points).x;
   trims = profileCornerTrimsXY(points, curvatures, corners, 1);
   return reduce([nothing, nothing, nothing], (pools, start, index) {
-    previousIndex = mod(index - 1 + count, count);
-    nextIndex = mod(index + 1, count);
+    previousIndex = (index - 1 + count) % count;
+    nextIndex = (index + 1) % count;
     previous = points[previousIndex];
     end = points[nextIndex];
     step = profileCornerStepXY(previous, start, end, corners[index], trims[index], trims[nextIndex],
@@ -1347,7 +1347,7 @@ profileCornerStepXY(previous, start, end, corner, trim, endTrim, previousCurvatu
 
   sharpCorner = max(profileVertexSidedXY(start, turn), blended ? nothing : 0);
   halfTangent = abs(turn) / max(1 + dot(incomingAlong, outgoingAlong), 1e-30);
-  filletCurvature = (turn >= 0 ? 1 : neg(1)) * halfTangent / max(trim, 1e-6);
+  filletCurvature = (turn >= 0 ? 1 : -1) * halfTangent / max(trim, 1e-6);
   // A fillet and a chamfer are both an edge from trim to trim, bent or
   // straight: one edge, its curvature chosen by the kind.
   cornerEdge = max(profileEdgeSidedXY(trimStart, blendEnd, corner.x == 1 ? filletCurvature : 0),
@@ -1382,8 +1382,8 @@ profileCornerBlendPieceXY(previous, start, end, corner, trim, blend) {
   offset = p.xy - start;
   lineIn = offset.x * incomingAlong.y - offset.y * incomingAlong.x;
   lineOut = offset.x * outgoingAlong.y - offset.y * outgoingAlong.x;
-  blendValue = turn >= 0 ? blend([lineIn, lineOut]) : neg(blend([neg(lineIn), neg(lineOut)]));
-  overshoot = max(0, neg(dot(p.xy - trimStart, incomingAlong)), dot(p.xy - blendEnd, outgoingAlong));
+  blendValue = turn >= 0 ? blend([lineIn, lineOut]) : -blend([-lineIn, -lineOut]);
+  overshoot = max(0, -dot(p.xy - trimStart, incomingAlong), dot(p.xy - blendEnd, outgoingAlong));
   reach = max(abs(blendValue), profileTriangleDistanceXY(trimStart, start, blendEnd)) + 2 * overshoot;
   piece = profileSidedXY(reach, blendValue >= 0 ? 0 : nothing, blendValue >= 0 ? nothing : 0, 0);
   return max(piece, blended && corner.x == 3 ? 0 : nothing);
@@ -1402,8 +1402,8 @@ profileCornerBlendReachXY(previous, start, end, corner, trim, blend) {
   offset = p.xy - start;
   lineIn = offset.x * incomingAlong.y - offset.y * incomingAlong.x;
   lineOut = offset.x * outgoingAlong.y - offset.y * outgoingAlong.x;
-  blendValue = turn >= 0 ? blend([lineIn, lineOut]) : neg(blend([neg(lineIn), neg(lineOut)]));
-  overshoot = max(0, neg(dot(p.xy - trimStart, incomingAlong)), dot(p.xy - blendEnd, outgoingAlong));
+  blendValue = turn >= 0 ? blend([lineIn, lineOut]) : -blend([-lineIn, -lineOut]);
+  overshoot = max(0, -dot(p.xy - trimStart, incomingAlong), dot(p.xy - blendEnd, outgoingAlong));
   reach = max(abs(blendValue), profileTriangleDistanceXY(trimStart, start, blendEnd)) + 2 * overshoot;
   return max(reach, blended && corner.x == 3 ? 0 : nothing);
 }
@@ -1421,7 +1421,7 @@ profileTriangleDistanceXY(a, b, c) {
   toAB = length(fromA - clamp(dot(fromA, ab) / max(dot(ab, ab), 1e-30), 0, 1) * ab);
   toBC = length(fromB - clamp(dot(fromB, bc) / max(dot(bc, bc), 1e-30), 0, 1) * bc);
   toCA = length(fromC - clamp(dot(fromC, ca) / max(dot(ca, ca), 1e-30), 0, 1) * ca);
-  winding = ab.x * bc.y - ab.y * bc.x >= 0 ? 1 : neg(1);
+  winding = ab.x * bc.y - ab.y * bc.x >= 0 ? 1 : -1;
   inside = min(winding * (ab.x * fromA.y - ab.y * fromA.x),
                winding * (bc.x * fromB.y - bc.y * fromB.x),
                winding * (ca.x * fromC.y - ca.y * fromC.x)) >= 0;
@@ -1436,15 +1436,15 @@ profileCornerRunXY(points, curvatures, corners, blending) {
   count = reduce([0, 0], (sum, point) { return sum + 1; }, points).x;
   trims = profileCornerTrimsXY(points, curvatures, corners, blending);
   nearest = reduce([nothing, 0], (best, start, index) {
-    previousIndex = mod(index - 1 + count, count);
-    nextIndex = mod(index + 1, count);
+    previousIndex = (index - 1 + count) % count;
+    nextIndex = (index + 1) % count;
     run = profileCornerPieceRun(points[previousIndex], start, points[nextIndex], corners[index],
       trims[index], trims[nextIndex], curvatures[index], nothing);
     return [min(best.x, run.x), 0];
   }, points).x;
   return reduce([0, 0], (best, start, index) {
-    previousIndex = mod(index - 1 + count, count);
-    nextIndex = mod(index + 1, count);
+    previousIndex = (index - 1 + count) % count;
+    nextIndex = (index + 1) % count;
     run = profileCornerPieceRun(points[previousIndex], start, points[nextIndex], corners[index],
       trims[index], trims[nextIndex], curvatures[index], nothing);
     return [max(best.x, run.x <= nearest + 1e-4 ? best.y + run.y : 0), best.y + run.z];
@@ -1460,8 +1460,8 @@ profileCornerBlendRunXY(points, curvatures, corners, blend) {
   count = reduce([0, 0], (sum, point) { return sum + 1; }, points).x;
   trims = profileCornerTrimsXY(points, curvatures, corners, 1);
   nearest = reduce([nothing, 0], (best, start, index) {
-    previousIndex = mod(index - 1 + count, count);
-    nextIndex = mod(index + 1, count);
+    previousIndex = (index - 1 + count) % count;
+    nextIndex = (index + 1) % count;
     previous = points[previousIndex];
     end = points[nextIndex];
     pieceReach = profileCornerBlendReachXY(previous, start, end, corners[index], trims[index], blend);
@@ -1469,8 +1469,8 @@ profileCornerBlendRunXY(points, curvatures, corners, blend) {
     return [min(best.x, run.x), 0];
   }, points).x;
   return reduce([0, 0], (best, start, index) {
-    previousIndex = mod(index - 1 + count, count);
-    nextIndex = mod(index + 1, count);
+    previousIndex = (index - 1 + count) % count;
+    nextIndex = (index + 1) % count;
     previous = points[previousIndex];
     end = points[nextIndex];
     pieceReach = profileCornerBlendReachXY(previous, start, end, corners[index], trims[index], blend);
@@ -1491,7 +1491,7 @@ profileCornerPieceRun(previous, start, end, corner, trim, endTrim, curvature, bl
   blendEnd = blended ? start + trim * outgoingAlong : trimStart + [1e-6, 0];
   turn = incomingAlong.x * outgoingAlong.y - incomingAlong.y * outgoingAlong.x;
   halfTangent = abs(turn) / max(1 + dot(incomingAlong, outgoingAlong), 1e-30);
-  blendCurvature = corner.x == 1 ? (turn >= 0 ? 1 : neg(1)) * halfTangent / max(trim, 1e-6) : 0;
+  blendCurvature = corner.x == 1 ? (turn >= 0 ? 1 : -1) * halfTangent / max(trim, 1e-6) : 0;
   blendRun = profileArcEdgeRun(trimStart, blendEnd, blendCurvature);
   // Along a cornerBlend() piece .u follows the corner's two legs, trim to
   // corner to trim, which are the profile's edges beyond the blend's reach.

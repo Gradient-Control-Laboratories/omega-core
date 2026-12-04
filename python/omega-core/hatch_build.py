@@ -37,7 +37,7 @@ PROGRAMS = ("gsl", "compile")
 LICENSES = {
     "LICENSE": REPO / "LICENSE",
     "THIRD_PARTY_NOTICES.md": REPO / "THIRD_PARTY_NOTICES.md",
-    "MPL-2.0.txt": REPO / "internal/fidget/vendor/LICENSE",
+    "MPL-2.0.txt": REPO / "third_party/fidget/LICENSE",
 }
 
 
@@ -80,7 +80,9 @@ def viewer_files() -> dict[str, str]:
     files = {}
     for f in tracked("examples/viewer"):
         files[str(f)] = "omega_core/viewer/" + f.relative_to(examples / "viewer").as_posix()
-    for f in tracked("examples/assets") + [f for f in tracked("examples") if f.parent == examples and f.suffix == ".gsl"]:
+    documents = [f for f in tracked("examples")
+                 if f.suffix == ".gsl" and f.relative_to(examples).parts[0] not in ("viewer", "assets")]
+    for f in tracked("examples/assets") + documents:
         files[str(f)] = "omega_core/examples/" + f.relative_to(examples).as_posix()
     if not any(name.endswith("/viewer/index.html") for name in files.values()):
         raise RuntimeError(f"no examples/viewer/index.html in {REPO}: the wheel needs the viewer")

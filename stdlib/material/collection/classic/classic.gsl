@@ -20,7 +20,7 @@
 // Doc convention follows builtin/base.gsl: `///` lines are public docs.
 
 import "material";
-import "texture";
+import "pattern";
 import "noise";
 import "color";
 import "material/bulk/metal";
@@ -67,7 +67,7 @@ wood(@range(0.5, 10) ringSpacing, @point axisOrigin, @direction(axisOrigin) axis
   q = p - axisOrigin;
   radius = length(q - a * dot(q, a)) + wobble * noise.gradient(4 * ringSpacing);
   ring = radius / ringSpacing - floor(radius / ringSpacing);
-  late = texture.mask(ring, 0.67, 0.04);
+  late = pattern.mask(ring, 0.67, 0.04);
   tone = color.mixOklab(earlywood, latewood, late);
   tone.simple = color.mixOklab(earlywood, latewood, 0.33);
   return material.make(0.4, 0, 1.5), tone, 0, 0;
@@ -81,8 +81,8 @@ mosaic(@range(2, 50) cellSize, @color a, @color b, @color c) {
   f1, f2, cell = noise.cellularCell(cellSize);
   pick = noiseHash3(cell + [11, 29, 7]);
   tile = pick.x < 0.3333 ? a : (pick.x < 0.6667 ? b : c);
-  wall = 1 - texture.mask(f2 - f1, 0.05 * cellSize, max(0.01 * cellSize, pixelSize()));
-  tone = color.mixOklab(tile, [0.1, 0.1, 0.1], texture.fadeTo(wall, mosaicWallShare, cellSize));
+  wall = 1 - pattern.mask(f2 - f1, 0.05 * cellSize, max(0.01 * cellSize, pixelSize()));
+  tone = color.mixOklab(tile, [0.1, 0.1, 0.1], pattern.fadeTo(wall, mosaicWallShare, cellSize));
   tone.simple = color.mixOklab((a + b + c) / 3, [0.1, 0.1, 0.1], mosaicWallShare);
   return material.make(0.15, 0, 1.5), tone, 0, 0;
 }
@@ -99,7 +99,7 @@ crumple(@range(2, 50) cellSize, @range(0.1, 3) depth) {
   f1, f2 = noise.cellularF1F2(cellSize);
   ridge = depth * min(1, (f2 - f1) / (0.5 * cellSize));
   foilMat, foilColor = metal.aluminum();
-  foil = material.withDisplacement(material.withRoughness(foilMat, 0.35), ridge * texture.fadeDetail(cellSize));
+  foil = material.withDisplacement(material.withRoughness(foilMat, 0.35), ridge * pattern.fadeDetail(cellSize));
   foil.simple = material.withDisplacement(material.withRoughness(foilMat, 0.35), depth * crumpleMean);
   return foil, foilColor, 0, 0;
 }
@@ -133,7 +133,7 @@ lavaLamp(@range(5, 40) blobSize, @range(0, 5) speed, @color wax, @color fluid) {
         + blobAt(blobSize, [-34 * cos(0.8 * w), 36 * sin(1.1 * w + 1), 40 * sin(0.7 * w + 2)])
         + blobAt(blobSize, [32 * sin(1.2 * w + 3), -35 * cos(0.9 * w), 40 * sin(1.1 * w + 4)])
         + blobAt(blobSize, [-30 * sin(0.7 * w + 5), -33 * cos(1.4 * w + 2), 40 * sin(0.8 * w + 1)]);
-  blob = texture.mask(field, 1, 0.15);
+  blob = pattern.mask(field, 1, 0.15);
   tone = color.mixOklab(fluid, wax, blob);
   tone.simple = color.mixOklab(fluid, wax, 0.25);
   return material.make(0.08, 0, 1.4), tone, 0, 0;
@@ -170,7 +170,7 @@ truchet(@range(2, 50) tileSize, @color line, @color ground, @range(0.05, 0.5) wi
   d1 = abs(length([ua, v]) - 0.5);
   d2 = abs(length([1 - ua, 1 - v]) - 0.5);
   toArc = min(d1, d2) * tileSize;
-  arc = texture.fadeTo(texture.mask(0.5 * width * tileSize - toArc, 0, max(0.02 * tileSize, pixelSize())), 1.5708 * width, tileSize);
+  arc = pattern.fadeTo(pattern.mask(0.5 * width * tileSize - toArc, 0, max(0.02 * tileSize, pixelSize())), 1.5708 * width, tileSize);
   tone = color.mixOklab(ground, line, arc);
   // Two quarter circles of radius a half are pi / 2 of a tile long.
   tone.simple = color.mixOklab(ground, line, 1.5708 * width);
@@ -184,7 +184,7 @@ truchet(@range(2, 50) tileSize, @color line, @color ground, @range(0.05, 0.5) wi
 scanlines(baseMaterial, @color baseColor, @range(0.3, 3) pitch, @range(0, 1) darkness, @direction direction) {
   across = dot(p, normalize(direction));
   lines = 0.5 + 0.5 * cos(6.2831853 * across / pitch);
-  tone = baseColor * (1 - darkness * texture.fadeTo(lines, 0.5, pitch));
+  tone = baseColor * (1 - darkness * pattern.fadeTo(lines, 0.5, pitch));
   tone.simple = baseColor * (1 - 0.5 * darkness);
   return baseMaterial, tone, 0, 0;
 }

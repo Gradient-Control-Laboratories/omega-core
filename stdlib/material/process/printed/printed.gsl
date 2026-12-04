@@ -20,7 +20,8 @@
 // Doc convention follows builtin/base.gsl: `///` lines are public docs.
 
 import "material";
-import "texture";
+import "material/texture";
+import "pattern";
 import "noise";
 import "color";
 import "material/bulk/physical";
@@ -50,11 +51,11 @@ layerFinish(baseMaterial, up, center, layerHeight, relief, crest, depth, edgeAlp
   farStretch = (1 - clamp(edgeAlpha / farAcross, 0.1, 1)) / 0.9;
   full = material.reliefDepth(baseMaterial) + depth;
   coarse = material.withReliefDepth(material.addDisplacement(material.withLay(material.withRoughness(baseMaterial, sqrt(sqrt(edgeAlpha * farAcross))), layDir, farStretch), -crest), full);
-  shown = texture.fadeDetail(size) * displacementDrawn();
+  shown = pattern.fadeDetail(size) * displacementDrawn();
   across = sqrt(edgeAlpha * edgeAlpha + (1 - shown) * slope * slope);
   stretch = (1 - clamp(edgeAlpha / across, 0.1, 1)) / 0.9;
   fineLay = stretch > 0 ? layDir : [0, 0, 0];
-  fine = material.withReliefDepth(material.addDisplacement(material.withLay(material.withRoughness(baseMaterial, sqrt(sqrt(edgeAlpha * across))), fineLay, stretch), relief * texture.fadeDetail(size) - crest), full);
+  fine = material.withReliefDepth(material.addDisplacement(material.withLay(material.withRoughness(baseMaterial, sqrt(sqrt(edgeAlpha * across))), fineLay, stretch), relief * pattern.fadeDetail(size) - crest), full);
   finish = coarse;
   finish.detail = fine;
   finish.detailSize = size;
@@ -119,7 +120,7 @@ powderBed(@color powderColor, grain) {
   // they stand 0.24 grain above the relief's zero and the gaps 0.06 below.
   crest = 0.24 * grain;
   fine = [-crest, 1];
-  fine.detail = [(bump * bump - 0.2) * 0.3 * grain * texture.fadeDetail(min(grain, 0.15)) - crest, texture.fadeTo(0.9 + 0.2 * speck.x, 1, min(grain, 0.15))];
+  fine.detail = [(bump * bump - 0.2) * 0.3 * grain * pattern.fadeDetail(min(grain, 0.15)) - crest, pattern.fadeTo(0.9 + 0.2 * speck.x, 1, min(grain, 0.15))];
   fine.detailSize = min(grain, 0.15);
   nylon = material.withReliefDepth(material.withDisplacement(material.make(0.85, 0, 1.53), fine.x), 0.3 * grain);
   nylon.simple = material.withReliefDepth(material.withDisplacement(material.make(0.85, 0, 1.53), -crest), 0.3 * grain);
@@ -143,7 +144,7 @@ laserMelted(baseMaterial, @color baseColor, @range(5, 15) roughnessRa) {
   // (name.detail).
   speck = noiseHash3(floor(p / 0.04) + [31, 5, 59]);
   shade = 1;
-  shade.detail = texture.fadeTo(0.88 + 0.24 * speck.x, 1, 0.04);
+  shade.detail = pattern.fadeTo(0.88 + 0.24 * speck.x, 1, 0.04);
   shade.detailSize = 0.04;
   tint = baseColor * 0.85 * shade;
   tint.simple = baseColor * 0.85;

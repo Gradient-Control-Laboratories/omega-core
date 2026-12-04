@@ -18,6 +18,6 @@ tmp/
 # Python wheels (tool/build-wheel.sh)
 dist/
 
-# The browser Fidget bundle, built by tool/build-fidget.sh --wasm-out examples/viewer/vendor
-examples/viewer/vendor/fidget-wgpu/
-examples/viewer/vendor/fidget-wasm/
+# The browser Fidget bundle, built by tool/build-fidget.sh --wasm-out examples/viewer/lib
+examples/viewer/lib/fidget-wgpu/
+examples/viewer/lib/fidget-wasm/
