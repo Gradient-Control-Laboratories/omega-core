@@ -1,8 +1,6 @@
 package codegen
 
 import (
-	"fmt"
-
 	"github.com/Gradient-Control-Laboratories/omega-core/backend/wgsl/internal/ir"
 	"github.com/Gradient-Control-Laboratories/omega-core/backend/wgsl/internal/wgsl"
 	"github.com/Gradient-Control-Laboratories/omega-core/internal/build"
@@ -78,7 +76,7 @@ func (c *ChooseExpr) Codegen(ctx wgsl.CodegenContext) string {
 	trueSrc := c.onTrue.Codegen(ctx)
 	condSrc := c.cond.Codegen(ctx)
 	if c.cond.WGSLType().Name != wgsl.TypeBool.Name || len(c.cond.Reads()) == 0 {
-		return fmt.Sprintf("select(%s, %s, %s)", falseSrc, trueSrc, condSrc)
+		return wgsl.SelectSrc(c.WGSLType(), falseSrc, trueSrc, condSrc)
 	}
 	d := c.d
 	block := d.currentScope().Block()
@@ -96,7 +94,7 @@ func (c *ChooseExpr) Codegen(ctx wgsl.CodegenContext) string {
 	onFalse.Add(ir.NewAssignStmt(whenFalse, falseSrc, c.onFalse.Reads()))
 	block.Add(ir.NewGuardStmt("!"+branch, onFalse, []string{branch}))
 	c.written = []string{branch, whenTrue, whenFalse}
-	return fmt.Sprintf("select(%s, %s, %s)", whenFalse, whenTrue, branch)
+	return wgsl.SelectSrc(c.WGSLType(), whenFalse, whenTrue, branch)
 }
 
 // dedupReadsOf is what the expressions read, each name once.

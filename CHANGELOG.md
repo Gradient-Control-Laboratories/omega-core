@@ -504,6 +504,17 @@ from `1.0.0` onward).
 
 ### Fixed
 
+- **WGSL no longer calls a function it never wrote**: a library specialization accelerated to an
+  operator (`vector.multiplyScalar` as `v * s`) has no function of its own, but the specialization
+  cache could hand it a call whose bool argument doesn't fit the operator (`mix(a, b, t)` with a
+  bool `t`), and the shader named the missing function, so the viewer drew nothing. Such a call now
+  reads the bool as 0 or 1 and is accelerated too.
+- **A ternary between materials compiles to valid WGSL**: WGSL's `select` takes scalars and vectors
+  only, so a `?:` between two material records (mat4x4) failed shader validation. Matrices are now
+  selected column by column.
+- **`@point`, `@transform`, `@direction`, `@color` and `@spline` values are differentiable**: the
+  handles are identities, but `.dp` and `.d(var)` stopped at them with "cannot differentiate
+  builtin". The derivative now passes straight through to the value's own.
 - **Multi-return tail-forwarding across properties and derivatives**: Fixed functions that
   tail-forward a multi-return call (`return fn(...);`) so `.color`, `.material`, `.dp`
   differentiation, and carried properties unwrap and propagate cleanly without requiring manual

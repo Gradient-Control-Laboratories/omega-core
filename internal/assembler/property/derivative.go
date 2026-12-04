@@ -613,6 +613,15 @@ func (dd *derivDomain) Builtin(name string, args []Value) (Value, error) {
 		return dual{value, call("dot", call(gradient, primals...), ds[0].tangent)}, nil
 	case "fract":
 		return dual{call("fract", ds[0].primal), ds[0].tangent}, nil
+	case "uiPoint", "uiTransform", "uiColor", "uiDirection", "uiSpline":
+		// A handle in the viewer (@point, @transform, ...) is the identity on its
+		// value; uiDirection's optional anchor only places the handle. So a
+		// derivative passes straight through to the value's own.
+		primals := make([]*program.Operand, len(ds))
+		for i, d := range ds {
+			primals[i] = d.primal
+		}
+		return dual{call(name, primals...), ds[0].tangent}, nil
 	case program.PixelSize, program.DisplacementDrawn, program.DisplacementScale, program.BuildScale:
 		// The pixel footprint at the shading point, or the displacement drawn
 		// or being drawn there: a per-pixel constant, not a function of p, so
