@@ -355,7 +355,7 @@ const fieldNormalU = uniform(new THREE.Vector3(0, 0, 1));
 const fieldIntervalU = uniform(0.25); // main.js sets it from the Section panel's slider at start-up
 const fieldFadeU = uniform(5.0); // main.js sets it from the Section panel's slider at start-up
 const sectionOpacityU = uniform(0.25);
-const fieldUnionU = uniform(0.0); // off by default — draw each shape's field independently
+const fieldUnionU = uniform(0.0); // 0 draws each shape's field independently; main.js sets it from the Section panel's Union at start-up
 const fieldExternalU = uniform(1.0); // on by default — show external (dist>0) interval curves
 // The section panel's Coatings and Relief toggles: 1 draws the section's field
 // with its surfaces moved by their materials' coatings (builds) / relief (gsl_sectionShape),
