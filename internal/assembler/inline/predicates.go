@@ -663,7 +663,11 @@ func (in *inliner) callsPOrTime(op *program.Operand, fileScope *scope.PkgFileSco
 // names and the functions it calls. Unlike operandHasPOrTime it leaves time out:
 // a value that varies only in time is the same at every point, so a remap has
 // nothing to re-evaluate.
-func (in *inliner) operandUsesP(op *program.Operand, fileScope *scope.PkgFileScope, visited map[*program.Function]bool, seen map[string]bool, lexical []*program.Function) bool {
+//
+// atSite says op is written where the inliner is working, in the body being
+// transformed, so a name in it may be that body's own (enclosingLocalDef). It
+// is false in the body of a function op calls, whose names are its own.
+func (in *inliner) operandUsesP(op *program.Operand, fileScope *scope.PkgFileScope, visited map[*program.Function]bool, seen map[string]bool, lexical []*program.Function, atSite bool) bool {
 	if op == nil {
 		return false
 	}
@@ -676,12 +680,20 @@ func (in *inliner) operandUsesP(op *program.Operand, fileScope *scope.PkgFileSco
 		if name == program.PVarName {
 			return true
 		}
-		if seen[name] || fileScope == nil {
+		if seen[name] {
 			return false
 		}
 		seen[name] = true
+		if atSite {
+			if def, found := in.enclosingLocalDef(name); found {
+				return in.operandUsesP(def, fileScope, visited, seen, lexical, true)
+			}
+		}
+		if fileScope == nil {
+			return false
+		}
 		if v, ok := fileScope.NamedElem(name).(*scope.Var); ok && v != nil && v.Parent != nil && v.Parent.Assign != nil {
-			return in.operandUsesP(v.Parent.Assign.Expression, fileScope, visited, seen, lexical)
+			return in.operandUsesP(v.Parent.Assign.Expression, fileScope, visited, seen, lexical, atSite)
 		}
 	case *program.Operand_Expression:
 		if t.Expression.Operation == program.Operation_REDUCE || t.Expression.Operation == program.Operation_MAP {
@@ -697,14 +709,14 @@ func (in *inliner) operandUsesP(op *program.Operand, fileScope *scope.PkgFileSco
 			}
 		}
 		for _, child := range t.Expression.Operands {
-			if in.operandUsesP(child, fileScope, visited, seen, lexical) {
+			if in.operandUsesP(child, fileScope, visited, seen, lexical, atSite) {
 				return true
 			}
 		}
 	case *program.Operand_FnCall:
 		fc := t.FnCall
 		for _, arg := range fc.Arguments {
-			if in.operandUsesP(arg, fileScope, visited, seen, lexical) {
+			if in.operandUsesP(arg, fileScope, visited, seen, lexical, atSite) {
 				return true
 			}
 		}
@@ -720,6 +732,47 @@ func (in *inliner) operandUsesP(op *program.Operand, fileScope *scope.PkgFileSco
 	return false
 }
 
+// enclosingLocalDef is the expression a local of a function being transformed
+// was assigned, innermost function first, and whether name is such a local at
+// all. A parameter is found with no expression: what it holds is the caller's
+// to say, and the caller's own call is inlined when it hands a field to a
+// function that remaps it (remapsParam).
+//
+// A temporary still waiting to be hoisted (in.hoistedAssignments) is not
+// looked up. Counting those as fields too inlined calls that were right as
+// calls, in four more example shaders, and changed no value.
+//
+// operandUsesP looked names up among the file's declarations only. Inside a
+// function,
+//
+//	lugs = box(lo, hi);
+//	turned = transform.rotateZ(lugs, phase);
+//
+// lugs was then no declaration it knew, so not a field, and rotateZ stayed a
+// call handed the box already evaluated at the caller's p: the WGSL backend
+// returned it unturned. The same two lines at file level compiled correctly.
+func (in *inliner) enclosingLocalDef(name string) (*program.Operand, bool) {
+	for i := len(in.enclosingFns) - 1; i >= 0; i-- {
+		fn := in.enclosingFns[i]
+		for _, a := range fn.Assignments {
+			if a == nil {
+				continue
+			}
+			for _, v := range a.Variables {
+				if v != nil && v.Name == name {
+					return a.Expression, true
+				}
+			}
+		}
+		for _, p := range fn.Parameters {
+			if p != nil && p.Name == name {
+				return nil, true
+			}
+		}
+	}
+	return nil, false
+}
+
 // bodyUsesP reports whether fn's body depends on p. fn sits inside the bodies
 // in lexical: nil for a function called, which sees none of its caller's
 // functions, and the chain it is declared in for a map or reduce function.
@@ -730,12 +783,12 @@ func (in *inliner) bodyUsesP(fn *program.Function, fileScope *scope.PkgFileScope
 	visited[fn] = true
 	lexical = within(lexical, fn)
 	for _, a := range fn.Assignments {
-		if in.operandUsesP(a.Expression, fileScope, visited, seen, lexical) {
+		if in.operandUsesP(a.Expression, fileScope, visited, seen, lexical, false) {
 			return true
 		}
 	}
 	for _, r := range fn.Returns {
-		if in.operandUsesP(r, fileScope, visited, seen, lexical) {
+		if in.operandUsesP(r, fileScope, visited, seen, lexical, false) {
 			return true
 		}
 	}
@@ -760,7 +813,7 @@ func within(lexical []*program.Function, fn *program.Function) []*program.Functi
 func (in *inliner) remapsFieldArg(fc *program.FnCall, fn *program.Function, fileScope *scope.PkgFileScope, calleePkgPath string) bool {
 	for i, param := range fn.Parameters {
 		if i >= len(fc.Arguments) ||
-			!in.operandUsesP(fc.Arguments[i], fileScope, map[*program.Function]bool{}, map[string]bool{}, nil) {
+			!in.operandUsesP(fc.Arguments[i], fileScope, map[*program.Function]bool{}, map[string]bool{}, nil, true) {
 			continue
 		}
 		if in.remapsParam(fn, param.Name, in.fileScopeOf(fn, calleePkgPath), map[remapVisit]bool{}) {
@@ -782,7 +835,7 @@ func (in *inliner) inlinesRemapTarget(op *program.Operand, fc *program.FnCall, f
 		return false
 	}
 	for _, arg := range fc.Arguments {
-		if in.operandUsesP(arg, fileScope, map[*program.Function]bool{}, map[string]bool{}, nil) {
+		if in.operandUsesP(arg, fileScope, map[*program.Function]bool{}, map[string]bool{}, nil, true) {
 			return true
 		}
 	}
