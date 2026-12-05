@@ -390,6 +390,47 @@ body.resizing #stl-canvas-container {
     border-radius: 14px;
 }
 
+/* Without a GPU (render/viewer.js goWithoutGpu): the CPU's frames are drawn on
+   a 2D canvas over the renderer's, which still takes the pointer, and a note
+   says why. */
+#canvas-container > canvas.gpu-fallback {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+}
+
+.gpu-missing {
+    position: absolute;
+    top: 12px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 60;
+    max-width: min(560px, calc(100% - 24px));
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+    padding: 10px 12px;
+    border-radius: 8px;
+    background: rgba(40, 32, 20, 0.92);
+    border: 1px solid #8a6d3b;
+    color: #f1e3c6;
+    font-size: 12px;
+    line-height: 1.45;
+}
+
+.gpu-missing button {
+    flex: none;
+    border: none;
+    background: none;
+    color: inherit;
+    font-size: 16px;
+    line-height: 1;
+    cursor: pointer;
+    padding: 0 2px;
+}
+
 #canvas-container:fullscreen {
     width: 100vw;
     height: 100vh;
