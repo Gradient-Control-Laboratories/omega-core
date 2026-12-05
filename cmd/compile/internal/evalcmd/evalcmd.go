@@ -718,7 +718,14 @@ func render(ctx context.Context, e *eval.Evaluator, code string, req *request) (
 		}
 		panels[i] = opts
 	}
-	data, lins, err := e.RenderPanels(ctx, nil, code, req.Defs, req.Expr, panels, len(req.Buffers) > 0)
+	var data []byte
+	var lins []*eval.LitLinear
+	var err error
+	if len(req.Buffers) > 0 {
+		data, lins, err = e.RenderPanelsWithLinear(ctx, nil, code, req.Defs, req.Expr, panels)
+	} else {
+		data, err = e.RenderPanels(ctx, nil, code, req.Defs, req.Expr, panels)
+	}
 	if err != nil {
 		return nil, err
 	}

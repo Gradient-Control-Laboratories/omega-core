@@ -23,7 +23,7 @@ import os
 import subprocess
 import sys
 import tempfile
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any, Dict, Iterable, Iterator, List, Mapping, Optional, Sequence, Tuple, Union
 
 __all__ = ["Bounds", "Camera", "Certificate", "Description", "Document", "EvalError", "Extremum", "Field", "Fields",
@@ -207,15 +207,15 @@ def _cross(a: Sequence[float], b: Sequence[float]) -> Vec3:
 
 @dataclass(frozen=True)
 class Camera:
-    """A camera for :meth:`Document.render`, in world Z-up coordinates: at ``pos``, looking along ``fwd``, with
+    """A camera for :meth:`Document.render`, in world Z-up coordinates: at ``eye``, looking along ``forward``, with
     ``right`` and ``up`` the image's axes (unit vectors, at right angles). ``tan_fov`` is the tangent of the half-angle
     across and up the image; with ``ortho``, the rays are parallel and it is the image's half-width and half-height
     in mm. :meth:`look_at` makes one."""
 
-    pos: Vec3
+    eye: Vec3
     right: Vec3
     up: Vec3
-    fwd: Vec3
+    forward: Vec3
     tan_fov: Tuple[float, float]
     ortho: bool = False
 
@@ -235,7 +235,7 @@ class Camera:
         return cls(tuple(float(c) for c in eye), right, top, fwd, (t * aspect, t))  # type: ignore[arg-type]
 
     def _wire(self) -> Dict[str, Any]:
-        return {"pos": list(self.pos), "right": list(self.right), "up": list(self.up), "fwd": list(self.fwd),
+        return {"pos": list(self.eye), "right": list(self.right), "up": list(self.up), "fwd": list(self.forward),
                 "tanFov": list(self.tan_fov), "ortho": self.ortho}
 
 
@@ -279,14 +279,14 @@ class RenderBuffer:
 class Picture:
     """A PNG written at ``path``: the whole sheet's ``width`` and ``height`` in pixels (views tiled two across), and
     the file's size in ``bytes``. With ``buffers`` asked for, ``buffers`` are the linear images written beside it and
-    ``bodies`` the ``(name, index)`` of each body the ``"body"`` buffer numbers."""
+    ``bodies`` maps each index the ``"body"`` buffer holds to its body's name."""
 
     path: str
     width: int
     height: int
     bytes: int = 0
     buffers: Tuple[RenderBuffer, ...] = ()
-    bodies: Tuple[Tuple[str, int], ...] = ()
+    bodies: Mapping[int, str] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)
@@ -555,40 +555,44 @@ class Document:
                      for s in r["samples"])
 
     def render(self, out: Union[str, "os.PathLike[str]"], expr: Optional[str] = None, *,
-               views: Union[str, Sequence[str]] = "iso", width: int = 640, height: int = 480, light: bool = False,
-               extent: float = 0.0, time: float = 0.0, defs: str = "", camera: Optional[Camera] = None,
-               device: str = "", colors: Optional[Sequence[Sequence[float]]] = None, no_materials: bool = False,
+               views: Union[str, Sequence[str], None] = None, width: int = 640, height: int = 480,
+               light: bool = False, extent: float = 0.0, time: float = 0.0, defs: str = "",
+               camera: Optional[Camera] = None, device: str = "",
+               colors: Optional[Sequence[Sequence[float]]] = None, materials: bool = True,
                environment: str = "", environment_turn: float = 0.0, glass_samples: int = 0,
                buffers: Union[str, Sequence[str]] = ()) -> Picture:
         """Draw ``expr`` -- or the document's returns, each in its own colour -- into the PNG ``out``, as ``gsl compile
-        -t png`` draws it: from ``views`` (presets such as ``"iso"``, ``"top"``, or ``"x,y,z"`` directions; several
-        tile two across), each ``width`` by ``height``, on the light ground if ``light``, over a scene of half-size
+        -t png`` draws it: from ``views`` (presets such as ``"iso"``, the default, ``"top"``, or ``"x,y,z"``
+        directions; several tile two across), each ``width`` by ``height``, on the light ground if ``light``, over a scene of half-size
         ``extent`` mm (0 frames the geometry) at animation ``time``. ``defs`` set sliders for this picture alone, and
         ``expr`` can cut it open (``"max(body, p.y)"``).
 
         ``camera`` (:class:`Camera`) places one view instead of ``views``; it draws the box of half-size ``extent``
         about the origin, so it needs one. ``device`` is ``"trace"`` (the default, the sphere tracer) or ``"fidget"``
         (fidget's voxel render), as ``gsl compile --device``. ``colors`` are the bodies' ``(r, g, b)`` in 0..1 where
-        the document authors no colour; ``no_materials`` draws without its materials. ``environment`` is a viewer
+        the document authors no colour; with ``materials`` false, it draws without its materials. ``environment`` is a viewer
         lighting preset (``"Viewer"``, ``"Softbox"``, ``"Overcast"``, ``"Horizon"``) turned ``environment_turn``
         degrees; ``glass_samples`` is how many rays a rough glass interface takes (0: 4).
 
         ``buffers`` (``"depth"``, ``"body"``, ``"glass"``, ``"rgb"``, ``"radiance"``) also writes those linear images
         of each view beside the PNG, from the same render: see :class:`RenderBuffer`."""
         wanted = [buffers] if isinstance(buffers, str) else list(buffers)
-        if camera is not None and views != "iso":
+        if camera is not None and views is not None:
             raise ValueError("render takes views or a camera, not both")
-        cameras = None if camera is not None else views if isinstance(views, str) else ",".join(views)
+        if camera is not None:
+            cameras = None
+        else:
+            cameras = "iso" if views is None else views if isinstance(views, str) else ",".join(views)
         r = self._ask("render", out=os.path.abspath(os.fspath(out)), expr=expr, views=cameras, width=int(width),
                       height=int(height), light=light or None, extent=extent or None, time=time or None, defs=defs,
                       camera=camera._wire() if camera is not None else None, device=device,
                       colors=[[float(c) for c in rgb] for rgb in colors] if colors else None,
-                      noMaterials=no_materials or None, environment=environment,
+                      noMaterials=(not materials) or None, environment=environment,
                       environmentTurn=environment_turn or None, glassSamples=int(glass_samples) or None,
                       buffers=wanted or None)
         written = tuple(RenderBuffer(b["view"], b["name"], b["path"], b["format"], b["components"], tuple(b["size"]))
                         for b in r.get("buffers", ()))
-        bodies = tuple((b["name"], b["index"]) for b in r.get("bodies", ()))
+        bodies = {b["index"]: b["name"] for b in r.get("bodies", ())}
         return Picture(r["out"], r["width"], r["height"], r.get("bytes", 0), written, bodies)  # type: ignore[arg-type]
 
     def mesh(self, out: Union[str, "os.PathLike[str]"], *, region: Optional[Region] = None, subdivision: int = 0,
