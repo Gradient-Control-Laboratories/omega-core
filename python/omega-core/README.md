@@ -186,12 +186,12 @@ or the end of the `with` block.
 | `bounds(expr=None, *, region=None, resolution=0, defs="", condition="")` | `Bounds` |
 | `surface(points, expr=None, *, max_iters=0, tolerance=0, defs="", condition="")` | a tuple of `SurfaceSample` |
 | `volume(expr=None, *, region, relative_tolerance=0, defs="", time_limit=0, condition="")` | `Volume` |
-| `render(out, expr=None, *, views="iso", width=640, height=480, light=False, extent=0, time=0, defs="", camera=None, device="", colors=None, no_materials=False, environment="", environment_turn=0, glass_samples=0, buffers=())` | `Picture` |
+| `render(out, expr=None, *, views=None, width=640, height=480, light=False, extent=0, time=0, defs="", camera=None, device="", colors=None, materials=True, environment="", environment_turn=0, glass_samples=0, buffers=())` | `Picture` |
 | `mesh(out, *, region=None, subdivision=0, algorithm="", time=0, coatings=False, relief=False, defs="", condition="")` | `Mesh` |
 | `shader(target, *, out_dir=None, defs="")` | `Shader` |
 
 A zero `tolerance`, `lipschitz`, `resolution`, `max_iters` or `relative_tolerance` takes the evaluator's
-default. `views` is a string as for `--views`, or a list of them. `condition` is as for `gsl eval` (above);
+default. `views` is a string as for `--views`, or a list of them; `None` is `iso`. `condition` is as for `gsl eval` (above);
 `""` is `as-built`.
 
 `render` draws with the lit CPU renderer, as `gsl compile -t png` does:
@@ -201,7 +201,7 @@ default. `views` is a string as for `--views`, or a list of them. `condition` is
   the origin, so it needs `extent`.
 - `device` is `"trace"` (the sphere tracer, the default) or `"fidget"` (fidget's voxel render), as
   `--device`.
-- `colors` are the bodies' `(r, g, b)` in 0..1 where the document authors no colour; `no_materials` draws
+- `colors` are the bodies' `(r, g, b)` in 0..1 where the document authors no colour; `materials=False` draws
   without its materials.
 - `environment` is a viewer lighting preset (`"Viewer"`, `"Softbox"`, `"Overcast"`, `"Horizon"`), turned
   `environment_turn` degrees. `glass_samples` is how many rays a rough glass interface takes (0: 4).
@@ -216,12 +216,12 @@ default. `views` is a string as for `--views`, or a list of them. `condition` is
 cam = omega_core.Camera.look_at((60, -80, 50), (0, 0, 0))
 pic = part.render("part.png", camera=cam, extent=40, buffers=["depth", "body"])
 depth, body = pic.buffers            # one view: one RenderBuffer per name, in the order asked
-dict(pic.bodies)                     # {"plated": 1, "shaft": 2}: what the body buffer's indices are
+pic.bodies                           # {1: "plated", 2: "shaft"}: the body each index in the body buffer is
 ```
 
 ### Results
 
-All results are frozen dataclasses of floats and tuples.
+All results are frozen dataclasses of floats and tuples (and one dict, `Picture.bodies`).
 
 | Type | Fields |
 |---|---|
@@ -233,9 +233,9 @@ All results are frozen dataclasses of floats and tuples.
 | `Bounds` | `found`, `bbox_min`, `bbox_max`, `cell_size`, `resolution`; `proven`, and the `reason` when not; `min_value` and `min_at`, the least sample; `evals` |
 | `SurfaceSample` | `point`, `normal`, `value`, `converged` |
 | `Volume` | `lower_mm3`, `upper_mm3`, `evals`; `converged`, and the `reason` when not |
-| `Picture` | `path`, the sheet's `width` and `height` in pixels, and the file's `bytes`; with `buffers` asked for, its `buffers` and the `bodies` (`(name, index)`) the `body` buffer numbers |
+| `Picture` | `path`, the sheet's `width` and `height` in pixels, and the file's `bytes`; with `buffers` asked for, its `buffers` and `bodies` (`{index: name}`, the body each index in the `body` buffer is) |
 | `RenderBuffer` | `view` (from 1), `name`, `path`, `format` (`"float32"`, `"int32"`, `"uint8"`), `components`, `size` (`(width, height)`); `dtype` (numpy's spelling) and `read()` |
-| `Camera` | `pos`, `right`, `up`, `fwd`, `tan_fov`, `ortho`; `Camera.look_at(...)` makes one |
+| `Camera` | `eye`, `right`, `up`, `forward`, `tan_fov`, `ortho`; `Camera.look_at(...)` makes one |
 | `Mesh` | `path`, the `region` meshed, its `bodies` (`MeshBody`: `name`, `index`, `vertices`, `triangles`, `open_edges`, `non_manifold_edges`, `volume_mm3`), and the file's `bytes` |
 
 A question that fails raises `omega_core.EvalError` in the compiler's words.

@@ -56,11 +56,24 @@ func (e *Evaluator) RenderViews(ctx context.Context, manifest map[string]string,
 }
 
 // RenderPanels is RenderViews with each panel's LitOptions given whole -- device, camera, colours, materials,
-// environment, glass samples -- tiled two across into one PNG. With linear, it also returns each panel's image
-// before display encoding (RenderLitWithLinear), from the same render: the body each pixel shows, its depth, and its
-// colour and radiance in linear light. A panel's Progress is called as for RenderLit; Simple is refused, as by
-// RenderLit. An empty panel list draws the iso view.
-func (e *Evaluator) RenderPanels(ctx context.Context, manifest map[string]string, code, defs, expr string, panels []LitOptions, linear bool) ([]byte, []*LitLinear, error) {
+// environment, glass samples -- tiled two across into one PNG. A panel's Progress is called as for RenderLit. An
+// empty panel list draws the iso view.
+func (e *Evaluator) RenderPanels(ctx context.Context, manifest map[string]string, code, defs, expr string, panels []LitOptions) ([]byte, error) {
+	panels, names := namedPanels(panels)
+	png, _, err := e.renderPanels(ctx, manifest, code, defs, expr, panels, names, false)
+	return png, err
+}
+
+// RenderPanelsWithLinear is RenderPanels that also returns each panel's image before display encoding
+// (RenderLitWithLinear), from the same render: the body each pixel shows, its depth, and its colour and radiance in
+// linear light. Simple is refused, as by RenderLitWithLinear.
+func (e *Evaluator) RenderPanelsWithLinear(ctx context.Context, manifest map[string]string, code, defs, expr string, panels []LitOptions) ([]byte, []*LitLinear, error) {
+	panels, names := namedPanels(panels)
+	return e.renderPanels(ctx, manifest, code, defs, expr, panels, names, true)
+}
+
+// namedPanels gives an empty panel list the iso view, and names each panel from 1 for errors.
+func namedPanels(panels []LitOptions) ([]LitOptions, []string) {
 	if len(panels) == 0 {
 		panels = []LitOptions{LitView{Dir: [3]float64{1, 1, 1}}.Options(0, 0, 0, 0)}
 	}
@@ -68,7 +81,7 @@ func (e *Evaluator) RenderPanels(ctx context.Context, manifest map[string]string
 	for i := range panels {
 		names[i] = fmt.Sprint(i + 1)
 	}
-	return e.renderPanels(ctx, manifest, code, defs, expr, panels, names, linear)
+	return panels, names
 }
 
 // render draws expr (or the document's returns) from each view, named in errors by names, tiled two across.

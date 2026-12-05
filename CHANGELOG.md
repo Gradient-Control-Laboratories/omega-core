@@ -26,7 +26,7 @@ from `1.0.0` onward).
   `bearing.seatZone` / `housingZone` give the zone about it as a working tolerance for the value's
   `.tolerance`. `gsl fix -stdlib` rewrites an old call to the size it gave, the nominal plus that
   condition's deviation (`(25.0 + tolerance.shaftUpper(25.0, tolerance.k5))`), so a migrated document
-  does not move; a condition it cannot read is reported. `examples/shaft_bearings.gsl` now seats its
+  does not move; a condition it cannot read is reported. `examples/shaft/bearings.gsl` now seats its
   bearings at the k5 zone's middle with the zone as the seat's tolerance.
 - **The `map` package is renamed `domain`**: `map.rotateXY(...)` is now `domain.rotateXY(...)` and
   `import "map";` is `import "domain";`, so the package no longer shares its name with the
@@ -57,7 +57,9 @@ from `1.0.0` onward).
 - **Spinodoid Go and C names**: the fast table is `spinodoid.FastGaborTable` (`FastGaborBake`,
   `FastGaborTableConstants`), `spinodoid.Baked` has `Fast` and `Reference` fields in place of `Table`, and
   the fidget wrappers and C exports are `RegisterFastGaborSpinodoid` / `register_fast_gabor_spinodoid` and
-  likewise. `Baked.GPUTable` packs either kind for a preview.
+  likewise. `Baked.GPUTable` packs either kind for a preview. The reference field's table is
+  `spinodoid.ReferenceGaborTable`, with `ReferenceGaborBake`, `ReferenceGaborConstants` and
+  `ReferenceGaborTableConstants` (renamed, no aliases).
 - **`eval.Render` and `eval.RenderFramed` are removed**, with their `RenderGlslResponse` and `RenderInput`
   types and `internal/fidget`'s `RenderPng`: they drew an unlit grey PNG of the union of the returns. Draw
   with `eval.RenderLit` and `LitOptions{Device: "fidget"}` for fidget's render, lit.
@@ -87,6 +89,32 @@ from `1.0.0` onward).
   names `@range(min, max[, period])` and `gsl fix -range`, which rewrites the document. The parser
   still reads them so the fixer can. The language description served by `gsl skill` and the viewer's
   Help panel teaches `@range` and notes that the properties were removed.
+- **Examples live in folders by subject**: the documents in `examples/` moved into `ai/`, `assemblies/`,
+  `audio/`, `blends/`, `color/`, `detail/`, `lattice/`, `material/` (with `material/debug/`, the former
+  `material_test_*` scenes), `math/`, `mechanical/`, `motion/`, `profile/`, `proof/`, `shaft/` and `text/`, each
+  name dropping its folder's word (`material_brick.gsl` is `material/brick.gsl`, `shaft_crank.gsl` is
+  `shaft/crank.gsl`). A script, link or `?file=` naming an example by its old path must use the new one.
+  `/api/examples` lists documents by slash path, at most two folders deep (as `gsl viewer part.gsl` lists the
+  file's own folder), and `/api/example`, `/api/save` and the page export take that path; a name holding `..`, a
+  leading `/`, a hidden segment or a backslash is refused, and Save As writes only into a folder that exists. The
+  viewer's menu groups documents by folder and opens on `mechanical/gears.gsl`; downloads and exported pages are
+  named by the file alone. The Python wheel ships the folders.
+- **`texture` is split into `pattern` and `material/texture`**: the fields of position and their filtering at
+  the pixel (`mask`, `fadeDetail`, `fadeTo`, `coverageLine`, `coverageDisc`, `squareWave`, `domainWarp`, `flow`,
+  `flowPoints`, `flowMix`, `weave`, `bands`, `rings`, `triplanarWeights`, `tiles`, `hexCells`, `herringbone`) are
+  the new top-level `pattern` package, which imports no material package, so `texture.mask(...)` is now
+  `pattern.mask(...)`. What the material presets paint with (`paint`, `paintMaterial`, `grainRelief`,
+  `grainSpecks`, `grainShade`, `reliefRoughness`) is `material/texture`, still called as `texture.`, so
+  `import "texture";` becomes `import "material/texture";`, `import "pattern";` or both. An old reference fails
+  to compile with an unknown member; `gsl fix -texture` rewrites the references and imports.
+- **`@range` inside an expression is an error**: `r = @range(1, 5) 2.5;` and `sphere(@range(1, 5) 2.0)` made no
+  slider and were ignored without a word; they are now a parse error that points at the top-level form,
+  `@range(min, max) name = value;`. Move the annotation onto a top-level variable.
+- **The oracle type aliases deprecated for 0.2.0 are removed**: `mesh.MeshSdfOracle` and `tape.MeshSdfOracle`
+  are `meshasset.MeshSdfOracle`, `mesh.VdbOracle` and `tape.VdbOracle` are `meshasset.VdbOracle`
+  (`program/meshasset`), `mesh.BakedSpinodoid` is `spinodoid.Baked` and `tape.SpinodoidOracle` is
+  `spinodoid.Oracle` (`program/noise/spinodoid`). Only the second names go; the types and the meshing and tape
+  options that take them are unchanged.
 
 ### Added
 
@@ -126,8 +154,8 @@ from `1.0.0` onward).
 - **45 more examples in `examples/`**: the documents omega-release's web application offered and
   this folder lacked (`glass_block_blends.gsl`, `gyroid_tpms.gsl`, `violin.gsl`, `water_waves.gsl`,
   the three `ai_*` documents and 23 `material_*` documents among them), under this folder's
-  snake_case names. Their text is the copy in `internal/testdata/example/`; `material_brick.gsl`,
-  `material_concrete.gsl` and `material_test_no_displacement.gsl` take the larger `@scene` that
+  snake_case names. Their text is the copy in `internal/testdata/example/`; `material/brick.gsl`,
+  `material/concrete.gsl` and `material/debug/no_displacement.gsl` take the larger `@scene` that
   omega-release gave them so the scene holds all their geometry. omega-release then needs no
   examples of its own.
 - **`gsl fix -operators` rewriter**: Added a default-enabled `operators` fixer to `cmd/fix` that
@@ -140,7 +168,9 @@ from `1.0.0` onward).
 - **Server-side Manifold mesh booleans**: Composed multi-body mesh plans server-side using Manifold
   CSG booleans, with static Manifold linking in the Python wheel.
 - **Omega tape export (protobuf & JSON)**: Added Export panel support for saving compiled omega
-  tapes as binary protobuf or JSON.
+  tapes as binary protobuf or JSON. `/api/tape` takes `"format": "json"` for the same tape as indented
+  protojson with zero fields written (an unknown format is refused), and a format that meshes nothing
+  hides the Detail, Mesher and Clean rows.
 - **Vector-over-list broadcast & single-list `min`/`max`**: Supported broadcasting a vector over a
   list of vectors of the same width, and single-list `min(list)` / `max(list)` reductions.
 - **GSL diagnostic improvements**: Added did-you-mean suggestions with inline documentation,
@@ -242,7 +272,7 @@ from `1.0.0` onward).
   from the pin's. The span stops at half a circle when the swing radius cannot reach `balance`;
   `shaft.minSwingRadius(mainR, pinR, offset, from, to, balance, pinDia, pinLen)` gives the smallest
   radius that can. Exact outside, and the body's box holds the swing radius. The six-argument `web`
-  is unchanged. `examples/shaft_crank.gsl` now counterweights its webs, with `balance` and `margin`
+  is unchanged. `examples/shaft/crank.gsl` now counterweights its webs, with `balance` and `margin`
   sliders.
 - The viewer's hosts export `saves`: a host that keeps no documents sets it false and the page
   hides Save As. `host.js` sets it true and `host-static.js` false, so `gsl serve`, `gsl viewer`
@@ -260,7 +290,6 @@ from `1.0.0` onward).
 - The viewer draws spinodoid documents when its host bakes their tables. It sends the hash of the
   spinodoid texture it holds with each compile (`spinodoidHash`), takes the texture from the
   compile answer's `spinodoidBinding` (`{ hash, dims, texelsB64 }`) and binds it as `spinodoidTex`.
-  `gsl serve` bakes none yet, so its own page still cannot draw them.
 - The viewer's hosts export `attach(page)`, which `main.js` calls once the panels are up with
   `{ getSource, setSource, compile }`: the document's source, a way to replace it and the compile
   path. A host that takes `host.js`'s place can add its own panels to the page without changing
@@ -311,7 +340,7 @@ from `1.0.0` onward).
   underSize)`) stack on the part and on each other; a cut taken after them stays flat and shows
   each coat as a band over what it covers; paint laid over the cut covers it again. Lowered as
   `Program.DisplacedReturns` (`program.proto` field 14), which the viewer and the CPU lit renderer
-  march; meshing and export keep the undisplaced returns. Example: `examples/coated_oak_stick.gsl`.
+  march; meshing and export keep the undisplaced returns. Example: `examples/material/coated_oak_stick.gsl`.
 - `material.withBuild(m, thickness)`, `material.build(m)` and `material.relief(m)`: row 2's fourth
   component, reserved until now, is the part of a material's displacement that is film standing on
   the surface beneath, so a film's thickness and the marks on it are kept apart.
@@ -360,7 +389,7 @@ from `1.0.0` onward).
   radius and return the operator, to hand a primitive that blends two fields, as `extrude` does.
   `edgeDistance`, `cornerDistance`, `intersectDistance` and their `Differenced` forms, `edgeProject`,
   `edgeNewtonStep`, `cornerNewtonStep` and the `...From` and `...Verdict` arithmetic they share are their
-  parts. `examples/ball_and_post.gsl` shows them.
+  parts. `examples/blends/ball_and_post.gsl` shows them.
 - Exact distances to conics and quadrics in builtin: `ellipseXY(center, radii)`, `parabolaXY(vertex, focalLength)`,
   `hyperbolaXY(center, semiAxes)`, `ellipsoid(center, radii)` and `paraboloid(vertex, focalLength)`, and under them
   `quadricDistance(q, m, b, c, steps)` for any quadric Σ m_i x_i² + 2 Σ b_i x_i + c = 0 in its own frame. The nearest
@@ -400,6 +429,62 @@ from `1.0.0` onward).
   `sweepOpenEdges(section, points, edges)`, so lines, arcs and Beziers mix in one profile, still exact;
   `.u` is the arc length along a curve. Each edge computes only its own kind's step on the GPU (by `choose`);
   for lines and arcs alone `profileXY` is still the faster form.
+- **`gsl skill` reads in tiers, looks names up and searches**: the index carries `builtin` in brief, one line per
+  function with its forms and the first sentence of its doc, so a document can be written from the index alone;
+  the specialist built-ins are four groups read on request (`gsl skill builtin/mesh`, `builtin/topology`,
+  `builtin/noise`, `builtin/render`), and `--all` still prints every built-in and the reserved words.
+  `gsl skill NAME` takes a package by path or prefix, a group, a built-in (`length`), `prefix.member`
+  (`transform.rotate`) or a bare member (`unionRound`), and exits 2 for an unknown name; `gsl skill --grep TEXT`
+  searches names and docs, ignoring case, and exits 1 when nothing matches. Full package docs group a name's
+  forms under one entry. `gsl serve` serves the same text at `/docs/skill`, `/docs/skill/NAME`,
+  `/docs/skill?member=NAME` and `/docs/skill?grep=TEXT`. The index now ends with the common pitfalls, documents
+  `@spline`, `@material` and `@finish`, and no longer lists the `ui*` built-ins the annotations compile to; the
+  repository's agent skill is named `gsl`.
+- **`gsl eval`'s `render` takes the lit renderer's whole setup, and returns its buffers**: in place of `views` a
+  render can name a `camera` (`{pos, right, up, fwd, tanFov, ortho}`, world Z-up; with `ortho`, `tanFov` is the
+  half-size in mm; it needs `extent`), and it takes a `device` (`trace` or `fidget`, as
+  `gsl compile -t png --device`), `colors`, `noMaterials`, an `environment` (`Viewer`, `Softbox`, `Overcast`,
+  `Horizon`) turned `environmentTurn` degrees, and `glassSamples`. `buffers` (any of `depth`, `body`, `glass`,
+  `rgb`, `radiance`) come from the same render, written beside the PNG as raw little-endian files
+  (`cut.depth.raw`, `cut.2.depth.raw` for the second view), rows from the top and 0 where nothing is hit; the
+  response lists each one's view, name, path, format, components and size, and the body index of each return. A
+  camera with `views`, a camera without `extent`, an unknown or repeated buffer and a negative `glassSamples` are
+  refused. In Go, `Evaluator.RenderPanels(ctx, manifest, code, defs, expr, panels []LitOptions)` renders whole
+  `LitOptions` per panel, and `Evaluator.RenderPanelsWithLinear` also returns each panel's `LitLinear`.
+- **The Python client speaks `gsl eval` as it is now**: `omega_core`'s `Document` takes `condition=` (`as-built`,
+  `nominal`, `as-made`, `max-material`) on `eval`, `extremum`, `certify`, `bounds`, `surface`, `volume` and
+  `mesh`, and `certify(over_tolerances=)` and `mesh(coatings=, relief=)`; `omega_core.skill(grep=)` searches,
+  returning `""` when nothing matches. `render(...)` takes `camera`, `device`, `colors`, `materials` (`False`
+  draws without them), `environment`, `environment_turn`, `glass_samples` and `buffers`, and its `views`
+  defaults to `None`, the iso view, so a camera with any `views` is refused. `omega_core.Camera` (`eye`,
+  `right`, `up`, `forward`, `tan_fov`, `ortho`) comes from `Camera.look_at(eye, target, up=, fov=, aspect=,
+  half_height=None)`, orthographic with `half_height`. `Picture.buffers` (each a `RenderBuffer`, whose `read()`
+  needs no numpy and whose `dtype` suits `numpy.fromfile`) are the files written, and `Picture.bodies` maps each
+  index the body buffer holds to its body's name. `Bounds.evals`, `Picture.bytes` and `Mesh.bytes` are no longer
+  dropped. With default arguments the client sends the requests it did. `skill()` passes its flags before the
+  names, so `skill("wood", everything=True)` reports the conflict instead of "unknown name --all".
+- **A lit render reports its progress (`LitOptions.Progress`)**: `Progress func(share float64)` is called from the
+  rendering goroutine with the share done in [0, 1], never going back and ending at 1; it is an estimate, not a
+  time left, and must be quick. A render through the viewer's march (`ViewerMarch`, as the CPU device draws)
+  reports along the way; any other reports 1 when done. The image is unchanged.
+- **`choose(condition, onTrue, onFalse)`**: in GSL it is `condition ? onTrue : onFalse`, so CPU and interval
+  evaluation are unchanged, but the WGSL writes it as a branch that evaluates only the side taken, where a
+  ternary's `select` computes both. Use it where the condition is the same at every point (a constant, a
+  slider, a kind handed to a function); where it varies, both sides may run, as a ternary's do. A constant or
+  vector condition stays a select.
+- **Music from `time` (`synth`, `synth/seq`, `synth/drum`, `synth/fm`)**: a library for the `audio(L, R)` return
+  in which every sound is a closed-form function of `time`, with no state, delay lines or IIR filters. `synth`
+  has band-limited additive oscillators (saw, square, triangle, modal), filters applied as a gain per partial
+  (so a sweep is exact and click-free), envelopes, glide, vibrato, white noise, pan, softclip and echo;
+  `synth/seq` a swung clock and patterns as step lists, two voices a track, choke, sections and humanize;
+  `synth/drum` kick, snare, clap, hats, cymbal, toms, rim and cowbell; `synth/fm` six-operator FM with the 32
+  DX7 algorithms, four-rate/four-level envelopes, feedback, an LFO and original patches (no Yamaha ROM data). The
+  viewer's Export panel has an Audio (.wav) format, rendered from time 0 at the current slider values, and
+  `examples/audio/drum_machine.gsl` plays a two-bar groove with shapes moving to it.
+- **Two more examples**: `math/koch_snowflake.gsl`, a Koch snowflake with exact signed distance inside and out,
+  made by folding space onto one edge and subdividing it six times by folds (after Matt Keeter's snowflake post),
+  and `color/hedgehog.gsl`, quills grown from a UV chart of the back in three offset cellular layers, banded and
+  lightened toward the belly.
 
 ### Changed
 
@@ -535,7 +620,7 @@ from `1.0.0` onward).
   calls from files beside the page, and takes its place in a page `gsl export` writes.
 - A part's box declares what its corners repeat once, as a value before the part, instead of writing every copy
   out in the WGSL, where the viewer evaluates it per point to cull. The box is unchanged; parts whose boxes read
-  profile bounds shrink most: `examples/profile_cylinder.gsl` from 190 KB of WGSL to 83 KB, about half its time
+  profile bounds shrink most: `examples/profile/cylinder.gsl` from 190 KB of WGSL to 83 KB, about half its time
   per point on the GPU.
 - The viewer's Render panel is regrouped. Resolution comes first, then At rest, Field of view, Depth of field,
   Render image and Frame rate, with two folded sections: Detail (the detail ladder, Pixel filter, and the Relief and
@@ -559,6 +644,26 @@ from `1.0.0` onward).
   Bezier's extremum along each axis, for `profileXY` with arcs, its corner forms (the loop's box without the
   corners, which holds every fillet) and `profileEdgesXY`; it was the points' box grown by the most an edge can
   bulge, 28 mm loose a side on an L with arcs. `sweepOpen` and `sweepOpenEdges` grow their chain's exact box.
+- **Meshing with no box takes the returned value's box**: given one file and no `--bbox`, `gsl compile -t
+  stl|3mf|glb` and `gsl eval`'s mesh op mesh the box the returned value declares (`name.box = [lo, hi]`, as
+  written), or else the box the analysis infers when it is bounded, ahead of `@scene` and the sampled automatic
+  fit, which could clip a sharp tip or miss a part thinner than its grid. The mesher pads that box by one cell
+  of its own octree, so a face lying on it is meshed. `--bbox` and `--bbox auto` mesh as before, as does a
+  document whose return has no bounded box. `gsl compile -t tape` writes the same box, unpadded, in the tape's
+  bbox field. `Evaluator.ReturnBox` gives it.
+- **The viewer shows time only for a document that has it**: the Time slider and transport appear only when the
+  animation clock changes something: the program still reads `time` after dead code is removed, a `@range`
+  slider has a period, or the document has `@caption`, `@duration` or audio. A Parameters panel with nothing
+  else to show is hidden. The compile answer (`/api/compile`, `gsl compile -t field`, a page `gsl export`
+  writes) carries `usesTime`; a bundle without it keeps the controls. The Time row is a slider row like the
+  parameters above it.
+- **Help ▸ Libraries opens in flyout menus**: pages are grouped by path, a package with sub-packages (`lattice`,
+  `mechanical`, `synth`, and `material`, which nests a second level) opens a flyout, and `builtin` is one page
+  per file (`/docs/gsl_library_pages.md`), its booleans split into `booleans_basic` (sharp, round, Lp,
+  exponential and the chamfer families) and `booleans_advanced` (exact rounds and their Newton-step distances,
+  the Normalized and Setbacks chamfers, `nested`, `remapEdges`, Rvachev). The `gsl skill` text and
+  `/docs/gsl_libraries.md` are unchanged. Bold around a code span holding `*`, and each library's
+  introduction, now render.
 
 ### Fixed
 
@@ -730,9 +835,9 @@ from `1.0.0` onward).
   until a pass folds a property's expression to a new one; the range kept the old tree, which read `hi`, and `hi` was
   removed as dead. Slider extraction now reads such a range's bounds from the properties as the passes left them
   (`Assignment.LiveRange`).
-- `map.bendXZ(v, curvature)` bends space in the XZ plane for `remap`: the plane x = 0 becomes an arc of the
+- `domain.bendXZ(v, curvature)` bends space in the XZ plane for `remap`: the plane x = 0 becomes an arc of the
   given curvature, 1 / radius, with lengths along it kept, for a bow, a camber or a warp, as in
-  `remap(plate, map.bendXZ(p - origin, 1 / 400) + origin)`. A curvature of 0 is no bend.
+  `remap(plate, domain.bendXZ(p - origin, 1 / 400) + origin)`. A curvature of 0 is no bend.
 - `gsl export part.gsl [more.gsl ...] -o dir` writes the WebGPU viewer and each file's compiled field as a folder
   of static web pages, which any web server can host: the page draws what `gsl viewer` draws, with its sliders,
   gizmos, time, sections and render settings, and compiles nothing, so the source is shown read-only and Save As,
@@ -798,12 +903,11 @@ from `1.0.0` onward).
 - `mechanical/tolerance`: ISO 286 limits and fits, the grades IT5 to IT7 and the limit deviations of shaft
   zones j5 to p6 and hole zones H6 to M7 over 6 up to 120 mm (`tolerance.shaftUpper`, `shaftLower`,
   `holeUpper`, `holeLower`, `grade`, `shaftDia`, `holeDia`), with sources. `bearing.seatDia` and
-  `bearing.housingDia` size a bearing's journal and housing bore in a zone at maximum or minimum material.
+  `bearing.housingDia` give the size a bearing's journal and housing bore are made to, their zone's middle.
 - A shaft with a gear, spline, thread, knurl or bevel stands in as its envelope (`.simple`) far off; a plain
   turned shaft has no stand-in and compiles as before. A part whose stand-in is `nothing` is drawn as itself.
 - A `reduce` over a list of functions can take the element before this one as a fourth callback parameter,
   `reduce((acc, f, i, prev) { ... }, fs, seed)`; the first element is handed itself.
-  along the cutter's arc, and `shaft.chamferEnd(size)` chamfers the tips.
 - `@caption("text", startTime, endTime [, fade])` is a top-level directive that shows a line of text centred at
   the bottom of the viewer while the animation clock is between the two times, in seconds. It fades in after
   `startTime` and out before `endTime` over `fade` seconds (0.5 by default, at most half the interval; `0` cuts).
@@ -834,7 +938,7 @@ from `1.0.0` onward).
   fidget-wgpu, compiled to WebAssembly, finds each pixel's hit, its return, and its colour and material there; the
   standard frame's own shading lights it, with fidget's ambient occlusion and glass drawn opaque. A document that
   reads an imported mesh or noise has no such tape and is refused with a message. The buttons appear only where the
-  bundle is built: `tool/build-fidget.sh --wasm-out examples/viewer/vendor` puts it in `examples/viewer/vendor/fidget-wgpu`
+  bundle is built: `tool/build-fidget.sh --wasm-out examples/viewer/lib` puts it in `examples/viewer/lib/fidget-wgpu`
   (ignored by git).
 - The viewer draws its moving frames smaller when it cannot keep 5 frames a second. While the view moves, four frames
   in a row slower than that halve the size the moving frames are drawn at (Draft draws them at half the still frame's,
@@ -866,6 +970,48 @@ from `1.0.0` onward).
   axis or centre, and up to 1e16 near it. It is now the clamped unit vector dotted with the tangent, bounded by
   the tangent's length over any box; no value changes. `clamp`'s derivative compares the clamped value with its
   argument, not the argument with the bounds, so it differentiates a vector clamped by scalar bounds.
+- **The viewer without WebGPU draws on the server's CPU instead of coming up blank**: three.js fell back to WebGL
+  2, which cannot run the viewer's passes, and start-up threw, leaving no model, editor or example menu. The
+  page now starts as usual, says why WebGPU would not start, and draws every frame with `gsl serve`'s lit
+  renderer (`/api/render-lit`), at up to 0.02 megapixels while the view moves and 0.25 at rest, scaled to the
+  view; orbit, picking, hover and the focus tool read that frame. A GPU device lost mid-session (a driver
+  reset, the GPU watchdog, sleep) switches to the same CPU frames until the page is reloaded. Sections, imported
+  meshes, the grid, handles and hover outlines are not drawn without a GPU, and a page `gsl export` wrote, which
+  has no server, says so. GPU out-of-memory and internal errors are labelled as the GPU's.
+- **`gsl serve`'s viewer draws spinodoids**: they drew as solid blocks, because the compile never baked the tables
+  the shader reads (`spinodoidTex`), so every spinodoid read 0. The compile answer (`gsl serve`,
+  `gsl compile -t field`, a page `gsl export` writes) now carries `spinodoidBinding` when the shader has
+  spinodoid slots, and only the hash when the request's `spinodoidHash` matches.
+- **A transform of a local field inside a function moves it in the viewer**: a function kept as a WGSL function
+  of its own that built a field in a local and handed it to a transform (`turned = transform.rotateZ(lugs,
+  phase)`) returned the field unmoved, its target read as a plain value at the caller's point; the same lines at
+  file level worked. A local that varies with `p`, passed to a function that is a remap's target, was read at
+  the unmoved point too. Both now read the field at the moved point.
+- **Tapes carry their materials**: a tape written with each return's appearance (`tape.WithAppearance`,
+  `/api/tape`'s `appearance`) copied a material only when it had twelve entries, but a material has sixteen
+  (four rows, the lay last), so every authored material was dropped and each return drew with the default
+  record. All sixteen are written, a colour or material of another length is an error, and the fidget device's
+  decoder reads exactly sixteen, refusing a twelve-entry record.
+- **A function's parameters resolve to its own bindings**: a callee reached from a higher-order call was
+  specialized in the caller's scope, so a parameter sharing a name the caller binds was rewritten (`osc(f, t)`
+  reached from `apply(f, x)` with `f = voice` had its own `f` replaced by `voice`), and a lambda parameter's
+  arity could come from an unrelated function of that name declared inside another. Callees now resolve in
+  their own lexical scope, and arity is looked up through the enclosing functions, the file, then the package.
+- **A parameter may share a built-in's name**: `f(length) { return length(p) - length; }` read `length(p)` as a
+  call through the parameter, so `f` was pruned and `f(2)` failed as `undefined identifier: f`; a call to a
+  built-in now reaches the built-in. Passing a non-function for a parameter the callee calls (`g(op) { return
+  op(1); }` as `g(2)`) failed the same way and now reports `g calls its parameter op as a function`.
+- **WGSL brackets `&&` beside `||`**: `a || b && c` without brackets compiled to WGSL that browsers refuse (WGSL
+  forbids the two side by side whatever their precedence), so the viewer drew nothing; an operand that is the
+  other logical operation is now bracketed.
+- **Audio compiles more of GSL**: `noiseHash3` in an audio return is a bit-for-bit port of the geometry noise, so
+  sound and shape share one field; duplicate function specializations and locals get unique JS names (they
+  replaced each other or were a SyntaxError); `tanh`, the other hyperbolics and `trunc` call `Math.*` (the
+  helpers they named were never written); a member of a ternary is bracketed; a `reduce` fold no longer grows
+  exponentially. `gsl compile -t audio` compiles the audio returns alone, as the viewer does, where it failed on
+  `barberpole.gsl`, and a program that returns only audio shows an empty scene, not the previous model.
+- **`gsl compile -t field` names the bundle by its file**: the bundle's `id` was the path it was given, folders
+  and all, which carried them into any page that showed it; it is now the file name alone (`slab.gsl`).
 
 ## [0.1.3] - 2026-11-17
 

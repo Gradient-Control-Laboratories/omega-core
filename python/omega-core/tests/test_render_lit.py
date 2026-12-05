@@ -23,7 +23,7 @@ def two(tmp_path: Path):
 
 def test_look_at_gives_a_right_handed_frame_facing_the_target() -> None:
     cam = omega_core.Camera.look_at((0, -100, 0), (0, 0, 0), fov=90, aspect=2)
-    assert cam.fwd == pytest.approx((0, 1, 0))
+    assert cam.forward == pytest.approx((0, 1, 0))
     assert cam.right == pytest.approx((1, 0, 0))
     assert cam.up == pytest.approx((0, 0, 1))
     assert cam.tan_fov == pytest.approx((2, 1))  # tan(45 degrees), twice as wide
@@ -36,7 +36,7 @@ def test_buffers_say_which_body_each_pixel_shows_and_how_far(two, tmp_path: Path
     w, h = 64, 32
     cam = omega_core.Camera.look_at((10, -100, 0), (10, 0, 0), half_height=16, aspect=w / h)
     pic = two.render(tmp_path / "two.png", width=w, height=h, camera=cam, extent=40, buffers=["depth", "body"])
-    assert dict(pic.bodies) == {"ball": 1, "blk": 2}
+    assert pic.bodies == {1: "ball", 2: "blk"}
     depth, body = pic.buffers
     assert (depth.name, depth.format, depth.components, depth.size) == ("depth", "float32", 1, (w, h))
     assert (body.name, body.format, body.dtype) == ("body", "int32", "<i4")
