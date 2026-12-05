@@ -1706,6 +1706,12 @@ document.getElementById("field-normal-x").addEventListener("input", updateFieldN
 document.getElementById("field-normal-y").addEventListener("input", updateFieldNormal);
 document.getElementById("field-normal-z").addEventListener("input", updateFieldNormal);
 
+// The renderer starts from its own Interval and Fade; hand it the panel's, so
+// the first picture is what the sliders say and touching one doesn't jump.
+const initialInterval = parseFloat(fieldIntervalSlider.value);
+if (initialInterval > 0) setFieldInterval(initialInterval);
+setFieldFade(fadeSliderToUniform(parseFloat(fieldFadeSlider.value)));
+
 // ── Scene Panel: Size ──
 // The slider value is the full edge length (twice the half-extent), so it
 // reads "400" for the default 400 mm cube. A document's @scene directive
