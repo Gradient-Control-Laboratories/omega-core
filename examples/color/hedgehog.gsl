@@ -1,13 +1,14 @@
-@scene(12)
+@scene(20)
 
 // ---------- Body ----------
-bodyCenter = [0.6, 0, 0.1];
+// The nose points down +X, toward the viewer's default camera.
+bodyCenter = [-0.6, 0, 0.1];
 bodyRadii = [3.0, 2.3, 2.1];
 
 // ---------- Back UV map frame ----------
 poleTilt = radians(30);
-poleDir = [sin(poleTilt), 0, cos(poleTilt)];
-rearDir = [cos(poleTilt), 0, -sin(poleTilt)];
+poleDir = [-sin(poleTilt), 0, cos(poleTilt)];
+rearDir = [-cos(poleTilt), 0, -sin(poleTilt)];
 sideDir = [0, 1, 0];
 
 // ---------- Spine parameters ----------
@@ -108,32 +109,32 @@ spines.color = color.mixOklab(bandColor, bellyCream, spineBelly);
 // ---------- Skin: torso, snout, ears, feet ----------
 sideSign = abs(p.y) > 0 ? sign(p.y) : 1;
 torso = ellipsoid(bodyCenter, bodyRadii);
-headCone = coneRounded([-2.0, 0, -0.25], [-3.9, 0, -0.8], 1.3, 0.3);
+headCone = coneRounded([2.0, 0, -0.25], [3.9, 0, -0.8], 1.3, 0.3);
 
 // Cupped ears: a flattened ellipsoid with its forward face scooped out.
-earOuter = ellipsoid([-2.45, 0.95 * sideSign, 0.8], [0.2, 0.34, 0.38]);
-earCup = ellipsoid([-2.6, 0.97 * sideSign, 0.83], [0.14, 0.25, 0.29]);
+earOuter = ellipsoid([2.45, 0.95 * sideSign, 0.8], [0.2, 0.34, 0.38]);
+earCup = ellipsoid([2.6, 0.97 * sideSign, 0.83], [0.14, 0.25, 0.29]);
 earPair = max(earOuter, -earCup);
 earPink = ramp(abs(earCup), 0.025, 0.06, 1, 0) * ramp(earOuter, 0.0, -0.03, 0, 1);
 
-frontFeet = sphere([-1.2, 1.0 * sideSign, -1.75], 0.45);
-rearFeet = sphere([2.2, 1.0 * sideSign, -1.75], 0.45);
+frontFeet = sphere([1.2, 1.0 * sideSign, -1.75], 0.45);
+rearFeet = sphere([-2.2, 1.0 * sideSign, -1.75], 0.45);
 feet = min(frontFeet, rearFeet);
 
 furColor = [0.90, 0.86, 0.78];
 snoutColor = [0.72, 0.60, 0.55];
 earInnerColor = [0.92, 0.58, 0.62];
 body = unionRound(unionRound(torso, headCone, 0.4), min(earPair, feet), 0.12);
-skinColor = color.mixOklab(furColor, snoutColor, ramp(p.x, -3.0, -4.0, 0, 1));
+skinColor = color.mixOklab(furColor, snoutColor, ramp(p.x, 3.0, 4.0, 0, 1));
 body.color = color.mixOklab(skinColor, earInnerColor, earPink);
 body.material = material.matte;
 
 // ---------- Face details ----------
-eyes = sphere([-3.13, 0.68 * sideSign, -0.01], 0.16);
+eyes = sphere([3.13, 0.68 * sideSign, -0.01], 0.16);
 eyes.color = [0.03, 0.02, 0.02];
 eyes.material = material.shinyPlastic;
 
-nose = sphere([-4.15, 0, -0.85], 0.2);
+nose = sphere([4.15, 0, -0.85], 0.2);
 nose.color = [0.20, 0.13, 0.13];
 nose.material = material.plastic;
 
