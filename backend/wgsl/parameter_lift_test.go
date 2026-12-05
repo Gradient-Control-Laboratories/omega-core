@@ -85,3 +85,32 @@ return octet, column;
 		t.Fatalf("wgsl.Render failed: %v", err)
 	}
 }
+
+// TestParameterLiftFoldsAHelperGivenALibraryConstant: a cone pointed down
+// -vector.dirZ, as the fastener library points its countersinks. The lift
+// hands the cone's kernel its unit direction from a helper, and the helper is
+// given -vector.dirZ. The WGSL backend takes a variable of another package
+// for a parameter of the shader, so given that expression the helper was a
+// function of its own, normalizing at every sample. Given the value the
+// assembler found, it folds.
+func TestParameterLiftFoldsAHelperGivenALibraryConstant(t *testing.T) {
+	src := `
+c = cone([0.0, 0.0, 20.0], -vector.dirZ, 0.4);
+d = cone([0.0, 9.0, 20.0], -vector.dirZ, 0.3);
+return c, d;
+`
+	res, err := assembler.Assemble([]string{src}, assembler.WithParameterLift())
+	if err != nil {
+		t.Fatalf("Assemble failed: %v", err)
+	}
+	out, err := wgsl.Render(src, res.Program)
+	if err != nil {
+		t.Fatalf("wgsl.Render failed: %v", err)
+	}
+	if !strings.Contains(out.WGSL, "cone__lift") {
+		t.Fatalf("the cones are not lifted, so this shader does not test the case:\n%s", out.WGSL)
+	}
+	if strings.Contains(out.WGSL, "__lift1_k") || strings.Contains(out.WGSL, "normalize(") {
+		t.Errorf("a helper is left to normalize the direction at every sample:\n%s", out.WGSL)
+	}
+}

@@ -387,7 +387,7 @@ func (l *lifter) call(op *program.Operand, fc *program.FnCall, at *site) {
 	for _, lf := range pl.lifts {
 		helperArgs := make([]*program.Operand, 0, len(lf.params))
 		for _, i := range lf.params {
-			helperArgs = append(helperArgs, proto.Clone(fc.Arguments[i]).(*program.Operand))
+			helperArgs = append(helperArgs, helperArg(fc.Arguments[i]))
 		}
 		args = append(args, &program.Operand{
 			Start: op.Start,
@@ -1185,4 +1185,67 @@ func writeKey(sb *strings.Builder, op *program.Operand) {
 		// Nothing else is lifted; a key no other operand shares.
 		fmt.Fprintf(sb, "?%p", op)
 	}
+}
+
+// helperArg is the argument a call hands a helper for arg: a copy, or, for a
+// constant that reads another package's variable, the constant's literal.
+//
+// The WGSL backend takes a variable of another package for a parameter of the
+// shader (vector.dirZ is passed down as vector_dirZ), so a helper handed
+// -vector.dirZ is a call it cannot fold, and its body runs at every sample.
+// The assembler has already found the value: written out, it folds as any
+// literal does. A helper of the builtin package needs this most, since the
+// inliner never writes one out at the call.
+func helperArg(arg *program.Operand) *program.Operand {
+	if lit := literalOf(arg); lit != nil && readsOtherPackage(arg) {
+		return lit
+	}
+	return proto.Clone(arg).(*program.Operand)
+}
+
+// literalOf is the literal of a constant number or vector, or nil.
+func literalOf(op *program.Operand) *program.Operand {
+	vals := op.ConstValues
+	switch {
+	case len(vals) == 1 && (op.Type == nil || op.Type.IsScalar()):
+		return &program.Operand{Start: op.Start, End: op.End, Type: program.NewScalarType(),
+			ConstValues: []float64{vals[0]}, T: &program.Operand_Value{Value: vals[0]}}
+	case len(vals) >= 2 && len(vals) <= 4 && op.Type != nil && op.Type.IsList() &&
+		int(op.Type.Size) == len(vals) && op.Type.ElemType != nil && op.Type.ElemType.IsScalar():
+		elems := make([]*program.Operand, len(vals))
+		for i, v := range vals {
+			elems[i] = &program.Operand{Start: op.Start, End: op.End, Type: program.NewScalarType(),
+				ConstValues: []float64{v}, T: &program.Operand_Value{Value: v}}
+		}
+		lit := program.NewExpression(program.Operation_COLLECT, elems, op.Start, op.End)
+		lit.Type = program.NewListType(int32(len(vals)), program.NewScalarType())
+		lit.ConstValues = append([]float64(nil), vals...)
+		return lit
+	}
+	return nil
+}
+
+// readsOtherPackage reports whether op reads a variable of a package other
+// than its own and builtin.
+func readsOtherPackage(op *program.Operand) bool {
+	if op == nil {
+		return false
+	}
+	switch t := op.T.(type) {
+	case *program.Operand_Reference:
+		return t.Reference != nil && t.Reference.PkgPath != "" && t.Reference.PkgPath != "builtin"
+	case *program.Operand_Expression:
+		for _, o := range t.Expression.Operands {
+			if readsOtherPackage(o) {
+				return true
+			}
+		}
+	case *program.Operand_FnCall:
+		for _, a := range t.FnCall.Arguments {
+			if readsOtherPackage(a) {
+				return true
+			}
+		}
+	}
+	return false
 }
