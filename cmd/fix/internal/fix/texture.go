@@ -61,12 +61,16 @@ After:
   m = pattern.mask(d, 0, 0.5);
   c = texture.paint(d, 0, 0.5, a, b);
 `,
-	Apply: applyTextureFix,
+	Apply: func(src string) (string, bool, error) {
+		out, changed, _, err := applyTextureFix(src)
+		return out, changed, err
+	},
+	ApplyWithNotes: applyTextureFix,
 }
 
-func applyTextureFix(src string) (string, bool, error) {
+func applyTextureFix(src string) (string, bool, []Note, error) {
 	if !strings.Contains(src, "texture") {
-		return src, false, nil
+		return src, false, nil, nil
 	}
 
 	var toks []gslToken
@@ -161,6 +165,33 @@ func applyTextureFix(src string) (string, bool, error) {
 		}
 	}
 
+	// The rewrite makes `pattern` a name the file reaches the package by when
+	// it renames a qualifier, dot-imports, or adds an unaliased pattern import.
+	// A file that already uses that name for a variable would call into the
+	// variable, not the package: report it and leave the file alone.
+	introducesPattern := false
+	for _, r := range refs {
+		if !keepAlias[r.qual] {
+			introducesPattern = true
+		}
+	}
+	for _, imp := range texImports {
+		switch imp.alias {
+		case ".":
+			introducesPattern = true
+		case "", "texture":
+		default:
+			if usesPattern[imp.alias] && usesMatTex[imp.alias] {
+				introducesPattern = true
+			}
+		}
+	}
+	if introducesPattern {
+		if line, ok := bareNameLine(src, toks, "pattern"); ok {
+			return src, false, []Note{shadowNote("texture", "texture", "pattern", line)}, nil
+		}
+	}
+
 	nl := "\n"
 	if strings.Contains(src, "\r\n") {
 		nl = "\r\n"
@@ -248,10 +279,10 @@ func applyTextureFix(src string) (string, bool, error) {
 	}
 
 	if len(edits) == 0 {
-		return src, false, nil
+		return src, false, nil, nil
 	}
 	out := applyNonOverlappingEdits(src, edits)
-	return out, out != src, nil
+	return out, out != src, nil, nil
 }
 
 func lineIndent(src string, offset int) string {

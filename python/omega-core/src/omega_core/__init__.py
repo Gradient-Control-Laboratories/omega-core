@@ -26,9 +26,9 @@ import subprocess
 import sys
 from pathlib import Path
 
-from omega_core._eval import Document, EvalError, Session
+from omega_core._eval import Camera, Document, EvalError, Session
 
-__all__ = ["Document", "EvalError", "Session", "executable", "skill", "version"]
+__all__ = ["Camera", "Document", "EvalError", "Session", "executable", "skill", "version"]
 
 _BIN = Path(__file__).resolve().parent / "_bin"
 _PROGRAMS = ("gsl", "compile")

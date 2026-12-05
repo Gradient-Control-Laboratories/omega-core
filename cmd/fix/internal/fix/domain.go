@@ -27,12 +27,16 @@ Before:
 After:
   return remap(sphere(1), domain.rotateXY(p, 0.5));
 `,
-	Apply: applyDomainFix,
+	Apply: func(src string) (string, bool, error) {
+		out, changed, _, err := applyDomainFix(src)
+		return out, changed, err
+	},
+	ApplyWithNotes: applyDomainFix,
 }
 
-func applyDomainFix(src string) (string, bool, error) {
+func applyDomainFix(src string) (string, bool, []Note, error) {
 	if !strings.Contains(src, "map") {
-		return src, false, nil
+		return src, false, nil, nil
 	}
 	var toks []gslToken
 	for pos := 0; ; {
@@ -47,32 +51,47 @@ func applyDomainFix(src string) (string, bool, error) {
 	// A file that names another package map keeps its references.
 	for i := 0; i+2 < len(toks); i++ {
 		if toks[i].text == "import" && toks[i+1].text == "map" && toks[i+2].kind == tokString && toks[i+2].text != `"map"` {
-			return src, false, nil
+			return src, false, nil, nil
 		}
 	}
 
 	var edits []textEdit
+	// introducesName is set when an edit makes `domain` a name the file
+	// reaches the package by; `import m "map"` and `import . "map"` do not.
+	introducesName := false
 	for i, t := range toks {
 		switch {
 		case t.kind == tokString && t.text == `"map"` && isImportPath(toks, i):
 			edits = append(edits, textEdit{start: t.start, end: t.end, text: `"domain"`})
+			if toks[i-1].text == "import" {
+				introducesName = true
+			}
 			// `import map "map"` names the package by its old prefix; the
 			// references are rewritten, so the name follows them.
 			if i >= 2 && toks[i-2].text == "import" && toks[i-1].text == "map" {
 				edits = append(edits, textEdit{start: toks[i-1].start, end: toks[i-1].end, text: "domain"})
+				introducesName = true
 			}
 		case t.kind == tokIdent && t.text == "map" &&
 			i+2 < len(toks) && toks[i+1].kind == tokDot && toks[i+1].start == t.end &&
 			toks[i+2].kind == tokIdent && toks[i+2].start == toks[i+1].end &&
 			(i == 0 || toks[i-1].kind != tokDot || toks[i-1].end != t.start):
 			edits = append(edits, textEdit{start: t.start, end: t.end, text: "domain"})
+			introducesName = true
 		}
 	}
 	if len(edits) == 0 {
-		return src, false, nil
+		return src, false, nil, nil
+	}
+	// A file that already uses the name domain for a variable would call into
+	// the variable, not the package: report it and leave the file alone.
+	if introducesName {
+		if line, ok := bareNameLine(src, toks, "domain"); ok {
+			return src, false, []Note{shadowNote("domain", "map", "domain", line)}, nil
+		}
 	}
 	out := applyNonOverlappingEdits(src, edits)
-	return out, out != src, nil
+	return out, out != src, nil, nil
 }
 
 // isImportPath reports whether the string token at i is an import's path:
