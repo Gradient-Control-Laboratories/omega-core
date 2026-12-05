@@ -6,6 +6,10 @@ their own licenses, and are not relicensed by the repository's MIT license.
 Full license texts that are not already shipped beside the component are in the
 appendices at the end of this file.
 
+The standard library's own sources and references (colour spaces, noise,
+materials, engineering standards and the author's research) are in
+[stdlib/NOTICES.md](stdlib/NOTICES.md).
+
 1. [Source included in this repository](#1-source-included-in-this-repository)
 2. [Code and data adapted into first-party files](#2-code-and-data-adapted-into-first-party-files)
 3. [Go modules](#3-go-modules)
@@ -151,6 +155,14 @@ statement above. Provided as is, without warranty.
   assigns the copyright and the Apache-2.0 license to that file.
 - **EnvBRDFApprox** fit constants are from Brian Karis, "Physically Based
   Shading on Mobile" (Epic Games, 2014).
+- **Microfacet shading** in the viewer's shaders (`gsl-shading.js`,
+  `gsl-environment.js`, `gsl-glass.js` in `examples/viewer/render/`) is a
+  Cook-Torrance specular lobe with the GGX (Trowbridge-Reitz) distribution
+  (Walter et al. 2007), the height-correlated Smith visibility (Heitz 2014) and
+  Schlick's Fresnel approximation (Schlick 1994), Burley's (2012) remap of the
+  anisotropic roughness, and the anisotropic bent normal of Google's Filament
+  (<https://github.com/google/filament>, Apache-2.0, text in Appendix F; the
+  repository has no NOTICE file).
 - **Spinodoid Gabor model** (`program/noise/spinodoid/`) implements the model
   of Kumar, Tan, Zheng and Kochmann, "Inverse-designed spinodoid metamaterials",
   npj Computational Materials 6:73 (2020).
