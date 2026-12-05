@@ -55,38 +55,79 @@ func (e *Evaluator) RenderViews(ctx context.Context, manifest map[string]string,
 	return e.render(ctx, manifest, code, defs, expr, views, names, width, height, extent, timeAt)
 }
 
+// RenderPanels is RenderViews with each panel's LitOptions given whole -- device, camera, colours, materials,
+// environment, glass samples -- tiled two across into one PNG. With linear, it also returns each panel's image
+// before display encoding (RenderLitWithLinear), from the same render: the body each pixel shows, its depth, and its
+// colour and radiance in linear light. A panel's Progress is called as for RenderLit; Simple is refused, as by
+// RenderLit. An empty panel list draws the iso view.
+func (e *Evaluator) RenderPanels(ctx context.Context, manifest map[string]string, code, defs, expr string, panels []LitOptions, linear bool) ([]byte, []*LitLinear, error) {
+	if len(panels) == 0 {
+		panels = []LitOptions{LitView{Dir: [3]float64{1, 1, 1}}.Options(0, 0, 0, 0)}
+	}
+	names := make([]string, len(panels))
+	for i := range panels {
+		names[i] = fmt.Sprint(i + 1)
+	}
+	return e.renderPanels(ctx, manifest, code, defs, expr, panels, names, linear)
+}
+
 // render draws expr (or the document's returns) from each view, named in errors by names, tiled two across.
 func (e *Evaluator) render(ctx context.Context, manifest map[string]string, code, defs, expr string, litViews []LitView, names []string, width, height int, extent, timeAt float64) ([]byte, error) {
+	panels := make([]LitOptions, len(litViews))
+	for i, v := range litViews {
+		panels[i] = v.Options(width, height, extent, timeAt)
+	}
+	png, _, err := e.renderPanels(ctx, manifest, code, defs, expr, panels, names, false)
+	return png, err
+}
+
+// renderPanels draws expr (or the document's returns) with each panel's options, named in errors by names, tiled
+// two across, and, with linear, each panel's linear image.
+func (e *Evaluator) renderPanels(ctx context.Context, manifest map[string]string, code, defs, expr string, panels []LitOptions, names []string, linear bool) ([]byte, []*LitLinear, error) {
 	exprs := []string{expr}
 	if strings.TrimSpace(expr) == "" {
 		exprs = TopLevelReturnExprs(code)
 		if len(exprs) == 0 {
-			return nil, fmt.Errorf("the document returns nothing to render")
+			return nil, nil, fmt.Errorf("the document returns nothing to render")
 		}
 	}
 
 	if err := startQuery(ctx); err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	defer endQuery()
 	prog, err := e.prepareQuery(ctx, manifest, code, defs, exprs)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 
-	panels := make([][]byte, 0, len(litViews))
-	for i, v := range litViews {
-		png, err := RenderLit(prog, v.Options(width, height, extent, timeAt))
+	pngs := make([][]byte, 0, len(panels))
+	var lins []*LitLinear
+	for i, opts := range panels {
+		var png []byte
+		var lin *LitLinear
+		if linear {
+			if opts.Simple != nil {
+				return nil, nil, fmt.Errorf("view %s: the Simple frame is drawn through RenderLitLinear only", names[i])
+			}
+			png, lin, err = RenderLitWithLinear(prog, opts)
+		} else {
+			png, err = RenderLit(prog, opts)
+		}
 		if err != nil {
-			return nil, fmt.Errorf("view %s: %w", names[i], err)
+			return nil, nil, fmt.Errorf("view %s: %w", names[i], err)
 		}
 		if len(png) == 0 {
-			return nil, fmt.Errorf("view %s: renderer returned no image", names[i])
+			return nil, nil, fmt.Errorf("view %s: renderer returned no image", names[i])
 		}
-		panels = append(panels, png)
+		pngs = append(pngs, png)
+		if linear {
+			lins = append(lins, lin)
+		}
 	}
-	if len(panels) == 1 {
-		return panels[0], nil
+	if len(pngs) == 1 {
+		return pngs[0], lins, nil
 	}
-	return ComposeSheet(panels, 2)
+	sheet, err := ComposeSheet(pngs, 2)
+	return sheet, lins, err
 }

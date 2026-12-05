@@ -121,7 +121,7 @@ A request names its `op` and its document, by path (`"source"`) or by text (`"co
 | `surface` | `expr`, `points`, `maxIters`, `tolerance` | each point moved onto `expr = 0`, with the normal there |
 | `volume` | `expr`, `region`, `relativeTolerance`, `timeLimit` | the volume where `expr < 0`, bracketed; `converged` says the bracket met the tolerance; it stops after `timeLimit` seconds, 10 unless named |
 | `describe` | (none) | the sliders and their ranges, top-level names and returns |
-| `render` | `out`, `expr`, `views`, `width`, `height`, `light`, `extent`, `time` | a PNG at `out`, as `gsl compile -t png` draws it |
+| `render` | `out`, `expr`, `views` or `camera`, `width`, `height`, `light`, `extent`, `time`, `device`, `colors`, `noMaterials`, `environment`, `environmentTurn`, `glassSamples`, `buffers` | a PNG at `out`, as `gsl compile -t png` draws it; with `buffers`, its linear images (`depth`, `body`, `glass`, `rgb`, `radiance`) as raw files beside it |
 | `mesh` | `out`, `region`, `subdivision`, `algorithm`, `time`, `coatings`, `relief` | a `.glb` at `out`: a node per return, a gradient normal per vertex; and each body's counts and volume |
 | `shader` | `target` (`wgsl`, `glsl-es300`), `outDir` | the field as a library a host's shader calls: `gsl_field` and `gsl_march`, a uniform block for time and the sliders, and its textures as files under `outDir` |
 
@@ -186,13 +186,38 @@ or the end of the `with` block.
 | `bounds(expr=None, *, region=None, resolution=0, defs="", condition="")` | `Bounds` |
 | `surface(points, expr=None, *, max_iters=0, tolerance=0, defs="", condition="")` | a tuple of `SurfaceSample` |
 | `volume(expr=None, *, region, relative_tolerance=0, defs="", time_limit=0, condition="")` | `Volume` |
-| `render(out, expr=None, *, views="iso", width=640, height=480, light=False, extent=0, time=0, defs="")` | `Picture` |
+| `render(out, expr=None, *, views="iso", width=640, height=480, light=False, extent=0, time=0, defs="", camera=None, device="", colors=None, no_materials=False, environment="", environment_turn=0, glass_samples=0, buffers=())` | `Picture` |
 | `mesh(out, *, region=None, subdivision=0, algorithm="", time=0, coatings=False, relief=False, defs="", condition="")` | `Mesh` |
 | `shader(target, *, out_dir=None, defs="")` | `Shader` |
 
 A zero `tolerance`, `lipschitz`, `resolution`, `max_iters` or `relative_tolerance` takes the evaluator's
 default. `views` is a string as for `--views`, or a list of them. `condition` is as for `gsl eval` (above);
 `""` is `as-built`.
+
+`render` draws with the lit CPU renderer, as `gsl compile -t png` does:
+
+- `camera` places one view instead of `views`: `omega_core.Camera.look_at(eye, target, up=(0, 0, 1), fov=50,
+  aspect=640/480)`, or orthographic with `half_height=` in mm. It draws the box of half-size `extent` about
+  the origin, so it needs `extent`.
+- `device` is `"trace"` (the sphere tracer, the default) or `"fidget"` (fidget's voxel render), as
+  `--device`.
+- `colors` are the bodies' `(r, g, b)` in 0..1 where the document authors no colour; `no_materials` draws
+  without its materials.
+- `environment` is a viewer lighting preset (`"Viewer"`, `"Softbox"`, `"Overcast"`, `"Horizon"`), turned
+  `environment_turn` degrees. `glass_samples` is how many rays a rough glass interface takes (0: 4).
+- `buffers` also writes each view's linear images beside the PNG, from the same render, as raw
+  little-endian files (`cut.depth.raw`, or `cut.2.depth.raw` for the second view): `depth` (float32 mm along
+  the camera's forward axis), `body` (int32, the index of the body hit, 0 for none), `glass` (uint8),
+  `rgb` (3 float32, tone-mapped linear colour) and `radiance` (3 float32, before tone mapping). Each is 0
+  where nothing is hit. `RenderBuffer.read()` gives the values without numpy; with numpy,
+  `numpy.fromfile(b.path, b.dtype).reshape(height, width, b.components)`.
+
+```python
+cam = omega_core.Camera.look_at((60, -80, 50), (0, 0, 0))
+pic = part.render("part.png", camera=cam, extent=40, buffers=["depth", "body"])
+depth, body = pic.buffers            # one view: one RenderBuffer per name, in the order asked
+dict(pic.bodies)                     # {"plated": 1, "shaft": 2}: what the body buffer's indices are
+```
 
 ### Results
 
@@ -208,7 +233,9 @@ All results are frozen dataclasses of floats and tuples.
 | `Bounds` | `found`, `bbox_min`, `bbox_max`, `cell_size`, `resolution`; `proven`, and the `reason` when not; `min_value` and `min_at`, the least sample; `evals` |
 | `SurfaceSample` | `point`, `normal`, `value`, `converged` |
 | `Volume` | `lower_mm3`, `upper_mm3`, `evals`; `converged`, and the `reason` when not |
-| `Picture` | `path`, the sheet's `width` and `height` in pixels, and the file's `bytes` |
+| `Picture` | `path`, the sheet's `width` and `height` in pixels, and the file's `bytes`; with `buffers` asked for, its `buffers` and the `bodies` (`(name, index)`) the `body` buffer numbers |
+| `RenderBuffer` | `view` (from 1), `name`, `path`, `format` (`"float32"`, `"int32"`, `"uint8"`), `components`, `size` (`(width, height)`); `dtype` (numpy's spelling) and `read()` |
+| `Camera` | `pos`, `right`, `up`, `fwd`, `tan_fov`, `ortho`; `Camera.look_at(...)` makes one |
 | `Mesh` | `path`, the `region` meshed, its `bodies` (`MeshBody`: `name`, `index`, `vertices`, `triangles`, `open_edges`, `non_manifold_edges`, `volume_mm3`), and the file's `bytes` |
 
 A question that fails raises `omega_core.EvalError` in the compiler's words.
