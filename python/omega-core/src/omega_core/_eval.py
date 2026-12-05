@@ -6,6 +6,12 @@ for as many questions as are asked, so a question asked again of an unchanged do
         part.eval(["body", "body.dp"], points=[(0, 0, 5)])["body"].values[0]
 
 Values are float32, as the evaluator computes them. A value that is not finite is None.
+
+``condition`` on a field question (eval, extremum, certify, bounds, surface, volume, mesh) is the state of the surfaces
+it reads: ``"as-built"`` (the default: the field as the document builds it), ``"nominal"`` (each surface moved out by
+its materials' coatings), ``"as-made"`` (by their coatings and their relief, as render draws it) or ``"max-material"``
+(coatings on, relief at its peaks). ``"min-material"`` is refused: shift the claim's band by the surface's
+``material.reliefDepth`` instead.
 """
 
 from __future__ import annotations
@@ -144,7 +150,8 @@ class Bounds:
     the region is proven empty. When not ``proven`` (``reason`` says why: the field's intervals are ``unbounded``, too
     ``loose`` to bring the box near the part, or too loose for the ``budget``), it is a fit on a grid of ``resolution`` cells a side that can miss a wall thinner
     than a cell and fall short of the surface by up to one (``cell_size``): do not read a size from it. ``min_value``
-    at ``min_at`` is the grid's least sample, reported even when nothing was found."""
+    at ``min_at`` is the grid's least sample, reported even when nothing was found. ``evals`` is how many evaluations
+    it took."""
 
     expr: str
     found: bool
@@ -156,6 +163,7 @@ class Bounds:
     min_at: Vec3
     proven: bool = False
     reason: Optional[str] = None
+    evals: int = 0
 
 
 @dataclass(frozen=True)
@@ -185,11 +193,13 @@ class Volume:
 
 @dataclass(frozen=True)
 class Picture:
-    """A PNG written at ``path``: the whole sheet's ``width`` and ``height`` in pixels (views tiled two across)."""
+    """A PNG written at ``path``: the whole sheet's ``width`` and ``height`` in pixels (views tiled two across), and
+    the file's size in ``bytes``."""
 
     path: str
     width: int
     height: int
+    bytes: int = 0
 
 
 @dataclass(frozen=True)
@@ -209,12 +219,13 @@ class MeshBody:
 
 @dataclass(frozen=True)
 class Mesh:
-    """A ``.glb`` written at ``path``: the ``region`` it was meshed over, as ``(x0, y0, z0, x1, y1, z1)`` in mm, and
-    its ``bodies``."""
+    """A ``.glb`` written at ``path``: the ``region`` it was meshed over, as ``(x0, y0, z0, x1, y1, z1)`` in mm, its
+    ``bodies``, and the file's size in ``bytes``."""
 
     path: str
     region: Tuple[float, ...]
     bodies: Tuple[MeshBody, ...]
+    bytes: int = 0
 
 
 @dataclass(frozen=True)
@@ -387,7 +398,8 @@ def _points(points: Iterable[Sequence[float]]) -> List[List[float]]:
 class Document:
     """A GSL document in a :class:`Session`. ``defs`` on any question are GSL statements in the document's scope;
     one naming a declared name replaces it for that question (``defs="skin = 1.6;"``). ``expr`` defaults to the union
-    of the document's returns. Lengths are millimetres."""
+    of the document's returns. ``condition`` on a field question is the state of the surfaces it reads (see the
+    module's help; default ``"as-built"``). Lengths are millimetres."""
 
     def __init__(self, session: Session, which: Mapping[str, str]):
         self._session = session
@@ -404,30 +416,32 @@ class Document:
         return Description(_ranges(r["sliders"]) or {}, tuple(r["names"]), tuple(r["returns"]))
 
     def eval(self, exprs: Union[str, Sequence[str], None], points: Iterable[Sequence[float]], *,
-             defs: str = "") -> Fields:
+             defs: str = "", condition: str = "") -> Fields:
         """Each expression's value and gradient at each point (``.dp``, ``.dtime`` and ``.d(var)`` are expressions
         too); ``exprs`` None is the document's returns. Send many points at once: each question costs a round trip."""
         exprs = None if exprs is None else [exprs] if isinstance(exprs, str) else list(exprs)
-        r = self._ask("eval", exprs=exprs, points=_points(points), defs=defs)
+        r = self._ask("eval", exprs=exprs, points=_points(points), defs=defs, condition=condition)
         return Fields([Field._of(group) for group in r["groups"]])
 
     def extremum(self, expr: Optional[str] = None, *, region: Region, mode: str = "min", tolerance: float = 0.0,
-                 lipschitz: float = 0.0, defs: str = "") -> Extremum:
+                 lipschitz: float = 0.0, defs: str = "", condition: str = "") -> Extremum:
         """The global min and/or max (``mode``) over the region. ``lipschitz`` 0 assumes 1, right for a distance
         field and min/max of them, not for a sum of two, a TPMS lattice or a blend that overstates distance."""
         r = self._ask("extremum", expr=expr, region=_region(region), mode=mode, tolerance=tolerance or None,
-                      lipschitz=lipschitz or None, defs=defs)
+                      lipschitz=lipschitz or None, defs=defs, condition=condition)
         return Extremum(r["expr"], r["mode"], r["assumes"]["lipschitz"], r["tolerance"], r["evals"],
                         r.get("min"), _vec(r.get("minAt")), r.get("minLower"), r.get("minConverged"),
                         r.get("max"), _vec(r.get("maxAt")), r.get("maxUpper"), r.get("maxConverged"))
 
     def certify(self, expr: Optional[str] = None, *, region: Region, threshold: float, tolerance: float = 0.0,
                 params: Optional[Mapping[str, Sequence[float]]] = None, over_sliders: bool = False,
-                defs: str = "") -> Certificate:
-        """Prove ``expr >= threshold`` over the region, and over each parameter's range in ``params`` or every
-        slider's declared range (``over_sliders``)."""
+                over_tolerances: bool = False, defs: str = "", condition: str = "") -> Certificate:
+        """Prove ``expr >= threshold`` over the region, and over each parameter's range in ``params``, every
+        slider's declared range (``over_sliders``), or every ``x.tolerance`` the document declares
+        (``over_tolerances``, alone: not with ``params`` or ``over_sliders``)."""
         r = self._ask("certify", expr=expr, region=_region(region), threshold=float(threshold),
                       tolerance=tolerance or None, defs=defs, overSliders=over_sliders or None,
+                      overTolerances=over_tolerances or None, condition=condition,
                       params={k: [float(v[0]), float(v[1])] for k, v in params.items()} if params else None)
         return Certificate(r["expr"], r["verdict"], r["threshold"], r["tolerance"], r["evals"], r.get("regionLower"),
                            r.get("regionUpper"), _ranges(r.get("params")), r.get("reason"), _vec(r.get("counterBox")),
@@ -435,21 +449,21 @@ class Document:
                            r.get("worstLower"), _ranges(r.get("worstParams")))
 
     def bounds(self, expr: Optional[str] = None, *, region: Optional[Region] = None, resolution: int = 0,
-               defs: str = "") -> Bounds:
+               defs: str = "", condition: str = "") -> Bounds:
         """A box that holds where ``expr`` is below zero, within ``region`` (default: 1024 mm about the origin):
         proven where the field's intervals allow, else fitted on a grid of ``resolution`` cells a side (0: 32, at
         most 64). Read ``proven`` before reading a size from it: see :class:`Bounds`."""
         r = self._ask("bounds", expr=expr, region=_region(region) if region is not None else None,
-                      resolution=resolution or None, defs=defs)
+                      resolution=resolution or None, defs=defs, condition=condition)
         return Bounds(r["expr"], r["found"], _vec(r["bboxMin"]), _vec(r["bboxMax"]), _vec(r["cellSize"]),
                       r["resolution"], r.get("minValue"), _vec(r["minAt"]),  # type: ignore[arg-type]
-                      bool(r.get("proven", False)), r.get("reason"))
+                      bool(r.get("proven", False)), r.get("reason"), r.get("evals", 0))
 
     def surface(self, points: Iterable[Sequence[float]], expr: Optional[str] = None, *, max_iters: int = 0,
-                tolerance: float = 0.0, defs: str = "") -> Tuple[SurfaceSample, ...]:
+                tolerance: float = 0.0, defs: str = "", condition: str = "") -> Tuple[SurfaceSample, ...]:
         """Each point moved onto ``expr = 0`` along the gradient, with the surface normal there."""
         r = self._ask("surface", expr=expr, points=_points(points), maxIters=max_iters or None,
-                      tolerance=tolerance or None, defs=defs)
+                      tolerance=tolerance or None, defs=defs, condition=condition)
         return tuple(SurfaceSample(_vec(s["point"]), _vec(s["normal"]), s.get("value"), s["converged"])  # type: ignore[arg-type]
                      for s in r["samples"])
 
@@ -464,18 +478,24 @@ class Document:
         cameras = views if isinstance(views, str) else ",".join(views)
         r = self._ask("render", out=os.path.abspath(os.fspath(out)), expr=expr, views=cameras, width=int(width),
                       height=int(height), light=light or None, extent=extent or None, time=time or None, defs=defs)
-        return Picture(r["out"], r["width"], r["height"])
+        return Picture(r["out"], r["width"], r["height"], r.get("bytes", 0))
 
     def mesh(self, out: Union[str, "os.PathLike[str]"], *, region: Optional[Region] = None, subdivision: int = 0,
-             algorithm: str = "", time: float = 0.0, defs: str = "") -> Mesh:
+             algorithm: str = "", time: float = 0.0, coatings: bool = False, relief: bool = False, defs: str = "",
+             condition: str = "") -> Mesh:
         """Mesh the document's returns, each a body, into the ``.glb`` ``out``, with a normal per vertex taken from
         the field's gradient. ``region`` defaults to the box the field fills, ``subdivision`` to 9 and ``algorithm``
-        to ``"mdc"``, as ``gsl compile`` has them. Meshing is the slow question: ask it when a file is wanted."""
+        to ``"mdc-repair"`` (or ``"mdc"``, ``"marching-cubes"``), as ``gsl compile`` has them. ``coatings`` and
+        ``relief`` mesh each surface moved by its materials' coatings and relief, as ``gsl compile --coatings
+        --relief`` (a ``condition`` other than as-built turns them on too); a region worked out for the part is
+        then grown 3 mm, and the normals are the facets' average. Meshing is the slow question: ask it when a file
+        is wanted."""
         r = self._ask("mesh", out=os.path.abspath(os.fspath(out)), region=_region(region) if region is not None else None,
-                      subdivision=int(subdivision) or None, algorithm=algorithm, time=time or None, defs=defs)
+                      subdivision=int(subdivision) or None, algorithm=algorithm, time=time or None,
+                      coatings=coatings or None, relief=relief or None, defs=defs, condition=condition)
         bodies = tuple(MeshBody(b["name"], b["index"], b["vertices"], b["triangles"], b["openEdges"],
                                 b["nonManifoldEdges"], b["volumeMm3"]) for b in r["bodies"])
-        return Mesh(r["out"], tuple(r["region"]), bodies)
+        return Mesh(r["out"], tuple(r["region"]), bodies, r.get("bytes", 0))
 
     def shader(self, target: str, *, out_dir: Optional[Union[str, "os.PathLike[str]"]] = None,
                defs: str = "") -> Shader:
@@ -495,11 +515,11 @@ class Document:
                       tuple((b["name"], b["index"]) for b in r["bodies"]), tuple(r["region"]))
 
     def volume(self, expr: Optional[str] = None, *, region: Region, relative_tolerance: float = 0.0,
-               defs: str = "", time_limit: float = 0.0) -> Volume:
+               defs: str = "", time_limit: float = 0.0, condition: str = "") -> Volume:
         """The volume inside the region, bracketed (``relative_tolerance`` 0 takes the default 0.05, which is quick
         on a plain part; 0.01 takes seconds). The search stops after ``time_limit`` seconds (0 takes the default,
         10), with the bracket it has."""
         r = self._ask("volume", expr=expr, region=_region(region), relativeTolerance=relative_tolerance or None,
-                      defs=defs, timeLimit=time_limit or None)
+                      defs=defs, timeLimit=time_limit or None, condition=condition)
         return Volume(r["expr"], r["lowerMm3"], r["upperMm3"], r["evals"], bool(r.get("converged", True)),
                       r.get("reason"))
