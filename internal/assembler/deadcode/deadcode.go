@@ -531,6 +531,9 @@ func (v *RemoveVisitor) VisitExpression(op *program.Operand, expr *program.Expre
 
 func (v *RemoveVisitor) VisitFnCall(op *program.Operand, fc *program.FnCall) (any, error) {
 	elem, err := v.resolveRef(op, fc.Reference)
+	if err == errIsPropRef {
+		return nil, v.currScope.Err(op.Start, suggest.NotAPackage(fc.Reference.Prefix, fc.Reference.Name))
+	}
 	if err != nil {
 		return nil, err
 	}

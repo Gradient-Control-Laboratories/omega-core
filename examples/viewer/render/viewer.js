@@ -6,12 +6,12 @@ import { LineSegments2 } from "three/addons/lines/webgpu/LineSegments2.js";
 import { LineSegmentsGeometry } from "three/addons/lines/LineSegmentsGeometry.js";
 import { GslUiControls } from "./gsl-ui.js";
 import { OrthoViewHelper, ViewCameraRig, bindFieldOfView } from "./ortho-view-helper.js";
-import { DRAFT_SCALE, FrameRateMeter, MotionTracker, withDraftKnobs, bindTierButtons, getMovingTier, getRestTier, getRestDevice, setDrawnBy, setDrawStatus, getAperture, bindRenderControls, showRenderProgress, getImageScale } from "./gsl-render-tier.js";
+import { DRAFT_SCALE, FrameRateMeter, MotionTracker, withDraftKnobs, bindTierButtons, getMovingTier, getRestTier, getRestDevice, setDrawnBy, setDrawStatus, getAperture, bindRenderControls } from "./gsl-render-tier.js";
 import { FrameGovernor, FLOOR_FPS } from "./gsl-frame-governor.js";
 import { SIMPLE, srgbToLinear, simpleRay } from "./gsl-simple.js";
 import { fidgetGpuFrame } from "./fidget-gpu.js";
 import { traceKnobsU, lensKnobsU, traceFlagsU, TRACE_STANDARD_WEIGHT, LENS_RADIUS_AT_FULL, FINAL_RENDER_SAMPLES } from "./gsl-trace.js";
-import { buildRenderJob, RenderJob } from "./gsl-render-job.js";
+import { buildRenderJob, RenderJob, resolveSumToPng } from "./gsl-render-job.js";
 import { showNotification } from "../ui/notification.js";
 import { buildRenderGraph, gsl_shape, gsl_material, gsl_fieldFilterNode } from "./gsl-render-graph.js";
 import { GSL_SHADING_WGSL, GSL_MATERIAL_STRUCT_WGSL, shadingKnobsU, glassKnobsU, surfaceKnobsU, renderKnobsU, BACK_FACE_DIM, onShadingChange, srgbEncode, detailKnobsU, detailKnobs2U } from "./gsl-shading.js";
@@ -71,10 +71,10 @@ let accumN = 0;
 let accumDirty = true;
 let accumRunning = false;
 let traceAvailable = false;
-// The progressive pass as a Render image job snapshots it: the wgslFn and
+// The progressive pass as an image export job snapshots it: the wgslFn and
 // the TSL nodes it is called with. null when there is no such pass.
 let ptJobSource = null;
-// A running Render image (gsl-render-job.js), or null.
+// A running image export (gsl-render-job.js), or null.
 let renderJob = null;
 // The Simple tier's pass (gsl-simple.js), drawn in place of the standard one.
 let simpleScene;
@@ -1965,23 +1965,64 @@ function updateLens() {
   lensKnobsU.value.set(radius, focus, 0, 0);
 }
 
-// startRenderImage path traces the current view in a worker at the Render
-// panel's size and downloads it as a PNG with a transparent background. The
-// job is a snapshot (gsl-render-job.js), so the view can move and the
-// program recompile while it runs. Pressed again, it cancels.
-function startRenderImage() {
+function downloadPng(blob) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "render.png";
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+// progressiveFinished says whether the Progressive tier's sum is done: the
+// tier is chosen, the sum has reached its cap and is not being started over,
+// and it is the size of the view.
+function progressiveFinished() {
+  const target = accumTargets[accumIdx];
+  return getRestTier() === "progressive" && !accumDirty && accumN >= traceKnobsU.value.z
+    && !!target && target.width === renderer.domElement.width && target.height === renderer.domElement.height;
+}
+
+// A 1× image being read back from the Progressive sum.
+let readingProgressive = false;
+
+// renderImage path traces the current view in a worker at scale times its
+// size and downloads it as a PNG with a transparent background: the Export
+// panel's Image (PNG). The job is a snapshot (gsl-render-job.js), so the view
+// can move and the program recompile while it runs. Called while one runs, it
+// cancels it. onProgress gets the share done, then null when the job ends.
+//
+// A 1× image of a view Progressive has finished is that sum, read back and
+// resolved as the job resolves its own: the same pass, at the cap's samples.
+// A larger image takes FINAL_RENDER_SAMPLES / scale² samples a pixel, so each
+// pixel of the view gets as many as at 1× and the job costs about the same.
+export function renderImage(scale, onProgress = () => {}) {
   if (renderJob) {
     renderJob.cancel();
     renderJob = null;
-    showRenderProgress(null);
+    onProgress(null);
     return;
   }
   if (gpuMissing) {
     showNotification(true, `Render image path traces on the GPU, and this page has none (${gpuMissing}).`);
     return;
   }
-  if (!ptJobSource) return;
-  const scale = getImageScale();
+  if (readingProgressive || !ptJobSource) return;
+  if (scale === 1 && progressiveFinished()) {
+    readingProgressive = true;
+    onProgress(0);
+    const target = accumTargets[accumIdx];
+    const { width, height } = target;
+    renderer.readRenderTargetPixelsAsync(target, 0, 0, width, height)
+      .then((sum) => resolveSumToPng(sum, accumN, width, height))
+      .then(downloadPng)
+      .catch((e) => showNotification(true, `Image export failed: ${e?.message || e}`))
+      .finally(() => {
+        readingProgressive = false;
+        onProgress(null);
+      });
+    return;
+  }
   const width = renderer.domElement.width * scale;
   const height = renderer.domElement.height * scale;
   updateCameraUniforms();
@@ -1994,31 +2035,26 @@ function startRenderImage() {
       overrides: { pixelScale: pixelScaleU.value * renderer.domElement.height / height },
       width,
       height,
-      samples: FINAL_RENDER_SAMPLES,
+      samples: Math.max(1, Math.round(FINAL_RENDER_SAMPLES / (scale * scale))),
     });
   } catch (e) {
-    showNotification(true, `Render image: ${e.message}`);
+    showNotification(true, `Image export: ${e.message}`);
     return;
   }
   const finish = () => {
     renderJob = null;
-    showRenderProgress(null);
+    onProgress(null);
   };
-  showRenderProgress(0);
+  onProgress(0);
   renderJob = new RenderJob(job, {
-    onProgress: (done, total) => showRenderProgress(done / total),
+    onProgress: (done, total) => onProgress(done / total),
     onDone: (blob) => {
       finish();
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = "render.png";
-      a.click();
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      downloadPng(blob);
     },
     onError: (message) => {
       finish();
-      showNotification(true, `Render image failed: ${message}`);
+      showNotification(true, `Image export failed: ${message}`);
     },
   });
 }
@@ -2660,7 +2696,6 @@ const focusToolButton = bindRenderControls({
   onFocusTool: (on) => {
     focusToolOn = on;
   },
-  onRenderImage: startRenderImage,
   onShadows: (on) => {
     // Standard has no shadows to switch, and its occlusion has a switch of
     // its own, below.

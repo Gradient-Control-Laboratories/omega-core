@@ -565,6 +565,9 @@ func (v *linkVisitor) VisitFnCall(op *program.Operand, fc *program.FnCall) (any,
 	}
 
 	elem, err := v.l.resolveRef(op, fc.Reference, v.currScope)
+	if err == errIsPropRef {
+		return nil, v.currScope.Err(op.Start, suggest.NotAPackage(fc.Reference.Prefix, fc.Reference.Name))
+	}
 	if err != nil {
 		return nil, err
 	}

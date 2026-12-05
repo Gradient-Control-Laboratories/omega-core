@@ -403,6 +403,18 @@ from `1.0.0` onward).
 
 ### Changed
 
+- **Render image is the Export panel's Image (PNG)**: the Render panel's Render image button and
+  its size buttons move to the Export panel as a format; choosing it shows the 1×, 2× and 4× size
+  row, and while it traces the Export button shows its progress and cancels it. A page `gsl export`
+  wrote, which meshes nothing, now has the Export panel with Image (PNG) alone. Coatings and Relief
+  are hidden with the other meshing rows when the format is not meshed.
+- **Image (PNG) is faster**: a 1× image of a view Progressive has finished is that sum, read back
+  at once instead of traced again; a 2× or 4× image takes 1024 / scale² samples a pixel, so it
+  costs about what 1× does; and a pixel stops sampling once the standard error of its luminance is
+  within 1% of its mean (after at least 64 samples), a tile ending when all its pixels have. On
+  the gears example at 736 × 401, 1× went from 38 s to 31 s and 2× from about 150 s to 26 s; on
+  the brick, 1× went from 33 s to 12 s, with the error against a 4096-sample reference rising
+  from 0.25 to 0.5 of an 8-bit level.
 - **The viewer's address names the open document**: choosing an example sets `?file=` and adds a
   history entry, so Back and Forward step between documents and a reload or a copied link opens the
   same one. A `.gsl` file dropped anywhere on the page opens as the document under its own name;
@@ -542,6 +554,13 @@ from `1.0.0` onward).
 
 ### Fixed
 
+- **A variable named like a package no longer leaks `is property reference`**: with
+  `pattern = max(a, b);` in a document, `pattern.fadeDetail(1.0)` failed at `1:1` with the linker's
+  internal sentinel. The call now reports `"pattern" is a variable here, not the pattern package, so
+  pattern.fadeDetail cannot be called; rename the variable`, at the call. The `texture` and
+  `domain` fixers (`texture.*` to `pattern.*`, `map.*` to `domain.*`) made that collision
+  themselves in a document that already used the new name for a variable. They now leave such a
+  file unchanged and report the line, and the rename is left to you.
 - **The viewer no longer logs a failed pipeline build on load**: building the shape pass's pipeline
   ahead of drawing (#203) failed on every first load with "Async render pipeline creation failed …
   Required member is undefined", and drawing then built it on the main thread after all. The

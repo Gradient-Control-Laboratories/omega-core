@@ -36,6 +36,16 @@ func Undefined(s scope.Scope, name string) error {
 	}))
 }
 
+// NotAPackage is the error for the call prefix.name(...) when prefix is a
+// variable in scope, not a package. A variable named like a library package
+// hides the package, and the message says so.
+func NotAPackage(prefix, name string) error {
+	if path, ok := gsllibs.PathForPrefix(prefix); ok {
+		return fmt.Errorf("%q is a variable here, not the %s package, so %s.%s cannot be called; rename the variable", prefix, path, prefix, name)
+	}
+	return fmt.Errorf("%q is a variable here, not a package, so %s.%s cannot be called", prefix, prefix, name)
+}
+
 // NotInPackage is the error for prefix.name when the package has no member
 // name: up to three close members of that package.
 func NotInPackage(pkg *scope.PkgRef, name string) error {
