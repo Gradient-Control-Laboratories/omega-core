@@ -8,9 +8,9 @@ import (
 	"github.com/Gradient-Control-Laboratories/omega-core/assembler"
 )
 
-func validityWGSL(t *testing.T, src string) string {
+func validityWGSL(t *testing.T, src string, opts ...assembler.Option) string {
 	t.Helper()
-	res, err := assembler.Assemble([]string{src}, assembler.SourceManager(mockMgr))
+	res, err := assembler.Assemble([]string{src}, append([]assembler.Option{assembler.SourceManager(mockMgr)}, opts...)...)
 	if err != nil {
 		t.Fatalf("assemble: %v", err)
 	}
@@ -25,12 +25,15 @@ func validityWGSL(t *testing.T, src string) string {
 // it has no function. The cache hands mix(a, b, t)'s call with a bool t that same specialization,
 // and the call must be written v * f32(t), not as a call to the function nobody wrote.
 func TestAcceleratedCallWithBool_IsWrittenInline(t *testing.T) {
+	// Without the parameter lift: it renames the functions this test looks for
+	// (to their kernels, f__liftN), and the shape it pins is the one written
+	// without it.
 	wgsl := validityWGSL(t, `@scene(10)
 q = vector.multiplyScalar(p, 2.0);
 a = length(q) - 1;
 a.color = mix([1, 0, 0], [0, 1, 0], q.x > 0);
 return a;
-`)
+`, assembler.WithDisableParameterLift())
 	if !strings.Contains(wgsl, "(b - a) * f32(t)") {
 		t.Errorf("want mix's bool read as f32 in the operator:\n%s", wgsl)
 	}

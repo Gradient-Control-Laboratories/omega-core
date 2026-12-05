@@ -16,7 +16,7 @@ fn gsl_remap(p: vec3<f32>) -> f32 {
 }
 
 fn gsl_remap_2(p: vec3<f32>) -> f32 {
-  let plate = max(builtin_gcl_closure_boxCentered(p, vec3<f32>(0.0, 0.0, 8.0) * 0.5, abs(vec3<f32>(12.0, 12.0, 8.0))), 2.458734 - length(p.xy));
+  let plate = max(builtin_gcl_closure_boxCentered__lift1(p, vec3<f32>(0.0, 0.0, 4.0), vec3<f32>(6.0, 6.0, 4.0)), 2.458734 - length(p.xy));
   return plate;
 }
 
@@ -33,10 +33,6 @@ fn gsl_remap_3(p: vec3<f32>) -> f32 {
   return stub;
 }
 
-fn thread_formDepth(pitchVal: f32) -> f32 {
-  return 0.5412659 * pitchVal;
-}
-
 fn thread_helixPhase(p: vec3<f32>, pitchVal: f32) -> f32 {
   let ang = 6.2831855 * p.z / max(pitchVal, 0.01);
   let radial = max(length(p.xy), 0.2);
@@ -44,43 +40,17 @@ fn thread_helixPhase(p: vec3<f32>, pitchVal: f32) -> f32 {
   return acos(clamp(along, -1.0, 1.0)) / 3.1415927;
 }
 
-fn thread_profileDepth(p: vec3<f32>, pitchVal: f32) -> f32 {
+fn thread_profileDepth__lift1(p: vec3<f32>, pitchVal: f32, gsl_lift1: f32) -> f32 {
   let offset = thread_helixPhase(p, pitchVal) * pitchVal * 0.5;
-  return clamp((offset - pitchVal / 16.0) * 1.7320508, 0.0, thread_formDepth(pitchVal));
+  return clamp((offset - pitchVal / 16.0) * 1.7320508, 0.0, gsl_lift1);
 }
 
 fn thread_runout(p: vec3<f32>, zTop: f32, zBottom: f32, outerR: f32) -> f32 {
   return max(0.0, 0.5 * min(min(zTop - p.z, p.z - zBottom), outerR - length(p.xy)));
 }
 
-fn thread_maleRelief(p: vec3<f32>, major: f32, pitchVal: f32, zTop: f32, zBottom: f32) -> f32 {
-  let outerR = major / 2.0 + thread_formDepth(pitchVal);
-  let innerR = major / 2.0 - 2.0 * thread_formDepth(pitchVal);
-  return -min(min(thread_profileDepth(p, pitchVal), thread_runout(p, zTop, zBottom, outerR)), max(0.0, length(p.xy) - innerR));
-}
-
-fn color_srgbToLinearChannel(s: f32) -> f32 {
-  return select(pow((s + 0.055) / 1.055, 2.4), s / 12.92, s <= 0.04045);
-}
-
-fn color_linearize(c: vec3<f32>) -> vec3<f32> {
-  return vec3<f32>(color_srgbToLinearChannel(c.x), color_srgbToLinearChannel(c.y), color_srgbToLinearChannel(c.z));
-}
-
-fn color_cbrt(x: f32) -> f32 {
-  return sign(x) * pow(abs(x), 0.33333334);
-}
-
-fn color_rgb2oklab(c: vec3<f32>) -> vec3<f32> {
-  let lin = color_linearize(c);
-  let l = dot(vec3<f32>(0.41222146, 0.53633255, 0.051445995), lin);
-  let l_ = color_cbrt(l);
-  let m = dot(vec3<f32>(0.2119035, 0.6806995, 0.10739696), lin);
-  let m_ = color_cbrt(m);
-  let s = dot(vec3<f32>(0.08830246, 0.28171885, 0.6299787), lin);
-  let s_ = color_cbrt(s);
-  let lms = vec3<f32>(l_, m_, s_);
-  return vec3<f32>(dot(vec3<f32>(0.21045426, 0.7936178, -0.004072047), lms), dot(vec3<f32>(1.9779985, -2.4285922, 0.4505937), lms), dot(vec3<f32>(0.025904037, 0.78277177, -0.80867577), lms));
+fn thread_maleRelief__lift1(p: vec3<f32>, pitchVal: f32, zTop: f32, zBottom: f32, gsl_lift1: f32, gsl_lift2: f32, gsl_lift3: f32) -> f32 {
+  return -min(min(thread_profileDepth__lift1(p, pitchVal, gsl_lift1), thread_runout(p, zTop, zBottom, gsl_lift2)), max(0.0, length(p.xy) - gsl_lift3));
 }
 
 fn color_linearToSrgbChannel(l: f32) -> f32 {
@@ -103,16 +73,14 @@ fn color_oklab2rgb(c: vec3<f32>) -> vec3<f32> {
   return color_gammaEncode(lin);
 }
 
-fn color_mixOklab(a: vec3<f32>, b: vec3<f32>, t: f32) -> vec3<f32> {
-  let la = color_rgb2oklab(a);
-  let lb = color_rgb2oklab(b);
-  return color_oklab2rgb(la + (lb - la) * t);
+fn color_mixOklab__lift2(t: f32, gsl_lift1: vec3<f32>, gsl_lift2: vec3<f32>) -> vec3<f32> {
+  return color_oklab2rgb(gsl_lift1 + gsl_lift2 * t);
 }
 
 fn gsl_remap_4(p: vec3<f32>) -> vec3<f32> {
   var gsl_simpleValue = vec3<f32>(0.77, 0.78, 0.78);
   if (gsl_simpleDetail > 0.0) {
-    gsl_simpleValue = mix(gsl_simpleValue, color_mixOklab(vec3<f32>(0.77, 0.78, 0.78), vec3<f32>(0.2695, 0.273, 0.273), clamp(-thread_maleRelief(p, 6.0, 1.0, 0.0, -20.0) / 0.5412659, 0.0, 1.0) * (1.0 - gsl_dispDrawn)), gsl_simpleDetail);
+    gsl_simpleValue = mix(gsl_simpleValue, color_mixOklab__lift2(clamp(-thread_maleRelief__lift1(p, 1.0, 0.0, -20.0, 0.5412659, 3.541266, 1.9174682) / 0.5412659, 0.0, 1.0) * (1.0 - gsl_dispDrawn), vec3<f32>(0.82735664, -0.0027006546, -0.00083093974), vec3<f32>(-0.43547302, 0.0015609469, 0.00048014338)), gsl_simpleDetail);
   }
   return gsl_simpleValue;
 }
@@ -122,7 +90,7 @@ fn gsl_remap_5(p: vec3<f32>) -> vec3<f32> {
   if (gsl_simpleDetail > 0.0) {
     let gsl_tmp_22 = 6.2831855 * p.z / 1.0;
     let gsl_tmp_21 = max(length(p.xy), 0.2);
-    gsl_simpleValue = mix(gsl_simpleValue, color_mixOklab(vec3<f32>(0.9621, 0.9654, 0.9658), vec3<f32>(0.336735, 0.33789, 0.33803), clamp(-(-min(max(0.5412659 - clamp((acos(clamp(cos(gsl_tmp_22) * p.x / gsl_tmp_21 + sin(gsl_tmp_22) * p.y / gsl_tmp_21, -1.0, 1.0)) / 3.1415927 * 0.5 - 0.0625) * 1.7320508, 0.0, 0.5412659), 0.0), max(0.0, 0.5 * min(min(8.0 - p.z, p.z - 0.0), 4.082532 - length(p.xy))))) / 0.5412659, 0.0, 1.0) * (1.0 - gsl_dispDrawn)), gsl_simpleDetail);
+    gsl_simpleValue = mix(gsl_simpleValue, color_mixOklab__lift2(clamp(-(-min(max(0.5412659 - clamp((acos(clamp(cos(gsl_tmp_22) * p.x / gsl_tmp_21 + sin(gsl_tmp_22) * p.y / gsl_tmp_21, -1.0, 1.0)) / 3.1415927 * 0.5 - 0.0625) * 1.7320508, 0.0, 0.5412659), 0.0), max(0.0, 0.5 * min(min(8.0 - p.z, p.z - 0.0), 4.082532 - length(p.xy))))) / 0.5412659, 0.0, 1.0) * (1.0 - gsl_dispDrawn), vec3<f32>(0.9730641, -0.0008192823, -0.0003939752), vec3<f32>(-0.5195752, 0.00047220706, 0.00022707127)), gsl_simpleDetail);
   }
   return gsl_simpleValue;
 }
@@ -132,7 +100,7 @@ fn gsl_remap_6(p: vec3<f32>) -> vec3<f32> {
   if (gsl_simpleDetail > 0.0) {
     let gsl_tmp_24 = 6.2831855 * p.z / 1.0;
     let gsl_tmp_23 = max(length(p.xy), 0.2);
-    gsl_simpleValue = mix(gsl_simpleValue, color_mixOklab(vec3<f32>(0.9621, 0.9654, 0.9658), vec3<f32>(0.336735, 0.33789, 0.33803), clamp(-(-min(max(0.5412659 - clamp((acos(clamp(cos(gsl_tmp_24) * p.x / gsl_tmp_23 + sin(gsl_tmp_24) * p.y / gsl_tmp_23, -1.0, 1.0)) / 3.1415927 * 0.5 - 0.0625) * 1.7320508, 0.0, 0.5412659), 0.0), max(0.0, 0.5 * min(min(8.0 - p.z, p.z - 0.0), 4.082532 - length(p.xy))))) / 0.5412659, 0.0, 1.0) * (1.0 - gsl_dispDrawn)), gsl_simpleDetail);
+    gsl_simpleValue = mix(gsl_simpleValue, color_mixOklab__lift2(clamp(-(-min(max(0.5412659 - clamp((acos(clamp(cos(gsl_tmp_24) * p.x / gsl_tmp_23 + sin(gsl_tmp_24) * p.y / gsl_tmp_23, -1.0, 1.0)) / 3.1415927 * 0.5 - 0.0625) * 1.7320508, 0.0, 0.5412659), 0.0), max(0.0, 0.5 * min(min(8.0 - p.z, p.z - 0.0), 4.082532 - length(p.xy))))) / 0.5412659, 0.0, 1.0) * (1.0 - gsl_dispDrawn), vec3<f32>(0.9730641, -0.0008192823, -0.0003939752), vec3<f32>(-0.5195752, 0.00047220706, 0.00022707127)), gsl_simpleDetail);
   }
   return gsl_simpleValue;
 }
@@ -140,21 +108,21 @@ fn gsl_remap_6(p: vec3<f32>) -> vec3<f32> {
 fn gsl_remap_7(p: vec3<f32>) -> vec3<f32> {
   var gsl_simpleValue = vec3<f32>(0.77, 0.78, 0.78);
   if (gsl_simpleDetail > 0.0) {
-    gsl_simpleValue = mix(gsl_simpleValue, color_mixOklab(vec3<f32>(0.77, 0.78, 0.78), vec3<f32>(0.2695, 0.273, 0.273), clamp(-thread_maleRelief(p, 6.0, 1.0, 0.0, -16.0) / 0.5412659, 0.0, 1.0) * (1.0 - gsl_dispDrawn)), gsl_simpleDetail);
+    gsl_simpleValue = mix(gsl_simpleValue, color_mixOklab__lift2(clamp(-thread_maleRelief__lift1(p, 1.0, 0.0, -16.0, 0.5412659, 3.541266, 1.9174682) / 0.5412659, 0.0, 1.0) * (1.0 - gsl_dispDrawn), vec3<f32>(0.82735664, -0.0027006546, -0.00083093974), vec3<f32>(-0.43547302, 0.0015609469, 0.00048014338)), gsl_simpleDetail);
   }
   return gsl_simpleValue;
 }
 
 fn gsl_remap_8(p: vec3<f32>) -> vec4<f32> {
-  return material_withDisplacement(mat4x4<f32>(vec4<f32>(0.45, 1.0, 1.5, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)), thread_maleRelief(p, 6.0, 1.0, 0.0, -20.0))[0];
+  return material_withDisplacement(mat4x4<f32>(vec4<f32>(0.45, 1.0, 1.5, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)), thread_maleRelief__lift1(p, 1.0, 0.0, -20.0, 0.5412659, 3.541266, 1.9174682))[0];
 }
 
 fn gsl_remap_9(p: vec3<f32>) -> vec4<f32> {
-  return material_withDisplacement(mat4x4<f32>(vec4<f32>(0.45, 1.0, 1.5, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)), thread_maleRelief(p, 6.0, 1.0, 0.0, -20.0))[1];
+  return material_withDisplacement(mat4x4<f32>(vec4<f32>(0.45, 1.0, 1.5, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)), thread_maleRelief__lift1(p, 1.0, 0.0, -20.0, 0.5412659, 3.541266, 1.9174682))[1];
 }
 
 fn gsl_remap_10(p: vec3<f32>) -> vec4<f32> {
-  return material_withDisplacement(mat4x4<f32>(vec4<f32>(0.45, 1.0, 1.5, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)), thread_maleRelief(p, 6.0, 1.0, 0.0, -20.0))[2];
+  return material_withDisplacement(mat4x4<f32>(vec4<f32>(0.45, 1.0, 1.5, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)), thread_maleRelief__lift1(p, 1.0, 0.0, -20.0, 0.5412659, 3.541266, 1.9174682))[2];
 }
 
 fn gsl_remap_11(p: vec3<f32>) -> vec4<f32> {
@@ -194,15 +162,15 @@ fn gsl_remap_16(p: vec3<f32>) -> vec4<f32> {
 }
 
 fn gsl_remap_17(p: vec3<f32>) -> vec4<f32> {
-  return material_withDisplacement(mat4x4<f32>(vec4<f32>(0.45, 1.0, 1.5, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)), thread_maleRelief(p, 6.0, 1.0, 0.0, -16.0))[0];
+  return material_withDisplacement(mat4x4<f32>(vec4<f32>(0.45, 1.0, 1.5, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)), thread_maleRelief__lift1(p, 1.0, 0.0, -16.0, 0.5412659, 3.541266, 1.9174682))[0];
 }
 
 fn gsl_remap_18(p: vec3<f32>) -> vec4<f32> {
-  return material_withDisplacement(mat4x4<f32>(vec4<f32>(0.45, 1.0, 1.5, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)), thread_maleRelief(p, 6.0, 1.0, 0.0, -16.0))[1];
+  return material_withDisplacement(mat4x4<f32>(vec4<f32>(0.45, 1.0, 1.5, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)), thread_maleRelief__lift1(p, 1.0, 0.0, -16.0, 0.5412659, 3.541266, 1.9174682))[1];
 }
 
 fn gsl_remap_19(p: vec3<f32>) -> vec4<f32> {
-  return material_withDisplacement(mat4x4<f32>(vec4<f32>(0.45, 1.0, 1.5, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)), thread_maleRelief(p, 6.0, 1.0, 0.0, -16.0))[2];
+  return material_withDisplacement(mat4x4<f32>(vec4<f32>(0.45, 1.0, 1.5, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)), thread_maleRelief__lift1(p, 1.0, 0.0, -16.0, 0.5412659, 3.541266, 1.9174682))[2];
 }
 
 fn builtin_intersectSharp(fields: vec3<f32>) -> f32 {
@@ -219,9 +187,8 @@ fn builtin_gcl_closure_intersectRound(fields: vec3<f32>) -> f32 {
   return builtin_intersectRound(fields, 0.0);
 }
 
-fn builtin_gcl_closure_boxCentered(p: vec3<f32>, center: vec3<f32>, size: vec3<f32>) -> f32 {
-  let halfSize = size * 0.5;
-  let d = abs(p - center) - halfSize;
+fn builtin_gcl_closure_boxCentered__lift1(p: vec3<f32>, center: vec3<f32>, gsl_lift1: vec3<f32>) -> f32 {
+  let d = abs(p - center) - gsl_lift1;
   let solid = builtin_gcl_closure_intersectRound(vec3<f32>(d.x, d.y, d.z));
   return solid;
 }

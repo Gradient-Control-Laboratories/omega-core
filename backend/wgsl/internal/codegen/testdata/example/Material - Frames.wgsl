@@ -18,8 +18,8 @@ fn builtin_axisAngle(p: vec3<f32>, center: vec3<f32>, direction: vec3<f32>) -> f
   return atan2(dot(d, t2), dot(d, t1));
 }
 
-fn builtin_cylinderCapped__u(p: vec3<f32>, pointA: vec3<f32>, pointB: vec3<f32>, radius: f32) -> f32 {
-  return builtin_axisAngle(p, pointA, pointB - pointA);
+fn builtin_cylinderCapped__u__lift1(p: vec3<f32>, pointA: vec3<f32>, pointB: vec3<f32>, radius: f32, gsl_lift1: vec3<f32>, gsl_lift2: f32, gsl_lift3: f32, gsl_lift4: f32, gsl_lift5: vec3<f32>) -> f32 {
+  return builtin_axisAngle(p, pointA, gsl_lift5);
 }
 
 fn builtin_sphere(p: vec3<f32>, center: vec3<f32>, radius: f32) -> f32 {
@@ -33,21 +33,19 @@ fn builtin_torus(p: vec3<f32>, majorRadius: f32, minorRadius: f32) -> f32 {
   return form;
 }
 
-fn gsl_remap(p: vec3<f32>, vector_dirZ: vec3<f32>, vector_dirX: vec3<f32>) -> f32 {
+fn gsl_remap(p: vec3<f32>) -> f32 {
   let gslCarry9 = builtin_torus(p, 4.0, 1.5);
   return gslCarry9;
 }
 
-fn builtin_cappedCylinderV(p: vec3<f32>, pointA: vec3<f32>, pointB: vec3<f32>, radius: f32) -> f32 {
+fn builtin_cappedCylinderV__lift1(p: vec3<f32>, pointA: vec3<f32>, radius: f32, gsl_lift1: vec3<f32>, gsl_lift2: f32, gsl_lift3: f32, gsl_lift4: f32) -> f32 {
   let pa = p - pointA;
-  let ba = pointB - pointA;
-  let paba = dot(pa, ba);
-  let baba = dot(ba, ba);
-  let across = length(pa - ba * paba / baba);
-  let along = (paba - baba * 0.5) / sqrt(baba);
-  let t = clamp(paba / baba, 0.0, 1.0);
-  let radialDistance = length(pa - ba * t) - radius;
-  let axialDistance = (abs(paba - baba * 0.5) - baba * 0.5) / sqrt(baba);
+  let paba = dot(pa, gsl_lift1);
+  let across = length(pa - gsl_lift1 * paba / gsl_lift2);
+  let along = (paba - gsl_lift3) / gsl_lift4;
+  let t = clamp(paba / gsl_lift2, 0.0, 1.0);
+  let radialDistance = length(pa - gsl_lift1 * t) - radius;
+  let axialDistance = (abs(paba - gsl_lift3) - gsl_lift3) / gsl_lift4;
   return select(across, along, radialDistance >= axialDistance);
 }
 
@@ -65,27 +63,25 @@ fn builtin_gcl_closure_intersectRound_3(fields: vec2<f32>) -> f32 {
   return builtin_intersectRound(fields, 0.0);
 }
 
-fn builtin_gcl_closure_cylinderCapped_3(p: vec3<f32>, pointA: vec3<f32>, pointB: vec3<f32>, radius: f32) -> f32 {
+fn builtin_gcl_closure_cylinderCapped_3__lift1(p: vec3<f32>, pointA: vec3<f32>, pointB: vec3<f32>, radius: f32, gsl_lift1: vec3<f32>, gsl_lift2: f32, gsl_lift3: f32, gsl_lift4: f32) -> f32 {
   let pa = p - pointA;
-  let ba = pointB - pointA;
-  let paba = dot(pa, ba);
-  let baba = dot(ba, ba);
-  let t = clamp(paba / baba, 0.0, 1.0);
-  let radialDistance = length(pa - ba * t) - radius;
-  let axialDistance = (abs(paba - baba * 0.5) - baba * 0.5) / sqrt(baba);
+  let paba = dot(pa, gsl_lift1);
+  let t = clamp(paba / gsl_lift2, 0.0, 1.0);
+  let radialDistance = length(pa - gsl_lift1 * t) - radius;
+  let axialDistance = (abs(paba - gsl_lift3) - gsl_lift3) / gsl_lift4;
   let form = builtin_gcl_closure_intersectRound_3(vec2<f32>(radialDistance, axialDistance));
   return form;
 }
 
-fn builtin_boxU(p: vec3<f32>, center: vec3<f32>, size: vec3<f32>) -> f32 {
+fn builtin_boxU__lift1(p: vec3<f32>, center: vec3<f32>, gsl_lift1: vec3<f32>) -> f32 {
   let q = p - center;
-  let d = abs(q) - size * 0.5;
+  let d = abs(q) - gsl_lift1;
   return select(select(q.x, q.z, d.y >= d.z), q.y, d.x >= max(d.y, d.z));
 }
 
-fn builtin_boxV(p: vec3<f32>, center: vec3<f32>, size: vec3<f32>) -> f32 {
+fn builtin_boxV__lift1(p: vec3<f32>, center: vec3<f32>, gsl_lift1: vec3<f32>) -> f32 {
   let q = p - center;
-  let d = abs(q) - size * 0.5;
+  let d = abs(q) - gsl_lift1;
   return select(select(q.y, q.x, d.y >= d.z), q.z, d.x >= max(d.y, d.z));
 }
 
@@ -103,26 +99,26 @@ fn builtin_gcl_closure_intersectRound_6(fields: vec3<f32>) -> f32 {
   return builtin_intersectRound_2(fields, 0.0);
 }
 
-fn builtin_gcl_closure_boxCentered_3(p: vec3<f32>, center: vec3<f32>, size: vec3<f32>) -> f32 {
-  let halfSize = size * 0.5;
-  let d = abs(p - center) - halfSize;
+fn builtin_gcl_closure_boxCentered_3__lift1(p: vec3<f32>, center: vec3<f32>, size: vec3<f32>, gsl_lift1: vec3<f32>) -> f32 {
+  let d = abs(p - center) - gsl_lift1;
   let solid = builtin_gcl_closure_intersectRound_6(vec3<f32>(d.x, d.y, d.z));
   return solid;
 }
 
-fn builtin_sphereAzimuth(p: vec3<f32>, center: vec3<f32>, pole: vec3<f32>, reference: vec3<f32>) -> f32 {
-  let d = p - center;
-  let n = normalize(pole);
-  let e1 = normalize(reference - n * dot(reference, n));
-  let e2 = cross(n, e1);
-  return atan2(dot(d, e2), dot(d, e1));
+fn builtin_gcl_closure_box_3__lift1(p: vec3<f32>, gsl_var_min: vec3<f32>, gsl_var_max: vec3<f32>, gsl_lift1: vec3<f32>, gsl_lift2: vec3<f32>, gsl_lift3: vec3<f32>) -> f32 {
+  let form = builtin_gcl_closure_boxCentered_3__lift1(p, gsl_lift1, gsl_lift2, gsl_lift3);
+  return form;
 }
 
-fn builtin_spherePolar(p: vec3<f32>, center: vec3<f32>, pole: vec3<f32>) -> f32 {
+fn builtin_sphereAzimuth__lift1(p: vec3<f32>, center: vec3<f32>, gsl_lift1: vec3<f32>, gsl_lift2: vec3<f32>) -> f32 {
   let d = p - center;
-  let n = normalize(pole);
-  let along = dot(d, n);
-  return atan2(length(d - n * along), along);
+  return atan2(dot(d, gsl_lift1), dot(d, gsl_lift2));
+}
+
+fn builtin_spherePolar__lift1(p: vec3<f32>, center: vec3<f32>, gsl_lift1: vec3<f32>) -> f32 {
+  let d = p - center;
+  let along = dot(d, gsl_lift1);
+  return atan2(length(d - gsl_lift1 * along), along);
 }
 
 fn material_withLay(m: mat4x4<f32>, direction: vec3<f32>, anisotropy: f32) -> mat4x4<f32> {
@@ -138,7 +134,7 @@ fn sdShape(p: vec3<f32>, time: f32) -> gsl_shape {
   if (gsl_vanishView.w <= 0.0 || gsl_partBox <= gsl_vanishView.w) {
     let gsl_partVanish = gsl_vanish(gsl_partLo, gsl_partHi);
     gsl_part = 1e10;
-    if (gsl_partVanish.x > 0.0) { gsl_part = builtin_gcl_closure_cylinderCapped_3(p, vec3<f32>(-15.0, 0.0, -6.0), vec3<f32>(-15.0, 0.0, 6.0), 4.0) + gsl_partVanish.y; }
+    if (gsl_partVanish.x > 0.0) { gsl_part = builtin_gcl_closure_cylinderCapped_3__lift1(p, vec3<f32>(-15.0, 0.0, -6.0), vec3<f32>(-15.0, 0.0, 6.0), 4.0, vec3<f32>(0.0, 0.0, 12.0), 144.0, 72.0, 12.0) + gsl_partVanish.y; }
     if (abs(gsl_part) < gsl_partNear.x) { gsl_partNear = vec3<f32>(abs(gsl_part), gsl_partVanish.zw); }
   }
   let turned = gsl_part;
@@ -149,7 +145,7 @@ fn sdShape(p: vec3<f32>, time: f32) -> gsl_shape {
   if (gsl_vanishView.w <= 0.0 || gsl_partBox_2 <= gsl_vanishView.w) {
     let gsl_partVanish_2 = gsl_vanish(gsl_partLo_2, gsl_partHi_2);
     gsl_part_2 = 1e10;
-    if (gsl_partVanish_2.x > 0.0) { gsl_part_2 = builtin_gcl_closure_cylinderCapped_3(p, vec3<f32>(-5.0, 0.0, -6.0), vec3<f32>(-5.0, 0.0, 6.0), 4.0) + gsl_partVanish_2.y; }
+    if (gsl_partVanish_2.x > 0.0) { gsl_part_2 = builtin_gcl_closure_cylinderCapped_3__lift1(p, vec3<f32>(-5.0, 0.0, -6.0), vec3<f32>(-5.0, 0.0, 6.0), 4.0, vec3<f32>(0.0, 0.0, 12.0), 144.0, 72.0, 12.0) + gsl_partVanish_2.y; }
     if (abs(gsl_part_2) < gsl_partNear.x) { gsl_partNear = vec3<f32>(abs(gsl_part_2), gsl_partVanish_2.zw); }
   }
   let brushed = gsl_part_2;
@@ -160,7 +156,7 @@ fn sdShape(p: vec3<f32>, time: f32) -> gsl_shape {
   if (gsl_vanishView.w <= 0.0 || gsl_partBox_3 <= gsl_vanishView.w) {
     let gsl_partVanish_3 = gsl_vanish(gsl_partLo_3, gsl_partHi_3);
     gsl_part_3 = 1e10;
-    if (gsl_partVanish_3.x > 0.0) { gsl_part_3 = builtin_gcl_closure_boxCentered_3(p, vec3<f32>(14.0, 0.0, 0.0) * 0.5, abs(vec3<f32>(8.0, 8.0, 8.0))) + gsl_partVanish_3.y; }
+    if (gsl_partVanish_3.x > 0.0) { gsl_part_3 = builtin_gcl_closure_box_3__lift1(p, vec3<f32>(3.0, -4.0, -4.0), vec3<f32>(11.0, 4.0, 4.0), vec3<f32>(7.0, 0.0, 0.0), vec3<f32>(8.0, 8.0, 8.0), vec3<f32>(4.0, 4.0, 4.0)) + gsl_partVanish_3.y; }
     if (abs(gsl_part_3) < gsl_partNear.x) { gsl_partNear = vec3<f32>(abs(gsl_part_3), gsl_partVanish_3.zw); }
   }
   let block = gsl_part_3;
@@ -175,9 +171,7 @@ fn sdShape(p: vec3<f32>, time: f32) -> gsl_shape {
     if (abs(gsl_part_4) < gsl_partNear.x) { gsl_partNear = vec3<f32>(abs(gsl_part_4), gsl_partVanish_4.zw); }
   }
   let ball = gsl_part_4;
-  let vector_dirZ = vec3<f32>(0.0, 0.0, 1.0);
-  let vector_dirX = vec3<f32>(1.0, 0.0, 0.0);
-  let ring = gsl_remap(p - vec3<f32>(33.0, 0.0, 0.0), vector_dirZ, vector_dirX);
+  let ring = gsl_remap(p - vec3<f32>(33.0, 0.0, 0.0));
   let gsl_s1 = gsl_shape(turned, 1u);
   let gsl_s2 = gsl_shape(brushed, 2u);
   let gsl_s3 = gsl_shape(block, 3u);

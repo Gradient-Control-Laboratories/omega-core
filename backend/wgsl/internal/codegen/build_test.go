@@ -61,7 +61,12 @@ func testBuildOne(t *testing.T, srcFile string) {
 }
 
 func runTestBuildOne(t *testing.T, srcFile string, src []byte) (*wgsl.Result, error) {
-	res, err := assembler.Assemble([]string{string(src)}, assembler.SourceManager(mockMgr))
+	return runTestBuildOneWith(t, srcFile, src)
+}
+
+// runTestBuildOneWith is runTestBuildOne with options for the assembler.
+func runTestBuildOneWith(t *testing.T, srcFile string, src []byte, opts ...assembler.Option) (*wgsl.Result, error) {
+	res, err := assembler.Assemble([]string{string(src)}, append([]assembler.Option{assembler.SourceManager(mockMgr)}, opts...)...)
 	if err != nil {
 		return nil, err
 	}

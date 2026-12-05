@@ -26,9 +26,9 @@ widget(r) {
 `
 
 // renderCarried assembles and renders src, failing the test on an error.
-func renderCarried(t *testing.T, src string) string {
+func renderCarried(t *testing.T, src string, opts ...assembler.Option) string {
 	t.Helper()
-	res, err := assembler.Assemble([]string{src}, assembler.SourceManager(mockMgr))
+	res, err := assembler.Assemble([]string{src}, append([]assembler.Option{assembler.SourceManager(mockMgr)}, opts...)...)
 	if err != nil {
 		t.Fatalf("assemble: %v", err)
 	}
@@ -131,7 +131,9 @@ func TestFastenerStandIns(t *testing.T) {
 		{"nut geometry", "fastener.nutThreaded(5.0)", true, "", true},
 		{"nut relief", "fastener.nut(5.0, steelMat, fastener.threadSin)", true, "thread_reliefColor", true},
 	} {
-		wgsl := renderCarried(t, "steelMat, steelColor = metal.steel();\nq = "+c.expr+";\nreturn q;")
+		// Without the parameter lift: it renames the functions this test looks for
+		// (to their kernels, f__liftN).
+		wgsl := renderCarried(t, "steelMat, steelColor = metal.steel();\nq = "+c.expr+";\nreturn q;", assembler.WithDisableParameterLift())
 		if n := strings.Count(fnBody(wgsl, "sdShape"), "gsl_simple("); n != 1 {
 			t.Errorf("%s: %d switches in sdShape, want the screw's one", c.name, n)
 		}

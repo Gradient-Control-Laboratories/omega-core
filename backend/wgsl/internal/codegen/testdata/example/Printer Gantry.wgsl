@@ -1,3 +1,10 @@
+fn builtin_gcl_closure_boxCentered(p: vec3<f32>, center: vec3<f32>, size: vec3<f32>) -> f32 {
+  let halfSize = size * 0.5;
+  let d = abs(p - center) - halfSize;
+  let solid = builtin_gcl_closure_intersectRound(vec3<f32>(d.x, d.y, d.z));
+  return solid;
+}
+
 fn builtin_gcl_closure_box(p: vec3<f32>, gsl_var_min: vec3<f32>, gsl_var_max: vec3<f32>) -> f32 {
   let center = (gsl_var_min + gsl_var_max) * 0.5;
   let size = abs(gsl_var_max - gsl_var_min);
@@ -118,9 +125,8 @@ fn builtin_gcl_closure_intersectRound(fields: vec3<f32>) -> f32 {
   return builtin_intersectRound(fields, 0.0);
 }
 
-fn builtin_gcl_closure_boxCentered(p: vec3<f32>, center: vec3<f32>, size: vec3<f32>) -> f32 {
-  let halfSize = size * 0.5;
-  let d = abs(p - center) - halfSize;
+fn builtin_gcl_closure_boxCentered__lift1(p: vec3<f32>, center: vec3<f32>, gsl_lift1: vec3<f32>) -> f32 {
+  let d = abs(p - center) - gsl_lift1;
   let solid = builtin_gcl_closure_intersectRound(vec3<f32>(d.x, d.y, d.z));
   return solid;
 }
@@ -268,7 +274,7 @@ fn sdShape(p: vec3<f32>, time: f32, gsl_param_32_28: f32, gsl_param_33_32: f32) 
   if (gsl_vanishView.w <= 0.0 || gsl_partBox_11 <= gsl_vanishView.w) {
     let gsl_partVanish_11 = gsl_vanish(gsl_partLo_11, gsl_partHi_11);
     gsl_part_11 = 1e10;
-    if (gsl_partVanish_11.x > 0.0) { gsl_part_11 = builtin_gcl_closure_boxCentered(p, vec3<f32>(-425.0, 0.0, -315.0) * 0.5, abs(vec3<f32>(5.0, 80.0, 85.0))) + gsl_partVanish_11.y; }
+    if (gsl_partVanish_11.x > 0.0) { gsl_part_11 = builtin_gcl_closure_boxCentered__lift1(p, vec3<f32>(-212.5, 0.0, -157.5), vec3<f32>(2.5, 40.0, 42.5)) + gsl_partVanish_11.y; }
     if (abs(gsl_part_11) < gsl_partNear.x) { gsl_partNear = vec3<f32>(abs(gsl_part_11), gsl_partVanish_11.zw); }
   }
   let lowPlateL = gsl_part_11;
@@ -279,7 +285,7 @@ fn sdShape(p: vec3<f32>, time: f32, gsl_param_32_28: f32, gsl_param_33_32: f32) 
   if (gsl_vanishView.w <= 0.0 || gsl_partBox_12 <= gsl_vanishView.w) {
     let gsl_partVanish_12 = gsl_vanish(gsl_partLo_12, gsl_partHi_12);
     gsl_part_12 = 1e10;
-    if (gsl_partVanish_12.x > 0.0) { gsl_part_12 = builtin_gcl_closure_boxCentered(p, vec3<f32>(425.0, 0.0, -315.0) * 0.5, abs(vec3<f32>(5.0, 80.0, 85.0))) + gsl_partVanish_12.y; }
+    if (gsl_partVanish_12.x > 0.0) { gsl_part_12 = builtin_gcl_closure_boxCentered__lift1(p, vec3<f32>(212.5, 0.0, -157.5), vec3<f32>(2.5, 40.0, 42.5)) + gsl_partVanish_12.y; }
     if (abs(gsl_part_12) < gsl_partNear.x) { gsl_partNear = vec3<f32>(abs(gsl_part_12), gsl_partVanish_12.zw); }
   }
   let lowPlateR = gsl_part_12;
@@ -290,7 +296,7 @@ fn sdShape(p: vec3<f32>, time: f32, gsl_param_32_28: f32, gsl_param_33_32: f32) 
   if (gsl_vanishView.w <= 0.0 || gsl_partBox_13 <= gsl_vanishView.w) {
     let gsl_partVanish_13 = gsl_vanish(gsl_partLo_13, gsl_partHi_13);
     gsl_part_13 = 1e10;
-    if (gsl_partVanish_13.x > 0.0) { gsl_part_13 = builtin_gcl_closure_boxCentered(p, vec3<f32>(-425.0, 0.0, 330.0) * 0.5, abs(vec3<f32>(5.0, 40.0, 70.0))) + gsl_partVanish_13.y; }
+    if (gsl_partVanish_13.x > 0.0) { gsl_part_13 = builtin_gcl_closure_boxCentered__lift1(p, vec3<f32>(-212.5, 0.0, 165.0), vec3<f32>(2.5, 20.0, 35.0)) + gsl_partVanish_13.y; }
     if (abs(gsl_part_13) < gsl_partNear.x) { gsl_partNear = vec3<f32>(abs(gsl_part_13), gsl_partVanish_13.zw); }
   }
   let topPlateL = gsl_part_13;
@@ -301,7 +307,7 @@ fn sdShape(p: vec3<f32>, time: f32, gsl_param_32_28: f32, gsl_param_33_32: f32) 
   if (gsl_vanishView.w <= 0.0 || gsl_partBox_14 <= gsl_vanishView.w) {
     let gsl_partVanish_14 = gsl_vanish(gsl_partLo_14, gsl_partHi_14);
     gsl_part_14 = 1e10;
-    if (gsl_partVanish_14.x > 0.0) { gsl_part_14 = builtin_gcl_closure_boxCentered(p, vec3<f32>(425.0, 0.0, 330.0) * 0.5, abs(vec3<f32>(5.0, 40.0, 70.0))) + gsl_partVanish_14.y; }
+    if (gsl_partVanish_14.x > 0.0) { gsl_part_14 = builtin_gcl_closure_boxCentered__lift1(p, vec3<f32>(212.5, 0.0, 165.0), vec3<f32>(2.5, 20.0, 35.0)) + gsl_partVanish_14.y; }
     if (abs(gsl_part_14) < gsl_partNear.x) { gsl_partNear = vec3<f32>(abs(gsl_part_14), gsl_partVanish_14.zw); }
   }
   let topPlateR = gsl_part_14;

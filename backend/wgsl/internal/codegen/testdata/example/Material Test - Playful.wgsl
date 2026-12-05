@@ -85,30 +85,6 @@ fn pattern_coverageLine(gsl_var_distance: f32, width: f32, noiseTex: texture_3d<
   return (1.0 - pattern_mask(gsl_var_distance, half, 0.25 * half, noiseTex)) * 0.5 * width / half;
 }
 
-fn color_srgbToLinearChannel(s: f32, noiseTex: texture_3d<f32>) -> f32 {
-  return select(pow((s + 0.055) / 1.055, 2.4), s / 12.92, s <= 0.04045);
-}
-
-fn color_linearize(c: vec3<f32>, noiseTex: texture_3d<f32>) -> vec3<f32> {
-  return vec3<f32>(color_srgbToLinearChannel(c.x, noiseTex), color_srgbToLinearChannel(c.y, noiseTex), color_srgbToLinearChannel(c.z, noiseTex));
-}
-
-fn color_cbrt(x: f32, noiseTex: texture_3d<f32>) -> f32 {
-  return sign(x) * pow(abs(x), 0.33333334);
-}
-
-fn color_rgb2oklab(c: vec3<f32>, noiseTex: texture_3d<f32>) -> vec3<f32> {
-  let lin = color_linearize(c, noiseTex);
-  let l = dot(vec3<f32>(0.41222146, 0.53633255, 0.051445995), lin);
-  let l_ = color_cbrt(l, noiseTex);
-  let m = dot(vec3<f32>(0.2119035, 0.6806995, 0.10739696), lin);
-  let m_ = color_cbrt(m, noiseTex);
-  let s = dot(vec3<f32>(0.08830246, 0.28171885, 0.6299787), lin);
-  let s_ = color_cbrt(s, noiseTex);
-  let lms = vec3<f32>(l_, m_, s_);
-  return vec3<f32>(dot(vec3<f32>(0.21045426, 0.7936178, -0.004072047), lms), dot(vec3<f32>(1.9779985, -2.4285922, 0.4505937), lms), dot(vec3<f32>(0.025904037, 0.78277177, -0.80867577), lms));
-}
-
 fn color_linearToSrgbChannel(l: f32, noiseTex: texture_3d<f32>) -> f32 {
   return select(1.055 * pow(l, 0.41666666) - 0.055, l * 12.92, l <= 0.0031308);
 }
@@ -129,22 +105,16 @@ fn color_oklab2rgb(c: vec3<f32>, noiseTex: texture_3d<f32>) -> vec3<f32> {
   return color_gammaEncode(lin, noiseTex);
 }
 
-fn color_mixOklab(a: vec3<f32>, b: vec3<f32>, t: f32, noiseTex: texture_3d<f32>) -> vec3<f32> {
-  let la = color_rgb2oklab(a, noiseTex);
-  let lb = color_rgb2oklab(b, noiseTex);
-  return color_oklab2rgb(la + (lb - la) * t, noiseTex);
+fn color_mixOklab__lift1(t: f32, gsl_lift1: vec3<f32>, gsl_lift2: vec3<f32>, noiseTex: texture_3d<f32>) -> vec3<f32> {
+  return color_oklab2rgb(gsl_lift1 + gsl_lift2 * t, noiseTex);
 }
 
-fn material_blend(a: mat4x4<f32>, b: mat4x4<f32>, t: f32, noiseTex: texture_3d<f32>) -> mat4x4<f32> {
-  return mat4x4<f32>(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t, a[3] + (b[3] - a[3]) * t);
+fn material_blend__lift1(a: mat4x4<f32>, t: f32, gsl_lift1: vec4<f32>, gsl_lift2: vec4<f32>, gsl_lift3: vec4<f32>, gsl_lift4: vec4<f32>, noiseTex: texture_3d<f32>) -> mat4x4<f32> {
+  return mat4x4<f32>(a[0] + gsl_lift1 * t, a[1] + gsl_lift2 * t, a[2] + gsl_lift3 * t, a[3] + gsl_lift4 * t);
 }
 
-fn playful_glitterShare(density: f32, noiseTex: texture_3d<f32>) -> f32 {
-  return 1.0 - exp(-4.18879 * density * density * density);
-}
-
-fn playful_glitterFlakes(f1: f32, flakeCellSize: f32, density: f32, noiseTex: texture_3d<f32>) -> f32 {
-  return pattern_fadeTo(pattern_coverageDisc(f1, density * flakeCellSize, noiseTex), playful_glitterShare(density, noiseTex), flakeCellSize, noiseTex);
+fn playful_glitterFlakes__lift1(f1: f32, flakeCellSize: f32, density: f32, gsl_lift1: f32, noiseTex: texture_3d<f32>) -> f32 {
+  return pattern_fadeTo(pattern_coverageDisc(f1, density * flakeCellSize, noiseTex), gsl_lift1, flakeCellSize, noiseTex);
 }
 
 fn sdShape(p: vec3<f32>, time: f32, noiseTex: texture_3d<f32>) -> gsl_shape {
@@ -192,11 +162,9 @@ fn gsl_colorField(p: vec3<f32>, time: f32, gsl_colorIdx: u32, noiseTex: texture_
   if (gsl_colorIdx == 1u) {
     var gsl_simpleValue = vec3<f32>(0.0032853691, 0.003285369, 0.003285368);
     if (gsl_simpleDetail > 0.0) {
-      let color_black = vec3<f32>(0.0, 0.0, 0.0);
-      let color_white = vec3<f32>(1.0, 1.0, 1.0);
       let gsl_tmp_1 = p / 1.0;
-      let gsl_tmp_2 = playful_glitterFlakes(gsl_cellularScan(gsl_tmp_1, 1, noiseTex).f1 * 1.0, 1.0, 0.25, noiseTex);
-      gsl_simpleValue = mix(gsl_simpleValue, color_mixOklab(color_black, color_white, gsl_tmp_2, noiseTex), gsl_simpleDetail);
+      let gsl_tmp_2 = playful_glitterFlakes__lift1(gsl_cellularScan(gsl_tmp_1, 1, noiseTex).f1 * 1.0, 1.0, 0.25, 0.06335398, noiseTex);
+      gsl_simpleValue = mix(gsl_simpleValue, color_mixOklab__lift1(gsl_tmp_2, vec3<f32>(0.0, 0.0, 0.0), vec3<f32>(1.0, 0.00000000008095291, 0.000000037273907), noiseTex), gsl_simpleDetail);
     }
     let glitterColor = gsl_simpleValue;
     return vec4<f32>(glitterColor, 1.0);
@@ -204,22 +172,18 @@ fn gsl_colorField(p: vec3<f32>, time: f32, gsl_colorIdx: u32, noiseTex: texture_
   if (gsl_colorIdx == 2u) {
     var gsl_simpleValue_2 = vec3<f32>(0.38857287, 0.38857284, 0.3885728);
     if (gsl_simpleDetail > 0.0) {
-      let color_white = vec3<f32>(1.0, 1.0, 1.0);
-      let color_black = vec3<f32>(0.0, 0.0, 0.0);
       let gsl_tmp_20 = pattern_squareWave(p.x, 20.0, noiseTex);
       let gsl_tmp_21 = pattern_squareWave(p.y, 20.0, noiseTex);
       let gsl_tmp_23 = gsl_tmp_20 + gsl_tmp_21 - 2.0 * gsl_tmp_20 * gsl_tmp_21;
       let gsl_tmp_22 = pattern_squareWave(p.z, 20.0, noiseTex);
-      gsl_simpleValue_2 = mix(gsl_simpleValue_2, color_mixOklab(color_white, color_black, gsl_tmp_23 + gsl_tmp_22 - 2.0 * gsl_tmp_23 * gsl_tmp_22, noiseTex), gsl_simpleDetail);
+      gsl_simpleValue_2 = mix(gsl_simpleValue_2, color_mixOklab__lift1(gsl_tmp_23 + gsl_tmp_22 - 2.0 * gsl_tmp_23 * gsl_tmp_22, vec3<f32>(1.0, 0.00000000008095291, 0.000000037273907), vec3<f32>(-1.0, -0.00000000008095291, -0.000000037273907), noiseTex), gsl_simpleDetail);
     }
     return vec4<f32>(gsl_simpleValue_2, 1.0);
   }
   if (gsl_colorIdx == 3u) {
     var gsl_simpleValue_3 = vec3<f32>(0.8056361, 0.8831174, 0.8809763);
     if (gsl_simpleDetail > 0.0) {
-      let color_white = vec3<f32>(1.0, 1.0, 1.0);
-      let color_teal = vec3<f32>(0.0, 0.5, 0.5);
-      gsl_simpleValue_3 = mix(gsl_simpleValue_3, color_mixOklab(color_white, color_teal, pattern_fadeTo(pattern_coverageLine(noise_cellularEdgesZBlend(p, 5.0, 2.5, noiseTex), 1.0, noiseTex), 0.228, 5.0, noiseTex), noiseTex), gsl_simpleDetail);
+      gsl_simpleValue_3 = mix(gsl_simpleValue_3, color_mixOklab__lift1(pattern_fadeTo(pattern_coverageLine(noise_cellularEdgesZBlend(p, 5.0, 2.5, noiseTex), 1.0, noiseTex), 0.228, 5.0, noiseTex), vec3<f32>(1.0, 0.00000000008095291, 0.000000037273907), vec3<f32>(-0.4584076, -0.08939449, -0.023567256), noiseTex), gsl_simpleDetail);
     }
     let skinColor = gsl_simpleValue_3;
     return vec4<f32>(skinColor, 1.0);
@@ -232,8 +196,8 @@ fn gsl_materialField(p: vec3<f32>, time: f32, gsl_materialIdx: u32, noiseTex: te
     var gsl_simpleValue_4 = mat4x4<f32>(material_polishedMetal[0] + (vec4<f32>(0.08, 1.0, 1.5, 0.0) - material_polishedMetal[0]) * 0.06335398, material_polishedMetal[1] + (vec4<f32>(0.0, 0.0, 0.0, 0.0) - material_polishedMetal[1]) * 0.06335398, material_polishedMetal[2] + (vec4<f32>(0.0, 0.0, 0.0, 0.0) - material_polishedMetal[2]) * 0.06335398, material_polishedMetal[3] + (vec4<f32>(0.0, 0.0, 0.0, 0.0) - material_polishedMetal[3]) * 0.06335398);
     if (gsl_simpleDetail > 0.0) {
       let gsl_tmp_1 = p / 1.0;
-      let gsl_tmp_2 = playful_glitterFlakes(gsl_cellularScan(gsl_tmp_1, 1, noiseTex).f1 * 1.0, 1.0, 0.25, noiseTex);
-      let gsl_simpleFull = material_blend(material_polishedMetal, mat4x4<f32>(vec4<f32>(0.08, 1.0, 1.5, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)), gsl_tmp_2, noiseTex);
+      let gsl_tmp_2 = playful_glitterFlakes__lift1(gsl_cellularScan(gsl_tmp_1, 1, noiseTex).f1 * 1.0, 1.0, 0.25, 0.06335398, noiseTex);
+      let gsl_simpleFull = material_blend__lift1(material_polishedMetal, gsl_tmp_2, vec4<f32>(0.08, 1.0, 1.5, 0.0) - material_polishedMetal[0], vec4<f32>(0.0, 0.0, 0.0, 0.0) - material_polishedMetal[1], vec4<f32>(0.0, 0.0, 0.0, 0.0) - material_polishedMetal[2], vec4<f32>(0.0, 0.0, 0.0, 0.0) - material_polishedMetal[3], noiseTex);
       gsl_simpleValue_4 = mat4x4<f32>(mix(gsl_simpleValue_4[0], gsl_simpleFull[0], gsl_simpleDetail), mix(gsl_simpleValue_4[1], gsl_simpleFull[1], gsl_simpleDetail), mix(gsl_simpleValue_4[2], gsl_simpleFull[2], gsl_simpleDetail), mix(gsl_simpleValue_4[3], gsl_simpleFull[3], gsl_simpleDetail));
     }
     let glitterMat = gsl_simpleValue_4;

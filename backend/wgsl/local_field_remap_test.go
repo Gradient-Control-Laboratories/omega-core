@@ -9,9 +9,9 @@ import (
 )
 
 // renderLocalRemap is the shader of src.
-func renderLocalRemap(t *testing.T, src string) string {
+func renderLocalRemap(t *testing.T, src string, opts ...assembler.Option) string {
 	t.Helper()
-	res, err := assembler.Assemble([]string{src})
+	res, err := assembler.Assemble([]string{src}, opts...)
 	if err != nil {
 		t.Fatalf("Assemble failed: %v", err)
 	}
@@ -46,6 +46,8 @@ func wgslFunction(shader, name string) string {
 // kept the call: the shader returned the box unturned, where the same two
 // lines at file level turned it.
 func TestTransformOfALocalFieldInsideAFunction(t *testing.T) {
+	// Without the parameter lift: lugsAt would become its kernel, lugsAt__lift1,
+	// and this looks for lugsAt kept as a function of its own.
 	shader := renderLocalRemap(t, `
 lugsAt(from, to, phase) {
   lugs = box([15.0, -4.0, from], [19.5, 4.0, to]);
@@ -54,7 +56,7 @@ lugsAt(from, to, phase) {
 }
 shift = sin(time);
 return unionSharp(lugsAt(0.0 + shift, 2.0 + shift, pi / 3.0), lugsAt(10.0, 12.0, 0.0));
-`)
+`, assembler.WithDisableParameterLift())
 	body := wgslFunction(shader, "lugsAt")
 	if body == "" {
 		t.Fatalf("lugsAt is no longer a function of its own, so this shader does not test the case:\n%s", shader)

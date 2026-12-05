@@ -11,6 +11,28 @@ fn domain_patternPolarXY(p: vec3<f32>, count: f32) -> vec3<f32> {
   return vec3<f32>(rad * cos(angmod), rad * sin(angmod), p.z);
 }
 
+fn gsl_drill_torxXY_remap(p: vec3<f32>, filletR: f32, major: f32, minor: f32) -> f32 {
+  let bite = length(vec2<f32>(p.x - (minor / 2.0 + filletR), p.y)) - filletR;
+  return bite;
+}
+
+fn drill_torxXY_2(p: vec3<f32>, major: f32, minor: f32, filletR: f32) -> f32 {
+  let bites = gsl_drill_torxXY_remap(domain_patternPolarXY(p, 6.0), filletR, major, minor);
+  return max(length(p.xy) - major / 2.0, -bites);
+}
+
+fn drill_torxXY(p: vec3<f32>, major: f32, minor: f32) -> f32 {
+  return drill_torxXY_2(p, major, minor, 0.4 * (major - minor));
+}
+
+fn drill_prismVoid(p: vec3<f32>, zTop: f32, section: f32, depth: f32) -> f32 {
+  return max(section, zTop - depth - p.z);
+}
+
+fn drill_torxAt(p: vec3<f32>, zTop: f32, major: f32, minor: f32, depth: f32) -> f32 {
+  return drill_prismVoid(p, zTop, drill_torxXY(p, major, minor), depth);
+}
+
 fn drill_hexXY(p: vec3<f32>, acrossFlats: f32) -> f32 {
   let h = acrossFlats / 2.0;
   return max(max(abs(p.x) - h, abs(0.5 * p.x + 0.8660254 * p.y) - h), abs(0.5 * p.x - 0.8660254 * p.y) - h);
@@ -21,7 +43,7 @@ fn drill_hexSocketAt(p: vec3<f32>, zTop: f32, acrossFlats: f32, depth: f32) -> f
 }
 
 fn gsl_remap(p: vec3<f32>) -> f32 {
-  let ph2 = drill_phillipsGauge(p, 0.0, 2.78 * (1.0 - clamp(sign(1.9999), 0.0, 1.0)) + 2.78 * (1.0 - clamp(sign(0.9999), 0.0, 1.0)) + 4.37 * (1.0 - clamp(sign(-0.0001), 0.0, 1.0)) + 6.74 * (1.0 - clamp(sign(0.9999), 0.0, 1.0)) + 8.34 * (1.0 - clamp(sign(1.9999), 0.0, 1.0)), 0.64 * (1.0 - clamp(sign(1.9999), 0.0, 1.0)) + 1.001 * (1.0 - clamp(sign(0.9999), 0.0, 1.0)) + 1.539 * (1.0 - clamp(sign(-0.0001), 0.0, 1.0)) + 2.497 * (1.0 - clamp(sign(0.9999), 0.0, 1.0)) + 3.574 * (1.0 - clamp(sign(1.9999), 0.0, 1.0)), 0.315 * (1.0 - clamp(sign(1.9999), 0.0, 1.0)) + 0.513 * (1.0 - clamp(sign(0.9999), 0.0, 1.0)) + 1.102 * (1.0 - clamp(sign(-0.0001), 0.0, 1.0)) + 2.098 * (1.0 - clamp(sign(0.9999), 0.0, 1.0)) + 2.738 * (1.0 - clamp(sign(1.9999), 0.0, 1.0)), 0.813 * (1.0 - clamp(sign(1.9999), 0.0, 1.0)) + 1.27 * (1.0 - clamp(sign(0.9999), 0.0, 1.0)) + 2.286 * (1.0 - clamp(sign(-0.0001), 0.0, 1.0)) + 3.81 * (1.0 - clamp(sign(0.9999), 0.0, 1.0)) + 5.08 * (1.0 - clamp(sign(1.9999), 0.0, 1.0)), 0.25 * (1.0 - clamp(sign(1.9999), 0.0, 1.0)) + 0.38 * (1.0 - clamp(sign(0.9999), 0.0, 1.0)) + 0.38 * (1.0 - clamp(sign(-0.0001), 0.0, 1.0)) + 0.38 * (1.0 - clamp(sign(0.9999), 0.0, 1.0)) + 0.38 * (1.0 - clamp(sign(1.9999), 0.0, 1.0)), radians(0.0 * (1.0 - clamp(sign(1.9999), 0.0, 1.0)) + 138.0 * (1.0 - clamp(sign(0.9999), 0.0, 1.0)) + 140.0 * (1.0 - clamp(sign(-0.0001), 0.0, 1.0)) + 146.0 * (1.0 - clamp(sign(0.9999), 0.0, 1.0)) + 153.0 * (1.0 - clamp(sign(1.9999), 0.0, 1.0))), radians(7.0 * (1.0 - clamp(sign(1.9999), 0.0, 1.0)) + 7.0 * (1.0 - clamp(sign(0.9999), 0.0, 1.0)) + 5.75 * (1.0 - clamp(sign(-0.0001), 0.0, 1.0)) + 5.75 * (1.0 - clamp(sign(0.9999), 0.0, 1.0)) + 7.0 * (1.0 - clamp(sign(1.9999), 0.0, 1.0))), 0.225 * (1.0 - clamp(sign(1.9999), 0.0, 1.0)) + 0.0 * (1.0 - clamp(sign(0.9999), 0.0, 1.0)) + 0.0 * (1.0 - clamp(sign(-0.0001), 0.0, 1.0)) + 0.0 * (1.0 - clamp(sign(0.9999), 0.0, 1.0)) + 0.0 * (1.0 - clamp(sign(1.9999), 0.0, 1.0)));
+  let ph2 = drill_phillipsGauge__lift1(p, 0.0, 4.37, 1.539, 1.102, 2.286, 0.38, 0.0, 0.99496853, 0.10018806, 0.34202015, 0.9396926, 0.2005476);
   return min(ph2, driver_insertShank(p, 4.37, 0.7));
 }
 
@@ -43,7 +65,7 @@ fn gsl_remap_4(p: vec3<f32>) -> f32 {
 }
 
 fn gsl_remap_5(p: vec3<f32>) -> f32 {
-  let t25 = max(drill_torxAt(p, 5.0, 0.9 * (1.0 - clamp(sign(23.9999), 0.0, 1.0)) + 1.0 * (1.0 - clamp(sign(22.9999), 0.0, 1.0)) + 1.2 * (1.0 - clamp(sign(21.9999), 0.0, 1.0)) + 1.35 * (1.0 - clamp(sign(20.9999), 0.0, 1.0)) + 1.5 * (1.0 - clamp(sign(19.9999), 0.0, 1.0)) + 1.75 * (1.0 - clamp(sign(18.9999), 0.0, 1.0)) + 2.1 * (1.0 - clamp(sign(17.9999), 0.0, 1.0)) + 2.4 * (1.0 - clamp(sign(16.9999), 0.0, 1.0)) + 2.6 * (1.0 - clamp(sign(15.9999), 0.0, 1.0)) + 2.8 * (1.0 - clamp(sign(14.9999), 0.0, 1.0)) + 3.35 * (1.0 - clamp(sign(9.9999), 0.0, 1.0)) + 3.95 * (1.0 - clamp(sign(4.9999), 0.0, 1.0)) + 4.5 * (1.0 - clamp(sign(-0.0001), 0.0, 1.0)) + 5.1 * (1.0 - clamp(sign(1.9999), 0.0, 1.0)) + 5.6 * (1.0 - clamp(sign(4.9999), 0.0, 1.0)) + 6.75 * (1.0 - clamp(sign(14.9999), 0.0, 1.0)) + 7.93 * (1.0 - clamp(sign(19.9999), 0.0, 1.0)) + 8.95 * (1.0 - clamp(sign(24.9999), 0.0, 1.0)) + 11.35 * (1.0 - clamp(sign(29.9999), 0.0, 1.0)) + 13.45 * (1.0 - clamp(sign(34.9999), 0.0, 1.0)) + 15.7 * (1.0 - clamp(sign(44.9999), 0.0, 1.0)) + 17.75 * (1.0 - clamp(sign(54.9999), 0.0, 1.0)) + 20.2 * (1.0 - clamp(sign(64.9999), 0.0, 1.0)) + 22.4 * (1.0 - clamp(sign(74.9999), 0.0, 1.0)), 0.6 * (1.0 - clamp(sign(23.9999), 0.0, 1.0)) + 0.7 * (1.0 - clamp(sign(22.9999), 0.0, 1.0)) + 0.85 * (1.0 - clamp(sign(21.9999), 0.0, 1.0)) + 1.0 * (1.0 - clamp(sign(20.9999), 0.0, 1.0)) + 1.1 * (1.0 - clamp(sign(19.9999), 0.0, 1.0)) + 1.27 * (1.0 - clamp(sign(18.9999), 0.0, 1.0)) + 1.5 * (1.0 - clamp(sign(17.9999), 0.0, 1.0)) + 1.75 * (1.0 - clamp(sign(16.9999), 0.0, 1.0)) + 1.9 * (1.0 - clamp(sign(15.9999), 0.0, 1.0)) + 2.05 * (1.0 - clamp(sign(14.9999), 0.0, 1.0)) + 2.4 * (1.0 - clamp(sign(9.9999), 0.0, 1.0)) + 2.85 * (1.0 - clamp(sign(4.9999), 0.0, 1.0)) + 3.25 * (1.0 - clamp(sign(-0.0001), 0.0, 1.0)) + 3.68 * (1.0 - clamp(sign(1.9999), 0.0, 1.0)) + 4.05 * (1.0 - clamp(sign(4.9999), 0.0, 1.0)) + 4.85 * (1.0 - clamp(sign(14.9999), 0.0, 1.0)) + 5.64 * (1.0 - clamp(sign(19.9999), 0.0, 1.0)) + 6.45 * (1.0 - clamp(sign(24.9999), 0.0, 1.0)) + 8.05 * (1.0 - clamp(sign(29.9999), 0.0, 1.0)) + 9.6 * (1.0 - clamp(sign(34.9999), 0.0, 1.0)) + 11.2 * (1.0 - clamp(sign(44.9999), 0.0, 1.0)) + 12.8 * (1.0 - clamp(sign(54.9999), 0.0, 1.0)) + 14.4 * (1.0 - clamp(sign(64.9999), 0.0, 1.0)) + 16.0 * (1.0 - clamp(sign(74.9999), 0.0, 1.0)), 5.0), p.z - 5.0);
+  let t25 = driver_torxTip__lift1(p, 5.0, 4.5, 3.25);
   return min(t25, driver_insertShank(p, 5.0, 1.6));
 }
 
@@ -79,7 +101,7 @@ fn gsl_remap_12(p: vec3<f32>) -> f32 {
 }
 
 fn gsl_remap_13(p: vec3<f32>) -> f32 {
-  let ph2 = drill_phillipsGauge(p, 0.0, 2.78 * (1.0 - clamp(sign(1.9999), 0.0, 1.0)) + 2.78 * (1.0 - clamp(sign(0.9999), 0.0, 1.0)) + 4.37 * (1.0 - clamp(sign(-0.0001), 0.0, 1.0)) + 6.74 * (1.0 - clamp(sign(0.9999), 0.0, 1.0)) + 8.34 * (1.0 - clamp(sign(1.9999), 0.0, 1.0)), 0.64 * (1.0 - clamp(sign(1.9999), 0.0, 1.0)) + 1.001 * (1.0 - clamp(sign(0.9999), 0.0, 1.0)) + 1.539 * (1.0 - clamp(sign(-0.0001), 0.0, 1.0)) + 2.497 * (1.0 - clamp(sign(0.9999), 0.0, 1.0)) + 3.574 * (1.0 - clamp(sign(1.9999), 0.0, 1.0)), 0.315 * (1.0 - clamp(sign(1.9999), 0.0, 1.0)) + 0.513 * (1.0 - clamp(sign(0.9999), 0.0, 1.0)) + 1.102 * (1.0 - clamp(sign(-0.0001), 0.0, 1.0)) + 2.098 * (1.0 - clamp(sign(0.9999), 0.0, 1.0)) + 2.738 * (1.0 - clamp(sign(1.9999), 0.0, 1.0)), 0.813 * (1.0 - clamp(sign(1.9999), 0.0, 1.0)) + 1.27 * (1.0 - clamp(sign(0.9999), 0.0, 1.0)) + 2.286 * (1.0 - clamp(sign(-0.0001), 0.0, 1.0)) + 3.81 * (1.0 - clamp(sign(0.9999), 0.0, 1.0)) + 5.08 * (1.0 - clamp(sign(1.9999), 0.0, 1.0)), 0.25 * (1.0 - clamp(sign(1.9999), 0.0, 1.0)) + 0.38 * (1.0 - clamp(sign(0.9999), 0.0, 1.0)) + 0.38 * (1.0 - clamp(sign(-0.0001), 0.0, 1.0)) + 0.38 * (1.0 - clamp(sign(0.9999), 0.0, 1.0)) + 0.38 * (1.0 - clamp(sign(1.9999), 0.0, 1.0)), radians(0.0 * (1.0 - clamp(sign(1.9999), 0.0, 1.0)) + 138.0 * (1.0 - clamp(sign(0.9999), 0.0, 1.0)) + 140.0 * (1.0 - clamp(sign(-0.0001), 0.0, 1.0)) + 146.0 * (1.0 - clamp(sign(0.9999), 0.0, 1.0)) + 153.0 * (1.0 - clamp(sign(1.9999), 0.0, 1.0))), radians(7.0 * (1.0 - clamp(sign(1.9999), 0.0, 1.0)) + 7.0 * (1.0 - clamp(sign(0.9999), 0.0, 1.0)) + 5.75 * (1.0 - clamp(sign(-0.0001), 0.0, 1.0)) + 5.75 * (1.0 - clamp(sign(0.9999), 0.0, 1.0)) + 7.0 * (1.0 - clamp(sign(1.9999), 0.0, 1.0))), 0.225 * (1.0 - clamp(sign(1.9999), 0.0, 1.0)) + 0.0 * (1.0 - clamp(sign(0.9999), 0.0, 1.0)) + 0.0 * (1.0 - clamp(sign(-0.0001), 0.0, 1.0)) + 0.0 * (1.0 - clamp(sign(0.9999), 0.0, 1.0)) + 0.0 * (1.0 - clamp(sign(1.9999), 0.0, 1.0)));
+  let ph2 = drill_phillipsGauge__lift1(p, 0.0, 4.37, 1.539, 1.102, 2.286, 0.38, 0.0, 0.99496853, 0.10018806, 0.34202015, 0.9396926, 0.2005476);
   return min(ph2, driver_powerShank(p, 4.37, 0.7));
 }
 
@@ -101,7 +123,7 @@ fn gsl_remap_16(p: vec3<f32>) -> f32 {
 }
 
 fn gsl_remap_17(p: vec3<f32>) -> f32 {
-  let t25 = max(drill_torxAt(p, 5.0, 0.9 * (1.0 - clamp(sign(23.9999), 0.0, 1.0)) + 1.0 * (1.0 - clamp(sign(22.9999), 0.0, 1.0)) + 1.2 * (1.0 - clamp(sign(21.9999), 0.0, 1.0)) + 1.35 * (1.0 - clamp(sign(20.9999), 0.0, 1.0)) + 1.5 * (1.0 - clamp(sign(19.9999), 0.0, 1.0)) + 1.75 * (1.0 - clamp(sign(18.9999), 0.0, 1.0)) + 2.1 * (1.0 - clamp(sign(17.9999), 0.0, 1.0)) + 2.4 * (1.0 - clamp(sign(16.9999), 0.0, 1.0)) + 2.6 * (1.0 - clamp(sign(15.9999), 0.0, 1.0)) + 2.8 * (1.0 - clamp(sign(14.9999), 0.0, 1.0)) + 3.35 * (1.0 - clamp(sign(9.9999), 0.0, 1.0)) + 3.95 * (1.0 - clamp(sign(4.9999), 0.0, 1.0)) + 4.5 * (1.0 - clamp(sign(-0.0001), 0.0, 1.0)) + 5.1 * (1.0 - clamp(sign(1.9999), 0.0, 1.0)) + 5.6 * (1.0 - clamp(sign(4.9999), 0.0, 1.0)) + 6.75 * (1.0 - clamp(sign(14.9999), 0.0, 1.0)) + 7.93 * (1.0 - clamp(sign(19.9999), 0.0, 1.0)) + 8.95 * (1.0 - clamp(sign(24.9999), 0.0, 1.0)) + 11.35 * (1.0 - clamp(sign(29.9999), 0.0, 1.0)) + 13.45 * (1.0 - clamp(sign(34.9999), 0.0, 1.0)) + 15.7 * (1.0 - clamp(sign(44.9999), 0.0, 1.0)) + 17.75 * (1.0 - clamp(sign(54.9999), 0.0, 1.0)) + 20.2 * (1.0 - clamp(sign(64.9999), 0.0, 1.0)) + 22.4 * (1.0 - clamp(sign(74.9999), 0.0, 1.0)), 0.6 * (1.0 - clamp(sign(23.9999), 0.0, 1.0)) + 0.7 * (1.0 - clamp(sign(22.9999), 0.0, 1.0)) + 0.85 * (1.0 - clamp(sign(21.9999), 0.0, 1.0)) + 1.0 * (1.0 - clamp(sign(20.9999), 0.0, 1.0)) + 1.1 * (1.0 - clamp(sign(19.9999), 0.0, 1.0)) + 1.27 * (1.0 - clamp(sign(18.9999), 0.0, 1.0)) + 1.5 * (1.0 - clamp(sign(17.9999), 0.0, 1.0)) + 1.75 * (1.0 - clamp(sign(16.9999), 0.0, 1.0)) + 1.9 * (1.0 - clamp(sign(15.9999), 0.0, 1.0)) + 2.05 * (1.0 - clamp(sign(14.9999), 0.0, 1.0)) + 2.4 * (1.0 - clamp(sign(9.9999), 0.0, 1.0)) + 2.85 * (1.0 - clamp(sign(4.9999), 0.0, 1.0)) + 3.25 * (1.0 - clamp(sign(-0.0001), 0.0, 1.0)) + 3.68 * (1.0 - clamp(sign(1.9999), 0.0, 1.0)) + 4.05 * (1.0 - clamp(sign(4.9999), 0.0, 1.0)) + 4.85 * (1.0 - clamp(sign(14.9999), 0.0, 1.0)) + 5.64 * (1.0 - clamp(sign(19.9999), 0.0, 1.0)) + 6.45 * (1.0 - clamp(sign(24.9999), 0.0, 1.0)) + 8.05 * (1.0 - clamp(sign(29.9999), 0.0, 1.0)) + 9.6 * (1.0 - clamp(sign(34.9999), 0.0, 1.0)) + 11.2 * (1.0 - clamp(sign(44.9999), 0.0, 1.0)) + 12.8 * (1.0 - clamp(sign(54.9999), 0.0, 1.0)) + 14.4 * (1.0 - clamp(sign(64.9999), 0.0, 1.0)) + 16.0 * (1.0 - clamp(sign(74.9999), 0.0, 1.0)), 5.0), p.z - 5.0);
+  let t25 = driver_torxTip__lift1(p, 5.0, 4.5, 3.25);
   return min(t25, driver_powerShank(p, 5.0, 1.6));
 }
 
@@ -137,7 +159,7 @@ fn gsl_remap_24(p: vec3<f32>) -> f32 {
 }
 
 fn gsl_remap_25(p: vec3<f32>) -> f32 {
-  return min(drill_phillipsGauge(p, 0.0, 2.78 * (1.0 - clamp(sign(-0.0001), 0.0, 1.0)) + 2.78 * (1.0 - clamp(sign(0.9999), 0.0, 1.0)) + 4.37 * (1.0 - clamp(sign(1.9999), 0.0, 1.0)) + 6.74 * (1.0 - clamp(sign(2.9999), 0.0, 1.0)) + 8.34 * (1.0 - clamp(sign(3.9999), 0.0, 1.0)), 0.64 * (1.0 - clamp(sign(-0.0001), 0.0, 1.0)) + 1.001 * (1.0 - clamp(sign(0.9999), 0.0, 1.0)) + 1.539 * (1.0 - clamp(sign(1.9999), 0.0, 1.0)) + 2.497 * (1.0 - clamp(sign(2.9999), 0.0, 1.0)) + 3.574 * (1.0 - clamp(sign(3.9999), 0.0, 1.0)), 0.315 * (1.0 - clamp(sign(-0.0001), 0.0, 1.0)) + 0.513 * (1.0 - clamp(sign(0.9999), 0.0, 1.0)) + 1.102 * (1.0 - clamp(sign(1.9999), 0.0, 1.0)) + 2.098 * (1.0 - clamp(sign(2.9999), 0.0, 1.0)) + 2.738 * (1.0 - clamp(sign(3.9999), 0.0, 1.0)), 0.813 * (1.0 - clamp(sign(-0.0001), 0.0, 1.0)) + 1.27 * (1.0 - clamp(sign(0.9999), 0.0, 1.0)) + 2.286 * (1.0 - clamp(sign(1.9999), 0.0, 1.0)) + 3.81 * (1.0 - clamp(sign(2.9999), 0.0, 1.0)) + 5.08 * (1.0 - clamp(sign(3.9999), 0.0, 1.0)), 0.25 * (1.0 - clamp(sign(-0.0001), 0.0, 1.0)) + 0.38 * (1.0 - clamp(sign(0.9999), 0.0, 1.0)) + 0.38 * (1.0 - clamp(sign(1.9999), 0.0, 1.0)) + 0.38 * (1.0 - clamp(sign(2.9999), 0.0, 1.0)) + 0.38 * (1.0 - clamp(sign(3.9999), 0.0, 1.0)), radians(0.0 * (1.0 - clamp(sign(-0.0001), 0.0, 1.0)) + 138.0 * (1.0 - clamp(sign(0.9999), 0.0, 1.0)) + 140.0 * (1.0 - clamp(sign(1.9999), 0.0, 1.0)) + 146.0 * (1.0 - clamp(sign(2.9999), 0.0, 1.0)) + 153.0 * (1.0 - clamp(sign(3.9999), 0.0, 1.0))), radians(7.0 * (1.0 - clamp(sign(-0.0001), 0.0, 1.0)) + 7.0 * (1.0 - clamp(sign(0.9999), 0.0, 1.0)) + 5.75 * (1.0 - clamp(sign(1.9999), 0.0, 1.0)) + 5.75 * (1.0 - clamp(sign(2.9999), 0.0, 1.0)) + 7.0 * (1.0 - clamp(sign(3.9999), 0.0, 1.0))), 0.225 * (1.0 - clamp(sign(-0.0001), 0.0, 1.0)) + 0.0 * (1.0 - clamp(sign(0.9999), 0.0, 1.0)) + 0.0 * (1.0 - clamp(sign(1.9999), 0.0, 1.0)) + 0.0 * (1.0 - clamp(sign(2.9999), 0.0, 1.0)) + 0.0 * (1.0 - clamp(sign(3.9999), 0.0, 1.0))), driver_microShank(p, 2.78, 0.3));
+  return min(driver_phillipsTip__lift1__lift1(p, 2.78, 0.64, 0.315, 0.813, 0.25, 0.225, 0.99254614, 0.12186934, 1.0, 0.0, 1.5697465), driver_microShank(p, 2.78, 0.3));
 }
 
 fn gsl_remap_26(p: vec3<f32>) -> f32 {
@@ -145,7 +167,7 @@ fn gsl_remap_26(p: vec3<f32>) -> f32 {
 }
 
 fn gsl_remap_27(p: vec3<f32>) -> f32 {
-  return min(drill_phillipsGauge(p, 0.0, 2.78 * (1.0 - clamp(sign(0.9999), 0.0, 1.0)) + 2.78 * (1.0 - clamp(sign(-0.0001), 0.0, 1.0)) + 4.37 * (1.0 - clamp(sign(0.9999), 0.0, 1.0)) + 6.74 * (1.0 - clamp(sign(1.9999), 0.0, 1.0)) + 8.34 * (1.0 - clamp(sign(2.9999), 0.0, 1.0)), 0.64 * (1.0 - clamp(sign(0.9999), 0.0, 1.0)) + 1.001 * (1.0 - clamp(sign(-0.0001), 0.0, 1.0)) + 1.539 * (1.0 - clamp(sign(0.9999), 0.0, 1.0)) + 2.497 * (1.0 - clamp(sign(1.9999), 0.0, 1.0)) + 3.574 * (1.0 - clamp(sign(2.9999), 0.0, 1.0)), 0.315 * (1.0 - clamp(sign(0.9999), 0.0, 1.0)) + 0.513 * (1.0 - clamp(sign(-0.0001), 0.0, 1.0)) + 1.102 * (1.0 - clamp(sign(0.9999), 0.0, 1.0)) + 2.098 * (1.0 - clamp(sign(1.9999), 0.0, 1.0)) + 2.738 * (1.0 - clamp(sign(2.9999), 0.0, 1.0)), 0.813 * (1.0 - clamp(sign(0.9999), 0.0, 1.0)) + 1.27 * (1.0 - clamp(sign(-0.0001), 0.0, 1.0)) + 2.286 * (1.0 - clamp(sign(0.9999), 0.0, 1.0)) + 3.81 * (1.0 - clamp(sign(1.9999), 0.0, 1.0)) + 5.08 * (1.0 - clamp(sign(2.9999), 0.0, 1.0)), 0.25 * (1.0 - clamp(sign(0.9999), 0.0, 1.0)) + 0.38 * (1.0 - clamp(sign(-0.0001), 0.0, 1.0)) + 0.38 * (1.0 - clamp(sign(0.9999), 0.0, 1.0)) + 0.38 * (1.0 - clamp(sign(1.9999), 0.0, 1.0)) + 0.38 * (1.0 - clamp(sign(2.9999), 0.0, 1.0)), radians(0.0 * (1.0 - clamp(sign(0.9999), 0.0, 1.0)) + 138.0 * (1.0 - clamp(sign(-0.0001), 0.0, 1.0)) + 140.0 * (1.0 - clamp(sign(0.9999), 0.0, 1.0)) + 146.0 * (1.0 - clamp(sign(1.9999), 0.0, 1.0)) + 153.0 * (1.0 - clamp(sign(2.9999), 0.0, 1.0))), radians(7.0 * (1.0 - clamp(sign(0.9999), 0.0, 1.0)) + 7.0 * (1.0 - clamp(sign(-0.0001), 0.0, 1.0)) + 5.75 * (1.0 - clamp(sign(0.9999), 0.0, 1.0)) + 5.75 * (1.0 - clamp(sign(1.9999), 0.0, 1.0)) + 7.0 * (1.0 - clamp(sign(2.9999), 0.0, 1.0))), 0.225 * (1.0 - clamp(sign(0.9999), 0.0, 1.0)) + 0.0 * (1.0 - clamp(sign(-0.0001), 0.0, 1.0)) + 0.0 * (1.0 - clamp(sign(0.9999), 0.0, 1.0)) + 0.0 * (1.0 - clamp(sign(1.9999), 0.0, 1.0)) + 0.0 * (1.0 - clamp(sign(2.9999), 0.0, 1.0))), driver_microShank(p, 2.78, 0.45));
+  return min(driver_phillipsTip__lift1__lift1(p, 2.78, 1.001, 0.513, 1.27, 0.38, 0.0, 0.99254614, 0.12186934, 0.35836795, 0.9335804, 0.09846112), driver_microShank(p, 2.78, 0.45));
 }
 
 fn gsl_remap_28(p: vec3<f32>) -> f32 {
@@ -153,7 +175,7 @@ fn gsl_remap_28(p: vec3<f32>) -> f32 {
 }
 
 fn gsl_remap_29(p: vec3<f32>) -> f32 {
-  return min(max(drill_torxAt(p, 3.0, 0.9 * (1.0 - clamp(sign(4.9999), 0.0, 1.0)) + 1.0 * (1.0 - clamp(sign(3.9999), 0.0, 1.0)) + 1.2 * (1.0 - clamp(sign(2.9999), 0.0, 1.0)) + 1.35 * (1.0 - clamp(sign(1.9999), 0.0, 1.0)) + 1.5 * (1.0 - clamp(sign(0.9999), 0.0, 1.0)) + 1.75 * (1.0 - clamp(sign(-0.0001), 0.0, 1.0)) + 2.1 * (1.0 - clamp(sign(0.9999), 0.0, 1.0)) + 2.4 * (1.0 - clamp(sign(1.9999), 0.0, 1.0)) + 2.6 * (1.0 - clamp(sign(2.9999), 0.0, 1.0)) + 2.8 * (1.0 - clamp(sign(3.9999), 0.0, 1.0)) + 3.35 * (1.0 - clamp(sign(8.9999), 0.0, 1.0)) + 3.95 * (1.0 - clamp(sign(13.9999), 0.0, 1.0)) + 4.5 * (1.0 - clamp(sign(18.9999), 0.0, 1.0)) + 5.1 * (1.0 - clamp(sign(20.9999), 0.0, 1.0)) + 5.6 * (1.0 - clamp(sign(23.9999), 0.0, 1.0)) + 6.75 * (1.0 - clamp(sign(33.9999), 0.0, 1.0)) + 7.93 * (1.0 - clamp(sign(38.9999), 0.0, 1.0)) + 8.95 * (1.0 - clamp(sign(43.9999), 0.0, 1.0)) + 11.35 * (1.0 - clamp(sign(48.9999), 0.0, 1.0)) + 13.45 * (1.0 - clamp(sign(53.9999), 0.0, 1.0)) + 15.7 * (1.0 - clamp(sign(63.9999), 0.0, 1.0)) + 17.75 * (1.0 - clamp(sign(73.9999), 0.0, 1.0)) + 20.2 * (1.0 - clamp(sign(83.9999), 0.0, 1.0)) + 22.4 * (1.0 - clamp(sign(93.9999), 0.0, 1.0)), 0.6 * (1.0 - clamp(sign(4.9999), 0.0, 1.0)) + 0.7 * (1.0 - clamp(sign(3.9999), 0.0, 1.0)) + 0.85 * (1.0 - clamp(sign(2.9999), 0.0, 1.0)) + 1.0 * (1.0 - clamp(sign(1.9999), 0.0, 1.0)) + 1.1 * (1.0 - clamp(sign(0.9999), 0.0, 1.0)) + 1.27 * (1.0 - clamp(sign(-0.0001), 0.0, 1.0)) + 1.5 * (1.0 - clamp(sign(0.9999), 0.0, 1.0)) + 1.75 * (1.0 - clamp(sign(1.9999), 0.0, 1.0)) + 1.9 * (1.0 - clamp(sign(2.9999), 0.0, 1.0)) + 2.05 * (1.0 - clamp(sign(3.9999), 0.0, 1.0)) + 2.4 * (1.0 - clamp(sign(8.9999), 0.0, 1.0)) + 2.85 * (1.0 - clamp(sign(13.9999), 0.0, 1.0)) + 3.25 * (1.0 - clamp(sign(18.9999), 0.0, 1.0)) + 3.68 * (1.0 - clamp(sign(20.9999), 0.0, 1.0)) + 4.05 * (1.0 - clamp(sign(23.9999), 0.0, 1.0)) + 4.85 * (1.0 - clamp(sign(33.9999), 0.0, 1.0)) + 5.64 * (1.0 - clamp(sign(38.9999), 0.0, 1.0)) + 6.45 * (1.0 - clamp(sign(43.9999), 0.0, 1.0)) + 8.05 * (1.0 - clamp(sign(48.9999), 0.0, 1.0)) + 9.6 * (1.0 - clamp(sign(53.9999), 0.0, 1.0)) + 11.2 * (1.0 - clamp(sign(63.9999), 0.0, 1.0)) + 12.8 * (1.0 - clamp(sign(73.9999), 0.0, 1.0)) + 14.4 * (1.0 - clamp(sign(83.9999), 0.0, 1.0)) + 16.0 * (1.0 - clamp(sign(93.9999), 0.0, 1.0)), 3.0), p.z - 3.0), driver_microShank(p, 3.0, 0.6));
+  return min(driver_torxTip__lift1(p, 3.0, 1.75, 1.27), driver_microShank(p, 3.0, 0.6));
 }
 
 fn gsl_remap_30(p: vec3<f32>) -> f32 {
@@ -161,7 +183,7 @@ fn gsl_remap_30(p: vec3<f32>) -> f32 {
 }
 
 fn gsl_remap_31(p: vec3<f32>) -> f32 {
-  return min(max(drill_torxAt(p, 3.0, 0.9 * (1.0 - clamp(sign(8.9999), 0.0, 1.0)) + 1.0 * (1.0 - clamp(sign(7.9999), 0.0, 1.0)) + 1.2 * (1.0 - clamp(sign(6.9999), 0.0, 1.0)) + 1.35 * (1.0 - clamp(sign(5.9999), 0.0, 1.0)) + 1.5 * (1.0 - clamp(sign(4.9999), 0.0, 1.0)) + 1.75 * (1.0 - clamp(sign(3.9999), 0.0, 1.0)) + 2.1 * (1.0 - clamp(sign(2.9999), 0.0, 1.0)) + 2.4 * (1.0 - clamp(sign(1.9999), 0.0, 1.0)) + 2.6 * (1.0 - clamp(sign(0.9999), 0.0, 1.0)) + 2.8 * (1.0 - clamp(sign(-0.0001), 0.0, 1.0)) + 3.35 * (1.0 - clamp(sign(4.9999), 0.0, 1.0)) + 3.95 * (1.0 - clamp(sign(9.9999), 0.0, 1.0)) + 4.5 * (1.0 - clamp(sign(14.9999), 0.0, 1.0)) + 5.1 * (1.0 - clamp(sign(16.9999), 0.0, 1.0)) + 5.6 * (1.0 - clamp(sign(19.9999), 0.0, 1.0)) + 6.75 * (1.0 - clamp(sign(29.9999), 0.0, 1.0)) + 7.93 * (1.0 - clamp(sign(34.9999), 0.0, 1.0)) + 8.95 * (1.0 - clamp(sign(39.9999), 0.0, 1.0)) + 11.35 * (1.0 - clamp(sign(44.9999), 0.0, 1.0)) + 13.45 * (1.0 - clamp(sign(49.9999), 0.0, 1.0)) + 15.7 * (1.0 - clamp(sign(59.9999), 0.0, 1.0)) + 17.75 * (1.0 - clamp(sign(69.9999), 0.0, 1.0)) + 20.2 * (1.0 - clamp(sign(79.9999), 0.0, 1.0)) + 22.4 * (1.0 - clamp(sign(89.9999), 0.0, 1.0)), 0.6 * (1.0 - clamp(sign(8.9999), 0.0, 1.0)) + 0.7 * (1.0 - clamp(sign(7.9999), 0.0, 1.0)) + 0.85 * (1.0 - clamp(sign(6.9999), 0.0, 1.0)) + 1.0 * (1.0 - clamp(sign(5.9999), 0.0, 1.0)) + 1.1 * (1.0 - clamp(sign(4.9999), 0.0, 1.0)) + 1.27 * (1.0 - clamp(sign(3.9999), 0.0, 1.0)) + 1.5 * (1.0 - clamp(sign(2.9999), 0.0, 1.0)) + 1.75 * (1.0 - clamp(sign(1.9999), 0.0, 1.0)) + 1.9 * (1.0 - clamp(sign(0.9999), 0.0, 1.0)) + 2.05 * (1.0 - clamp(sign(-0.0001), 0.0, 1.0)) + 2.4 * (1.0 - clamp(sign(4.9999), 0.0, 1.0)) + 2.85 * (1.0 - clamp(sign(9.9999), 0.0, 1.0)) + 3.25 * (1.0 - clamp(sign(14.9999), 0.0, 1.0)) + 3.68 * (1.0 - clamp(sign(16.9999), 0.0, 1.0)) + 4.05 * (1.0 - clamp(sign(19.9999), 0.0, 1.0)) + 4.85 * (1.0 - clamp(sign(29.9999), 0.0, 1.0)) + 5.64 * (1.0 - clamp(sign(34.9999), 0.0, 1.0)) + 6.45 * (1.0 - clamp(sign(39.9999), 0.0, 1.0)) + 8.05 * (1.0 - clamp(sign(44.9999), 0.0, 1.0)) + 9.6 * (1.0 - clamp(sign(49.9999), 0.0, 1.0)) + 11.2 * (1.0 - clamp(sign(59.9999), 0.0, 1.0)) + 12.8 * (1.0 - clamp(sign(69.9999), 0.0, 1.0)) + 14.4 * (1.0 - clamp(sign(79.9999), 0.0, 1.0)) + 16.0 * (1.0 - clamp(sign(89.9999), 0.0, 1.0)), 3.0), p.z - 3.0), driver_microShank(p, 3.0, 0.9));
+  return min(driver_torxTip__lift1(p, 3.0, 2.8, 2.05), driver_microShank(p, 3.0, 0.9));
 }
 
 fn gsl_remap_32(p: vec3<f32>) -> f32 {
@@ -186,11 +208,11 @@ fn gsl_remap_36(p: vec3<f32>) -> f32 {
 
 fn gsl_remap_37(p: vec3<f32>) -> f32 {
   let gsl_tmp_65 = length(p.xy);
-  let gsl_tmp_155 = abs(p.x);
-  let gsl_tmp_156 = abs(p.y);
-  let gsl_tmp_157 = abs(gsl_tmp_155 - gsl_tmp_156) * 0.70710677;
-  let gsl_tmp_158 = ((gsl_tmp_155 + gsl_tmp_156) * 0.70710677 - 0.735) * 0.99496853 - (p.z - 0.38236797) * 0.10018806;
-  return max(min(max(max(length(p.xy) - 4.0, -p.z), length(vec3<f32>(p.x, p.y, p.z - -3.4)) - 6.5), max(max(max(length(p.xy) - 2.0, -10.0 - p.z), p.z - 1.55), (length(p.xy) - 2.0 + -p.z - 10.0 + 0.6) * 0.7071)), -max(max(gsl_tmp_65 * 0.89493436 + (2.7163715 - p.z) * 0.4461978 - 1.9688556, (-0.008438476 - p.z) * 0.88294756 + gsl_tmp_65 * 0.46947157), -max(gsl_tmp_157 * 0.34202015 - gsl_tmp_158 * 0.9396926, (gsl_tmp_157 - 0.4075) * 0.6946584 - (gsl_tmp_158 - 0.14831787) * 0.7193398)));
+  let gsl_tmp_215 = abs(p.x);
+  let gsl_tmp_216 = abs(p.y);
+  let gsl_tmp_217 = abs(gsl_tmp_215 - gsl_tmp_216) * 0.70710677;
+  let gsl_tmp_218 = ((gsl_tmp_215 + gsl_tmp_216) * 0.70710677 - 0.735) * 0.99496853 - (p.z - 0.38236797) * 0.10018806;
+  return max(min(max(max(length(p.xy) - 4.0, -p.z), length(vec3<f32>(p.x, p.y, p.z - -3.4)) - 6.5), max(max(max(length(p.xy) - 2.0, -10.0 - p.z), p.z - 1.55), (length(p.xy) - 2.0 + -p.z - 10.0 + 0.6) * 0.7071)), -max(max(gsl_tmp_65 * 0.89493436 + (2.7163715 - p.z) * 0.4461978 - 1.9688556, (-0.008438476 - p.z) * 0.88294756 + gsl_tmp_65 * 0.46947157), -max(gsl_tmp_217 * 0.34202015 - gsl_tmp_218 * 0.9396926, (gsl_tmp_217 - 0.4075) * 0.6946584 - (gsl_tmp_218 - 0.14831787) * 0.7193398)));
 }
 
 fn gsl_remap_38(p: vec3<f32>) -> f32 {
@@ -199,10 +221,10 @@ fn gsl_remap_38(p: vec3<f32>) -> f32 {
 
 fn gsl_remap_39(p: vec3<f32>) -> f32 {
   let gsl_tmp_116 = length(p.xy);
-  let gsl_tmp_161 = abs(p.x);
-  let gsl_tmp_163 = (0.915 + (p.z - 0.7685499) * 0.10069471) * 0.70710677;
-  let gsl_tmp_162 = abs(p.y);
-  return max(min(max(max(length(p.xy) - 4.0, -p.z), length(vec3<f32>(p.x, p.y, p.z - -3.4)) - 6.5), max(max(max(length(p.xy) - 2.0, -10.0 - p.z), p.z - 1.55), (length(p.xy) - 2.0 + -p.z - 10.0 + 0.6) * 0.7071)), -min(max(max(gsl_tmp_116 * 0.89493436 + (2.7341259 - p.z) * 0.4461978 - 1.9241089, (0.1464499 - p.z) * 0.88294756 + gsl_tmp_116 * 0.46947157), min(min(abs(p.y) - 0.515, abs(p.x) - 0.515), max((gsl_tmp_161 - gsl_tmp_163) * 0.99939084 + (gsl_tmp_162 - gsl_tmp_163) * 0.0348995, (gsl_tmp_162 - gsl_tmp_163) * 0.99939084 + (gsl_tmp_161 - gsl_tmp_163) * 0.0348995) / 1.002708)), (abs(abs(p.x) - abs(p.y)) * 0.70710677 * 0.8660254 - (p.z - (2.5841258 + ((abs(p.x) + abs(p.y)) * 0.70710677 - 1.1129231) * 0.1446373)) * 0.5) / 1.0026116));
+  let gsl_tmp_222 = abs(p.x);
+  let gsl_tmp_224 = (0.915 + (p.z - 0.7685499) * 0.10069471) * 0.70710677;
+  let gsl_tmp_223 = abs(p.y);
+  return max(min(max(max(length(p.xy) - 4.0, -p.z), length(vec3<f32>(p.x, p.y, p.z - -3.4)) - 6.5), max(max(max(length(p.xy) - 2.0, -10.0 - p.z), p.z - 1.55), (length(p.xy) - 2.0 + -p.z - 10.0 + 0.6) * 0.7071)), -min(max(max(gsl_tmp_116 * 0.89493436 + (2.7341259 - p.z) * 0.4461978 - 1.9241089, (0.1464499 - p.z) * 0.88294756 + gsl_tmp_116 * 0.46947157), min(min(abs(p.y) - 0.515, abs(p.x) - 0.515), max((gsl_tmp_222 - gsl_tmp_224) * 0.99939084 + (gsl_tmp_223 - gsl_tmp_224) * 0.0348995, (gsl_tmp_223 - gsl_tmp_224) * 0.99939084 + (gsl_tmp_222 - gsl_tmp_224) * 0.0348995) / 1.002708)), (abs(abs(p.x) - abs(p.y)) * 0.70710677 * 0.8660254 - (p.z - (2.5841258 + ((abs(p.x) + abs(p.y)) * 0.70710677 - 1.1129231) * 0.1446373)) * 0.5) / 1.0026116));
 }
 
 fn gsl_remap_40(p: vec3<f32>) -> f32 {
@@ -218,7 +240,7 @@ fn gsl_remap_42(p: vec3<f32>) -> f32 {
 }
 
 fn gsl_remap_43(p: vec3<f32>) -> f32 {
-  return min(drill_phillipsGauge(p, 0.0, 2.78 * (1.0 - clamp(sign(0.9999), 0.0, 1.0)) + 2.78 * (1.0 - clamp(sign(-0.0001), 0.0, 1.0)) + 4.37 * (1.0 - clamp(sign(0.9999), 0.0, 1.0)) + 6.74 * (1.0 - clamp(sign(1.9999), 0.0, 1.0)) + 8.34 * (1.0 - clamp(sign(2.9999), 0.0, 1.0)), 0.64 * (1.0 - clamp(sign(0.9999), 0.0, 1.0)) + 1.001 * (1.0 - clamp(sign(-0.0001), 0.0, 1.0)) + 1.539 * (1.0 - clamp(sign(0.9999), 0.0, 1.0)) + 2.497 * (1.0 - clamp(sign(1.9999), 0.0, 1.0)) + 3.574 * (1.0 - clamp(sign(2.9999), 0.0, 1.0)), 0.315 * (1.0 - clamp(sign(0.9999), 0.0, 1.0)) + 0.513 * (1.0 - clamp(sign(-0.0001), 0.0, 1.0)) + 1.102 * (1.0 - clamp(sign(0.9999), 0.0, 1.0)) + 2.098 * (1.0 - clamp(sign(1.9999), 0.0, 1.0)) + 2.738 * (1.0 - clamp(sign(2.9999), 0.0, 1.0)), 0.813 * (1.0 - clamp(sign(0.9999), 0.0, 1.0)) + 1.27 * (1.0 - clamp(sign(-0.0001), 0.0, 1.0)) + 2.286 * (1.0 - clamp(sign(0.9999), 0.0, 1.0)) + 3.81 * (1.0 - clamp(sign(1.9999), 0.0, 1.0)) + 5.08 * (1.0 - clamp(sign(2.9999), 0.0, 1.0)), 0.25 * (1.0 - clamp(sign(0.9999), 0.0, 1.0)) + 0.38 * (1.0 - clamp(sign(-0.0001), 0.0, 1.0)) + 0.38 * (1.0 - clamp(sign(0.9999), 0.0, 1.0)) + 0.38 * (1.0 - clamp(sign(1.9999), 0.0, 1.0)) + 0.38 * (1.0 - clamp(sign(2.9999), 0.0, 1.0)), radians(0.0 * (1.0 - clamp(sign(0.9999), 0.0, 1.0)) + 138.0 * (1.0 - clamp(sign(-0.0001), 0.0, 1.0)) + 140.0 * (1.0 - clamp(sign(0.9999), 0.0, 1.0)) + 146.0 * (1.0 - clamp(sign(1.9999), 0.0, 1.0)) + 153.0 * (1.0 - clamp(sign(2.9999), 0.0, 1.0))), radians(7.0 * (1.0 - clamp(sign(0.9999), 0.0, 1.0)) + 7.0 * (1.0 - clamp(sign(-0.0001), 0.0, 1.0)) + 5.75 * (1.0 - clamp(sign(0.9999), 0.0, 1.0)) + 5.75 * (1.0 - clamp(sign(1.9999), 0.0, 1.0)) + 7.0 * (1.0 - clamp(sign(2.9999), 0.0, 1.0))), 0.225 * (1.0 - clamp(sign(0.9999), 0.0, 1.0)) + 0.0 * (1.0 - clamp(sign(-0.0001), 0.0, 1.0)) + 0.0 * (1.0 - clamp(sign(0.9999), 0.0, 1.0)) + 0.0 * (1.0 - clamp(sign(1.9999), 0.0, 1.0)) + 0.0 * (1.0 - clamp(sign(2.9999), 0.0, 1.0))), driver_screwdriverBlade(p, 2.78, 0.45, 4.5, 75.0));
+  return min(driver_phillipsTip__lift1__lift1(p, 2.78, 1.001, 0.513, 1.27, 0.38, 0.0, 0.99254614, 0.12186934, 0.35836795, 0.9335804, 0.09846112), driver_screwdriverBlade(p, 2.78, 0.45, 4.5, 75.0));
 }
 
 fn gsl_remap_44(p: vec3<f32>) -> f32 {
@@ -226,7 +248,7 @@ fn gsl_remap_44(p: vec3<f32>) -> f32 {
 }
 
 fn gsl_remap_45(p: vec3<f32>) -> f32 {
-  let ph2 = drill_phillipsGauge(p, 0.0, 2.78 * (1.0 - clamp(sign(1.9999), 0.0, 1.0)) + 2.78 * (1.0 - clamp(sign(0.9999), 0.0, 1.0)) + 4.37 * (1.0 - clamp(sign(-0.0001), 0.0, 1.0)) + 6.74 * (1.0 - clamp(sign(0.9999), 0.0, 1.0)) + 8.34 * (1.0 - clamp(sign(1.9999), 0.0, 1.0)), 0.64 * (1.0 - clamp(sign(1.9999), 0.0, 1.0)) + 1.001 * (1.0 - clamp(sign(0.9999), 0.0, 1.0)) + 1.539 * (1.0 - clamp(sign(-0.0001), 0.0, 1.0)) + 2.497 * (1.0 - clamp(sign(0.9999), 0.0, 1.0)) + 3.574 * (1.0 - clamp(sign(1.9999), 0.0, 1.0)), 0.315 * (1.0 - clamp(sign(1.9999), 0.0, 1.0)) + 0.513 * (1.0 - clamp(sign(0.9999), 0.0, 1.0)) + 1.102 * (1.0 - clamp(sign(-0.0001), 0.0, 1.0)) + 2.098 * (1.0 - clamp(sign(0.9999), 0.0, 1.0)) + 2.738 * (1.0 - clamp(sign(1.9999), 0.0, 1.0)), 0.813 * (1.0 - clamp(sign(1.9999), 0.0, 1.0)) + 1.27 * (1.0 - clamp(sign(0.9999), 0.0, 1.0)) + 2.286 * (1.0 - clamp(sign(-0.0001), 0.0, 1.0)) + 3.81 * (1.0 - clamp(sign(0.9999), 0.0, 1.0)) + 5.08 * (1.0 - clamp(sign(1.9999), 0.0, 1.0)), 0.25 * (1.0 - clamp(sign(1.9999), 0.0, 1.0)) + 0.38 * (1.0 - clamp(sign(0.9999), 0.0, 1.0)) + 0.38 * (1.0 - clamp(sign(-0.0001), 0.0, 1.0)) + 0.38 * (1.0 - clamp(sign(0.9999), 0.0, 1.0)) + 0.38 * (1.0 - clamp(sign(1.9999), 0.0, 1.0)), radians(0.0 * (1.0 - clamp(sign(1.9999), 0.0, 1.0)) + 138.0 * (1.0 - clamp(sign(0.9999), 0.0, 1.0)) + 140.0 * (1.0 - clamp(sign(-0.0001), 0.0, 1.0)) + 146.0 * (1.0 - clamp(sign(0.9999), 0.0, 1.0)) + 153.0 * (1.0 - clamp(sign(1.9999), 0.0, 1.0))), radians(7.0 * (1.0 - clamp(sign(1.9999), 0.0, 1.0)) + 7.0 * (1.0 - clamp(sign(0.9999), 0.0, 1.0)) + 5.75 * (1.0 - clamp(sign(-0.0001), 0.0, 1.0)) + 5.75 * (1.0 - clamp(sign(0.9999), 0.0, 1.0)) + 7.0 * (1.0 - clamp(sign(1.9999), 0.0, 1.0))), 0.225 * (1.0 - clamp(sign(1.9999), 0.0, 1.0)) + 0.0 * (1.0 - clamp(sign(0.9999), 0.0, 1.0)) + 0.0 * (1.0 - clamp(sign(-0.0001), 0.0, 1.0)) + 0.0 * (1.0 - clamp(sign(0.9999), 0.0, 1.0)) + 0.0 * (1.0 - clamp(sign(1.9999), 0.0, 1.0)));
+  let ph2 = drill_phillipsGauge__lift1(p, 0.0, 4.37, 1.539, 1.102, 2.286, 0.38, 0.0, 0.99496853, 0.10018806, 0.34202015, 0.9396926, 0.2005476);
   return min(ph2, driver_screwdriverBlade(p, 4.37, 0.7, 6.0, 100.0));
 }
 
@@ -267,10 +289,6 @@ fn gsl_remap_53(p: vec3<f32>) -> f32 {
   return driver_screwdriverHandle(vec3<f32>(0.0, 0.0, 0.0) + (p - vec3<f32>(0.0, 0.0, 0.0)) * -0.5 - cross(vec3<f32>(0.57735026, 0.57735026, 0.57735026), p - vec3<f32>(0.0, 0.0, 0.0)) * 0.8660254 + vec3<f32>(0.57735026, 0.57735026, 0.57735026) * dot(vec3<f32>(0.57735026, 0.57735026, 0.57735026), p - vec3<f32>(0.0, 0.0, 0.0)) * 1.5, 130.0, 36.0, 118.0);
 }
 
-fn thread_formDepth(pitchVal: f32) -> f32 {
-  return 0.5412659 * pitchVal;
-}
-
 fn thread_helixPhase(p: vec3<f32>, pitchVal: f32) -> f32 {
   let ang = 6.2831855 * p.z / max(pitchVal, 0.01);
   let radial = max(length(p.xy), 0.2);
@@ -278,43 +296,17 @@ fn thread_helixPhase(p: vec3<f32>, pitchVal: f32) -> f32 {
   return acos(clamp(along, -1.0, 1.0)) / 3.1415927;
 }
 
-fn thread_profileDepth(p: vec3<f32>, pitchVal: f32) -> f32 {
+fn thread_profileDepth__lift1(p: vec3<f32>, pitchVal: f32, gsl_lift1: f32) -> f32 {
   let offset = thread_helixPhase(p, pitchVal) * pitchVal * 0.5;
-  return clamp((offset - pitchVal / 16.0) * 1.7320508, 0.0, thread_formDepth(pitchVal));
+  return clamp((offset - pitchVal / 16.0) * 1.7320508, 0.0, gsl_lift1);
 }
 
 fn thread_runout(p: vec3<f32>, zTop: f32, zBottom: f32, outerR: f32) -> f32 {
   return max(0.0, 0.5 * min(min(zTop - p.z, p.z - zBottom), outerR - length(p.xy)));
 }
 
-fn thread_maleRelief(p: vec3<f32>, major: f32, pitchVal: f32, zTop: f32, zBottom: f32) -> f32 {
-  let outerR = major / 2.0 + thread_formDepth(pitchVal);
-  let innerR = major / 2.0 - 2.0 * thread_formDepth(pitchVal);
-  return -min(min(thread_profileDepth(p, pitchVal), thread_runout(p, zTop, zBottom, outerR)), max(0.0, length(p.xy) - innerR));
-}
-
-fn color_srgbToLinearChannel(s: f32) -> f32 {
-  return select(pow((s + 0.055) / 1.055, 2.4), s / 12.92, s <= 0.04045);
-}
-
-fn color_linearize(c: vec3<f32>) -> vec3<f32> {
-  return vec3<f32>(color_srgbToLinearChannel(c.x), color_srgbToLinearChannel(c.y), color_srgbToLinearChannel(c.z));
-}
-
-fn color_cbrt(x: f32) -> f32 {
-  return sign(x) * pow(abs(x), 0.33333334);
-}
-
-fn color_rgb2oklab(c: vec3<f32>) -> vec3<f32> {
-  let lin = color_linearize(c);
-  let l = dot(vec3<f32>(0.41222146, 0.53633255, 0.051445995), lin);
-  let l_ = color_cbrt(l);
-  let m = dot(vec3<f32>(0.2119035, 0.6806995, 0.10739696), lin);
-  let m_ = color_cbrt(m);
-  let s = dot(vec3<f32>(0.08830246, 0.28171885, 0.6299787), lin);
-  let s_ = color_cbrt(s);
-  let lms = vec3<f32>(l_, m_, s_);
-  return vec3<f32>(dot(vec3<f32>(0.21045426, 0.7936178, -0.004072047), lms), dot(vec3<f32>(1.9779985, -2.4285922, 0.4505937), lms), dot(vec3<f32>(0.025904037, 0.78277177, -0.80867577), lms));
+fn thread_maleRelief__lift1(p: vec3<f32>, pitchVal: f32, zTop: f32, zBottom: f32, gsl_lift1: f32, gsl_lift2: f32, gsl_lift3: f32) -> f32 {
+  return -min(min(thread_profileDepth__lift1(p, pitchVal, gsl_lift1), thread_runout(p, zTop, zBottom, gsl_lift2)), max(0.0, length(p.xy) - gsl_lift3));
 }
 
 fn color_linearToSrgbChannel(l: f32) -> f32 {
@@ -337,17 +329,15 @@ fn color_oklab2rgb(c: vec3<f32>) -> vec3<f32> {
   return color_gammaEncode(lin);
 }
 
-fn color_mixOklab(a: vec3<f32>, b: vec3<f32>, t: f32) -> vec3<f32> {
-  let la = color_rgb2oklab(a);
-  let lb = color_rgb2oklab(b);
-  return color_oklab2rgb(la + (lb - la) * t);
+fn color_mixOklab__lift1__lift1(t: f32, gsl_lift1: vec3<f32>, gsl_lift2: vec3<f32>) -> vec3<f32> {
+  return color_oklab2rgb(gsl_lift1 + gsl_lift2 * t);
 }
 
-fn thread_reliefColor(base: vec3<f32>, height: f32, pitchVal: f32) -> vec3<f32> {
+fn thread_reliefColor__lift1__lift1(base: vec3<f32>, height: f32, gsl_lift1: f32, gsl_lift3: vec3<f32>, gsl_lift4: vec3<f32>) -> vec3<f32> {
   var gsl_simpleValue = base;
   if (gsl_simpleDetail > 0.0) {
-    let depth = clamp(-height / thread_formDepth(pitchVal), 0.0, 1.0);
-    gsl_simpleValue = mix(gsl_simpleValue, color_mixOklab(base, base * 0.35, depth * (1.0 - gsl_dispDrawn)), gsl_simpleDetail);
+    let depth = clamp(-height / gsl_lift1, 0.0, 1.0);
+    gsl_simpleValue = mix(gsl_simpleValue, color_mixOklab__lift1__lift1(depth * (1.0 - gsl_dispDrawn), gsl_lift3, gsl_lift4), gsl_simpleDetail);
   }
   let painted = gsl_simpleValue;
   return painted;
@@ -358,49 +348,30 @@ fn material_withDisplacement(m: mat4x4<f32>, height: f32) -> mat4x4<f32> {
   return mat4x4<f32>(m[0], m[1], vec4<f32>(volume.x, volume.y, height, volume.w), m[3]);
 }
 
-fn drill_phillipsRibs(p: vec3<f32>, core: f32, facet: f32, ridge: f32, lean: f32, root: f32, zb: f32) -> f32 {
+fn drill_phillipsRibs__lift1(p: vec3<f32>, core: f32, facet: f32, root: f32, zb: f32, gsl_lift1: f32, gsl_lift2: f32, gsl_lift3: f32, gsl_lift4: f32, gsl_lift5: f32) -> f32 {
   let x = abs(p.x);
   let y = abs(p.y);
   let w = abs(x - y) * 0.70710677;
-  let half = ridge / 2.0;
   let u = (x + y) * 0.70710677;
-  let s = (u - core / 2.0) * cos(lean) - (p.z - zb) * sin(lean);
-  let sFacet = facet / 2.0 / tan(max(half, 0.1));
-  let faceted = max(w * cos(half) - s * sin(half), (w - facet / 2.0) * 0.6946584 - (s - sFacet) * 0.7193398);
+  let s = (u - core / 2.0) * gsl_lift1 - (p.z - zb) * gsl_lift2;
+  let faceted = max(w * gsl_lift3 - s * gsl_lift4, (w - facet / 2.0) * 0.6946584 - (s - gsl_lift5) * 0.7193398);
   let qs = s - root;
   let t = max(qs * 0.6946584 + w * 0.7193398, 0.0);
   let rounded = sign(w * 0.6946584 - qs * 0.7193398) * length(vec2<f32>(qs - t * 0.6946584, w - t * 0.7193398)) - root;
   return select(faceted, rounded, root > 0.0);
 }
 
-fn drill_phillipsGauge(p: vec3<f32>, zTip: f32, zTop: f32, core: f32, facet: f32, g: f32, flat: f32, ridge: f32, lean: f32, root: f32) -> f32 {
+fn drill_phillipsGauge__lift1(p: vec3<f32>, zTip: f32, zTop: f32, core: f32, facet: f32, g: f32, flat: f32, root: f32, gsl_lift1: f32, gsl_lift2: f32, gsl_lift3: f32, gsl_lift4: f32, gsl_lift5: f32) -> f32 {
   let r = length(p.xy);
   let zg = zTip + (g - flat) / 2.0 * 0.3249197;
   let zb = zTip + (core - flat) / 2.0 * 0.3249197;
-  let form = max(max(max(max(r * 0.89493436 - (p.z - zg) * 0.4461978 - g / 2.0 * 0.89493436, zTip - p.z), (zTip - p.z) * 0.95105654 + (r - flat / 2.0) * 0.309017), p.z - zTop), -drill_phillipsRibs(p, core, facet, ridge, lean, root, zb));
+  let form = max(max(max(max(r * 0.89493436 - (p.z - zg) * 0.4461978 - g / 2.0 * 0.89493436, zTip - p.z), (zTip - p.z) * 0.95105654 + (r - flat / 2.0) * 0.309017), p.z - zTop), -drill_phillipsRibs__lift1(p, core, facet, root, zb, gsl_lift1, gsl_lift2, gsl_lift3, gsl_lift4, gsl_lift5));
   return form;
 }
 
-fn gsl_drill_torxXY_remap(p: vec3<f32>, filletR: f32, major: f32, minor: f32) -> f32 {
-  let bite = length(vec2<f32>(p.x - (minor / 2.0 + filletR), p.y)) - filletR;
-  return bite;
-}
-
-fn drill_torxXY_2(p: vec3<f32>, major: f32, minor: f32, filletR: f32) -> f32 {
-  let bites = gsl_drill_torxXY_remap(domain_patternPolarXY(p, 6.0), filletR, major, minor);
-  return max(length(p.xy) - major / 2.0, -bites);
-}
-
-fn drill_torxXY(p: vec3<f32>, major: f32, minor: f32) -> f32 {
-  return drill_torxXY_2(p, major, minor, 0.4 * (major - minor));
-}
-
-fn drill_prismVoid(p: vec3<f32>, zTop: f32, section: f32, depth: f32) -> f32 {
-  return max(section, zTop - depth - p.z);
-}
-
-fn drill_torxAt(p: vec3<f32>, zTop: f32, major: f32, minor: f32, depth: f32) -> f32 {
-  return drill_prismVoid(p, zTop, drill_torxXY(p, major, minor), depth);
+fn driver_torxTip__lift1(p: vec3<f32>, gsl_var_length: f32, gsl_lift1: f32, gsl_lift2: f32) -> f32 {
+  let form = max(drill_torxAt(p, gsl_var_length, gsl_lift1, gsl_lift2, gsl_var_length), p.z - gsl_var_length);
+  return form;
 }
 
 fn driver_hexTip(p: vec3<f32>, acrossFlats: f32, gsl_var_length: f32) -> f32 {
@@ -435,6 +406,10 @@ fn driver_powerShank(p: vec3<f32>, zLow: f32, neckR: f32) -> f32 {
   let ball = length(vec2<f32>(length(p.xy) - 4.75, p.z - 40.5)) - 2.4;
   let form = max(min(torsion, hexPart), -ball);
   return form;
+}
+
+fn driver_phillipsTip__lift1__lift1(p: vec3<f32>, gsl_lift1: f32, gsl_lift2: f32, gsl_lift3: f32, gsl_lift4: f32, gsl_lift5: f32, gsl_lift8: f32, gsl_lift9: f32, gsl_lift10: f32, gsl_lift11: f32, gsl_lift12: f32, gsl_lift13: f32) -> f32 {
+  return drill_phillipsGauge__lift1(p, 0.0, gsl_lift1, gsl_lift2, gsl_lift3, gsl_lift4, gsl_lift5, gsl_lift8, gsl_lift9, gsl_lift10, gsl_lift11, gsl_lift12, gsl_lift13);
 }
 
 fn driver_microShank(p: vec3<f32>, zLow: f32, neckR: f32) -> f32 {
@@ -899,9 +874,9 @@ fn gsl_colorField(p: vec3<f32>, time: f32, gsl_colorIdx: u32) -> vec4<f32> {
   if (gsl_colorIdx == 16u) { return vec4<f32>(vec3<f32>(0.46, 0.47, 0.5), 1.0); }
   if (gsl_colorIdx == 17u) { return vec4<f32>(vec3<f32>(0.46, 0.47, 0.5), 1.0); }
   if (gsl_colorIdx == 18u) { return vec4<f32>(vec3<f32>(0.46, 0.47, 0.5), 1.0); }
-  if (gsl_colorIdx == 19u) { return vec4<f32>(thread_reliefColor(vec3<f32>(0.9103, 0.928, 0.9381), thread_maleRelief(vec3<f32>(p.x + 30.0, p.y - 5.0, p.z - 10.0), 4.0, 0.7, 0.0, -10.0), 0.7), 1.0); }
-  if (gsl_colorIdx == 20u) { return vec4<f32>(thread_reliefColor(vec3<f32>(0.9103, 0.928, 0.9381), thread_maleRelief(vec3<f32>(p.x, p.y - 5.0, p.z - 10.0), 4.0, 0.7, 0.0, -10.0), 0.7), 1.0); }
-  if (gsl_colorIdx == 21u) { return vec4<f32>(thread_reliefColor(vec3<f32>(0.9103, 0.928, 0.9381), thread_maleRelief(vec3<f32>(p.x - 30.0, p.y - 5.0, p.z - 10.0), 5.0, 0.8, 0.0, -10.0), 0.8), 1.0); }
+  if (gsl_colorIdx == 19u) { return vec4<f32>(thread_reliefColor__lift1__lift1(vec3<f32>(0.9103, 0.928, 0.9381), thread_maleRelief__lift1(vec3<f32>(p.x + 30.0, p.y - 5.0, p.z - 10.0), 0.7, 0.0, -10.0, 0.37888613, 2.3788862, 1.2422278), 0.37888613, vec3<f32>(0.94232005, -0.0036529673, -0.0047230897), vec3<f32>(-0.50185126, 0.002106053, 0.0027236233)), 1.0); }
+  if (gsl_colorIdx == 20u) { return vec4<f32>(thread_reliefColor__lift1__lift1(vec3<f32>(0.9103, 0.928, 0.9381), thread_maleRelief__lift1(vec3<f32>(p.x, p.y - 5.0, p.z - 10.0), 0.7, 0.0, -10.0, 0.37888613, 2.3788862, 1.2422278), 0.37888613, vec3<f32>(0.94232005, -0.0036529673, -0.0047230897), vec3<f32>(-0.50185126, 0.002106053, 0.0027236233)), 1.0); }
+  if (gsl_colorIdx == 21u) { return vec4<f32>(thread_reliefColor__lift1__lift1(vec3<f32>(0.9103, 0.928, 0.9381), thread_maleRelief__lift1(vec3<f32>(p.x - 30.0, p.y - 5.0, p.z - 10.0), 0.8, 0.0, -10.0, 0.43301272, 2.9330127, 1.6339746), 0.43301272, vec3<f32>(0.94232005, -0.0036529673, -0.0047230897), vec3<f32>(-0.50185126, 0.002106053, 0.0027236233)), 1.0); }
   if (gsl_colorIdx == 22u) { return vec4<f32>(vec3<f32>(0.46, 0.47, 0.5), 1.0); }
   if (gsl_colorIdx == 23u) { return vec4<f32>(vec3<f32>(0.46, 0.47, 0.5), 1.0); }
   if (gsl_colorIdx == 24u) { return vec4<f32>(vec3<f32>(0.46, 0.47, 0.5), 1.0); }
@@ -946,9 +921,9 @@ fn gsl_materialField(p: vec3<f32>, time: f32, gsl_materialIdx: u32) -> gsl_mater
   if (gsl_materialIdx == 16u) { let gsl_m = mat4x4<f32>(vec4<f32>(0.35, 1.0, 1.5, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)); return gsl_material(gsl_m[0], gsl_m[1], gsl_m[2], gsl_m[3], 1.0); }
   if (gsl_materialIdx == 17u) { let gsl_m = mat4x4<f32>(vec4<f32>(0.35, 1.0, 1.5, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)); return gsl_material(gsl_m[0], gsl_m[1], gsl_m[2], gsl_m[3], 1.0); }
   if (gsl_materialIdx == 18u) { let gsl_m = mat4x4<f32>(vec4<f32>(0.35, 1.0, 1.5, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)); return gsl_material(gsl_m[0], gsl_m[1], gsl_m[2], gsl_m[3], 1.0); }
-  if (gsl_materialIdx == 19u) { let gsl_m = material_withDisplacement(mat4x4<f32>(vec4<f32>(0.55, 1.0, 1.5, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)), thread_maleRelief(vec3<f32>(p.x + 30.0, p.y - 5.0, p.z - 10.0), 4.0, 0.7, 0.0, -10.0)); return gsl_material(gsl_m[0], gsl_m[1], gsl_m[2], gsl_m[3], 1.0); }
-  if (gsl_materialIdx == 20u) { let gsl_m = material_withDisplacement(mat4x4<f32>(vec4<f32>(0.55, 1.0, 1.5, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)), thread_maleRelief(vec3<f32>(p.x, p.y - 5.0, p.z - 10.0), 4.0, 0.7, 0.0, -10.0)); return gsl_material(gsl_m[0], gsl_m[1], gsl_m[2], gsl_m[3], 1.0); }
-  if (gsl_materialIdx == 21u) { let gsl_m = material_withDisplacement(mat4x4<f32>(vec4<f32>(0.55, 1.0, 1.5, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)), thread_maleRelief(vec3<f32>(p.x - 30.0, p.y - 5.0, p.z - 10.0), 5.0, 0.8, 0.0, -10.0)); return gsl_material(gsl_m[0], gsl_m[1], gsl_m[2], gsl_m[3], 1.0); }
+  if (gsl_materialIdx == 19u) { let gsl_m = material_withDisplacement(mat4x4<f32>(vec4<f32>(0.55, 1.0, 1.5, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)), thread_maleRelief__lift1(vec3<f32>(p.x + 30.0, p.y - 5.0, p.z - 10.0), 0.7, 0.0, -10.0, 0.37888613, 2.3788862, 1.2422278)); return gsl_material(gsl_m[0], gsl_m[1], gsl_m[2], gsl_m[3], 1.0); }
+  if (gsl_materialIdx == 20u) { let gsl_m = material_withDisplacement(mat4x4<f32>(vec4<f32>(0.55, 1.0, 1.5, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)), thread_maleRelief__lift1(vec3<f32>(p.x, p.y - 5.0, p.z - 10.0), 0.7, 0.0, -10.0, 0.37888613, 2.3788862, 1.2422278)); return gsl_material(gsl_m[0], gsl_m[1], gsl_m[2], gsl_m[3], 1.0); }
+  if (gsl_materialIdx == 21u) { let gsl_m = material_withDisplacement(mat4x4<f32>(vec4<f32>(0.55, 1.0, 1.5, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)), thread_maleRelief__lift1(vec3<f32>(p.x - 30.0, p.y - 5.0, p.z - 10.0), 0.8, 0.0, -10.0, 0.43301272, 2.9330127, 1.6339746)); return gsl_material(gsl_m[0], gsl_m[1], gsl_m[2], gsl_m[3], 1.0); }
   if (gsl_materialIdx == 22u) { let gsl_m = mat4x4<f32>(vec4<f32>(0.35, 1.0, 1.5, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)); return gsl_material(gsl_m[0], gsl_m[1], gsl_m[2], gsl_m[3], 1.0); }
   if (gsl_materialIdx == 23u) { let gsl_m = mat4x4<f32>(vec4<f32>(0.35, 1.0, 1.5, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)); return gsl_material(gsl_m[0], gsl_m[1], gsl_m[2], gsl_m[3], 1.0); }
   if (gsl_materialIdx == 24u) { let gsl_m = mat4x4<f32>(vec4<f32>(0.35, 1.0, 1.5, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)); return gsl_material(gsl_m[0], gsl_m[1], gsl_m[2], gsl_m[3], 1.0); }
@@ -1023,9 +998,9 @@ var<private> gsl_simpleDetail: f32 = 1.0;
 var<private> gsl_dispDrawn: f32 = 0.0;
 
 fn gsl_heights(p: vec3<f32>, time: f32) -> array<vec2<f32>, 32> {
-  let gsl_v18 = material_withDisplacement(mat4x4<f32>(vec4<f32>(0.55, 1.0, 1.5, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)), thread_maleRelief(vec3<f32>(p.x + 30.0, p.y - 5.0, p.z - 10.0), 4.0, 0.7, 0.0, -10.0))[2];
-  let gsl_v19 = material_withDisplacement(mat4x4<f32>(vec4<f32>(0.55, 1.0, 1.5, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)), thread_maleRelief(vec3<f32>(p.x, p.y - 5.0, p.z - 10.0), 4.0, 0.7, 0.0, -10.0))[2];
-  let gsl_v20 = material_withDisplacement(mat4x4<f32>(vec4<f32>(0.55, 1.0, 1.5, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)), thread_maleRelief(vec3<f32>(p.x - 30.0, p.y - 5.0, p.z - 10.0), 5.0, 0.8, 0.0, -10.0))[2];
+  let gsl_v18 = material_withDisplacement(mat4x4<f32>(vec4<f32>(0.55, 1.0, 1.5, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)), thread_maleRelief__lift1(vec3<f32>(p.x + 30.0, p.y - 5.0, p.z - 10.0), 0.7, 0.0, -10.0, 0.37888613, 2.3788862, 1.2422278))[2];
+  let gsl_v19 = material_withDisplacement(mat4x4<f32>(vec4<f32>(0.55, 1.0, 1.5, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)), thread_maleRelief__lift1(vec3<f32>(p.x, p.y - 5.0, p.z - 10.0), 0.7, 0.0, -10.0, 0.37888613, 2.3788862, 1.2422278))[2];
+  let gsl_v20 = material_withDisplacement(mat4x4<f32>(vec4<f32>(0.55, 1.0, 1.5, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)), thread_maleRelief__lift1(vec3<f32>(p.x - 30.0, p.y - 5.0, p.z - 10.0), 0.8, 0.0, -10.0, 0.43301272, 2.9330127, 1.6339746))[2];
   return array<vec2<f32>, 32>(vec2<f32>(0.0, 0.0), vec2<f32>(0.0, 0.0), vec2<f32>(0.0, 0.0), vec2<f32>(0.0, 0.0), vec2<f32>(0.0, 0.0), vec2<f32>(0.0, 0.0), vec2<f32>(0.0, 0.0), vec2<f32>(0.0, 0.0), vec2<f32>(0.0, 0.0), vec2<f32>(0.0, 0.0), vec2<f32>(0.0, 0.0), vec2<f32>(0.0, 0.0), vec2<f32>(0.0, 0.0), vec2<f32>(0.0, 0.0), vec2<f32>(0.0, 0.0), vec2<f32>(0.0, 0.0), vec2<f32>(0.0, 0.0), vec2<f32>(0.0, 0.0), vec2<f32>(gsl_v18.z, gsl_v18.w), vec2<f32>(gsl_v19.z, gsl_v19.w), vec2<f32>(gsl_v20.z, gsl_v20.w), vec2<f32>(0.0, 0.0), vec2<f32>(0.0, 0.0), vec2<f32>(0.0, 0.0), vec2<f32>(0.0, 0.0), vec2<f32>(0.0, 0.0), vec2<f32>(0.0, 0.0), vec2<f32>(0.0, 0.0), vec2<f32>(0.0, 0.0), vec2<f32>(0.0, 0.0), vec2<f32>(0.0, 0.0), vec2<f32>(0.0, 0.0));
 }
 
