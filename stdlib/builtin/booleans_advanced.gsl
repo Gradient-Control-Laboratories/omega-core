@@ -41,6 +41,8 @@ nested(fields) {
 
 /// Strongest pairwise (edge) chamfer plane of a list of SDFs at `offset`;
 /// -nothing for a list of fewer than two.
+///
+/// From the author's unit-gradient-field work: https://www.blakecourter.com/ugfs/.
 intersectChamferEdges(fields, offset) {
   return intersectSharp(map((di, i) {
     return intersectSharp(map((dj, j) {
@@ -51,6 +53,8 @@ intersectChamferEdges(fields, offset) {
 
 /// Strongest three-way (vertex) chamfer plane of a list of SDFs at `offset`;
 /// -nothing for a list of fewer than three.
+///
+/// From the author's unit-gradient-field work: https://www.blakecourter.com/ugfs/.
 intersectChamferVertices(fields, offset) {
   return intersectSharp(map((di, i) {
     return intersectSharp(map((dj, j) {
@@ -94,6 +98,8 @@ unionChamferVertices(fields, offset) {
 /// analytic; the three-argument form takes them from the fields' gradients.
 /// Faces that face opposite ways have no edge to chamfer, and the guard on the
 /// divisor keeps the result finite there.
+///
+/// From the author's unit-gradient-field work: https://www.blakecourter.com/ugfs/.
 intersectChamferNormalized(a, b, depth, normalA, normalB) {
   face = max(a, b);
   edge = (a + b) / max(length(normalA + normalB), 0.000001) + depth;
@@ -111,6 +117,8 @@ intersectChamferNormalized(a, b, depth) {
 /// material, the depth is setback·cos(φ/2), and cos(φ/2) is |normalA −
 /// normalB| / 2, the faces' outward unit normals at the edge: pass the same
 /// normals as to the chamfer (a.dp and b.dp for its three-argument form).
+///
+/// From the author's unit-gradient-field work: https://www.blakecourter.com/ugfs/.
 chamferDepthFromSetback(setback, normalA, normalB) {
   return setback * length(normalA - normalB) / 2;
 }
@@ -119,6 +127,8 @@ chamferDepthFromSetback(setback, normalA, normalB) {
 /// Normalized chamfers: width/2 · cot(φ/2), with φ the angle between the faces
 /// through the material. cot(φ/2) is |normalA − normalB| / |normalA + normalB|,
 /// the faces' outward unit normals at the edge, as for chamferDepthFromSetback.
+///
+/// From the author's unit-gradient-field work: https://www.blakecourter.com/ugfs/.
 chamferDepthFromWidth(width, normalA, normalB) {
   return width / 2 * length(normalA - normalB) / max(length(normalA + normalB), 0.000001);
 }
@@ -157,6 +167,8 @@ differenceChamferNormalized(target, tool, depth) {
 /// setbackB·sinφ = 0, divided by the length of its gradient, setbackA·normalA +
 /// setbackB·normalB. sinφ is taken from the normals' dot product. Equal
 /// setbacks give intersectChamferNormalized at chamferDepthFromSetback's depth.
+///
+/// From the author's unit-gradient-field work: https://www.blakecourter.com/ugfs/.
 intersectChamferSetbacks(a, b, setbackA, setbackB, normalA, normalB) {
   face = max(a, b);
   cosine = dot(normalA, normalB);
@@ -201,6 +213,8 @@ remapEdges(fields, profile) {
 /// back by the radius. Exact where the faces are flat, at any angle between
 /// them; on curved faces use the forms that take a step count. At radius 0 the
 /// zero set is the sharp union and the field is its exact distance.
+///
+/// From the author's unit-gradient-field work: https://www.blakecourter.com/ugfs/.
 unionRoundExact(a, b, radius, normalA, normalB) {
   d1 = a - radius;
   d2 = b - radius;
@@ -219,6 +233,8 @@ unionRoundExact(a, b, radius, normalA, normalB) {
 /// from the faces' tangent planes, whose normals are handed in as normalA,
 /// normalB: the De Morgan dual of the five-argument
 /// unionRoundExact, which negates the normals along with the fields.
+///
+/// From the author's unit-gradient-field work: https://www.blakecourter.com/ugfs/.
 intersectRoundExact(a, b, radius, normalA, normalB) {
   return -unionRoundExact(
     -a,
@@ -317,6 +333,8 @@ edgeNewtonStep(field1, field2, c) {
 /// step evaluates both fields and their gradients at a new point, so the field
 /// costs about iterations + 1 times the sharp one. The exact rounds that take a
 /// step count are built on it.
+///
+/// From the author's unit-gradient-field work: https://www.blakecourter.com/ugfs/.
 edgeDistance(a, b, iterations) {
   // Start a hair off p: where every point of the edge is equally near (on the
   // axis of a circular edge), a gradient at p may be undefined and no step
@@ -399,6 +417,8 @@ cornerNewtonStep(field1, field2, field3, c) {
 /// distance; intersectDistance takes the larger of it and the three edges'
 /// distances. Pass `iterations` as a constant. Where the faces are planes one
 /// step is exact.
+///
+/// From the author's unit-gradient-field work: https://www.blakecourter.com/ugfs/.
 cornerDistance(field1, field2, field3, iterations) {
   s0 = p + [0.0001, 0.00007, 0.00003];
   s1 = cornerNewtonStep(field1, field2, field3, s0);
@@ -433,6 +453,8 @@ cornerDistance(field1, field2, field3, iterations) {
 /// point of it nearest p touches at most three faces, so one of them is the
 /// distance itself. Where it is not convex this holds near its edges and
 /// corner, as for two fields. Pass `iterations` as a constant.
+///
+/// From the author's unit-gradient-field work: https://www.blakecourter.com/ugfs/.
 intersectDistance(a, b, c, iterations) {
   return max(
     edgeDistance(a, b, iterations),
@@ -448,6 +470,8 @@ intersectDistance(a, b, c, iterations) {
 /// passed in, whose elements the compiler binds and differentiates. N fields
 /// cost N(N-1)/2 edges and N(N-1)(N-2)/6 corners, each `iterations` steps.
 /// Pass `iterations` as a constant.
+///
+/// From the author's unit-gradient-field work: https://www.blakecourter.com/ugfs/.
 offsetIntersectDistance(fields, sign, offset, iterations) {
   // A pair or three not taken returns its first field, also no more than the
   // distance, so the max needs no identity.
@@ -474,6 +498,8 @@ offsetIntersectDistance(fields, sign, offset, iterations) {
 /// may be curved: offsetIntersectDistance(fields, 1, 0, iterations). Where the
 /// intersection is convex the point of it nearest p touches at most three
 /// faces, so the largest of the pairs' and threes' distances is the distance.
+///
+/// From the author's unit-gradient-field work: https://www.blakecourter.com/ugfs/.
 intersectDistance(fields, iterations) {
   return offsetIntersectDistance(fields, 1, 0, iterations);
 }
@@ -486,6 +512,8 @@ intersectDistance(fields, iterations) {
 /// step count as a constant; three are exact to 1e-6 mm where the edge is a
 /// circle, five on a saddle. At radius 0 the field is the sharp intersection's
 /// exact distance.
+///
+/// From the author's unit-gradient-field work: https://www.blakecourter.com/ugfs/.
 intersectRoundExactSteps(a, b, radius, steps) {
   return edgeDistance(
     a + radius,
@@ -551,6 +579,8 @@ intersectRoundExact(radius) {
 /// be curved: the De Morgan dual of intersectRoundExactSteps, so the fillet is
 /// the surface a ball of that radius sweeps rolling along the seam, touching
 /// both solids from outside.
+///
+/// From the author's unit-gradient-field work: https://www.blakecourter.com/ugfs/.
 unionRoundExactSteps(a, b, radius, steps) {
   return -intersectRoundExactSteps(-a, -b, radius, steps);
 }
@@ -693,6 +723,8 @@ chamferCut(a, b, c, n1, start, end) {
 /// edge's normal plane. Each step evaluates both fields and their gradients, so it
 /// costs several times intersectChamferSetbacks, which is exact where both faces
 /// are straight in section.
+///
+/// From the author's unit-gradient-field work: https://www.blakecourter.com/ugfs/.
 intersectChamferSetbacksSteps(a, b, setbackA, setbackB, steps, seed) {
   c = chamferEdgePoint(a, b, steps, seed);
   n1 = chamferUnit(remap(a.dp, c));
@@ -736,6 +768,8 @@ differenceChamferSetbacksSteps(target, tool, targetSetback, toolSetback, steps) 
 /// `angle` to face 1, measured from the direction back toward the edge and
 /// turned into the solid, until it meets face 2. `steps` and `seed` as for
 /// intersectChamferSetbacksSteps.
+///
+/// From the author's unit-gradient-field work: https://www.blakecourter.com/ugfs/.
 intersectChamferAngleSteps(a, b, distance, angle, steps, seed) {
   c = chamferEdgePoint(a, b, steps, seed);
   n1 = chamferUnit(remap(a.dp, c));

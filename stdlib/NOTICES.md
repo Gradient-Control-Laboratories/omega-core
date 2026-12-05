@@ -104,9 +104,26 @@ their publishers (ISO, DIN and others) and are not included; obtain them from th
 
 ## 5. The author's research
 
-Parts of the libraries implement the author's own research on unit-gradient fields (UGFs), among
-them the exact blends (`unionRoundExact`, `intersectRoundExact` and their `Steps` forms in
-`builtin/booleans_advanced.gsl`): see <https://www.blakecourter.com/ugfs>.
+Parts of the libraries implement the author's own work on unit gradient fields (UGFs),
+"Unit Gradient Fields: Precise Implicit Modeling and Closure for Signed Distance Fields" by
+Blake Courter (<https://www.blakecourter.com/ugfs/>; the work-in-progress manuscript is at
+<https://github.com/bcourter/UGFs>). They are:
+
+- the exact blends: `unionRoundExact`, `intersectRoundExact` and their `Steps` forms, and the
+  exact distance to a sharp intersection they build on (`edgeDistance`, `cornerDistance`,
+  `intersectDistance`, `offsetIntersectDistance`) (`builtin/booleans_advanced.gsl`);
+- the compensated (normalized) chamfers and the chamfer formulas: the `Normalized`, `Setbacks`,
+  `SetbacksSteps` and `AngleSteps` chamfers, `chamferDepthFromSetback` and
+  `chamferDepthFromWidth`, and the strongest edge and vertex chamfer planes of a list
+  (`intersectChamferEdges`, `intersectChamferVertices`) (the same file);
+- draft: the `draft` library;
+- curve normalization, `normalizeCurve`, and the two-body field, `twoBodyField`
+  (`builtin/offsets.gsl`).
+
+The principal function of each family cites the page in its documentation. The basic round and
+chamfer booleans (`intersectRound`, `intersectChamfer` and their relatives in
+`builtin/booleans_basic.gsl`) are hg_sdf's, credited in
+[THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md).
 
 ## Appendix A — Oklab (MIT)
 

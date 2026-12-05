@@ -3,6 +3,9 @@
 /// it meets the neutral plane until it leans `angle` from the pull, inward as it
 /// rises for a positive angle. Use qualified, e.g.
 /// draft.horizontalCurve(circleXY([0, 0], 10), p.z, radians(5)).
+///
+/// From the Draft chapter of the author's unit-gradient-field work:
+/// https://www.blakecourter.com/ugfs/.
 
 /// The draft of a horizontal curve: the surface through a curve in a plane
 /// normal to the pull that leans `angle` from the pull, inward as it rises for a
