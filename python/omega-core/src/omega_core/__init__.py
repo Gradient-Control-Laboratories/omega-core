@@ -53,18 +53,25 @@ def version() -> str:
     return installed("omega-core")
 
 
-def skill(*packages: str, everything: bool = False) -> str:
+def skill(*names: str, everything: bool = False, grep: str = "") -> str:
     """The GSL reference, written for a model to read before it writes GSL, from the standard library this wheel
     compiles (``gsl skill``).
 
     With no arguments: the language, the built-ins, how packages are referenced and one line per package, about
-    70 KB. Name packages, by import path (``"material/bulk/wood"``) or prefix (``"wood"``), for their full
-    documentation. ``everything=True`` gives the whole reference, about 470 KB. ``ValueError`` for an unknown
-    package."""
-    args = [str(executable()), "skill", *packages]
+    70 KB. Name what to read in full: a package by import path (``"material/bulk/wood"``) or prefix (``"wood"``), a
+    built-in group (``"builtin/mesh"``), a built-in (``"length"``) or a member (``"transform.rotate"``, or
+    ``"unionRound"`` in every package that has one). ``grep`` gives every built-in and member whose name or doc
+    contains it, ignoring case, one line each, or ``""`` when none does. ``everything=True`` gives the whole
+    reference, about 470 KB. ``ValueError`` for an unknown name, or for ``grep`` or ``everything`` with names."""
+    args = [str(executable()), "skill"]  # flags before names: the flags end at the first name
     if everything:
         args.append("--all")
+    if grep:
+        args.append("--grep=" + grep)
+    args += names
     done = subprocess.run(args, capture_output=True, text=True, encoding="utf-8")
+    if done.returncode == 1 and grep:
+        return ""
     if done.returncode == 2:
         raise ValueError(done.stderr.strip())
     if done.returncode != 0:

@@ -40,7 +40,7 @@ All lengths are millimetres.
 | `gsl compile [flags] part.gsl` | compile to a target (below) |
 | `gsl render [flags] part.gsl` | shorthand for `gsl compile -t png` |
 | `gsl eval REQUEST.json`, `gsl eval -`, `gsl eval --stdio` | answer field queries as JSON |
-| `gsl skill`, `gsl skill PACKAGE...`, `gsl skill --all` | the GSL reference for a model to read (below) |
+| `gsl skill`, `gsl skill NAME...`, `gsl skill --grep TEXT`, `gsl skill --all` | the GSL reference for a model to read (below) |
 | `gsl viewer [part.gsl]` | open a model, or the examples, in the interactive WebGPU viewer (below) |
 | `gsl export part.gsl... -o dir` | write the viewer and the models as a folder of static web pages, for any web server |
 | `gsl --version`, `gsl help [command]` | the release; a command's help |
@@ -87,7 +87,8 @@ Mesh flags (`-t stl`, `-t 3mf`, `-t glb`):
 
 | Flag | Default | Meaning |
 |---|---|---|
-| `--algo` | `mdc` | `mdc` (manifold dual contouring: flat faces stay flat, sharp edges sharp) or `marching-cubes` |
+| `--algo` | `mdc-repair` | `mdc-repair` (`mdc` with its folds repaired), `mdc` (manifold dual contouring: flat faces stay flat, sharp edges sharp) or `marching-cubes` |
+| `--coatings`, `--relief` | off | mesh each surface moved by its materials' coatings, or by their relief |
 | `--subdivision` | `9` | octree depth: 2^N cells across the box |
 | `--bbox` | the `@scene` box | `x0,y0,z0,x1,y1,z1`, or `auto` for the box the field fills. The `@scene` box is an edge of the scene's size centred on the origin; without `@scene`, `auto` is used. |
 
@@ -115,15 +116,20 @@ A request names its `op` and its document, by path (`"source"`) or by text (`"co
 |---|---|---|
 | `eval` | `exprs`, `points` | each expression's value and gradient at each point; `exprs` defaults to the returns |
 | `extremum` | `expr`, `region`, `mode` (`min`, `max`, `both`), `tolerance`, `lipschitz` | the global min and/or max, where it is, and a bound that assumes the Lipschitz constant |
-| `certify` | `expr`, `region`, `threshold`, `tolerance`, `params` or `overSliders` | a sound proof that `expr >= threshold` over the region and the parameter ranges, or a box where it fails |
+| `certify` | `expr`, `region`, `threshold`, `tolerance`, `params` or `overSliders` or `overTolerances` | a sound proof that `expr >= threshold` over the region and the parameter ranges (or every `x.tolerance`), or a box where it fails |
 | `bounds` | `expr`, `region`, `resolution` | a box proven to hold all of `expr < 0` (`proven`), or a fit on a grid with the `reason` no proof was had |
 | `surface` | `expr`, `points`, `maxIters`, `tolerance` | each point moved onto `expr = 0`, with the normal there |
 | `volume` | `expr`, `region`, `relativeTolerance`, `timeLimit` | the volume where `expr < 0`, bracketed; `converged` says the bracket met the tolerance; it stops after `timeLimit` seconds, 10 unless named |
 | `describe` | (none) | the sliders and their ranges, top-level names and returns |
 | `render` | `out`, `expr`, `views`, `width`, `height`, `light`, `extent`, `time` | a PNG at `out`, as `gsl compile -t png` draws it |
-| `mesh` | `out`, `region`, `subdivision`, `algorithm`, `time` | a `.glb` at `out`: a node per return, a gradient normal per vertex; and each body's counts and volume |
+| `mesh` | `out`, `region`, `subdivision`, `algorithm`, `time`, `coatings`, `relief` | a `.glb` at `out`: a node per return, a gradient normal per vertex; and each body's counts and volume |
 | `shader` | `target` (`wgsl`, `glsl-es300`), `outDir` | the field as a library a host's shader calls: `gsl_field` and `gsl_march`, a uniform block for time and the sliders, and its textures as files under `outDir` |
 
+- **Condition:** `condition` on `eval`, `extremum`, `certify`, `bounds`, `surface`, `volume` and `mesh` is the
+  state of the surfaces it reads: `as-built` (the default: the field as the document builds it), `nominal`
+  (each surface moved out by its materials' coatings), `as-made` (by their coatings and their relief, as
+  `render` draws it) or `max-material` (coatings on, relief at its peaks). `min-material` is refused: shift the
+  claim's band by the surface's `material.reliefDepth`.
 - **Responses:** each is `{"id", "ok": true, ...}` or `{"id", "ok": false, "error"}`. A value that is not
   finite is `null`.
 - **Exit codes** (one request): 0 answered, 1 the query failed, 2 a malformed request.
@@ -133,9 +139,12 @@ A request names its `op` and its document, by path (`"source"`) or by text (`"co
 
 `gsl skill` prints the GSL reference, written for a model to read before it writes GSL and generated from
 the standard library this release compiles. Without arguments it prints the language, the built-ins, how
-packages are referenced and one line per package, about 70 KB. `gsl skill PACKAGE...` prints those
-packages in full, named by import path or prefix (`gsl skill builtin wood`), and `gsl skill --all` prints
-everything, about 470 KB. From Python, `omega_core.skill()` and `omega_core.skill("wood")` return the same text.
+packages are referenced and one line per package, about 70 KB. `gsl skill NAME...` prints each name in
+full: a package by import path or prefix (`gsl skill builtin wood`), a built-in group (`builtin/mesh`), a
+built-in (`length`) or a member (`transform.rotate`, or `unionRound` in every package that has one).
+`gsl skill --grep TEXT` lists every built-in and member whose name or doc contains `TEXT`, one line each, and
+`gsl skill --all` prints everything, about 470 KB. From Python, `omega_core.skill()`,
+`omega_core.skill("wood")` and `omega_core.skill(grep="chamfer")` return the same text.
 
 ## Python
 
@@ -171,18 +180,19 @@ or the end of the `with` block.
 | Method | Returns |
 |---|---|
 | `describe()` | `Description` |
-| `eval(exprs, points, *, defs="")` (`exprs` `None`: the returns) | `Fields` |
-| `extremum(expr=None, *, region, mode="min", tolerance=0, lipschitz=0, defs="")` | `Extremum` |
-| `certify(expr=None, *, region, threshold, tolerance=0, params=None, over_sliders=False, defs="")` | `Certificate` |
-| `bounds(expr=None, *, region=None, resolution=0, defs="")` | `Bounds` |
-| `surface(points, expr=None, *, max_iters=0, tolerance=0, defs="")` | a tuple of `SurfaceSample` |
-| `volume(expr=None, *, region, relative_tolerance=0, defs="", time_limit=0)` | `Volume` |
+| `eval(exprs, points, *, defs="", condition="")` (`exprs` `None`: the returns) | `Fields` |
+| `extremum(expr=None, *, region, mode="min", tolerance=0, lipschitz=0, defs="", condition="")` | `Extremum` |
+| `certify(expr=None, *, region, threshold, tolerance=0, params=None, over_sliders=False, over_tolerances=False, defs="", condition="")` | `Certificate` |
+| `bounds(expr=None, *, region=None, resolution=0, defs="", condition="")` | `Bounds` |
+| `surface(points, expr=None, *, max_iters=0, tolerance=0, defs="", condition="")` | a tuple of `SurfaceSample` |
+| `volume(expr=None, *, region, relative_tolerance=0, defs="", time_limit=0, condition="")` | `Volume` |
 | `render(out, expr=None, *, views="iso", width=640, height=480, light=False, extent=0, time=0, defs="")` | `Picture` |
-| `mesh(out, *, region=None, subdivision=0, algorithm="", time=0, defs="")` | `Mesh` |
+| `mesh(out, *, region=None, subdivision=0, algorithm="", time=0, coatings=False, relief=False, defs="", condition="")` | `Mesh` |
 | `shader(target, *, out_dir=None, defs="")` | `Shader` |
 
 A zero `tolerance`, `lipschitz`, `resolution`, `max_iters` or `relative_tolerance` takes the evaluator's
-default. `views` is a string as for `--views`, or a list of them.
+default. `views` is a string as for `--views`, or a list of them. `condition` is as for `gsl eval` (above);
+`""` is `as-built`.
 
 ### Results
 
@@ -195,14 +205,16 @@ All results are frozen dataclasses of floats and tuples.
 | `Field` | `expr`; `type` (the GSL type, `"num"` for a scalar); `values[i]` and `gradients[i]` at point `i`: a float and a `(dx, dy, dz)` for a scalar, a tuple of them per component for a vector |
 | `Extremum` | `min` and `min_at`, `max` and `max_at`; `min_conditional_bound` and `max_conditional_bound`; `min_converged` and `max_converged`; `assumed_lipschitz`, `tolerance`, `evals` |
 | `Certificate` | `verdict` (`"proven"`, `"disproven"` or `"indeterminate"`) and `.proven`; `counter_box`, `counter_upper` and `counter_params` where it fails; `reason`, `worst_box`, `worst_lower` and `worst_params` when undecided; `params`, `region_lower`, `region_upper`, `evals` |
-| `Bounds` | `found`, `bbox_min`, `bbox_max`, `cell_size`, `resolution`; `min_value` and `min_at`, the least sample |
+| `Bounds` | `found`, `bbox_min`, `bbox_max`, `cell_size`, `resolution`; `proven`, and the `reason` when not; `min_value` and `min_at`, the least sample; `evals` |
 | `SurfaceSample` | `point`, `normal`, `value`, `converged` |
-| `Volume` | `lower_mm3`, `upper_mm3`, `evals` |
-| `Picture` | `path`, and the sheet's `width` and `height` in pixels |
+| `Volume` | `lower_mm3`, `upper_mm3`, `evals`; `converged`, and the `reason` when not |
+| `Picture` | `path`, the sheet's `width` and `height` in pixels, and the file's `bytes` |
+| `Mesh` | `path`, the `region` meshed, its `bodies` (`MeshBody`: `name`, `index`, `vertices`, `triangles`, `open_edges`, `non_manifold_edges`, `volume_mm3`), and the file's `bytes` |
 
 A question that fails raises `omega_core.EvalError` in the compiler's words.
 
-`omega_core.skill(*packages, everything=False)` is the text `gsl skill` prints (above).
+`omega_core.skill(*names, everything=False, grep="")` is the text `gsl skill` prints (above); `grep` that
+matches nothing gives `""`.
 
 `omega_core.executable()` is the path to the bundled `gsl`; it raises `FileNotFoundError` on a platform
 the wheel was not built for. `omega_core.version()` is the release, such as `"0.1.3"`.
