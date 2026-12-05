@@ -6,13 +6,12 @@ fn builtin_unionSharp(a: f32, b: f32, c: f32) -> f32 {
   return min(min(a, b), c);
 }
 
-fn builtin_linearMap(gsl_var_value: f32, inMin: f32, inMax: f32, outMin: vec3<f32>, outMax: vec3<f32>) -> vec3<f32> {
-  let slope = (outMax - outMin) / (inMax - inMin);
-  return slope * (gsl_var_value - inMin) + outMin;
+fn builtin_linearMap__lift1(gsl_var_value: f32, inMin: f32, outMin: vec3<f32>, gsl_lift1: vec3<f32>) -> vec3<f32> {
+  return gsl_lift1 * (gsl_var_value - inMin) + outMin;
 }
 
-fn builtin_ramp(gsl_var_value: f32, inMin: f32, inMax: f32, outMin: vec3<f32>, outMax: vec3<f32>) -> vec3<f32> {
-  let mapped = builtin_linearMap(gsl_var_value, inMin, inMax, outMin, outMax);
+fn builtin_ramp__lift1(gsl_var_value: f32, inMin: f32, outMin: vec3<f32>, outMax: vec3<f32>, gsl_lift1: vec3<f32>) -> vec3<f32> {
+  let mapped = builtin_linearMap__lift1(gsl_var_value, inMin, outMin, gsl_lift1);
   let low = min(outMin, outMax);
   let high = max(outMin, outMax);
   return clamp(mapped, low, high);
@@ -43,7 +42,7 @@ fn gsl_colorField(p: vec3<f32>, time: f32, gsl_colorIdx: u32) -> vec4<f32> {
     let edges = length(vec2<f32>(combined, select(min(s, r), min(t, select(min(s, select(gsl_tmp_6, max(gsl_tmp_7, select(max(max(max(gsl_tmp_1, gsl_tmp_2), gsl_tmp_3), gsl_tmp_4), max(gsl_tmp_5, select(max(max(gsl_tmp_1, gsl_tmp_2), gsl_tmp_3), max(gsl_tmp_4, select(max(gsl_tmp_1, gsl_tmp_2), max(gsl_tmp_3, min(gsl_tmp_1, gsl_tmp_2)), max(gsl_tmp_1, gsl_tmp_2) > gsl_tmp_3)), max(max(gsl_tmp_1, gsl_tmp_2), gsl_tmp_3) > gsl_tmp_4)), max(max(max(gsl_tmp_1, gsl_tmp_2), gsl_tmp_3), gsl_tmp_4) > gsl_tmp_5)), gsl_tmp_6 > gsl_tmp_7)), r, s < r)), min(s, r) < t)));
     let color_darkGray = vec3<f32>(0.25, 0.25, 0.25);
     let color_white = vec3<f32>(1.0, 1.0, 1.0);
-    return vec4<f32>(builtin_ramp(edges, 0.005, 0.01, color_darkGray, color_white), 1.0);
+    return vec4<f32>(builtin_ramp__lift1(edges, 0.005, color_darkGray, color_white, vec3<f32>(150.0, 150.0, 150.0)), 1.0);
   }
   return vec4<f32>(0.0, 0.0, 0.0, 0.0);
 }

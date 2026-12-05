@@ -1,40 +1,10 @@
-fn domain_axisAt(p: vec3<f32>, point: vec3<f32>, axis: vec3<f32>) -> vec3<f32> {
+fn domain_axisAt__lift1(p: vec3<f32>, point: vec3<f32>, gsl_lift1: vec3<f32>, gsl_lift2: vec3<f32>, gsl_lift3: vec3<f32>) -> vec3<f32> {
   let d = p - point;
-  let n = normalize(axis);
-  let sz = sign(n.z);
-  let s = sz + 1.0 - abs(sz);
-  let a = -1.0 / (s + n.z);
-  let b = n.x * n.y * a;
-  let t1 = vec3<f32>(1.0 + s * n.x * n.x * a, s * b, -(s * n.x));
-  let t2 = vec3<f32>(b, s + n.y * n.y * a, -n.y);
-  return vec3<f32>(dot(d, t1), dot(d, t2), dot(d, n));
+  return vec3<f32>(dot(d, gsl_lift1), dot(d, gsl_lift2), dot(d, gsl_lift3));
 }
 
-fn fastener_seatedAt(p: vec3<f32>, seatPoint: vec3<f32>, shankDir: vec3<f32>) -> vec3<f32> {
-  return domain_axisAt(p, seatPoint, vec3<f32>(-shankDir.x, -shankDir.y, -shankDir.z));
-}
-
-fn catalog_onRow(key: f32, rowKey: f32, tol: f32) -> f32 {
-  return 1.0 - clamp(sign(abs(key - rowKey) - tol), 0.0, 1.0);
-}
-
-fn catalog_pitch(nominal: f32) -> f32 {
-  let k = nominal;
-  return 0.25 * catalog_onRow(k, 1.0, 0.0001) + 0.25 * catalog_onRow(k, 1.2, 0.0001) + 0.3 * catalog_onRow(k, 1.4, 0.0001) + 0.35 * catalog_onRow(k, 1.6, 0.0001) + 0.35 * catalog_onRow(k, 1.8, 0.0001) + 0.4 * catalog_onRow(k, 2.0, 0.0001) + 0.45 * catalog_onRow(k, 2.2, 0.0001) + 0.45 * catalog_onRow(k, 2.5, 0.0001) + 0.5 * catalog_onRow(k, 3.0, 0.0001) + 0.6 * catalog_onRow(k, 3.5, 0.0001) + 0.7 * catalog_onRow(k, 4.0, 0.0001) + 0.75 * catalog_onRow(k, 4.5, 0.0001) + 0.8 * catalog_onRow(k, 5.0, 0.0001) + 1.0 * catalog_onRow(k, 6.0, 0.0001) + 1.0 * catalog_onRow(k, 7.0, 0.0001) + 1.25 * catalog_onRow(k, 8.0, 0.0001) + 1.5 * catalog_onRow(k, 10.0, 0.0001) + 1.75 * catalog_onRow(k, 12.0, 0.0001) + 2.0 * catalog_onRow(k, 14.0, 0.0001) + 2.0 * catalog_onRow(k, 16.0, 0.0001) + 2.5 * catalog_onRow(k, 18.0, 0.0001) + 2.5 * catalog_onRow(k, 20.0, 0.0001) + 2.5 * catalog_onRow(k, 22.0, 0.0001) + 3.0 * catalog_onRow(k, 24.0, 0.0001) + 3.0 * catalog_onRow(k, 27.0, 0.0001) + 3.5 * catalog_onRow(k, 30.0, 0.0001) + 3.5 * catalog_onRow(k, 33.0, 0.0001) + 4.0 * catalog_onRow(k, 36.0, 0.0001) + 4.0 * catalog_onRow(k, 39.0, 0.0001) + 4.5 * catalog_onRow(k, 42.0, 0.0001) + 4.5 * catalog_onRow(k, 45.0, 0.0001) + 5.0 * catalog_onRow(k, 48.0, 0.0001) + 5.0 * catalog_onRow(k, 52.0, 0.0001) + 5.5 * catalog_onRow(k, 56.0, 0.0001) + 5.5 * catalog_onRow(k, 60.0, 0.0001) + 6.0 * catalog_onRow(k, 64.0, 0.0001);
-}
-
-fn thread_metricPitch(nominal: f32) -> f32 {
-  return catalog_pitch(nominal);
-}
-
-fn catalog_shcsLength(minLength: f32) -> f32 {
-  let m = minLength;
-  let l = min(min(min(min(min(min(min(min(min(min(min(min(min(min(min(min(min(min(min(min(min(min(min(min(min(min(min(min(min(min(min(min(min(min(min(2.5 + 1000000.0 * clamp(sign(m - 2.5001), 0.0, 1.0), 3.0 + 1000000.0 * clamp(sign(m - 3.0001), 0.0, 1.0)), 4.0 + 1000000.0 * clamp(sign(m - 4.0001), 0.0, 1.0)), 5.0 + 1000000.0 * clamp(sign(m - 5.0001), 0.0, 1.0)), 6.0 + 1000000.0 * clamp(sign(m - 6.0001), 0.0, 1.0)), 8.0 + 1000000.0 * clamp(sign(m - 8.0001), 0.0, 1.0)), 10.0 + 1000000.0 * clamp(sign(m - 10.0001), 0.0, 1.0)), 12.0 + 1000000.0 * clamp(sign(m - 12.0001), 0.0, 1.0)), 16.0 + 1000000.0 * clamp(sign(m - 16.0001), 0.0, 1.0)), 20.0 + 1000000.0 * clamp(sign(m - 20.0001), 0.0, 1.0)), 25.0 + 1000000.0 * clamp(sign(m - 25.0001), 0.0, 1.0)), 30.0 + 1000000.0 * clamp(sign(m - 30.0001), 0.0, 1.0)), 35.0 + 1000000.0 * clamp(sign(m - 35.0001), 0.0, 1.0)), 40.0 + 1000000.0 * clamp(sign(m - 40.0001), 0.0, 1.0)), 45.0 + 1000000.0 * clamp(sign(m - 45.0001), 0.0, 1.0)), 50.0 + 1000000.0 * clamp(sign(m - 50.0001), 0.0, 1.0)), 55.0 + 1000000.0 * clamp(sign(m - 55.0001), 0.0, 1.0)), 60.0 + 1000000.0 * clamp(sign(m - 60.0001), 0.0, 1.0)), 65.0 + 1000000.0 * clamp(sign(m - 65.0001), 0.0, 1.0)), 70.0 + 1000000.0 * clamp(sign(m - 70.0001), 0.0, 1.0)), 80.0 + 1000000.0 * clamp(sign(m - 80.0001), 0.0, 1.0)), 90.0 + 1000000.0 * clamp(sign(m - 90.0001), 0.0, 1.0)), 100.0 + 1000000.0 * clamp(sign(m - 100.0001), 0.0, 1.0)), 110.0 + 1000000.0 * clamp(sign(m - 110.0001), 0.0, 1.0)), 120.0 + 1000000.0 * clamp(sign(m - 120.0001), 0.0, 1.0)), 130.0 + 1000000.0 * clamp(sign(m - 130.0001), 0.0, 1.0)), 140.0 + 1000000.0 * clamp(sign(m - 140.0001), 0.0, 1.0)), 150.0 + 1000000.0 * clamp(sign(m - 150.0001), 0.0, 1.0)), 160.0 + 1000000.0 * clamp(sign(m - 160.0001), 0.0, 1.0)), 180.0 + 1000000.0 * clamp(sign(m - 180.0001), 0.0, 1.0)), 200.0 + 1000000.0 * clamp(sign(m - 200.0001), 0.0, 1.0)), 220.0 + 1000000.0 * clamp(sign(m - 220.0001), 0.0, 1.0)), 240.0 + 1000000.0 * clamp(sign(m - 240.0001), 0.0, 1.0)), 260.0 + 1000000.0 * clamp(sign(m - 260.0001), 0.0, 1.0)), 280.0 + 1000000.0 * clamp(sign(m - 280.0001), 0.0, 1.0)), 300.0 + 1000000.0 * clamp(sign(m - 300.0001), 0.0, 1.0));
-  return l * clamp(sign(300.0001 - l), 0.0, 1.0);
-}
-
-fn thread_formDepth(pitchVal: f32) -> f32 {
-  return 0.5412659 * pitchVal;
+fn fastener_seatedAt__lift1(p: vec3<f32>, seatPoint: vec3<f32>, gsl_lift1: vec3<f32>, gsl_lift2: vec3<f32>, gsl_lift3: vec3<f32>) -> vec3<f32> {
+  return domain_axisAt__lift1(p, seatPoint, gsl_lift1, gsl_lift2, gsl_lift3);
 }
 
 fn thread_helixPhase(p: vec3<f32>, pitchVal: f32) -> f32 {
@@ -44,19 +14,17 @@ fn thread_helixPhase(p: vec3<f32>, pitchVal: f32) -> f32 {
   return acos(clamp(along, -1.0, 1.0)) / 3.1415927;
 }
 
-fn thread_profileDepth(p: vec3<f32>, pitchVal: f32) -> f32 {
+fn thread_profileDepth__lift1(p: vec3<f32>, pitchVal: f32, gsl_lift1: f32) -> f32 {
   let offset = thread_helixPhase(p, pitchVal) * pitchVal * 0.5;
-  return clamp((offset - pitchVal / 16.0) * 1.7320508, 0.0, thread_formDepth(pitchVal));
+  return clamp((offset - pitchVal / 16.0) * 1.7320508, 0.0, gsl_lift1);
 }
 
 fn thread_runout(p: vec3<f32>, zTop: f32, zBottom: f32, outerR: f32) -> f32 {
   return max(0.0, 0.5 * min(min(zTop - p.z, p.z - zBottom), outerR - length(p.xy)));
 }
 
-fn thread_maleRelief(p: vec3<f32>, major: f32, pitchVal: f32, zTop: f32, zBottom: f32) -> f32 {
-  let outerR = major / 2.0 + thread_formDepth(pitchVal);
-  let innerR = major / 2.0 - 2.0 * thread_formDepth(pitchVal);
-  return -min(min(thread_profileDepth(p, pitchVal), thread_runout(p, zTop, zBottom, outerR)), max(0.0, length(p.xy) - innerR));
+fn thread_maleRelief__lift1(p: vec3<f32>, pitchVal: f32, zTop: f32, zBottom: f32, gsl_lift1: f32, gsl_lift2: f32, gsl_lift3: f32) -> f32 {
+  return -min(min(thread_profileDepth__lift1(p, pitchVal, gsl_lift1), thread_runout(p, zTop, zBottom, gsl_lift2)), max(0.0, length(p.xy) - gsl_lift3));
 }
 
 fn color_srgbToLinearChannel(s: f32) -> f32 {
@@ -109,10 +77,10 @@ fn color_mixOklab(a: vec3<f32>, b: vec3<f32>, t: f32) -> vec3<f32> {
   return color_oklab2rgb(la + (lb - la) * t);
 }
 
-fn thread_reliefColor(base: vec3<f32>, height: f32, pitchVal: f32) -> vec3<f32> {
+fn thread_reliefColor__lift1(base: vec3<f32>, height: f32, gsl_lift1: f32) -> vec3<f32> {
   var gsl_simpleValue = base;
   if (gsl_simpleDetail > 0.0) {
-    let depth = clamp(-height / thread_formDepth(pitchVal), 0.0, 1.0);
+    let depth = clamp(-height / gsl_lift1, 0.0, 1.0);
     gsl_simpleValue = mix(gsl_simpleValue, color_mixOklab(base, base * 0.35, depth * (1.0 - gsl_dispDrawn)), gsl_simpleDetail);
   }
   let painted = gsl_simpleValue;
@@ -124,24 +92,34 @@ fn material_withDisplacement(m: mat4x4<f32>, height: f32) -> mat4x4<f32> {
   return mat4x4<f32>(m[0], m[1], vec4<f32>(volume.x, volume.y, height, volume.w), m[3]);
 }
 
-fn thread_minorDia(major: f32, pitchVal: f32) -> f32 {
-  return major - 2.0 * thread_formDepth(pitchVal);
-}
-
-fn thread_femaleRelief_2(p: vec3<f32>, major: f32, pitchVal: f32, boreDia: f32, zTop: f32, zBottom: f32) -> f32 {
+fn thread_femaleRelief__lift1(p: vec3<f32>, major: f32, pitchVal: f32, boreDia: f32, zTop: f32, zBottom: f32, gsl_lift1: f32) -> f32 {
   let majorR = major / 2.0;
   let reach = majorR - boreDia / 2.0;
-  let cut = max(reach - thread_profileDepth(p, pitchVal), 0.0);
+  let cut = max(reach - thread_profileDepth__lift1(p, pitchVal, gsl_lift1), 0.0);
   return -min(cut, thread_runout(p, zTop, zBottom, majorR + 2.0 * reach));
 }
 
-fn thread_femaleRelief(p: vec3<f32>, major: f32, pitchVal: f32, zTop: f32, zBottom: f32) -> f32 {
-  return thread_femaleRelief_2(p, major, pitchVal, thread_minorDia(major, pitchVal), zTop, zBottom);
+fn thread_femaleRelief__lift2(p: vec3<f32>, major: f32, pitchVal: f32, zTop: f32, zBottom: f32, gsl_lift1: f32, gsl_lift2: f32) -> f32 {
+  return thread_femaleRelief__lift1(p, major, pitchVal, gsl_lift1, zTop, zBottom, gsl_lift2);
 }
 
-fn catalog_shcsHeadDia(nominal: f32) -> f32 {
+fn catalog_onRow(key: f32, rowKey: f32, tol: f32) -> f32 {
+  return 1.0 - clamp(sign(abs(key - rowKey) - tol), 0.0, 1.0);
+}
+
+fn catalog_pitch(nominal: f32) -> f32 {
   let k = nominal;
-  return 0.0 * catalog_onRow(k, 1.0, 0.0001) + 0.0 * catalog_onRow(k, 1.2, 0.0001) + 0.0 * catalog_onRow(k, 1.4, 0.0001) + 3.0 * catalog_onRow(k, 1.6, 0.0001) + 0.0 * catalog_onRow(k, 1.8, 0.0001) + 3.8 * catalog_onRow(k, 2.0, 0.0001) + 0.0 * catalog_onRow(k, 2.2, 0.0001) + 4.5 * catalog_onRow(k, 2.5, 0.0001) + 5.5 * catalog_onRow(k, 3.0, 0.0001) + 0.0 * catalog_onRow(k, 3.5, 0.0001) + 7.0 * catalog_onRow(k, 4.0, 0.0001) + 0.0 * catalog_onRow(k, 4.5, 0.0001) + 8.5 * catalog_onRow(k, 5.0, 0.0001) + 10.0 * catalog_onRow(k, 6.0, 0.0001) + 0.0 * catalog_onRow(k, 7.0, 0.0001) + 13.0 * catalog_onRow(k, 8.0, 0.0001) + 16.0 * catalog_onRow(k, 10.0, 0.0001) + 18.0 * catalog_onRow(k, 12.0, 0.0001) + 21.0 * catalog_onRow(k, 14.0, 0.0001) + 24.0 * catalog_onRow(k, 16.0, 0.0001) + 0.0 * catalog_onRow(k, 18.0, 0.0001) + 30.0 * catalog_onRow(k, 20.0, 0.0001) + 0.0 * catalog_onRow(k, 22.0, 0.0001) + 36.0 * catalog_onRow(k, 24.0, 0.0001) + 0.0 * catalog_onRow(k, 27.0, 0.0001) + 45.0 * catalog_onRow(k, 30.0, 0.0001) + 0.0 * catalog_onRow(k, 33.0, 0.0001) + 54.0 * catalog_onRow(k, 36.0, 0.0001) + 0.0 * catalog_onRow(k, 39.0, 0.0001) + 63.0 * catalog_onRow(k, 42.0, 0.0001) + 0.0 * catalog_onRow(k, 45.0, 0.0001) + 72.0 * catalog_onRow(k, 48.0, 0.0001) + 0.0 * catalog_onRow(k, 52.0, 0.0001) + 84.0 * catalog_onRow(k, 56.0, 0.0001) + 0.0 * catalog_onRow(k, 60.0, 0.0001) + 96.0 * catalog_onRow(k, 64.0, 0.0001);
+  return 0.25 * catalog_onRow(k, 1.0, 0.0001) + 0.25 * catalog_onRow(k, 1.2, 0.0001) + 0.3 * catalog_onRow(k, 1.4, 0.0001) + 0.35 * catalog_onRow(k, 1.6, 0.0001) + 0.35 * catalog_onRow(k, 1.8, 0.0001) + 0.4 * catalog_onRow(k, 2.0, 0.0001) + 0.45 * catalog_onRow(k, 2.2, 0.0001) + 0.45 * catalog_onRow(k, 2.5, 0.0001) + 0.5 * catalog_onRow(k, 3.0, 0.0001) + 0.6 * catalog_onRow(k, 3.5, 0.0001) + 0.7 * catalog_onRow(k, 4.0, 0.0001) + 0.75 * catalog_onRow(k, 4.5, 0.0001) + 0.8 * catalog_onRow(k, 5.0, 0.0001) + 1.0 * catalog_onRow(k, 6.0, 0.0001) + 1.0 * catalog_onRow(k, 7.0, 0.0001) + 1.25 * catalog_onRow(k, 8.0, 0.0001) + 1.5 * catalog_onRow(k, 10.0, 0.0001) + 1.75 * catalog_onRow(k, 12.0, 0.0001) + 2.0 * catalog_onRow(k, 14.0, 0.0001) + 2.0 * catalog_onRow(k, 16.0, 0.0001) + 2.5 * catalog_onRow(k, 18.0, 0.0001) + 2.5 * catalog_onRow(k, 20.0, 0.0001) + 2.5 * catalog_onRow(k, 22.0, 0.0001) + 3.0 * catalog_onRow(k, 24.0, 0.0001) + 3.0 * catalog_onRow(k, 27.0, 0.0001) + 3.5 * catalog_onRow(k, 30.0, 0.0001) + 3.5 * catalog_onRow(k, 33.0, 0.0001) + 4.0 * catalog_onRow(k, 36.0, 0.0001) + 4.0 * catalog_onRow(k, 39.0, 0.0001) + 4.5 * catalog_onRow(k, 42.0, 0.0001) + 4.5 * catalog_onRow(k, 45.0, 0.0001) + 5.0 * catalog_onRow(k, 48.0, 0.0001) + 5.0 * catalog_onRow(k, 52.0, 0.0001) + 5.5 * catalog_onRow(k, 56.0, 0.0001) + 5.5 * catalog_onRow(k, 60.0, 0.0001) + 6.0 * catalog_onRow(k, 64.0, 0.0001);
+}
+
+fn thread_metricPitch(nominal: f32) -> f32 {
+  return catalog_pitch(nominal);
+}
+
+fn catalog_shcsLength(minLength: f32) -> f32 {
+  let m = minLength;
+  let l = min(min(min(min(min(min(min(min(min(min(min(min(min(min(min(min(min(min(min(min(min(min(min(min(min(min(min(min(min(min(min(min(min(min(min(2.5 + 1000000.0 * clamp(sign(m - 2.5001), 0.0, 1.0), 3.0 + 1000000.0 * clamp(sign(m - 3.0001), 0.0, 1.0)), 4.0 + 1000000.0 * clamp(sign(m - 4.0001), 0.0, 1.0)), 5.0 + 1000000.0 * clamp(sign(m - 5.0001), 0.0, 1.0)), 6.0 + 1000000.0 * clamp(sign(m - 6.0001), 0.0, 1.0)), 8.0 + 1000000.0 * clamp(sign(m - 8.0001), 0.0, 1.0)), 10.0 + 1000000.0 * clamp(sign(m - 10.0001), 0.0, 1.0)), 12.0 + 1000000.0 * clamp(sign(m - 12.0001), 0.0, 1.0)), 16.0 + 1000000.0 * clamp(sign(m - 16.0001), 0.0, 1.0)), 20.0 + 1000000.0 * clamp(sign(m - 20.0001), 0.0, 1.0)), 25.0 + 1000000.0 * clamp(sign(m - 25.0001), 0.0, 1.0)), 30.0 + 1000000.0 * clamp(sign(m - 30.0001), 0.0, 1.0)), 35.0 + 1000000.0 * clamp(sign(m - 35.0001), 0.0, 1.0)), 40.0 + 1000000.0 * clamp(sign(m - 40.0001), 0.0, 1.0)), 45.0 + 1000000.0 * clamp(sign(m - 45.0001), 0.0, 1.0)), 50.0 + 1000000.0 * clamp(sign(m - 50.0001), 0.0, 1.0)), 55.0 + 1000000.0 * clamp(sign(m - 55.0001), 0.0, 1.0)), 60.0 + 1000000.0 * clamp(sign(m - 60.0001), 0.0, 1.0)), 65.0 + 1000000.0 * clamp(sign(m - 65.0001), 0.0, 1.0)), 70.0 + 1000000.0 * clamp(sign(m - 70.0001), 0.0, 1.0)), 80.0 + 1000000.0 * clamp(sign(m - 80.0001), 0.0, 1.0)), 90.0 + 1000000.0 * clamp(sign(m - 90.0001), 0.0, 1.0)), 100.0 + 1000000.0 * clamp(sign(m - 100.0001), 0.0, 1.0)), 110.0 + 1000000.0 * clamp(sign(m - 110.0001), 0.0, 1.0)), 120.0 + 1000000.0 * clamp(sign(m - 120.0001), 0.0, 1.0)), 130.0 + 1000000.0 * clamp(sign(m - 130.0001), 0.0, 1.0)), 140.0 + 1000000.0 * clamp(sign(m - 140.0001), 0.0, 1.0)), 150.0 + 1000000.0 * clamp(sign(m - 150.0001), 0.0, 1.0)), 160.0 + 1000000.0 * clamp(sign(m - 160.0001), 0.0, 1.0)), 180.0 + 1000000.0 * clamp(sign(m - 180.0001), 0.0, 1.0)), 200.0 + 1000000.0 * clamp(sign(m - 200.0001), 0.0, 1.0)), 220.0 + 1000000.0 * clamp(sign(m - 220.0001), 0.0, 1.0)), 240.0 + 1000000.0 * clamp(sign(m - 240.0001), 0.0, 1.0)), 260.0 + 1000000.0 * clamp(sign(m - 260.0001), 0.0, 1.0)), 280.0 + 1000000.0 * clamp(sign(m - 280.0001), 0.0, 1.0)), 300.0 + 1000000.0 * clamp(sign(m - 300.0001), 0.0, 1.0));
+  return l * clamp(sign(300.0001 - l), 0.0, 1.0);
 }
 
 fn fastener_cylindricalHead_2(p: vec3<f32>, dk: f32, k: f32, edge: f32) -> f32 {
@@ -156,16 +134,6 @@ fn fastener_cylindricalHead(p: vec3<f32>, dk: f32, k: f32) -> f32 {
 fn fastener_plainShank(p: vec3<f32>, dia: f32, shankLength: f32, zTop: f32) -> f32 {
   let form = max(max(max(length(p.xy) - dia / 2.0, -shankLength - p.z), p.z - zTop), (length(p.xy) - dia / 2.0 + -p.z - shankLength + 0.15 * dia) * 0.7071);
   return form;
-}
-
-fn catalog_shcsSocket(nominal: f32) -> f32 {
-  let k = nominal;
-  return 0.0 * catalog_onRow(k, 1.0, 0.0001) + 0.0 * catalog_onRow(k, 1.2, 0.0001) + 0.0 * catalog_onRow(k, 1.4, 0.0001) + 1.5 * catalog_onRow(k, 1.6, 0.0001) + 0.0 * catalog_onRow(k, 1.8, 0.0001) + 1.5 * catalog_onRow(k, 2.0, 0.0001) + 0.0 * catalog_onRow(k, 2.2, 0.0001) + 2.0 * catalog_onRow(k, 2.5, 0.0001) + 2.5 * catalog_onRow(k, 3.0, 0.0001) + 0.0 * catalog_onRow(k, 3.5, 0.0001) + 3.0 * catalog_onRow(k, 4.0, 0.0001) + 0.0 * catalog_onRow(k, 4.5, 0.0001) + 4.0 * catalog_onRow(k, 5.0, 0.0001) + 5.0 * catalog_onRow(k, 6.0, 0.0001) + 0.0 * catalog_onRow(k, 7.0, 0.0001) + 6.0 * catalog_onRow(k, 8.0, 0.0001) + 8.0 * catalog_onRow(k, 10.0, 0.0001) + 10.0 * catalog_onRow(k, 12.0, 0.0001) + 12.0 * catalog_onRow(k, 14.0, 0.0001) + 14.0 * catalog_onRow(k, 16.0, 0.0001) + 0.0 * catalog_onRow(k, 18.0, 0.0001) + 17.0 * catalog_onRow(k, 20.0, 0.0001) + 0.0 * catalog_onRow(k, 22.0, 0.0001) + 19.0 * catalog_onRow(k, 24.0, 0.0001) + 0.0 * catalog_onRow(k, 27.0, 0.0001) + 22.0 * catalog_onRow(k, 30.0, 0.0001) + 0.0 * catalog_onRow(k, 33.0, 0.0001) + 27.0 * catalog_onRow(k, 36.0, 0.0001) + 0.0 * catalog_onRow(k, 39.0, 0.0001) + 32.0 * catalog_onRow(k, 42.0, 0.0001) + 0.0 * catalog_onRow(k, 45.0, 0.0001) + 36.0 * catalog_onRow(k, 48.0, 0.0001) + 0.0 * catalog_onRow(k, 52.0, 0.0001) + 41.0 * catalog_onRow(k, 56.0, 0.0001) + 0.0 * catalog_onRow(k, 60.0, 0.0001) + 46.0 * catalog_onRow(k, 64.0, 0.0001);
-}
-
-fn catalog_shcsSocketDepth(nominal: f32) -> f32 {
-  let k = nominal;
-  return 0.7 * catalog_onRow(k, 1.6, 0.0001) + 1.0 * catalog_onRow(k, 2.0, 0.0001) + 1.1 * catalog_onRow(k, 2.5, 0.0001) + 1.3 * catalog_onRow(k, 3.0, 0.0001) + 2.0 * catalog_onRow(k, 4.0, 0.0001) + 2.5 * catalog_onRow(k, 5.0, 0.0001) + 3.0 * catalog_onRow(k, 6.0, 0.0001) + 4.0 * catalog_onRow(k, 8.0, 0.0001) + 5.0 * catalog_onRow(k, 10.0, 0.0001) + 6.0 * catalog_onRow(k, 12.0, 0.0001) + 7.0 * catalog_onRow(k, 14.0, 0.0001) + 8.0 * catalog_onRow(k, 16.0, 0.0001) + 10.0 * catalog_onRow(k, 20.0, 0.0001) + 12.0 * catalog_onRow(k, 24.0, 0.0001) + 15.5 * catalog_onRow(k, 30.0, 0.0001) + 19.0 * catalog_onRow(k, 36.0, 0.0001) + 24.0 * catalog_onRow(k, 42.0, 0.0001) + 28.0 * catalog_onRow(k, 48.0, 0.0001) + 34.0 * catalog_onRow(k, 56.0, 0.0001) + 38.0 * catalog_onRow(k, 64.0, 0.0001);
 }
 
 fn drill_hexXY(p: vec3<f32>, acrossFlats: f32) -> f32 {
@@ -185,123 +153,97 @@ fn fastener_screw(head: f32, shank: f32, drive: f32) -> f32 {
   return max(min(head, shank), -drive);
 }
 
-fn fastener_shcs(p: vec3<f32>, nominalDia: f32, shankLength: f32) -> f32 {
+fn fastener_shcs__lift1(p: vec3<f32>, nominalDia: f32, shankLength: f32, gsl_lift1: f32, gsl_lift2: f32, gsl_lift3: f32) -> f32 {
   let headH = nominalDia;
-  let form = fastener_screw(fastener_cylindricalHead(p, catalog_shcsHeadDia(nominalDia), headH), fastener_plainShank(p, nominalDia, shankLength, headH / 2.0), drill_hexSocketAt(p, headH, catalog_shcsSocket(nominalDia), catalog_shcsSocketDepth(nominalDia)));
+  let form = fastener_screw(fastener_cylindricalHead(p, gsl_lift1, headH), fastener_plainShank(p, nominalDia, shankLength, headH / 2.0), drill_hexSocketAt(p, headH, gsl_lift2, gsl_lift3));
   return form;
 }
 
-fn catalog_counterbore(nominal: f32) -> f32 {
-  let k = nominal;
-  return 0.0 * catalog_onRow(k, 1.0, 0.0001) + 0.0 * catalog_onRow(k, 1.2, 0.0001) + 0.0 * catalog_onRow(k, 1.4, 0.0001) + 3.5 * catalog_onRow(k, 1.6, 0.0001) + 0.0 * catalog_onRow(k, 1.8, 0.0001) + 4.4 * catalog_onRow(k, 2.0, 0.0001) + 0.0 * catalog_onRow(k, 2.2, 0.0001) + 5.5 * catalog_onRow(k, 2.5, 0.0001) + 6.5 * catalog_onRow(k, 3.0, 0.0001) + 0.0 * catalog_onRow(k, 3.5, 0.0001) + 8.0 * catalog_onRow(k, 4.0, 0.0001) + 0.0 * catalog_onRow(k, 4.5, 0.0001) + 10.0 * catalog_onRow(k, 5.0, 0.0001) + 11.0 * catalog_onRow(k, 6.0, 0.0001) + 0.0 * catalog_onRow(k, 7.0, 0.0001) + 15.0 * catalog_onRow(k, 8.0, 0.0001) + 18.0 * catalog_onRow(k, 10.0, 0.0001) + 20.0 * catalog_onRow(k, 12.0, 0.0001) + 24.0 * catalog_onRow(k, 14.0, 0.0001) + 26.0 * catalog_onRow(k, 16.0, 0.0001) + 0.0 * catalog_onRow(k, 18.0, 0.0001) + 33.0 * catalog_onRow(k, 20.0, 0.0001) + 0.0 * catalog_onRow(k, 22.0, 0.0001) + 40.0 * catalog_onRow(k, 24.0, 0.0001) + 0.0 * catalog_onRow(k, 27.0, 0.0001) + 50.0 * catalog_onRow(k, 30.0, 0.0001) + 0.0 * catalog_onRow(k, 33.0, 0.0001) + 58.0 * catalog_onRow(k, 36.0, 0.0001) + 0.0 * catalog_onRow(k, 39.0, 0.0001) + 0.0 * catalog_onRow(k, 42.0, 0.0001) + 0.0 * catalog_onRow(k, 45.0, 0.0001) + 0.0 * catalog_onRow(k, 48.0, 0.0001) + 0.0 * catalog_onRow(k, 52.0, 0.0001) + 0.0 * catalog_onRow(k, 56.0, 0.0001) + 0.0 * catalog_onRow(k, 60.0, 0.0001) + 0.0 * catalog_onRow(k, 64.0, 0.0001);
-}
-
-fn catalog_clearance_2(nominal: f32) -> f32 {
-  let k = nominal;
-  return 1.2 * catalog_onRow(k, 1.0, 0.0001) + 1.4 * catalog_onRow(k, 1.2, 0.0001) + 1.6 * catalog_onRow(k, 1.4, 0.0001) + 1.8 * catalog_onRow(k, 1.6, 0.0001) + 2.1 * catalog_onRow(k, 1.8, 0.0001) + 2.4 * catalog_onRow(k, 2.0, 0.0001) + 0.0 * catalog_onRow(k, 2.2, 0.0001) + 2.9 * catalog_onRow(k, 2.5, 0.0001) + 3.4 * catalog_onRow(k, 3.0, 0.0001) + 3.9 * catalog_onRow(k, 3.5, 0.0001) + 4.5 * catalog_onRow(k, 4.0, 0.0001) + 5.0 * catalog_onRow(k, 4.5, 0.0001) + 5.5 * catalog_onRow(k, 5.0, 0.0001) + 6.6 * catalog_onRow(k, 6.0, 0.0001) + 7.6 * catalog_onRow(k, 7.0, 0.0001) + 9.0 * catalog_onRow(k, 8.0, 0.0001) + 11.0 * catalog_onRow(k, 10.0, 0.0001) + 13.5 * catalog_onRow(k, 12.0, 0.0001) + 15.5 * catalog_onRow(k, 14.0, 0.0001) + 17.5 * catalog_onRow(k, 16.0, 0.0001) + 20.0 * catalog_onRow(k, 18.0, 0.0001) + 22.0 * catalog_onRow(k, 20.0, 0.0001) + 24.0 * catalog_onRow(k, 22.0, 0.0001) + 26.0 * catalog_onRow(k, 24.0, 0.0001) + 30.0 * catalog_onRow(k, 27.0, 0.0001) + 33.0 * catalog_onRow(k, 30.0, 0.0001) + 36.0 * catalog_onRow(k, 33.0, 0.0001) + 39.0 * catalog_onRow(k, 36.0, 0.0001) + 42.0 * catalog_onRow(k, 39.0, 0.0001) + 45.0 * catalog_onRow(k, 42.0, 0.0001) + 48.0 * catalog_onRow(k, 45.0, 0.0001) + 52.0 * catalog_onRow(k, 48.0, 0.0001) + 56.0 * catalog_onRow(k, 52.0, 0.0001) + 62.0 * catalog_onRow(k, 56.0, 0.0001) + 66.0 * catalog_onRow(k, 60.0, 0.0001) + 70.0 * catalog_onRow(k, 64.0, 0.0001);
-}
-
-fn catalog_clearance(nominal: f32, fit: f32) -> f32 {
-  let k = nominal;
-  let fine = 1.1 * catalog_onRow(k, 1.0, 0.0001) + 1.3 * catalog_onRow(k, 1.2, 0.0001) + 1.5 * catalog_onRow(k, 1.4, 0.0001) + 1.7 * catalog_onRow(k, 1.6, 0.0001) + 2.0 * catalog_onRow(k, 1.8, 0.0001) + 2.2 * catalog_onRow(k, 2.0, 0.0001) + 2.7 * catalog_onRow(k, 2.5, 0.0001) + 3.2 * catalog_onRow(k, 3.0, 0.0001) + 3.7 * catalog_onRow(k, 3.5, 0.0001) + 4.3 * catalog_onRow(k, 4.0, 0.0001) + 4.8 * catalog_onRow(k, 4.5, 0.0001) + 5.3 * catalog_onRow(k, 5.0, 0.0001) + 6.4 * catalog_onRow(k, 6.0, 0.0001) + 7.4 * catalog_onRow(k, 7.0, 0.0001) + 8.4 * catalog_onRow(k, 8.0, 0.0001) + 10.5 * catalog_onRow(k, 10.0, 0.0001) + 13.0 * catalog_onRow(k, 12.0, 0.0001) + 15.0 * catalog_onRow(k, 14.0, 0.0001) + 17.0 * catalog_onRow(k, 16.0, 0.0001) + 19.0 * catalog_onRow(k, 18.0, 0.0001) + 21.0 * catalog_onRow(k, 20.0, 0.0001) + 23.0 * catalog_onRow(k, 22.0, 0.0001) + 25.0 * catalog_onRow(k, 24.0, 0.0001) + 28.0 * catalog_onRow(k, 27.0, 0.0001) + 31.0 * catalog_onRow(k, 30.0, 0.0001) + 34.0 * catalog_onRow(k, 33.0, 0.0001) + 37.0 * catalog_onRow(k, 36.0, 0.0001) + 40.0 * catalog_onRow(k, 39.0, 0.0001) + 43.0 * catalog_onRow(k, 42.0, 0.0001) + 46.0 * catalog_onRow(k, 45.0, 0.0001) + 50.0 * catalog_onRow(k, 48.0, 0.0001) + 54.0 * catalog_onRow(k, 52.0, 0.0001) + 58.0 * catalog_onRow(k, 56.0, 0.0001) + 62.0 * catalog_onRow(k, 60.0, 0.0001) + 66.0 * catalog_onRow(k, 64.0, 0.0001);
-  let f = fit;
-  let coarse = 1.3 * catalog_onRow(k, 1.0, 0.0001) + 1.5 * catalog_onRow(k, 1.2, 0.0001) + 1.8 * catalog_onRow(k, 1.4, 0.0001) + 2.0 * catalog_onRow(k, 1.6, 0.0001) + 2.2 * catalog_onRow(k, 1.8, 0.0001) + 2.6 * catalog_onRow(k, 2.0, 0.0001) + 3.1 * catalog_onRow(k, 2.5, 0.0001) + 3.6 * catalog_onRow(k, 3.0, 0.0001) + 4.2 * catalog_onRow(k, 3.5, 0.0001) + 4.8 * catalog_onRow(k, 4.0, 0.0001) + 5.3 * catalog_onRow(k, 4.5, 0.0001) + 5.8 * catalog_onRow(k, 5.0, 0.0001) + 7.0 * catalog_onRow(k, 6.0, 0.0001) + 8.0 * catalog_onRow(k, 7.0, 0.0001) + 10.0 * catalog_onRow(k, 8.0, 0.0001) + 12.0 * catalog_onRow(k, 10.0, 0.0001) + 14.5 * catalog_onRow(k, 12.0, 0.0001) + 16.5 * catalog_onRow(k, 14.0, 0.0001) + 18.5 * catalog_onRow(k, 16.0, 0.0001) + 21.0 * catalog_onRow(k, 18.0, 0.0001) + 24.0 * catalog_onRow(k, 20.0, 0.0001) + 26.0 * catalog_onRow(k, 22.0, 0.0001) + 28.0 * catalog_onRow(k, 24.0, 0.0001) + 32.0 * catalog_onRow(k, 27.0, 0.0001) + 35.0 * catalog_onRow(k, 30.0, 0.0001) + 38.0 * catalog_onRow(k, 33.0, 0.0001) + 42.0 * catalog_onRow(k, 36.0, 0.0001) + 45.0 * catalog_onRow(k, 39.0, 0.0001) + 48.0 * catalog_onRow(k, 42.0, 0.0001) + 52.0 * catalog_onRow(k, 45.0, 0.0001) + 56.0 * catalog_onRow(k, 48.0, 0.0001) + 62.0 * catalog_onRow(k, 52.0, 0.0001) + 66.0 * catalog_onRow(k, 56.0, 0.0001) + 70.0 * catalog_onRow(k, 60.0, 0.0001) + 74.0 * catalog_onRow(k, 64.0, 0.0001);
-  return fine * catalog_onRow(f, 1.0, 0.0001) + catalog_clearance_2(nominal) * catalog_onRow(f, 2.0, 0.0001) + coarse * catalog_onRow(f, 3.0, 0.0001);
-}
-
-fn builtin_axis(p: vec3<f32>, center: vec3<f32>, direction: vec3<f32>) -> f32 {
+fn builtin_axis__lift1(p: vec3<f32>, center: vec3<f32>, gsl_lift1: vec3<f32>) -> f32 {
   let offset = p - center;
-  let unitDirection = normalize(direction);
-  let along = dot(offset, unitDirection);
-  let perp = offset - unitDirection * along;
+  let along = dot(offset, gsl_lift1);
+  let perp = offset - gsl_lift1 * along;
   return length(perp);
 }
 
-fn builtin_cylinder(p: vec3<f32>, center: vec3<f32>, direction: vec3<f32>, radius: f32) -> f32 {
-  return builtin_axis(p, center, direction) - radius;
+fn builtin_cylinder__lift1(p: vec3<f32>, center: vec3<f32>, radius: f32, gsl_lift1: vec3<f32>) -> f32 {
+  return builtin_axis__lift1(p, center, gsl_lift1) - radius;
 }
 
-fn builtin_cylinderZ(p: vec3<f32>, vector_dirZ: vec3<f32>, center: vec3<f32>, radius: f32) -> f32 {
-  return builtin_cylinder(p, center, vector_dirZ, radius);
+fn builtin_cylinderZ__lift1(p: vec3<f32>, center: vec3<f32>, radius: f32, gsl_lift1: vec3<f32>) -> f32 {
+  return builtin_cylinder__lift1(p, center, radius, gsl_lift1);
 }
 
-fn drill_gcl_closure_bore(p: vec3<f32>, vector_zero: vec3<f32>, vector_dirZ: vec3<f32>, dia: f32, depth: f32, zTop: f32) -> f32 {
-  return max(builtin_cylinderZ(p, vector_dirZ, vector_zero, dia / 2.0), zTop - depth - p.z);
+fn drill_gcl_closure_bore__lift1(p: vec3<f32>, vector_zero: vec3<f32>, dia: f32, depth: f32, zTop: f32, gsl_lift1: vec3<f32>) -> f32 {
+  return max(builtin_cylinderZ__lift1(p, vector_zero, dia / 2.0, gsl_lift1), zTop - depth - p.z);
 }
 
-fn drill_gcl_closure_thru(p: vec3<f32>, vector_zero: vec3<f32>, vector_dirZ: vec3<f32>, dia: f32, zTop: f32) -> f32 {
-  return builtin_cylinderZ(p, vector_dirZ, vector_zero, dia / 2.0);
+fn drill_gcl_closure_thru(p: vec3<f32>, vector_zero: vec3<f32>, dia: f32, zTop: f32) -> f32 {
+  return builtin_cylinderZ__lift1(p, vector_zero, dia / 2.0, vec3<f32>(0.0, 0.0, 1.0));
 }
 
-fn gsl_fastener_gcl_closure_hole_2_remap(p: vec3<f32>, vector_zero: vec3<f32>, vector_dirZ: vec3<f32>, bored: f32, clear: f32, zTop: f32) -> f32 {
+fn gsl_fastener_gcl_closure_hole_2_remap(p: vec3<f32>, vector_zero: vec3<f32>, bored: f32, clear: f32, zTop: f32) -> f32 {
   let mouth = zTop;
-  let stack = min(min(100000.0, drill_gcl_closure_bore(p, vector_zero, vector_dirZ, bored, 0.0, mouth)), drill_gcl_closure_thru(p, vector_zero, vector_dirZ, clear, mouth));
+  let stack = min(min(100000.0, drill_gcl_closure_bore__lift1(p, vector_zero, bored, 0.0, mouth, vec3<f32>(0.0, 0.0, 1.0))), drill_gcl_closure_thru(p, vector_zero, clear, mouth));
   return stack;
 }
 
-fn fastener_gcl_closure_hole_2(p: vec3<f32>, vector_zero: vec3<f32>, vector_dirZ: vec3<f32>, bored: f32, clear: f32, zTop: f32) -> f32 {
+fn fastener_gcl_closure_hole_2(p: vec3<f32>, vector_zero: vec3<f32>, bored: f32, clear: f32, zTop: f32) -> f32 {
   let mouth = zTop;
-  let mouthDepth = gsl_fastener_gcl_closure_hole_2_remap(vec3<f32>(0.0, 0.0, mouth - 0.01), vector_zero, vector_dirZ, bored, clear, zTop);
+  let mouthDepth = gsl_fastener_gcl_closure_hole_2_remap(vec3<f32>(0.0, 0.0, mouth - 0.01), vector_zero, bored, clear, zTop);
   let gsl_featureSize = -2.0 * mouthDepth;
   let gsl_featureW = gsl_featureWeight(gsl_featureSize);
   var gsl_feature = 100000.0;
   if (gsl_featureW > 0.0) {
-    let stack = min(min(100000.0, drill_gcl_closure_bore(p, vector_zero, vector_dirZ, bored, 0.0, mouth)), drill_gcl_closure_thru(p, vector_zero, vector_dirZ, clear, mouth));
+    let stack = min(min(100000.0, drill_gcl_closure_bore__lift1(p, vector_zero, bored, 0.0, mouth, vec3<f32>(0.0, 0.0, 1.0))), drill_gcl_closure_thru(p, vector_zero, clear, mouth));
     gsl_feature = stack + (1.0 - gsl_featureW) * 0.5 * gsl_featureSize;
   }
   let cutAway = gsl_feature;
   return cutAway;
 }
 
-fn fastener_shcsHole(p: vec3<f32>, vector_zero: vec3<f32>, vector_dirZ: vec3<f32>, nominalDia: f32, fit: f32) -> f32 {
-  let bored = catalog_counterbore(nominalDia);
-  let clear = catalog_clearance(nominalDia, fit);
-  return fastener_gcl_closure_hole_2(p, vector_zero, vector_dirZ, bored, clear, 0.0);
+fn fastener_shcsHole__lift1(p: vec3<f32>, vector_zero: vec3<f32>, gsl_lift1: f32, gsl_lift2: f32) -> f32 {
+  return fastener_gcl_closure_hole_2(p, vector_zero, gsl_lift1, gsl_lift2, 0.0);
 }
 
-fn builtin_cone(p: vec3<f32>, origin: vec3<f32>, direction: vec3<f32>, angle: f32) -> f32 {
+fn builtin_cone__lift1__lift1(p: vec3<f32>, origin: vec3<f32>, gsl_lift1: vec3<f32>, gsl_lift2: f32, gsl_lift3: f32) -> f32 {
   let offset = p - origin;
-  let unitDirection = normalize(direction);
-  let along = dot(offset, unitDirection);
-  let perp = length(offset - unitDirection * along);
-  return perp * cos(angle) - along * sin(angle);
+  let along = dot(offset, gsl_lift1);
+  let perp = length(offset - gsl_lift1 * along);
+  return perp * gsl_lift2 - along * gsl_lift3;
 }
 
-fn drill_drillVoid(p: vec3<f32>, vector_zero: vec3<f32>, vector_dirZ: vec3<f32>, zTop: f32, dia: f32, depth: f32, included: f32) -> f32 {
-  let half = included / 2.0;
-  let apex = zTop - depth - dia / 2.0 / tan(half);
-  return max(builtin_cylinderZ(p, vector_dirZ, vector_zero, dia / 2.0), builtin_cone(p, vec3<f32>(0.0, 0.0, apex), vector_dirZ, half));
+fn drill_drillVoid__lift1__lift1(p: vec3<f32>, vector_zero: vec3<f32>, zTop: f32, dia: f32, depth: f32, gsl_lift1: f32, gsl_lift2: vec3<f32>, gsl_lift3: vec3<f32>, gsl_lift4: f32, gsl_lift5: f32) -> f32 {
+  let apex = zTop - depth - dia / 2.0 / gsl_lift1;
+  return max(builtin_cylinderZ__lift1(p, vector_zero, dia / 2.0, gsl_lift2), builtin_cone__lift1__lift1(p, vec3<f32>(0.0, 0.0, apex), gsl_lift3, gsl_lift4, gsl_lift5));
 }
 
-fn drill_gcl_closure_blind(p: vec3<f32>, vector_zero: vec3<f32>, vector_dirZ: vec3<f32>, dia: f32, depth: f32, zTop: f32) -> f32 {
-  return drill_drillVoid(p, vector_zero, vector_dirZ, zTop, dia, depth, 2.0594885);
+fn drill_gcl_closure_blind__lift1(p: vec3<f32>, vector_zero: vec3<f32>, dia: f32, depth: f32, zTop: f32, gsl_lift1: f32, gsl_lift2: f32) -> f32 {
+  return drill_drillVoid__lift1__lift1(p, vector_zero, zTop, dia, depth, 1.6642795, vec3<f32>(0.0, 0.0, 1.0), vec3<f32>(0.0, 0.0, 1.0), gsl_lift1, gsl_lift2);
 }
 
-fn gsl_fastener_gcl_closure_hole_3_remap(p: vec3<f32>, vector_zero: vec3<f32>, vector_dirZ: vec3<f32>, depth: f32, minor: f32, zTop: f32) -> f32 {
+fn gsl_fastener_gcl_closure_hole_3__lift1_remap(p: vec3<f32>, vector_zero: vec3<f32>, depth: f32, gsl_lift1: f32, gsl_lift2: f32, minor: f32, zTop: f32) -> f32 {
   let mouth = zTop;
-  let stack = min(100000.0, drill_gcl_closure_blind(p, vector_zero, vector_dirZ, minor, depth, mouth));
+  let stack = min(100000.0, drill_gcl_closure_blind__lift1(p, vector_zero, minor, depth, mouth, gsl_lift1, gsl_lift2));
   return stack;
 }
 
-fn fastener_gcl_closure_hole_3(p: vec3<f32>, vector_zero: vec3<f32>, vector_dirZ: vec3<f32>, minor: f32, depth: f32, zTop: f32) -> f32 {
+fn fastener_gcl_closure_hole_3__lift1(p: vec3<f32>, vector_zero: vec3<f32>, minor: f32, depth: f32, zTop: f32, gsl_lift1: f32, gsl_lift2: f32) -> f32 {
   let mouth = zTop;
-  let mouthDepth = gsl_fastener_gcl_closure_hole_3_remap(vec3<f32>(0.0, 0.0, mouth - 0.01), vector_zero, vector_dirZ, depth, minor, zTop);
+  let mouthDepth = gsl_fastener_gcl_closure_hole_3__lift1_remap(vec3<f32>(0.0, 0.0, mouth - 0.01), vector_zero, depth, gsl_lift1, gsl_lift2, minor, zTop);
   let gsl_featureSize = -2.0 * mouthDepth;
   let gsl_featureW = gsl_featureWeight(gsl_featureSize);
   var gsl_feature = 100000.0;
   if (gsl_featureW > 0.0) {
-    let stack = min(100000.0, drill_gcl_closure_blind(p, vector_zero, vector_dirZ, minor, depth, mouth));
+    let stack = min(100000.0, drill_gcl_closure_blind__lift1(p, vector_zero, minor, depth, mouth, gsl_lift1, gsl_lift2));
     gsl_feature = stack + (1.0 - gsl_featureW) * 0.5 * gsl_featureSize;
   }
   let cutAway = gsl_feature;
   return cutAway;
 }
 
-fn fastener_tappedHole(p: vec3<f32>, vector_zero: vec3<f32>, vector_dirZ: vec3<f32>, nominalDia: f32, shankLength: f32) -> f32 {
-  let pitchVal = thread_metricPitch(nominalDia);
-  let minor = thread_minorDia(nominalDia, pitchVal);
-  let depth = shankLength + 3.0 * pitchVal;
-  return fastener_gcl_closure_hole_3(p, vector_zero, vector_dirZ, minor, depth, 0.0);
+fn fastener_tappedHole__lift1__lift1(p: vec3<f32>, vector_zero: vec3<f32>, gsl_lift1: f32, gsl_lift2: f32, gsl_lift3: f32, gsl_lift4: f32) -> f32 {
+  return fastener_gcl_closure_hole_3__lift1(p, vector_zero, gsl_lift1, gsl_lift2, 0.0, gsl_lift3, gsl_lift4);
 }
 
 fn catalog_cskLength(minLength: f32) -> f32 {
@@ -315,71 +257,63 @@ fn catalog_cskHeadDia(nominal: f32) -> f32 {
   return 0.0 * catalog_onRow(k, 1.0, 0.0001) + 0.0 * catalog_onRow(k, 1.2, 0.0001) + 0.0 * catalog_onRow(k, 1.4, 0.0001) + 0.0 * catalog_onRow(k, 1.6, 0.0001) + 0.0 * catalog_onRow(k, 1.8, 0.0001) + 0.0 * catalog_onRow(k, 2.0, 0.0001) + 0.0 * catalog_onRow(k, 2.2, 0.0001) + 0.0 * catalog_onRow(k, 2.5, 0.0001) + 6.72 * catalog_onRow(k, 3.0, 0.0001) + 0.0 * catalog_onRow(k, 3.5, 0.0001) + 8.96 * catalog_onRow(k, 4.0, 0.0001) + 0.0 * catalog_onRow(k, 4.5, 0.0001) + 11.2 * catalog_onRow(k, 5.0, 0.0001) + 13.44 * catalog_onRow(k, 6.0, 0.0001) + 0.0 * catalog_onRow(k, 7.0, 0.0001) + 17.92 * catalog_onRow(k, 8.0, 0.0001) + 22.4 * catalog_onRow(k, 10.0, 0.0001) + 26.88 * catalog_onRow(k, 12.0, 0.0001) + 30.8 * catalog_onRow(k, 14.0, 0.0001) + 33.6 * catalog_onRow(k, 16.0, 0.0001) + 0.0 * catalog_onRow(k, 18.0, 0.0001) + 40.32 * catalog_onRow(k, 20.0, 0.0001) + 0.0 * catalog_onRow(k, 22.0, 0.0001) + 0.0 * catalog_onRow(k, 24.0, 0.0001) + 0.0 * catalog_onRow(k, 27.0, 0.0001) + 0.0 * catalog_onRow(k, 30.0, 0.0001) + 0.0 * catalog_onRow(k, 33.0, 0.0001) + 0.0 * catalog_onRow(k, 36.0, 0.0001) + 0.0 * catalog_onRow(k, 39.0, 0.0001) + 0.0 * catalog_onRow(k, 42.0, 0.0001) + 0.0 * catalog_onRow(k, 45.0, 0.0001) + 0.0 * catalog_onRow(k, 48.0, 0.0001) + 0.0 * catalog_onRow(k, 52.0, 0.0001) + 0.0 * catalog_onRow(k, 56.0, 0.0001) + 0.0 * catalog_onRow(k, 60.0, 0.0001) + 0.0 * catalog_onRow(k, 64.0, 0.0001);
 }
 
-fn fastener_countersunkHead_2(p: vec3<f32>, dk: f32, dSmall: f32, included: f32) -> f32 {
-  let half = included / 2.0;
-  let slope = tan(half);
-  let depth = (dk - dSmall) / (2.0 * slope);
-  let head = max(max((length(p.xy) - (dk / 2.0 + p.z * slope)) * cos(half), -depth - p.z), p.z);
+fn fastener_countersunkHead__lift1(p: vec3<f32>, dk: f32, dSmall: f32, gsl_lift1: f32, gsl_lift2: f32, gsl_lift3: f32) -> f32 {
+  let depth = (dk - dSmall) / gsl_lift1;
+  let head = max(max((length(p.xy) - (dk / 2.0 + p.z * gsl_lift2)) * gsl_lift3, -depth - p.z), p.z);
   return head;
 }
 
-fn fastener_countersunkHead(p: vec3<f32>, dk: f32, dSmall: f32) -> f32 {
-  return fastener_countersunkHead_2(p, dk, dSmall, 1.5707963);
+fn fastener_countersunkHead__lift2(p: vec3<f32>, dk: f32, dSmall: f32, gsl_lift1: f32, gsl_lift2: f32, gsl_lift3: f32) -> f32 {
+  return fastener_countersunkHead__lift1(p, dk, dSmall, gsl_lift1, gsl_lift2, gsl_lift3);
 }
 
 fn fastener_plainShank_2(p: vec3<f32>, dia: f32, shankLength: f32) -> f32 {
   return fastener_plainShank(p, dia, shankLength, 0.0);
 }
 
-fn catalog_cskSocket(nominal: f32) -> f32 {
-  let k = nominal;
-  return 2.0 * catalog_onRow(k, 3.0, 0.0001) + 2.5 * catalog_onRow(k, 4.0, 0.0001) + 3.0 * catalog_onRow(k, 5.0, 0.0001) + 4.0 * catalog_onRow(k, 6.0, 0.0001) + 5.0 * catalog_onRow(k, 8.0, 0.0001) + 6.0 * catalog_onRow(k, 10.0, 0.0001) + 8.0 * catalog_onRow(k, 12.0, 0.0001) + 10.0 * catalog_onRow(k, 14.0, 0.0001) + 10.0 * catalog_onRow(k, 16.0, 0.0001) + 12.0 * catalog_onRow(k, 20.0, 0.0001);
-}
-
-fn catalog_cskSocketDepth(nominal: f32) -> f32 {
-  let k = nominal;
-  return 1.1 * catalog_onRow(k, 3.0, 0.0001) + 1.5 * catalog_onRow(k, 4.0, 0.0001) + 1.9 * catalog_onRow(k, 5.0, 0.0001) + 2.2 * catalog_onRow(k, 6.0, 0.0001) + 3.0 * catalog_onRow(k, 8.0, 0.0001) + 3.6 * catalog_onRow(k, 10.0, 0.0001) + 4.3 * catalog_onRow(k, 12.0, 0.0001) + 4.5 * catalog_onRow(k, 14.0, 0.0001) + 4.8 * catalog_onRow(k, 16.0, 0.0001) + 5.6 * catalog_onRow(k, 20.0, 0.0001);
-}
-
-fn fastener_countersunk(p: vec3<f32>, nominalDia: f32, overallLength: f32) -> f32 {
-  let form = fastener_screw(fastener_countersunkHead(p, catalog_cskHeadDia(nominalDia), nominalDia), fastener_plainShank_2(p, nominalDia, overallLength), drill_hexSocketAt(p, 0.0, catalog_cskSocket(nominalDia), catalog_cskSocketDepth(nominalDia)));
+fn fastener_countersunk__lift1(p: vec3<f32>, nominalDia: f32, overallLength: f32, gsl_lift1: f32, gsl_lift2: f32, gsl_lift3: f32, gsl_lift4: f32, gsl_lift5: f32, gsl_lift6: f32) -> f32 {
+  let form = fastener_screw(fastener_countersunkHead__lift2(p, gsl_lift1, nominalDia, gsl_lift2, gsl_lift3, gsl_lift4), fastener_plainShank_2(p, nominalDia, overallLength), drill_hexSocketAt(p, 0.0, gsl_lift5, gsl_lift6));
   return form;
 }
 
-fn drill_coneVoid(p: vec3<f32>, vector_dirZ: vec3<f32>, vector_zero: vec3<f32>, plane: f32, dia: f32, included: f32) -> f32 {
-  let half = included / 2.0;
-  let apex = plane - dia / 2.0 / tan(half);
-  return max(builtin_cone(p, vec3<f32>(0.0, 0.0, apex), vector_dirZ, half), builtin_cylinderZ(p, vector_dirZ, vector_zero, dia / 2.0));
+fn builtin_cone__lift2(p: vec3<f32>, origin: vec3<f32>, gsl_lift1: vec3<f32>, gsl_lift2: f32, gsl_lift3: f32) -> f32 {
+  let offset = p - origin;
+  let along = dot(offset, gsl_lift1);
+  let perp = length(offset - gsl_lift1 * along);
+  return perp * gsl_lift2 - along * gsl_lift3;
 }
 
-fn drill_gcl_closure_countersink(p: vec3<f32>, vector_dirZ: vec3<f32>, vector_zero: vec3<f32>, dia: f32, included: f32, zTop: f32) -> f32 {
-  return drill_coneVoid(p, vector_dirZ, vector_zero, zTop, dia, included);
+fn drill_coneVoid__lift1(p: vec3<f32>, vector_zero: vec3<f32>, plane: f32, dia: f32, gsl_lift1: f32, gsl_lift2: vec3<f32>, gsl_lift3: f32, gsl_lift4: f32, gsl_lift5: vec3<f32>) -> f32 {
+  let apex = plane - dia / 2.0 / gsl_lift1;
+  return max(builtin_cone__lift2(p, vec3<f32>(0.0, 0.0, apex), gsl_lift2, gsl_lift3, gsl_lift4), builtin_cylinderZ__lift1(p, vector_zero, dia / 2.0, gsl_lift5));
 }
 
-fn gsl_fastener_gcl_closure_hole_remap(p: vec3<f32>, vector_dirZ: vec3<f32>, vector_zero: vec3<f32>, clear: f32, rim: f32, zTop: f32) -> f32 {
+fn drill_gcl_closure_countersink__lift1(p: vec3<f32>, vector_zero: vec3<f32>, dia: f32, zTop: f32, gsl_lift1: f32, gsl_lift2: vec3<f32>, gsl_lift3: f32, gsl_lift4: f32, gsl_lift5: vec3<f32>) -> f32 {
+  return drill_coneVoid__lift1(p, vector_zero, zTop, dia, gsl_lift1, gsl_lift2, gsl_lift3, gsl_lift4, gsl_lift5);
+}
+
+fn gsl_fastener_gcl_closure_hole_remap(p: vec3<f32>, vector_zero: vec3<f32>, clear: f32, rim: f32, zTop: f32) -> f32 {
   let mouth = zTop;
-  let stack = min(min(100000.0, drill_gcl_closure_countersink(p, vector_dirZ, vector_zero, rim, 1.5707963, mouth)), drill_gcl_closure_thru(p, vector_zero, vector_dirZ, clear, mouth));
+  let stack = min(min(100000.0, drill_gcl_closure_countersink__lift1(p, vector_zero, rim, mouth, 1.0, vec3<f32>(0.0, 0.0, 1.0), 0.70710677, 0.70710677, vec3<f32>(0.0, 0.0, 1.0))), drill_gcl_closure_thru(p, vector_zero, clear, mouth));
   return stack;
 }
 
-fn fastener_gcl_closure_hole(p: vec3<f32>, vector_dirZ: vec3<f32>, vector_zero: vec3<f32>, rim: f32, clear: f32, zTop: f32) -> f32 {
+fn fastener_gcl_closure_hole(p: vec3<f32>, vector_zero: vec3<f32>, rim: f32, clear: f32, zTop: f32) -> f32 {
   let mouth = zTop;
-  let mouthDepth = gsl_fastener_gcl_closure_hole_remap(vec3<f32>(0.0, 0.0, mouth - 0.01), vector_dirZ, vector_zero, clear, rim, zTop);
+  let mouthDepth = gsl_fastener_gcl_closure_hole_remap(vec3<f32>(0.0, 0.0, mouth - 0.01), vector_zero, clear, rim, zTop);
   let gsl_featureSize = -2.0 * mouthDepth;
   let gsl_featureW = gsl_featureWeight(gsl_featureSize);
   var gsl_feature = 100000.0;
   if (gsl_featureW > 0.0) {
-    let stack = min(min(100000.0, drill_gcl_closure_countersink(p, vector_dirZ, vector_zero, rim, 1.5707963, mouth)), drill_gcl_closure_thru(p, vector_zero, vector_dirZ, clear, mouth));
+    let stack = min(min(100000.0, drill_gcl_closure_countersink__lift1(p, vector_zero, rim, mouth, 1.0, vec3<f32>(0.0, 0.0, 1.0), 0.70710677, 0.70710677, vec3<f32>(0.0, 0.0, 1.0))), drill_gcl_closure_thru(p, vector_zero, clear, mouth));
     gsl_feature = stack + (1.0 - gsl_featureW) * 0.5 * gsl_featureSize;
   }
   let cutAway = gsl_feature;
   return cutAway;
 }
 
-fn fastener_countersunkHole(p: vec3<f32>, vector_dirZ: vec3<f32>, vector_zero: vec3<f32>, nominalDia: f32, fit: f32) -> f32 {
-  let rim = catalog_cskHeadDia(nominalDia);
-  let clear = catalog_clearance(nominalDia, fit);
-  return fastener_gcl_closure_hole(p, vector_dirZ, vector_zero, rim, clear, 0.0);
+fn fastener_countersunkHole__lift1(p: vec3<f32>, vector_zero: vec3<f32>, gsl_lift1: f32, gsl_lift2: f32) -> f32 {
+  return fastener_gcl_closure_hole(p, vector_zero, gsl_lift1, gsl_lift2, 0.0);
 }
 
 fn builtin_intersectSharp(fields: vec3<f32>) -> f32 {
@@ -396,21 +330,36 @@ fn builtin_gcl_closure_intersectRound(fields: vec3<f32>) -> f32 {
   return builtin_intersectRound(fields, 0.0);
 }
 
-fn builtin_gcl_closure_boxCentered(p: vec3<f32>, center: vec3<f32>, size: vec3<f32>) -> f32 {
-  let halfSize = size * 0.5;
-  let d = abs(p - center) - halfSize;
+fn builtin_gcl_closure_boxCentered__lift1(p: vec3<f32>, center: vec3<f32>, gsl_lift1: vec3<f32>) -> f32 {
+  let d = abs(p - center) - gsl_lift1;
   let solid = builtin_gcl_closure_intersectRound(vec3<f32>(d.x, d.y, d.z));
   return solid;
 }
 
-fn joint_seat(iface: mat2x4<f32>) -> vec3<f32> {
-  let r = iface[0];
-  return r.xyz;
+fn joint_insert__color__0__spec1__lift1(p: vec3<f32>, clamped: f32, threaded: f32, gsl_lift1: vec3<f32>, gsl_lift2: vec3<f32>, gsl_lift3: vec3<f32>, gsl_lift4: vec3<f32>, gsl_lift5: f32, gsl_lift6: f32, gsl_lift7: f32, gsl_lift8: f32, gsl_lift9: f32, gsl_lift10: f32, gsl_lift11: f32, gsl_lift12: f32, gsl_lift13: f32, gsl_lift14: f32, gsl_lift15: f32, gsl_lift16: f32, gsl_lift17: f32, gsl_lift18: f32, gsl_lift19: f32, gsl_lift20: f32, gsl_lift21: f32, gsl_lift22: f32, gsl_lift23: f32, gsl_lift24: f32, gsl_lift25: f32, gsl_lift26: f32, gsl_lift27: f32, gsl_lift28: f32) -> vec3<f32> {
+  let c = vec3<f32>(0.77, 0.78, 0.78);
+  let steelColor = c;
+  let at = fastener_seatedAt__lift1(p, gsl_lift1, gsl_lift2, gsl_lift3, gsl_lift4);
+  return thread_reliefColor__lift1(steelColor, thread_maleRelief__lift1(at, gsl_lift22, gsl_lift23, gsl_lift24, gsl_lift25, gsl_lift26, gsl_lift27), gsl_lift28);
 }
 
-fn joint_direction(iface: mat2x4<f32>) -> vec3<f32> {
-  let r = iface[1];
-  return r.xyz;
+fn joint_insert__material__0__spec1__lift1(p: vec3<f32>, clamped: f32, threaded: f32, gsl_lift1: vec3<f32>, gsl_lift2: vec3<f32>, gsl_lift3: vec3<f32>, gsl_lift4: vec3<f32>, gsl_lift5: f32, gsl_lift6: f32, gsl_lift7: f32, gsl_lift8: f32, gsl_lift9: f32, gsl_lift10: f32, gsl_lift11: f32, gsl_lift12: f32, gsl_lift13: f32, gsl_lift14: f32, gsl_lift15: f32, gsl_lift16: f32, gsl_lift17: f32, gsl_lift18: f32, gsl_lift19: f32, gsl_lift20: f32, gsl_lift21: f32, gsl_lift22: f32, gsl_lift23: f32, gsl_lift24: f32, gsl_lift25: f32, gsl_lift26: f32, gsl_lift27: f32) -> mat4x4<f32> {
+  let steelMat = mat4x4<f32>(vec4<f32>(0.45, 1.0, 1.5, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0));
+  let at = fastener_seatedAt__lift1(p, gsl_lift1, gsl_lift2, gsl_lift3, gsl_lift4);
+  return material_withDisplacement(steelMat, thread_maleRelief__lift1(at, gsl_lift22, gsl_lift23, gsl_lift24, gsl_lift25, gsl_lift26, gsl_lift27));
+}
+
+fn joint_insert__color__2__spec1__lift1(p: vec3<f32>, clamped: f32, threaded: f32, grip: f32, gsl_lift1: vec3<f32>, gsl_lift2: vec3<f32>, gsl_lift3: vec3<f32>, gsl_lift4: vec3<f32>, gsl_lift5: f32, gsl_lift6: f32, gsl_lift7: f32, gsl_lift8: f32, gsl_lift9: f32, gsl_lift10: f32, gsl_lift11: f32, gsl_lift12: f32, gsl_lift13: f32, gsl_lift14: f32, gsl_lift15: f32, gsl_lift16: f32, gsl_lift17: f32, gsl_lift18: f32, gsl_lift19: f32, gsl_lift20: f32, gsl_lift21: f32, gsl_lift22: f32, gsl_lift23: f32, gsl_lift24: f32, gsl_lift25: f32, gsl_lift26: f32) -> vec3<f32> {
+  let c_3 = vec3<f32>(0.77, 0.78, 0.78);
+  let steelColor = c_3;
+  let at = fastener_seatedAt__lift1(p, gsl_lift1, gsl_lift2, gsl_lift3, gsl_lift4);
+  return thread_reliefColor__lift1(steelColor, thread_femaleRelief__lift2(at, gsl_lift5, gsl_lift22, 0.0 - grip, gsl_lift23, gsl_lift24, gsl_lift25), gsl_lift26);
+}
+
+fn joint_insert__material__2__spec1__lift1(p: vec3<f32>, clamped: f32, threaded: f32, grip: f32, gsl_lift1: vec3<f32>, gsl_lift2: vec3<f32>, gsl_lift3: vec3<f32>, gsl_lift4: vec3<f32>, gsl_lift5: f32, gsl_lift6: f32, gsl_lift7: f32, gsl_lift8: f32, gsl_lift9: f32, gsl_lift10: f32, gsl_lift11: f32, gsl_lift12: f32, gsl_lift13: f32, gsl_lift14: f32, gsl_lift15: f32, gsl_lift16: f32, gsl_lift17: f32, gsl_lift18: f32, gsl_lift19: f32, gsl_lift20: f32, gsl_lift21: f32, gsl_lift22: f32, gsl_lift23: f32, gsl_lift24: f32, gsl_lift25: f32) -> mat4x4<f32> {
+  let steelMat = mat4x4<f32>(vec4<f32>(0.45, 1.0, 1.5, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0));
+  let at = fastener_seatedAt__lift1(p, gsl_lift1, gsl_lift2, gsl_lift3, gsl_lift4);
+  return material_withDisplacement(steelMat, thread_femaleRelief__lift2(at, gsl_lift5, gsl_lift22, 0.0 - grip, gsl_lift23, gsl_lift24, gsl_lift25));
 }
 
 fn joint_diameter(iface: mat2x4<f32>) -> f32 {
@@ -422,69 +371,11 @@ fn joint_boltedLength(nominalDia: f32, grip: f32) -> f32 {
   return catalog_shcsLength(grip + 1.5 * nominalDia);
 }
 
-fn joint_insert__color__0__spec1(p: vec3<f32>, iface: mat2x4<f32>, clamped: f32, threaded: f32, grip: f32) -> vec3<f32> {
-  let c = vec3<f32>(0.77, 0.78, 0.78);
-  let steelColor = c;
-  let seatPoint = joint_seat(iface);
-  let shankDir = joint_direction(iface);
-  let at = fastener_seatedAt(p, seatPoint, shankDir);
-  let nominalDia = joint_diameter(iface);
-  let pitchVal = thread_metricPitch(nominalDia);
-  let len = joint_boltedLength(nominalDia, grip);
-  return thread_reliefColor(steelColor, thread_maleRelief(at, nominalDia, pitchVal, 0.0, 0.0 - len), pitchVal);
-}
-
-fn joint_insert__material__0__spec1(p: vec3<f32>, iface: mat2x4<f32>, clamped: f32, threaded: f32, grip: f32) -> mat4x4<f32> {
-  let steelMat = mat4x4<f32>(vec4<f32>(0.45, 1.0, 1.5, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0));
-  let seatPoint = joint_seat(iface);
-  let shankDir = joint_direction(iface);
-  let at = fastener_seatedAt(p, seatPoint, shankDir);
-  let nominalDia = joint_diameter(iface);
-  let pitchVal = thread_metricPitch(nominalDia);
-  let len = joint_boltedLength(nominalDia, grip);
-  return material_withDisplacement(steelMat, thread_maleRelief(at, nominalDia, pitchVal, 0.0, 0.0 - len));
-}
-
-fn joint_insert__color__2__spec1(p: vec3<f32>, iface: mat2x4<f32>, clamped: f32, threaded: f32, grip: f32) -> vec3<f32> {
-  let c_3 = vec3<f32>(0.77, 0.78, 0.78);
-  let steelColor = c_3;
-  let seatPoint = joint_seat(iface);
-  let shankDir = joint_direction(iface);
-  let at = fastener_seatedAt(p, seatPoint, shankDir);
-  let nominalDia = joint_diameter(iface);
-  let pitchVal = thread_metricPitch(nominalDia);
-  let len = joint_boltedLength(nominalDia, grip);
-  let tapDepth = len + 3.0 * pitchVal;
-  return thread_reliefColor(steelColor, thread_femaleRelief(at, nominalDia, pitchVal, 0.0 - grip, 0.0 - tapDepth), pitchVal);
-}
-
-fn joint_insert__material__2__spec1(p: vec3<f32>, iface: mat2x4<f32>, clamped: f32, threaded: f32, grip: f32) -> mat4x4<f32> {
-  let steelMat = mat4x4<f32>(vec4<f32>(0.45, 1.0, 1.5, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0));
-  let seatPoint = joint_seat(iface);
-  let shankDir = joint_direction(iface);
-  let at = fastener_seatedAt(p, seatPoint, shankDir);
-  let nominalDia = joint_diameter(iface);
-  let pitchVal = thread_metricPitch(nominalDia);
-  let len = joint_boltedLength(nominalDia, grip);
-  let tapDepth = len + 3.0 * pitchVal;
-  return material_withDisplacement(steelMat, thread_femaleRelief(at, nominalDia, pitchVal, 0.0 - grip, 0.0 - tapDepth));
-}
-
-fn joint_fit(iface: mat2x4<f32>) -> f32 {
-  let r = iface[1];
-  return r.w;
-}
-
-fn joint_insert__spec1(p: vec3<f32>, vector_zero: vec3<f32>, vector_dirZ: vec3<f32>, iface: mat2x4<f32>, clamped: f32, threaded: f32, grip: f32) -> gsl_struct {
-  let seatPoint = joint_seat(iface);
-  let shankDir = joint_direction(iface);
-  let at = fastener_seatedAt(p, seatPoint, shankDir);
-  let nominalDia = joint_diameter(iface);
-  let len = joint_boltedLength(nominalDia, grip);
-  let screw = fastener_shcs(at, nominalDia, len);
-  let fitSeries = joint_fit(iface);
-  let held = max(clamped, -fastener_shcsHole(at, vector_zero, vector_dirZ, nominalDia, fitSeries));
-  let tapped = max(threaded, -fastener_tappedHole(at, vector_zero, vector_dirZ, nominalDia, len));
+fn joint_insert__spec1__lift1__lift1(p: vec3<f32>, vector_zero: vec3<f32>, iface: mat2x4<f32>, clamped: f32, threaded: f32, grip: f32, gsl_lift1: vec3<f32>, gsl_lift2: vec3<f32>, gsl_lift3: vec3<f32>, gsl_lift4: vec3<f32>, gsl_lift5: f32, gsl_lift6: f32, gsl_lift13: f32, gsl_lift14: f32, gsl_lift15: f32, gsl_lift18: f32, gsl_lift19: f32, gsl_lift20: f32, gsl_lift21: f32, gsl_lift22: f32, gsl_lift23: f32) -> gsl_struct {
+  let at = fastener_seatedAt__lift1(p, gsl_lift1, gsl_lift2, gsl_lift3, gsl_lift4);
+  let screw = fastener_shcs__lift1(at, gsl_lift5, gsl_lift6, gsl_lift13, gsl_lift14, gsl_lift15);
+  let held = max(clamped, -fastener_shcsHole__lift1(at, vector_zero, gsl_lift18, gsl_lift19));
+  let tapped = max(threaded, -fastener_tappedHole__lift1__lift1(at, vector_zero, gsl_lift20, gsl_lift21, gsl_lift22, gsl_lift23));
   var gsl_result : gsl_struct;
   gsl_result.v_1 = screw;
   gsl_result.v_2 = held;
@@ -492,70 +383,41 @@ fn joint_insert__spec1(p: vec3<f32>, vector_zero: vec3<f32>, vector_dirZ: vec3<f
   return gsl_result;
 }
 
+fn joint_insert__color__0__spec2__lift1(p: vec3<f32>, clamped: f32, threaded: f32, gsl_lift1: vec3<f32>, gsl_lift2: vec3<f32>, gsl_lift3: vec3<f32>, gsl_lift4: vec3<f32>, gsl_lift5: f32, gsl_lift6: f32, gsl_lift7: f32, gsl_lift8: f32, gsl_lift9: f32, gsl_lift10: f32, gsl_lift11: f32, gsl_lift12: f32, gsl_lift13: f32, gsl_lift14: f32, gsl_lift15: f32, gsl_lift16: f32, gsl_lift17: f32, gsl_lift18: f32, gsl_lift19: f32, gsl_lift20: f32, gsl_lift21: f32, gsl_lift22: f32, gsl_lift23: f32, gsl_lift24: f32, gsl_lift25: f32, gsl_lift26: f32, gsl_lift27: f32, gsl_lift28: f32) -> vec3<f32> {
+  let c_6 = vec3<f32>(0.77, 0.78, 0.78);
+  let steelColor = c_6;
+  let at = fastener_seatedAt__lift1(p, gsl_lift1, gsl_lift2, gsl_lift3, gsl_lift4);
+  return thread_reliefColor__lift1(steelColor, thread_maleRelief__lift1(at, gsl_lift22, gsl_lift23, gsl_lift24, gsl_lift25, gsl_lift26, gsl_lift27), gsl_lift28);
+}
+
+fn joint_insert__material__0__spec2__lift1(p: vec3<f32>, clamped: f32, threaded: f32, gsl_lift1: vec3<f32>, gsl_lift2: vec3<f32>, gsl_lift3: vec3<f32>, gsl_lift4: vec3<f32>, gsl_lift5: f32, gsl_lift6: f32, gsl_lift7: f32, gsl_lift8: f32, gsl_lift9: f32, gsl_lift10: f32, gsl_lift11: f32, gsl_lift12: f32, gsl_lift13: f32, gsl_lift14: f32, gsl_lift15: f32, gsl_lift16: f32, gsl_lift17: f32, gsl_lift18: f32, gsl_lift19: f32, gsl_lift20: f32, gsl_lift21: f32, gsl_lift22: f32, gsl_lift23: f32, gsl_lift24: f32, gsl_lift25: f32, gsl_lift26: f32, gsl_lift27: f32) -> mat4x4<f32> {
+  let steelMat = mat4x4<f32>(vec4<f32>(0.45, 1.0, 1.5, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0));
+  let at = fastener_seatedAt__lift1(p, gsl_lift1, gsl_lift2, gsl_lift3, gsl_lift4);
+  return material_withDisplacement(steelMat, thread_maleRelief__lift1(at, gsl_lift22, gsl_lift23, gsl_lift24, gsl_lift25, gsl_lift26, gsl_lift27));
+}
+
+fn joint_insert__color__2__spec2__lift1(p: vec3<f32>, clamped: f32, threaded: f32, grip: f32, gsl_lift1: vec3<f32>, gsl_lift2: vec3<f32>, gsl_lift3: vec3<f32>, gsl_lift4: vec3<f32>, gsl_lift5: f32, gsl_lift6: f32, gsl_lift7: f32, gsl_lift8: f32, gsl_lift9: f32, gsl_lift10: f32, gsl_lift11: f32, gsl_lift12: f32, gsl_lift13: f32, gsl_lift14: f32, gsl_lift15: f32, gsl_lift16: f32, gsl_lift17: f32, gsl_lift18: f32, gsl_lift19: f32, gsl_lift20: f32, gsl_lift21: f32, gsl_lift22: f32, gsl_lift23: f32, gsl_lift24: f32, gsl_lift25: f32, gsl_lift26: f32) -> vec3<f32> {
+  let c_8 = vec3<f32>(0.77, 0.78, 0.78);
+  let steelColor = c_8;
+  let at = fastener_seatedAt__lift1(p, gsl_lift1, gsl_lift2, gsl_lift3, gsl_lift4);
+  return thread_reliefColor__lift1(steelColor, thread_femaleRelief__lift2(at, gsl_lift5, gsl_lift22, 0.0 - grip, gsl_lift23, gsl_lift24, gsl_lift25), gsl_lift26);
+}
+
+fn joint_insert__material__2__spec2__lift1(p: vec3<f32>, clamped: f32, threaded: f32, grip: f32, gsl_lift1: vec3<f32>, gsl_lift2: vec3<f32>, gsl_lift3: vec3<f32>, gsl_lift4: vec3<f32>, gsl_lift5: f32, gsl_lift6: f32, gsl_lift7: f32, gsl_lift8: f32, gsl_lift9: f32, gsl_lift10: f32, gsl_lift11: f32, gsl_lift12: f32, gsl_lift13: f32, gsl_lift14: f32, gsl_lift15: f32, gsl_lift16: f32, gsl_lift17: f32, gsl_lift18: f32, gsl_lift19: f32, gsl_lift20: f32, gsl_lift21: f32, gsl_lift22: f32, gsl_lift23: f32, gsl_lift24: f32, gsl_lift25: f32) -> mat4x4<f32> {
+  let steelMat = mat4x4<f32>(vec4<f32>(0.45, 1.0, 1.5, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0));
+  let at = fastener_seatedAt__lift1(p, gsl_lift1, gsl_lift2, gsl_lift3, gsl_lift4);
+  return material_withDisplacement(steelMat, thread_femaleRelief__lift2(at, gsl_lift5, gsl_lift22, 0.0 - grip, gsl_lift23, gsl_lift24, gsl_lift25));
+}
+
 fn joint_countersunkLength(nominalDia: f32, grip: f32) -> f32 {
   return catalog_cskLength(grip + 1.5 * nominalDia);
 }
 
-fn joint_insert__color__0__spec2(p: vec3<f32>, iface: mat2x4<f32>, clamped: f32, threaded: f32, grip: f32) -> vec3<f32> {
-  let c_6 = vec3<f32>(0.77, 0.78, 0.78);
-  let steelColor = c_6;
-  let seatPoint = joint_seat(iface);
-  let shankDir = joint_direction(iface);
-  let at = fastener_seatedAt(p, seatPoint, shankDir);
-  let nominalDia = joint_diameter(iface);
-  let pitchVal = thread_metricPitch(nominalDia);
-  let threadTop = 0.0 - (catalog_cskHeadDia(nominalDia) - nominalDia) / 2.0;
-  let len = joint_countersunkLength(nominalDia, grip);
-  return thread_reliefColor(steelColor, thread_maleRelief(at, nominalDia, pitchVal, threadTop, 0.0 - len), pitchVal);
-}
-
-fn joint_insert__material__0__spec2(p: vec3<f32>, iface: mat2x4<f32>, clamped: f32, threaded: f32, grip: f32) -> mat4x4<f32> {
-  let steelMat = mat4x4<f32>(vec4<f32>(0.45, 1.0, 1.5, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0));
-  let seatPoint = joint_seat(iface);
-  let shankDir = joint_direction(iface);
-  let at = fastener_seatedAt(p, seatPoint, shankDir);
-  let nominalDia = joint_diameter(iface);
-  let pitchVal = thread_metricPitch(nominalDia);
-  let threadTop = 0.0 - (catalog_cskHeadDia(nominalDia) - nominalDia) / 2.0;
-  let len = joint_countersunkLength(nominalDia, grip);
-  return material_withDisplacement(steelMat, thread_maleRelief(at, nominalDia, pitchVal, threadTop, 0.0 - len));
-}
-
-fn joint_insert__color__2__spec2(p: vec3<f32>, iface: mat2x4<f32>, clamped: f32, threaded: f32, grip: f32) -> vec3<f32> {
-  let c_8 = vec3<f32>(0.77, 0.78, 0.78);
-  let steelColor = c_8;
-  let seatPoint = joint_seat(iface);
-  let shankDir = joint_direction(iface);
-  let at = fastener_seatedAt(p, seatPoint, shankDir);
-  let nominalDia = joint_diameter(iface);
-  let pitchVal = thread_metricPitch(nominalDia);
-  let len = joint_countersunkLength(nominalDia, grip);
-  let tapDepth = len + 3.0 * pitchVal;
-  return thread_reliefColor(steelColor, thread_femaleRelief(at, nominalDia, pitchVal, 0.0 - grip, 0.0 - tapDepth), pitchVal);
-}
-
-fn joint_insert__material__2__spec2(p: vec3<f32>, iface: mat2x4<f32>, clamped: f32, threaded: f32, grip: f32) -> mat4x4<f32> {
-  let steelMat = mat4x4<f32>(vec4<f32>(0.45, 1.0, 1.5, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0));
-  let seatPoint = joint_seat(iface);
-  let shankDir = joint_direction(iface);
-  let at = fastener_seatedAt(p, seatPoint, shankDir);
-  let nominalDia = joint_diameter(iface);
-  let pitchVal = thread_metricPitch(nominalDia);
-  let len = joint_countersunkLength(nominalDia, grip);
-  let tapDepth = len + 3.0 * pitchVal;
-  return material_withDisplacement(steelMat, thread_femaleRelief(at, nominalDia, pitchVal, 0.0 - grip, 0.0 - tapDepth));
-}
-
-fn joint_insert__spec2(p: vec3<f32>, vector_dirZ: vec3<f32>, vector_zero: vec3<f32>, iface: mat2x4<f32>, clamped: f32, threaded: f32, grip: f32) -> gsl_struct {
-  let seatPoint = joint_seat(iface);
-  let shankDir = joint_direction(iface);
-  let at = fastener_seatedAt(p, seatPoint, shankDir);
-  let nominalDia = joint_diameter(iface);
-  let len = joint_countersunkLength(nominalDia, grip);
-  let screw = fastener_countersunk(at, nominalDia, len);
-  let fitSeries = joint_fit(iface);
-  let held = max(clamped, -fastener_countersunkHole(at, vector_dirZ, vector_zero, nominalDia, fitSeries));
-  let tapped = max(threaded, -fastener_tappedHole(at, vector_zero, vector_dirZ, nominalDia, len));
+fn joint_insert__spec2__lift1__lift1(p: vec3<f32>, vector_zero: vec3<f32>, iface: mat2x4<f32>, clamped: f32, threaded: f32, grip: f32, gsl_lift1: vec3<f32>, gsl_lift2: vec3<f32>, gsl_lift3: vec3<f32>, gsl_lift4: vec3<f32>, gsl_lift5: f32, gsl_lift6: f32, gsl_lift7: f32, gsl_lift8: f32, gsl_lift9: f32, gsl_lift10: f32, gsl_lift11: f32, gsl_lift12: f32, gsl_lift16: f32, gsl_lift17: f32, gsl_lift20: f32, gsl_lift21: f32, gsl_lift22: f32, gsl_lift23: f32) -> gsl_struct {
+  let at = fastener_seatedAt__lift1(p, gsl_lift1, gsl_lift2, gsl_lift3, gsl_lift4);
+  let screw = fastener_countersunk__lift1(at, gsl_lift5, gsl_lift6, gsl_lift7, gsl_lift8, gsl_lift9, gsl_lift10, gsl_lift11, gsl_lift12);
+  let held = max(clamped, -fastener_countersunkHole__lift1(at, vector_zero, gsl_lift16, gsl_lift17));
+  let tapped = max(threaded, -fastener_tappedHole__lift1__lift1(at, vector_zero, gsl_lift20, gsl_lift21, gsl_lift22, gsl_lift23));
   var gsl_result : gsl_struct;
   gsl_result.v_1 = screw;
   gsl_result.v_2 = held;
@@ -570,23 +432,22 @@ fn gsl_shapeParts(p: vec3<f32>, time: f32) -> array<f32, 8> {
   let gsl_partHi = vec3<f32>(40.0, 20.0, 0.0);
   let gsl_partBox = gsl_boxDistance(p, gsl_partLo, gsl_partHi);
   var gsl_part = gsl_partBox;
-  let vector_dirZ = vec3<f32>(0.0, 0.0, 1.0);
   let vector_zero = vec3<f32>(0.0, 0.0, 0.0);
-  let coverBlank = max(builtin_gcl_closure_boxCentered(p, vec3<f32>(40.0, 0.0, 3.0) * 0.5, abs(vec3<f32>(36.0, 36.0, 3.0))), -dot(p - vec3<f32>(0.0, 0.0, 0.0), vec3<f32>(0.0, 0.0, 1.0)));
-  let lidBlank = max(builtin_gcl_closure_boxCentered(p, vec3<f32>(-40.0, 0.0, 14.0) * 0.5, abs(vec3<f32>(36.0, 36.0, 14.0))), -dot(p - vec3<f32>(0.0, 0.0, 0.0), vec3<f32>(0.0, 0.0, 1.0)));
+  let coverBlank = max(builtin_gcl_closure_boxCentered__lift1(p, vec3<f32>(20.0, 0.0, 1.5), vec3<f32>(18.0, 18.0, 1.5)), -dot(p - vec3<f32>(0.0, 0.0, 0.0), vec3<f32>(0.0, 0.0, 1.0)));
+  let lidBlank = max(builtin_gcl_closure_boxCentered__lift1(p, vec3<f32>(-20.0, 0.0, 7.0), vec3<f32>(18.0, 18.0, 7.0)), -dot(p - vec3<f32>(0.0, 0.0, 0.0), vec3<f32>(0.0, 0.0, 1.0)));
   let gsl_tmp_5 = p - vec3<f32>(0.0, 0.0, -4.0);
   let gsl_tmp_6 = abs(dot(gsl_tmp_5, vec3<f32>(0.0, 1.0, 0.0)));
   let gsl_tmp_7 = abs(dot(gsl_tmp_5, vec3<f32>(0.0, 0.0, 1.0)));
-  let baseBlank = max(max(builtin_gcl_closure_boxCentered(p, vec3<f32>(0.0, 0.0, -25.0) * 0.5, abs(vec3<f32>(80.0, 40.0, 25.0))), dot(p - vec3<f32>(0.0, 0.0, 0.0), vec3<f32>(0.0, 0.0, 1.0))), -max(gsl_tmp_6 - 5.3, gsl_tmp_7 - 3.3));
-  let gsl_result = joint_insert__spec1(p, vector_zero, vector_dirZ, mat2x4<f32>(vec4<f32>(-20.0, 12.0, 7.5, 6.0), vec4<f32>(-0.0, -0.0, -1.0, 2.0)), lidBlank, baseBlank, 7.5);
+  let baseBlank = max(max(builtin_gcl_closure_boxCentered__lift1(p, vec3<f32>(0.0, 0.0, -12.5), vec3<f32>(40.0, 20.0, 12.5)), dot(p - vec3<f32>(0.0, 0.0, 0.0), vec3<f32>(0.0, 0.0, 1.0))), -max(gsl_tmp_6 - 5.3, gsl_tmp_7 - 3.3));
+  let gsl_result = joint_insert__spec1__lift1__lift1(p, vector_zero, mat2x4<f32>(vec4<f32>(-20.0, 12.0, 7.5, 6.0), vec4<f32>(-0.0, -0.0, -1.0, 2.0)), lidBlank, baseBlank, 7.5, vec3<f32>(-20.0, 12.0, 7.5), vec3<f32>(1.0, -0.0, -0.0), vec3<f32>(-0.0, 1.0, -0.0), vec3<f32>(0.0, 0.0, 1.0), 6.0, 20.0, 10.0, 5.0, 3.0, 11.0, 6.6, 4.917468, 23.0, 0.5150381, 0.8571673);
   let lid1 = gsl_result.v_2;
   let base1 = gsl_result.v_3;
-  let gsl_result_2 = joint_insert__spec1(p, vector_zero, vector_dirZ, mat2x4<f32>(vec4<f32>(-20.0, -12.0, 7.5, 6.0), vec4<f32>(-0.0, -0.0, -1.0, 2.0)), lid1, base1, 7.5);
+  let gsl_result_2 = joint_insert__spec1__lift1__lift1(p, vector_zero, mat2x4<f32>(vec4<f32>(-20.0, -12.0, 7.5, 6.0), vec4<f32>(-0.0, -0.0, -1.0, 2.0)), lid1, base1, 7.5, vec3<f32>(-20.0, -12.0, 7.5), vec3<f32>(1.0, -0.0, -0.0), vec3<f32>(-0.0, 1.0, -0.0), vec3<f32>(0.0, 0.0, 1.0), 6.0, 20.0, 10.0, 5.0, 3.0, 11.0, 6.6, 4.917468, 23.0, 0.5150381, 0.8571673);
   let base2 = gsl_result_2.v_3;
-  let gsl_result_3 = joint_insert__spec2(p, vector_dirZ, vector_zero, mat2x4<f32>(vec4<f32>(30.0, 13.0, 3.0, 3.0), vec4<f32>(-0.0, -0.0, -1.0, 2.0)), coverBlank, base2, 3.0);
+  let gsl_result_3 = joint_insert__spec2__lift1__lift1(p, vector_zero, mat2x4<f32>(vec4<f32>(30.0, 13.0, 3.0, 3.0), vec4<f32>(-0.0, -0.0, -1.0, 2.0)), coverBlank, base2, 3.0, vec3<f32>(30.0, 13.0, 3.0), vec3<f32>(1.0, -0.0, -0.0), vec3<f32>(-0.0, 1.0, -0.0), vec3<f32>(0.0, 0.0, 1.0), 3.0, 8.0, 6.72, 2.0, 1.0, 0.70710677, 2.0, 1.1, 6.72, 3.4, 2.458734, 9.5, 0.5150381, 0.8571673);
   let cover1 = gsl_result_3.v_2;
   let base3 = gsl_result_3.v_3;
-  let gsl_result_4 = joint_insert__spec2(p, vector_dirZ, vector_zero, mat2x4<f32>(vec4<f32>(30.0, -13.0, 3.0, 3.0), vec4<f32>(-0.0, -0.0, -1.0, 2.0)), cover1, base3, 3.0);
+  let gsl_result_4 = joint_insert__spec2__lift1__lift1(p, vector_zero, mat2x4<f32>(vec4<f32>(30.0, -13.0, 3.0, 3.0), vec4<f32>(-0.0, -0.0, -1.0, 2.0)), cover1, base3, 3.0, vec3<f32>(30.0, -13.0, 3.0), vec3<f32>(1.0, -0.0, -0.0), vec3<f32>(-0.0, 1.0, -0.0), vec3<f32>(0.0, 0.0, 1.0), 3.0, 8.0, 6.72, 2.0, 1.0, 0.70710677, 2.0, 1.1, 6.72, 3.4, 2.458734, 9.5, 0.5150381, 0.8571673);
   let gsl_part_base = gsl_result_4.v_3;
   if (gsl_vanishView.w <= 0.0 || gsl_partBox <= gsl_vanishView.w) {
     let gsl_partVanish = gsl_vanish(gsl_partLo, gsl_partHi);
@@ -629,7 +490,7 @@ fn gsl_shapeParts(p: vec3<f32>, time: f32) -> array<f32, 8> {
   if (gsl_vanishView.w <= 0.0 || gsl_partBox_4 <= gsl_vanishView.w) {
     let gsl_partVanish_4 = gsl_vanish(gsl_partLo_4, gsl_partHi_4);
     gsl_part_4 = 1e10;
-    if (gsl_partVanish_4.x > 0.0) { gsl_part_4 = max(builtin_gcl_closure_boxCentered(p, vec3<f32>(80.0, 0.0, -8.0) * 0.5, abs(vec3<f32>(30.0, 16.0, 12.0))), max(gsl_tmp_13 - 5.0, gsl_tmp_14 - 3.0)) + gsl_partVanish_4.y; }
+    if (gsl_partVanish_4.x > 0.0) { gsl_part_4 = max(builtin_gcl_closure_boxCentered__lift1(p, vec3<f32>(40.0, 0.0, -4.0), vec3<f32>(15.0, 8.0, 6.0)), max(gsl_tmp_13 - 5.0, gsl_tmp_14 - 3.0)) + gsl_partVanish_4.y; }
     if (abs(gsl_part_4) < gsl_partNear.x) { gsl_partNear = vec3<f32>(abs(gsl_part_4), gsl_partVanish_4.zw); }
   }
   let slider = gsl_part_4;
@@ -654,171 +515,163 @@ fn sdShape(p: vec3<f32>, time: f32) -> gsl_shape {
 }
 fn gsl_colorField(p: vec3<f32>, time: f32, gsl_colorIdx: u32) -> vec4<f32> {
   if (gsl_colorIdx == 1u) {
-    let vector_dirZ = vec3<f32>(0.0, 0.0, 1.0);
     let vector_zero = vec3<f32>(0.0, 0.0, 0.0);
-    let coverBlank = max(builtin_gcl_closure_boxCentered(p, vec3<f32>(40.0, 0.0, 3.0) * 0.5, abs(vec3<f32>(36.0, 36.0, 3.0))), -dot(p - vec3<f32>(0.0, 0.0, 0.0), vec3<f32>(0.0, 0.0, 1.0)));
-    let lidBlank = max(builtin_gcl_closure_boxCentered(p, vec3<f32>(-40.0, 0.0, 14.0) * 0.5, abs(vec3<f32>(36.0, 36.0, 14.0))), -dot(p - vec3<f32>(0.0, 0.0, 0.0), vec3<f32>(0.0, 0.0, 1.0)));
+    let coverBlank = max(builtin_gcl_closure_boxCentered__lift1(p, vec3<f32>(20.0, 0.0, 1.5), vec3<f32>(18.0, 18.0, 1.5)), -dot(p - vec3<f32>(0.0, 0.0, 0.0), vec3<f32>(0.0, 0.0, 1.0)));
+    let lidBlank = max(builtin_gcl_closure_boxCentered__lift1(p, vec3<f32>(-20.0, 0.0, 7.0), vec3<f32>(18.0, 18.0, 7.0)), -dot(p - vec3<f32>(0.0, 0.0, 0.0), vec3<f32>(0.0, 0.0, 1.0)));
     let gsl_tmp_5 = p - vec3<f32>(0.0, 0.0, -4.0);
     let gsl_tmp_6 = abs(dot(gsl_tmp_5, vec3<f32>(0.0, 1.0, 0.0)));
     let gsl_tmp_7 = abs(dot(gsl_tmp_5, vec3<f32>(0.0, 0.0, 1.0)));
-    let baseBlank = max(max(builtin_gcl_closure_boxCentered(p, vec3<f32>(0.0, 0.0, -25.0) * 0.5, abs(vec3<f32>(80.0, 40.0, 25.0))), dot(p - vec3<f32>(0.0, 0.0, 0.0), vec3<f32>(0.0, 0.0, 1.0))), -max(gsl_tmp_6 - 5.3, gsl_tmp_7 - 3.3));
-    let gsl_result = joint_insert__spec1(p, vector_zero, vector_dirZ, mat2x4<f32>(vec4<f32>(-20.0, 12.0, 7.5, 6.0), vec4<f32>(-0.0, -0.0, -1.0, 2.0)), lidBlank, baseBlank, 7.5);
+    let baseBlank = max(max(builtin_gcl_closure_boxCentered__lift1(p, vec3<f32>(0.0, 0.0, -12.5), vec3<f32>(40.0, 20.0, 12.5)), dot(p - vec3<f32>(0.0, 0.0, 0.0), vec3<f32>(0.0, 0.0, 1.0))), -max(gsl_tmp_6 - 5.3, gsl_tmp_7 - 3.3));
+    let gsl_result = joint_insert__spec1__lift1__lift1(p, vector_zero, mat2x4<f32>(vec4<f32>(-20.0, 12.0, 7.5, 6.0), vec4<f32>(-0.0, -0.0, -1.0, 2.0)), lidBlank, baseBlank, 7.5, vec3<f32>(-20.0, 12.0, 7.5), vec3<f32>(1.0, -0.0, -0.0), vec3<f32>(-0.0, 1.0, -0.0), vec3<f32>(0.0, 0.0, 1.0), 6.0, 20.0, 10.0, 5.0, 3.0, 11.0, 6.6, 4.917468, 23.0, 0.5150381, 0.8571673);
     let lid1 = gsl_result.v_2;
     let base1 = gsl_result.v_3;
-    let gsl_result_2 = joint_insert__spec1(p, vector_zero, vector_dirZ, mat2x4<f32>(vec4<f32>(-20.0, -12.0, 7.5, 6.0), vec4<f32>(-0.0, -0.0, -1.0, 2.0)), lid1, base1, 7.5);
+    let gsl_result_2 = joint_insert__spec1__lift1__lift1(p, vector_zero, mat2x4<f32>(vec4<f32>(-20.0, -12.0, 7.5, 6.0), vec4<f32>(-0.0, -0.0, -1.0, 2.0)), lid1, base1, 7.5, vec3<f32>(-20.0, -12.0, 7.5), vec3<f32>(1.0, -0.0, -0.0), vec3<f32>(-0.0, 1.0, -0.0), vec3<f32>(0.0, 0.0, 1.0), 6.0, 20.0, 10.0, 5.0, 3.0, 11.0, 6.6, 4.917468, 23.0, 0.5150381, 0.8571673);
     let base2 = gsl_result_2.v_3;
-    let gsl_result_3 = joint_insert__spec2(p, vector_dirZ, vector_zero, mat2x4<f32>(vec4<f32>(30.0, 13.0, 3.0, 3.0), vec4<f32>(-0.0, -0.0, -1.0, 2.0)), coverBlank, base2, 3.0);
+    let gsl_result_3 = joint_insert__spec2__lift1__lift1(p, vector_zero, mat2x4<f32>(vec4<f32>(30.0, 13.0, 3.0, 3.0), vec4<f32>(-0.0, -0.0, -1.0, 2.0)), coverBlank, base2, 3.0, vec3<f32>(30.0, 13.0, 3.0), vec3<f32>(1.0, -0.0, -0.0), vec3<f32>(-0.0, 1.0, -0.0), vec3<f32>(0.0, 0.0, 1.0), 3.0, 8.0, 6.72, 2.0, 1.0, 0.70710677, 2.0, 1.1, 6.72, 3.4, 2.458734, 9.5, 0.5150381, 0.8571673);
     let cover1 = gsl_result_3.v_2;
     let base3 = gsl_result_3.v_3;
-    let gslCarry15 = joint_insert__color__2__spec2(p, mat2x4<f32>(vec4<f32>(30.0, -13.0, 3.0, 3.0), vec4<f32>(-0.0, -0.0, -1.0, 2.0)), cover1, base3, 3.0);
+    let gslCarry15 = joint_insert__color__2__spec2__lift1(p, cover1, base3, 3.0, vec3<f32>(30.0, -13.0, 3.0), vec3<f32>(1.0, -0.0, -0.0), vec3<f32>(-0.0, 1.0, -0.0), vec3<f32>(0.0, 0.0, 1.0), 3.0, 8.0, 6.72, 2.0, 1.0, 0.70710677, 2.0, 1.1, 5.5, 2.5, 1.3, 6.72, 3.4, 6.5, 3.4, 2.458734, 9.5, 0.5, -9.5, 2.458734, 0.27063295, 0.27063295);
     return vec4<f32>(gslCarry15, 1.0);
   }
   if (gsl_colorIdx == 2u) { return vec4<f32>(vec3<f32>(0.9621, 0.9654, 0.9658), 1.0); }
   if (gsl_colorIdx == 3u) { return vec4<f32>(vec3<f32>(0.9621, 0.9654, 0.9658), 1.0); }
   if (gsl_colorIdx == 4u) { return vec4<f32>(vec3<f32>(0.15, 0.35, 0.65), 1.0); }
   if (gsl_colorIdx == 5u) {
-    let lidBlank = max(builtin_gcl_closure_boxCentered(p, vec3<f32>(-40.0, 0.0, 14.0) * 0.5, abs(vec3<f32>(36.0, 36.0, 14.0))), -dot(p - vec3<f32>(0.0, 0.0, 0.0), vec3<f32>(0.0, 0.0, 1.0)));
+    let lidBlank = max(builtin_gcl_closure_boxCentered__lift1(p, vec3<f32>(-20.0, 0.0, 7.0), vec3<f32>(18.0, 18.0, 7.0)), -dot(p - vec3<f32>(0.0, 0.0, 0.0), vec3<f32>(0.0, 0.0, 1.0)));
     let gsl_tmp_5 = p - vec3<f32>(0.0, 0.0, -4.0);
     let gsl_tmp_6 = abs(dot(gsl_tmp_5, vec3<f32>(0.0, 1.0, 0.0)));
     let gsl_tmp_7 = abs(dot(gsl_tmp_5, vec3<f32>(0.0, 0.0, 1.0)));
-    let baseBlank = max(max(builtin_gcl_closure_boxCentered(p, vec3<f32>(0.0, 0.0, -25.0) * 0.5, abs(vec3<f32>(80.0, 40.0, 25.0))), dot(p - vec3<f32>(0.0, 0.0, 0.0), vec3<f32>(0.0, 0.0, 1.0))), -max(gsl_tmp_6 - 5.3, gsl_tmp_7 - 3.3));
-    let gslCarry1 = joint_insert__color__0__spec1(p, mat2x4<f32>(vec4<f32>(-20.0, 12.0, 7.5, 6.0), vec4<f32>(-0.0, -0.0, -1.0, 2.0)), lidBlank, baseBlank, 7.5);
+    let baseBlank = max(max(builtin_gcl_closure_boxCentered__lift1(p, vec3<f32>(0.0, 0.0, -12.5), vec3<f32>(40.0, 20.0, 12.5)), dot(p - vec3<f32>(0.0, 0.0, 0.0), vec3<f32>(0.0, 0.0, 1.0))), -max(gsl_tmp_6 - 5.3, gsl_tmp_7 - 3.3));
+    let gslCarry1 = joint_insert__color__0__spec1__lift1(p, lidBlank, baseBlank, vec3<f32>(-20.0, 12.0, 7.5), vec3<f32>(1.0, -0.0, -0.0), vec3<f32>(-0.0, 1.0, -0.0), vec3<f32>(0.0, 0.0, 1.0), 6.0, 20.0, 13.44, 2.0, 1.0, 0.70710677, 4.0, 2.2, 10.0, 5.0, 3.0, 13.44, 6.6, 11.0, 6.6, 4.917468, 23.0, 1.0, 0.0, -20.0, 0.5412659, 3.541266, 1.9174682, 0.5412659);
     return vec4<f32>(gslCarry1, 1.0);
   }
   if (gsl_colorIdx == 6u) {
     let vector_zero = vec3<f32>(0.0, 0.0, 0.0);
-    let vector_dirZ = vec3<f32>(0.0, 0.0, 1.0);
-    let lidBlank = max(builtin_gcl_closure_boxCentered(p, vec3<f32>(-40.0, 0.0, 14.0) * 0.5, abs(vec3<f32>(36.0, 36.0, 14.0))), -dot(p - vec3<f32>(0.0, 0.0, 0.0), vec3<f32>(0.0, 0.0, 1.0)));
+    let lidBlank = max(builtin_gcl_closure_boxCentered__lift1(p, vec3<f32>(-20.0, 0.0, 7.0), vec3<f32>(18.0, 18.0, 7.0)), -dot(p - vec3<f32>(0.0, 0.0, 0.0), vec3<f32>(0.0, 0.0, 1.0)));
     let gsl_tmp_5 = p - vec3<f32>(0.0, 0.0, -4.0);
     let gsl_tmp_6 = abs(dot(gsl_tmp_5, vec3<f32>(0.0, 1.0, 0.0)));
     let gsl_tmp_7 = abs(dot(gsl_tmp_5, vec3<f32>(0.0, 0.0, 1.0)));
-    let baseBlank = max(max(builtin_gcl_closure_boxCentered(p, vec3<f32>(0.0, 0.0, -25.0) * 0.5, abs(vec3<f32>(80.0, 40.0, 25.0))), dot(p - vec3<f32>(0.0, 0.0, 0.0), vec3<f32>(0.0, 0.0, 1.0))), -max(gsl_tmp_6 - 5.3, gsl_tmp_7 - 3.3));
-    let gsl_result = joint_insert__spec1(p, vector_zero, vector_dirZ, mat2x4<f32>(vec4<f32>(-20.0, 12.0, 7.5, 6.0), vec4<f32>(-0.0, -0.0, -1.0, 2.0)), lidBlank, baseBlank, 7.5);
+    let baseBlank = max(max(builtin_gcl_closure_boxCentered__lift1(p, vec3<f32>(0.0, 0.0, -12.5), vec3<f32>(40.0, 20.0, 12.5)), dot(p - vec3<f32>(0.0, 0.0, 0.0), vec3<f32>(0.0, 0.0, 1.0))), -max(gsl_tmp_6 - 5.3, gsl_tmp_7 - 3.3));
+    let gsl_result = joint_insert__spec1__lift1__lift1(p, vector_zero, mat2x4<f32>(vec4<f32>(-20.0, 12.0, 7.5, 6.0), vec4<f32>(-0.0, -0.0, -1.0, 2.0)), lidBlank, baseBlank, 7.5, vec3<f32>(-20.0, 12.0, 7.5), vec3<f32>(1.0, -0.0, -0.0), vec3<f32>(-0.0, 1.0, -0.0), vec3<f32>(0.0, 0.0, 1.0), 6.0, 20.0, 10.0, 5.0, 3.0, 11.0, 6.6, 4.917468, 23.0, 0.5150381, 0.8571673);
     let lid1 = gsl_result.v_2;
     let base1 = gsl_result.v_3;
-    let gslCarry5 = joint_insert__color__0__spec1(p, mat2x4<f32>(vec4<f32>(-20.0, -12.0, 7.5, 6.0), vec4<f32>(-0.0, -0.0, -1.0, 2.0)), lid1, base1, 7.5);
+    let gslCarry5 = joint_insert__color__0__spec1__lift1(p, lid1, base1, vec3<f32>(-20.0, -12.0, 7.5), vec3<f32>(1.0, -0.0, -0.0), vec3<f32>(-0.0, 1.0, -0.0), vec3<f32>(0.0, 0.0, 1.0), 6.0, 20.0, 13.44, 2.0, 1.0, 0.70710677, 4.0, 2.2, 10.0, 5.0, 3.0, 13.44, 6.6, 11.0, 6.6, 4.917468, 23.0, 1.0, 0.0, -20.0, 0.5412659, 3.541266, 1.9174682, 0.5412659);
     return vec4<f32>(gslCarry5, 1.0);
   }
   if (gsl_colorIdx == 7u) {
-    let coverBlank = max(builtin_gcl_closure_boxCentered(p, vec3<f32>(40.0, 0.0, 3.0) * 0.5, abs(vec3<f32>(36.0, 36.0, 3.0))), -dot(p - vec3<f32>(0.0, 0.0, 0.0), vec3<f32>(0.0, 0.0, 1.0)));
+    let coverBlank = max(builtin_gcl_closure_boxCentered__lift1(p, vec3<f32>(20.0, 0.0, 1.5), vec3<f32>(18.0, 18.0, 1.5)), -dot(p - vec3<f32>(0.0, 0.0, 0.0), vec3<f32>(0.0, 0.0, 1.0)));
     let vector_zero = vec3<f32>(0.0, 0.0, 0.0);
-    let vector_dirZ = vec3<f32>(0.0, 0.0, 1.0);
-    let lidBlank = max(builtin_gcl_closure_boxCentered(p, vec3<f32>(-40.0, 0.0, 14.0) * 0.5, abs(vec3<f32>(36.0, 36.0, 14.0))), -dot(p - vec3<f32>(0.0, 0.0, 0.0), vec3<f32>(0.0, 0.0, 1.0)));
+    let lidBlank = max(builtin_gcl_closure_boxCentered__lift1(p, vec3<f32>(-20.0, 0.0, 7.0), vec3<f32>(18.0, 18.0, 7.0)), -dot(p - vec3<f32>(0.0, 0.0, 0.0), vec3<f32>(0.0, 0.0, 1.0)));
     let gsl_tmp_5 = p - vec3<f32>(0.0, 0.0, -4.0);
     let gsl_tmp_6 = abs(dot(gsl_tmp_5, vec3<f32>(0.0, 1.0, 0.0)));
     let gsl_tmp_7 = abs(dot(gsl_tmp_5, vec3<f32>(0.0, 0.0, 1.0)));
-    let baseBlank = max(max(builtin_gcl_closure_boxCentered(p, vec3<f32>(0.0, 0.0, -25.0) * 0.5, abs(vec3<f32>(80.0, 40.0, 25.0))), dot(p - vec3<f32>(0.0, 0.0, 0.0), vec3<f32>(0.0, 0.0, 1.0))), -max(gsl_tmp_6 - 5.3, gsl_tmp_7 - 3.3));
-    let gsl_result = joint_insert__spec1(p, vector_zero, vector_dirZ, mat2x4<f32>(vec4<f32>(-20.0, 12.0, 7.5, 6.0), vec4<f32>(-0.0, -0.0, -1.0, 2.0)), lidBlank, baseBlank, 7.5);
+    let baseBlank = max(max(builtin_gcl_closure_boxCentered__lift1(p, vec3<f32>(0.0, 0.0, -12.5), vec3<f32>(40.0, 20.0, 12.5)), dot(p - vec3<f32>(0.0, 0.0, 0.0), vec3<f32>(0.0, 0.0, 1.0))), -max(gsl_tmp_6 - 5.3, gsl_tmp_7 - 3.3));
+    let gsl_result = joint_insert__spec1__lift1__lift1(p, vector_zero, mat2x4<f32>(vec4<f32>(-20.0, 12.0, 7.5, 6.0), vec4<f32>(-0.0, -0.0, -1.0, 2.0)), lidBlank, baseBlank, 7.5, vec3<f32>(-20.0, 12.0, 7.5), vec3<f32>(1.0, -0.0, -0.0), vec3<f32>(-0.0, 1.0, -0.0), vec3<f32>(0.0, 0.0, 1.0), 6.0, 20.0, 10.0, 5.0, 3.0, 11.0, 6.6, 4.917468, 23.0, 0.5150381, 0.8571673);
     let lid1 = gsl_result.v_2;
     let base1 = gsl_result.v_3;
-    let gsl_result_2 = joint_insert__spec1(p, vector_zero, vector_dirZ, mat2x4<f32>(vec4<f32>(-20.0, -12.0, 7.5, 6.0), vec4<f32>(-0.0, -0.0, -1.0, 2.0)), lid1, base1, 7.5);
+    let gsl_result_2 = joint_insert__spec1__lift1__lift1(p, vector_zero, mat2x4<f32>(vec4<f32>(-20.0, -12.0, 7.5, 6.0), vec4<f32>(-0.0, -0.0, -1.0, 2.0)), lid1, base1, 7.5, vec3<f32>(-20.0, -12.0, 7.5), vec3<f32>(1.0, -0.0, -0.0), vec3<f32>(-0.0, 1.0, -0.0), vec3<f32>(0.0, 0.0, 1.0), 6.0, 20.0, 10.0, 5.0, 3.0, 11.0, 6.6, 4.917468, 23.0, 0.5150381, 0.8571673);
     let base2 = gsl_result_2.v_3;
-    let gslCarry9 = joint_insert__color__0__spec2(p, mat2x4<f32>(vec4<f32>(30.0, 13.0, 3.0, 3.0), vec4<f32>(-0.0, -0.0, -1.0, 2.0)), coverBlank, base2, 3.0);
+    let gslCarry9 = joint_insert__color__0__spec2__lift1(p, coverBlank, base2, vec3<f32>(30.0, 13.0, 3.0), vec3<f32>(1.0, -0.0, -0.0), vec3<f32>(-0.0, 1.0, -0.0), vec3<f32>(0.0, 0.0, 1.0), 3.0, 8.0, 6.72, 2.0, 1.0, 0.70710677, 2.0, 1.1, 5.5, 2.5, 1.3, 6.72, 3.4, 6.5, 3.4, 2.458734, 9.5, 0.5, -1.86, -8.0, 0.27063295, 1.770633, 0.9587341, 0.27063295);
     return vec4<f32>(gslCarry9, 1.0);
   }
   if (gsl_colorIdx == 8u) {
-    let vector_dirZ = vec3<f32>(0.0, 0.0, 1.0);
     let vector_zero = vec3<f32>(0.0, 0.0, 0.0);
-    let coverBlank = max(builtin_gcl_closure_boxCentered(p, vec3<f32>(40.0, 0.0, 3.0) * 0.5, abs(vec3<f32>(36.0, 36.0, 3.0))), -dot(p - vec3<f32>(0.0, 0.0, 0.0), vec3<f32>(0.0, 0.0, 1.0)));
-    let lidBlank = max(builtin_gcl_closure_boxCentered(p, vec3<f32>(-40.0, 0.0, 14.0) * 0.5, abs(vec3<f32>(36.0, 36.0, 14.0))), -dot(p - vec3<f32>(0.0, 0.0, 0.0), vec3<f32>(0.0, 0.0, 1.0)));
+    let coverBlank = max(builtin_gcl_closure_boxCentered__lift1(p, vec3<f32>(20.0, 0.0, 1.5), vec3<f32>(18.0, 18.0, 1.5)), -dot(p - vec3<f32>(0.0, 0.0, 0.0), vec3<f32>(0.0, 0.0, 1.0)));
+    let lidBlank = max(builtin_gcl_closure_boxCentered__lift1(p, vec3<f32>(-20.0, 0.0, 7.0), vec3<f32>(18.0, 18.0, 7.0)), -dot(p - vec3<f32>(0.0, 0.0, 0.0), vec3<f32>(0.0, 0.0, 1.0)));
     let gsl_tmp_5 = p - vec3<f32>(0.0, 0.0, -4.0);
     let gsl_tmp_6 = abs(dot(gsl_tmp_5, vec3<f32>(0.0, 1.0, 0.0)));
     let gsl_tmp_7 = abs(dot(gsl_tmp_5, vec3<f32>(0.0, 0.0, 1.0)));
-    let baseBlank = max(max(builtin_gcl_closure_boxCentered(p, vec3<f32>(0.0, 0.0, -25.0) * 0.5, abs(vec3<f32>(80.0, 40.0, 25.0))), dot(p - vec3<f32>(0.0, 0.0, 0.0), vec3<f32>(0.0, 0.0, 1.0))), -max(gsl_tmp_6 - 5.3, gsl_tmp_7 - 3.3));
-    let gsl_result = joint_insert__spec1(p, vector_zero, vector_dirZ, mat2x4<f32>(vec4<f32>(-20.0, 12.0, 7.5, 6.0), vec4<f32>(-0.0, -0.0, -1.0, 2.0)), lidBlank, baseBlank, 7.5);
+    let baseBlank = max(max(builtin_gcl_closure_boxCentered__lift1(p, vec3<f32>(0.0, 0.0, -12.5), vec3<f32>(40.0, 20.0, 12.5)), dot(p - vec3<f32>(0.0, 0.0, 0.0), vec3<f32>(0.0, 0.0, 1.0))), -max(gsl_tmp_6 - 5.3, gsl_tmp_7 - 3.3));
+    let gsl_result = joint_insert__spec1__lift1__lift1(p, vector_zero, mat2x4<f32>(vec4<f32>(-20.0, 12.0, 7.5, 6.0), vec4<f32>(-0.0, -0.0, -1.0, 2.0)), lidBlank, baseBlank, 7.5, vec3<f32>(-20.0, 12.0, 7.5), vec3<f32>(1.0, -0.0, -0.0), vec3<f32>(-0.0, 1.0, -0.0), vec3<f32>(0.0, 0.0, 1.0), 6.0, 20.0, 10.0, 5.0, 3.0, 11.0, 6.6, 4.917468, 23.0, 0.5150381, 0.8571673);
     let lid1 = gsl_result.v_2;
     let base1 = gsl_result.v_3;
-    let gsl_result_2 = joint_insert__spec1(p, vector_zero, vector_dirZ, mat2x4<f32>(vec4<f32>(-20.0, -12.0, 7.5, 6.0), vec4<f32>(-0.0, -0.0, -1.0, 2.0)), lid1, base1, 7.5);
+    let gsl_result_2 = joint_insert__spec1__lift1__lift1(p, vector_zero, mat2x4<f32>(vec4<f32>(-20.0, -12.0, 7.5, 6.0), vec4<f32>(-0.0, -0.0, -1.0, 2.0)), lid1, base1, 7.5, vec3<f32>(-20.0, -12.0, 7.5), vec3<f32>(1.0, -0.0, -0.0), vec3<f32>(-0.0, 1.0, -0.0), vec3<f32>(0.0, 0.0, 1.0), 6.0, 20.0, 10.0, 5.0, 3.0, 11.0, 6.6, 4.917468, 23.0, 0.5150381, 0.8571673);
     let base2 = gsl_result_2.v_3;
-    let gsl_result_3 = joint_insert__spec2(p, vector_dirZ, vector_zero, mat2x4<f32>(vec4<f32>(30.0, 13.0, 3.0, 3.0), vec4<f32>(-0.0, -0.0, -1.0, 2.0)), coverBlank, base2, 3.0);
+    let gsl_result_3 = joint_insert__spec2__lift1__lift1(p, vector_zero, mat2x4<f32>(vec4<f32>(30.0, 13.0, 3.0, 3.0), vec4<f32>(-0.0, -0.0, -1.0, 2.0)), coverBlank, base2, 3.0, vec3<f32>(30.0, 13.0, 3.0), vec3<f32>(1.0, -0.0, -0.0), vec3<f32>(-0.0, 1.0, -0.0), vec3<f32>(0.0, 0.0, 1.0), 3.0, 8.0, 6.72, 2.0, 1.0, 0.70710677, 2.0, 1.1, 6.72, 3.4, 2.458734, 9.5, 0.5150381, 0.8571673);
     let cover1 = gsl_result_3.v_2;
     let base3 = gsl_result_3.v_3;
-    let gslCarry13 = joint_insert__color__0__spec2(p, mat2x4<f32>(vec4<f32>(30.0, -13.0, 3.0, 3.0), vec4<f32>(-0.0, -0.0, -1.0, 2.0)), cover1, base3, 3.0);
+    let gslCarry13 = joint_insert__color__0__spec2__lift1(p, cover1, base3, vec3<f32>(30.0, -13.0, 3.0), vec3<f32>(1.0, -0.0, -0.0), vec3<f32>(-0.0, 1.0, -0.0), vec3<f32>(0.0, 0.0, 1.0), 3.0, 8.0, 6.72, 2.0, 1.0, 0.70710677, 2.0, 1.1, 5.5, 2.5, 1.3, 6.72, 3.4, 6.5, 3.4, 2.458734, 9.5, 0.5, -1.86, -8.0, 0.27063295, 1.770633, 0.9587341, 0.27063295);
     return vec4<f32>(gslCarry13, 1.0);
   }
   return vec4<f32>(0.0, 0.0, 0.0, 0.0);
 }
 fn gsl_materialField(p: vec3<f32>, time: f32, gsl_materialIdx: u32) -> gsl_material {
   if (gsl_materialIdx == 1u) {
-    let vector_dirZ = vec3<f32>(0.0, 0.0, 1.0);
     let vector_zero = vec3<f32>(0.0, 0.0, 0.0);
-    let coverBlank = max(builtin_gcl_closure_boxCentered(p, vec3<f32>(40.0, 0.0, 3.0) * 0.5, abs(vec3<f32>(36.0, 36.0, 3.0))), -dot(p - vec3<f32>(0.0, 0.0, 0.0), vec3<f32>(0.0, 0.0, 1.0)));
-    let lidBlank = max(builtin_gcl_closure_boxCentered(p, vec3<f32>(-40.0, 0.0, 14.0) * 0.5, abs(vec3<f32>(36.0, 36.0, 14.0))), -dot(p - vec3<f32>(0.0, 0.0, 0.0), vec3<f32>(0.0, 0.0, 1.0)));
+    let coverBlank = max(builtin_gcl_closure_boxCentered__lift1(p, vec3<f32>(20.0, 0.0, 1.5), vec3<f32>(18.0, 18.0, 1.5)), -dot(p - vec3<f32>(0.0, 0.0, 0.0), vec3<f32>(0.0, 0.0, 1.0)));
+    let lidBlank = max(builtin_gcl_closure_boxCentered__lift1(p, vec3<f32>(-20.0, 0.0, 7.0), vec3<f32>(18.0, 18.0, 7.0)), -dot(p - vec3<f32>(0.0, 0.0, 0.0), vec3<f32>(0.0, 0.0, 1.0)));
     let gsl_tmp_5 = p - vec3<f32>(0.0, 0.0, -4.0);
     let gsl_tmp_6 = abs(dot(gsl_tmp_5, vec3<f32>(0.0, 1.0, 0.0)));
     let gsl_tmp_7 = abs(dot(gsl_tmp_5, vec3<f32>(0.0, 0.0, 1.0)));
-    let baseBlank = max(max(builtin_gcl_closure_boxCentered(p, vec3<f32>(0.0, 0.0, -25.0) * 0.5, abs(vec3<f32>(80.0, 40.0, 25.0))), dot(p - vec3<f32>(0.0, 0.0, 0.0), vec3<f32>(0.0, 0.0, 1.0))), -max(gsl_tmp_6 - 5.3, gsl_tmp_7 - 3.3));
-    let gsl_result = joint_insert__spec1(p, vector_zero, vector_dirZ, mat2x4<f32>(vec4<f32>(-20.0, 12.0, 7.5, 6.0), vec4<f32>(-0.0, -0.0, -1.0, 2.0)), lidBlank, baseBlank, 7.5);
+    let baseBlank = max(max(builtin_gcl_closure_boxCentered__lift1(p, vec3<f32>(0.0, 0.0, -12.5), vec3<f32>(40.0, 20.0, 12.5)), dot(p - vec3<f32>(0.0, 0.0, 0.0), vec3<f32>(0.0, 0.0, 1.0))), -max(gsl_tmp_6 - 5.3, gsl_tmp_7 - 3.3));
+    let gsl_result = joint_insert__spec1__lift1__lift1(p, vector_zero, mat2x4<f32>(vec4<f32>(-20.0, 12.0, 7.5, 6.0), vec4<f32>(-0.0, -0.0, -1.0, 2.0)), lidBlank, baseBlank, 7.5, vec3<f32>(-20.0, 12.0, 7.5), vec3<f32>(1.0, -0.0, -0.0), vec3<f32>(-0.0, 1.0, -0.0), vec3<f32>(0.0, 0.0, 1.0), 6.0, 20.0, 10.0, 5.0, 3.0, 11.0, 6.6, 4.917468, 23.0, 0.5150381, 0.8571673);
     let lid1 = gsl_result.v_2;
     let base1 = gsl_result.v_3;
-    let gsl_result_2 = joint_insert__spec1(p, vector_zero, vector_dirZ, mat2x4<f32>(vec4<f32>(-20.0, -12.0, 7.5, 6.0), vec4<f32>(-0.0, -0.0, -1.0, 2.0)), lid1, base1, 7.5);
+    let gsl_result_2 = joint_insert__spec1__lift1__lift1(p, vector_zero, mat2x4<f32>(vec4<f32>(-20.0, -12.0, 7.5, 6.0), vec4<f32>(-0.0, -0.0, -1.0, 2.0)), lid1, base1, 7.5, vec3<f32>(-20.0, -12.0, 7.5), vec3<f32>(1.0, -0.0, -0.0), vec3<f32>(-0.0, 1.0, -0.0), vec3<f32>(0.0, 0.0, 1.0), 6.0, 20.0, 10.0, 5.0, 3.0, 11.0, 6.6, 4.917468, 23.0, 0.5150381, 0.8571673);
     let base2 = gsl_result_2.v_3;
-    let gsl_result_3 = joint_insert__spec2(p, vector_dirZ, vector_zero, mat2x4<f32>(vec4<f32>(30.0, 13.0, 3.0, 3.0), vec4<f32>(-0.0, -0.0, -1.0, 2.0)), coverBlank, base2, 3.0);
+    let gsl_result_3 = joint_insert__spec2__lift1__lift1(p, vector_zero, mat2x4<f32>(vec4<f32>(30.0, 13.0, 3.0, 3.0), vec4<f32>(-0.0, -0.0, -1.0, 2.0)), coverBlank, base2, 3.0, vec3<f32>(30.0, 13.0, 3.0), vec3<f32>(1.0, -0.0, -0.0), vec3<f32>(-0.0, 1.0, -0.0), vec3<f32>(0.0, 0.0, 1.0), 3.0, 8.0, 6.72, 2.0, 1.0, 0.70710677, 2.0, 1.1, 6.72, 3.4, 2.458734, 9.5, 0.5150381, 0.8571673);
     let cover1 = gsl_result_3.v_2;
     let base3 = gsl_result_3.v_3;
-    let gslCarry16 = joint_insert__material__2__spec2(p, mat2x4<f32>(vec4<f32>(30.0, -13.0, 3.0, 3.0), vec4<f32>(-0.0, -0.0, -1.0, 2.0)), cover1, base3, 3.0);
+    let gslCarry16 = joint_insert__material__2__spec2__lift1(p, cover1, base3, 3.0, vec3<f32>(30.0, -13.0, 3.0), vec3<f32>(1.0, -0.0, -0.0), vec3<f32>(-0.0, 1.0, -0.0), vec3<f32>(0.0, 0.0, 1.0), 3.0, 8.0, 6.72, 2.0, 1.0, 0.70710677, 2.0, 1.1, 5.5, 2.5, 1.3, 6.72, 3.4, 6.5, 3.4, 2.458734, 9.5, 0.5, -9.5, 2.458734, 0.27063295);
     let gsl_m = gslCarry16; return gsl_material(gsl_m[0], gsl_m[1], gsl_m[2], gsl_m[3], 1.0);
   }
   if (gsl_materialIdx == 2u) { let gsl_m = mat4x4<f32>(vec4<f32>(0.4, 1.0, 1.5, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)); return gsl_material(gsl_m[0], gsl_m[1], gsl_m[2], gsl_m[3], 1.0); }
   if (gsl_materialIdx == 3u) { let gsl_m = mat4x4<f32>(vec4<f32>(0.4, 1.0, 1.5, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)); return gsl_material(gsl_m[0], gsl_m[1], gsl_m[2], gsl_m[3], 1.0); }
   if (gsl_materialIdx == 5u) {
-    let lidBlank = max(builtin_gcl_closure_boxCentered(p, vec3<f32>(-40.0, 0.0, 14.0) * 0.5, abs(vec3<f32>(36.0, 36.0, 14.0))), -dot(p - vec3<f32>(0.0, 0.0, 0.0), vec3<f32>(0.0, 0.0, 1.0)));
+    let lidBlank = max(builtin_gcl_closure_boxCentered__lift1(p, vec3<f32>(-20.0, 0.0, 7.0), vec3<f32>(18.0, 18.0, 7.0)), -dot(p - vec3<f32>(0.0, 0.0, 0.0), vec3<f32>(0.0, 0.0, 1.0)));
     let gsl_tmp_5 = p - vec3<f32>(0.0, 0.0, -4.0);
     let gsl_tmp_6 = abs(dot(gsl_tmp_5, vec3<f32>(0.0, 1.0, 0.0)));
     let gsl_tmp_7 = abs(dot(gsl_tmp_5, vec3<f32>(0.0, 0.0, 1.0)));
-    let baseBlank = max(max(builtin_gcl_closure_boxCentered(p, vec3<f32>(0.0, 0.0, -25.0) * 0.5, abs(vec3<f32>(80.0, 40.0, 25.0))), dot(p - vec3<f32>(0.0, 0.0, 0.0), vec3<f32>(0.0, 0.0, 1.0))), -max(gsl_tmp_6 - 5.3, gsl_tmp_7 - 3.3));
-    let gslCarry2 = joint_insert__material__0__spec1(p, mat2x4<f32>(vec4<f32>(-20.0, 12.0, 7.5, 6.0), vec4<f32>(-0.0, -0.0, -1.0, 2.0)), lidBlank, baseBlank, 7.5);
+    let baseBlank = max(max(builtin_gcl_closure_boxCentered__lift1(p, vec3<f32>(0.0, 0.0, -12.5), vec3<f32>(40.0, 20.0, 12.5)), dot(p - vec3<f32>(0.0, 0.0, 0.0), vec3<f32>(0.0, 0.0, 1.0))), -max(gsl_tmp_6 - 5.3, gsl_tmp_7 - 3.3));
+    let gslCarry2 = joint_insert__material__0__spec1__lift1(p, lidBlank, baseBlank, vec3<f32>(-20.0, 12.0, 7.5), vec3<f32>(1.0, -0.0, -0.0), vec3<f32>(-0.0, 1.0, -0.0), vec3<f32>(0.0, 0.0, 1.0), 6.0, 20.0, 13.44, 2.0, 1.0, 0.70710677, 4.0, 2.2, 10.0, 5.0, 3.0, 13.44, 6.6, 11.0, 6.6, 4.917468, 23.0, 1.0, 0.0, -20.0, 0.5412659, 3.541266, 1.9174682);
     let gsl_m = gslCarry2; return gsl_material(gsl_m[0], gsl_m[1], gsl_m[2], gsl_m[3], 1.0);
   }
   if (gsl_materialIdx == 6u) {
     let vector_zero = vec3<f32>(0.0, 0.0, 0.0);
-    let vector_dirZ = vec3<f32>(0.0, 0.0, 1.0);
-    let lidBlank = max(builtin_gcl_closure_boxCentered(p, vec3<f32>(-40.0, 0.0, 14.0) * 0.5, abs(vec3<f32>(36.0, 36.0, 14.0))), -dot(p - vec3<f32>(0.0, 0.0, 0.0), vec3<f32>(0.0, 0.0, 1.0)));
+    let lidBlank = max(builtin_gcl_closure_boxCentered__lift1(p, vec3<f32>(-20.0, 0.0, 7.0), vec3<f32>(18.0, 18.0, 7.0)), -dot(p - vec3<f32>(0.0, 0.0, 0.0), vec3<f32>(0.0, 0.0, 1.0)));
     let gsl_tmp_5 = p - vec3<f32>(0.0, 0.0, -4.0);
     let gsl_tmp_6 = abs(dot(gsl_tmp_5, vec3<f32>(0.0, 1.0, 0.0)));
     let gsl_tmp_7 = abs(dot(gsl_tmp_5, vec3<f32>(0.0, 0.0, 1.0)));
-    let baseBlank = max(max(builtin_gcl_closure_boxCentered(p, vec3<f32>(0.0, 0.0, -25.0) * 0.5, abs(vec3<f32>(80.0, 40.0, 25.0))), dot(p - vec3<f32>(0.0, 0.0, 0.0), vec3<f32>(0.0, 0.0, 1.0))), -max(gsl_tmp_6 - 5.3, gsl_tmp_7 - 3.3));
-    let gsl_result = joint_insert__spec1(p, vector_zero, vector_dirZ, mat2x4<f32>(vec4<f32>(-20.0, 12.0, 7.5, 6.0), vec4<f32>(-0.0, -0.0, -1.0, 2.0)), lidBlank, baseBlank, 7.5);
+    let baseBlank = max(max(builtin_gcl_closure_boxCentered__lift1(p, vec3<f32>(0.0, 0.0, -12.5), vec3<f32>(40.0, 20.0, 12.5)), dot(p - vec3<f32>(0.0, 0.0, 0.0), vec3<f32>(0.0, 0.0, 1.0))), -max(gsl_tmp_6 - 5.3, gsl_tmp_7 - 3.3));
+    let gsl_result = joint_insert__spec1__lift1__lift1(p, vector_zero, mat2x4<f32>(vec4<f32>(-20.0, 12.0, 7.5, 6.0), vec4<f32>(-0.0, -0.0, -1.0, 2.0)), lidBlank, baseBlank, 7.5, vec3<f32>(-20.0, 12.0, 7.5), vec3<f32>(1.0, -0.0, -0.0), vec3<f32>(-0.0, 1.0, -0.0), vec3<f32>(0.0, 0.0, 1.0), 6.0, 20.0, 10.0, 5.0, 3.0, 11.0, 6.6, 4.917468, 23.0, 0.5150381, 0.8571673);
     let lid1 = gsl_result.v_2;
     let base1 = gsl_result.v_3;
-    let gslCarry6 = joint_insert__material__0__spec1(p, mat2x4<f32>(vec4<f32>(-20.0, -12.0, 7.5, 6.0), vec4<f32>(-0.0, -0.0, -1.0, 2.0)), lid1, base1, 7.5);
+    let gslCarry6 = joint_insert__material__0__spec1__lift1(p, lid1, base1, vec3<f32>(-20.0, -12.0, 7.5), vec3<f32>(1.0, -0.0, -0.0), vec3<f32>(-0.0, 1.0, -0.0), vec3<f32>(0.0, 0.0, 1.0), 6.0, 20.0, 13.44, 2.0, 1.0, 0.70710677, 4.0, 2.2, 10.0, 5.0, 3.0, 13.44, 6.6, 11.0, 6.6, 4.917468, 23.0, 1.0, 0.0, -20.0, 0.5412659, 3.541266, 1.9174682);
     let gsl_m = gslCarry6; return gsl_material(gsl_m[0], gsl_m[1], gsl_m[2], gsl_m[3], 1.0);
   }
   if (gsl_materialIdx == 7u) {
-    let coverBlank = max(builtin_gcl_closure_boxCentered(p, vec3<f32>(40.0, 0.0, 3.0) * 0.5, abs(vec3<f32>(36.0, 36.0, 3.0))), -dot(p - vec3<f32>(0.0, 0.0, 0.0), vec3<f32>(0.0, 0.0, 1.0)));
+    let coverBlank = max(builtin_gcl_closure_boxCentered__lift1(p, vec3<f32>(20.0, 0.0, 1.5), vec3<f32>(18.0, 18.0, 1.5)), -dot(p - vec3<f32>(0.0, 0.0, 0.0), vec3<f32>(0.0, 0.0, 1.0)));
     let vector_zero = vec3<f32>(0.0, 0.0, 0.0);
-    let vector_dirZ = vec3<f32>(0.0, 0.0, 1.0);
-    let lidBlank = max(builtin_gcl_closure_boxCentered(p, vec3<f32>(-40.0, 0.0, 14.0) * 0.5, abs(vec3<f32>(36.0, 36.0, 14.0))), -dot(p - vec3<f32>(0.0, 0.0, 0.0), vec3<f32>(0.0, 0.0, 1.0)));
+    let lidBlank = max(builtin_gcl_closure_boxCentered__lift1(p, vec3<f32>(-20.0, 0.0, 7.0), vec3<f32>(18.0, 18.0, 7.0)), -dot(p - vec3<f32>(0.0, 0.0, 0.0), vec3<f32>(0.0, 0.0, 1.0)));
     let gsl_tmp_5 = p - vec3<f32>(0.0, 0.0, -4.0);
     let gsl_tmp_6 = abs(dot(gsl_tmp_5, vec3<f32>(0.0, 1.0, 0.0)));
     let gsl_tmp_7 = abs(dot(gsl_tmp_5, vec3<f32>(0.0, 0.0, 1.0)));
-    let baseBlank = max(max(builtin_gcl_closure_boxCentered(p, vec3<f32>(0.0, 0.0, -25.0) * 0.5, abs(vec3<f32>(80.0, 40.0, 25.0))), dot(p - vec3<f32>(0.0, 0.0, 0.0), vec3<f32>(0.0, 0.0, 1.0))), -max(gsl_tmp_6 - 5.3, gsl_tmp_7 - 3.3));
-    let gsl_result = joint_insert__spec1(p, vector_zero, vector_dirZ, mat2x4<f32>(vec4<f32>(-20.0, 12.0, 7.5, 6.0), vec4<f32>(-0.0, -0.0, -1.0, 2.0)), lidBlank, baseBlank, 7.5);
+    let baseBlank = max(max(builtin_gcl_closure_boxCentered__lift1(p, vec3<f32>(0.0, 0.0, -12.5), vec3<f32>(40.0, 20.0, 12.5)), dot(p - vec3<f32>(0.0, 0.0, 0.0), vec3<f32>(0.0, 0.0, 1.0))), -max(gsl_tmp_6 - 5.3, gsl_tmp_7 - 3.3));
+    let gsl_result = joint_insert__spec1__lift1__lift1(p, vector_zero, mat2x4<f32>(vec4<f32>(-20.0, 12.0, 7.5, 6.0), vec4<f32>(-0.0, -0.0, -1.0, 2.0)), lidBlank, baseBlank, 7.5, vec3<f32>(-20.0, 12.0, 7.5), vec3<f32>(1.0, -0.0, -0.0), vec3<f32>(-0.0, 1.0, -0.0), vec3<f32>(0.0, 0.0, 1.0), 6.0, 20.0, 10.0, 5.0, 3.0, 11.0, 6.6, 4.917468, 23.0, 0.5150381, 0.8571673);
     let lid1 = gsl_result.v_2;
     let base1 = gsl_result.v_3;
-    let gsl_result_2 = joint_insert__spec1(p, vector_zero, vector_dirZ, mat2x4<f32>(vec4<f32>(-20.0, -12.0, 7.5, 6.0), vec4<f32>(-0.0, -0.0, -1.0, 2.0)), lid1, base1, 7.5);
+    let gsl_result_2 = joint_insert__spec1__lift1__lift1(p, vector_zero, mat2x4<f32>(vec4<f32>(-20.0, -12.0, 7.5, 6.0), vec4<f32>(-0.0, -0.0, -1.0, 2.0)), lid1, base1, 7.5, vec3<f32>(-20.0, -12.0, 7.5), vec3<f32>(1.0, -0.0, -0.0), vec3<f32>(-0.0, 1.0, -0.0), vec3<f32>(0.0, 0.0, 1.0), 6.0, 20.0, 10.0, 5.0, 3.0, 11.0, 6.6, 4.917468, 23.0, 0.5150381, 0.8571673);
     let base2 = gsl_result_2.v_3;
-    let gslCarry10 = joint_insert__material__0__spec2(p, mat2x4<f32>(vec4<f32>(30.0, 13.0, 3.0, 3.0), vec4<f32>(-0.0, -0.0, -1.0, 2.0)), coverBlank, base2, 3.0);
+    let gslCarry10 = joint_insert__material__0__spec2__lift1(p, coverBlank, base2, vec3<f32>(30.0, 13.0, 3.0), vec3<f32>(1.0, -0.0, -0.0), vec3<f32>(-0.0, 1.0, -0.0), vec3<f32>(0.0, 0.0, 1.0), 3.0, 8.0, 6.72, 2.0, 1.0, 0.70710677, 2.0, 1.1, 5.5, 2.5, 1.3, 6.72, 3.4, 6.5, 3.4, 2.458734, 9.5, 0.5, -1.86, -8.0, 0.27063295, 1.770633, 0.9587341);
     let gsl_m = gslCarry10; return gsl_material(gsl_m[0], gsl_m[1], gsl_m[2], gsl_m[3], 1.0);
   }
   if (gsl_materialIdx == 8u) {
-    let vector_dirZ = vec3<f32>(0.0, 0.0, 1.0);
     let vector_zero = vec3<f32>(0.0, 0.0, 0.0);
-    let coverBlank = max(builtin_gcl_closure_boxCentered(p, vec3<f32>(40.0, 0.0, 3.0) * 0.5, abs(vec3<f32>(36.0, 36.0, 3.0))), -dot(p - vec3<f32>(0.0, 0.0, 0.0), vec3<f32>(0.0, 0.0, 1.0)));
-    let lidBlank = max(builtin_gcl_closure_boxCentered(p, vec3<f32>(-40.0, 0.0, 14.0) * 0.5, abs(vec3<f32>(36.0, 36.0, 14.0))), -dot(p - vec3<f32>(0.0, 0.0, 0.0), vec3<f32>(0.0, 0.0, 1.0)));
+    let coverBlank = max(builtin_gcl_closure_boxCentered__lift1(p, vec3<f32>(20.0, 0.0, 1.5), vec3<f32>(18.0, 18.0, 1.5)), -dot(p - vec3<f32>(0.0, 0.0, 0.0), vec3<f32>(0.0, 0.0, 1.0)));
+    let lidBlank = max(builtin_gcl_closure_boxCentered__lift1(p, vec3<f32>(-20.0, 0.0, 7.0), vec3<f32>(18.0, 18.0, 7.0)), -dot(p - vec3<f32>(0.0, 0.0, 0.0), vec3<f32>(0.0, 0.0, 1.0)));
     let gsl_tmp_5 = p - vec3<f32>(0.0, 0.0, -4.0);
     let gsl_tmp_6 = abs(dot(gsl_tmp_5, vec3<f32>(0.0, 1.0, 0.0)));
     let gsl_tmp_7 = abs(dot(gsl_tmp_5, vec3<f32>(0.0, 0.0, 1.0)));
-    let baseBlank = max(max(builtin_gcl_closure_boxCentered(p, vec3<f32>(0.0, 0.0, -25.0) * 0.5, abs(vec3<f32>(80.0, 40.0, 25.0))), dot(p - vec3<f32>(0.0, 0.0, 0.0), vec3<f32>(0.0, 0.0, 1.0))), -max(gsl_tmp_6 - 5.3, gsl_tmp_7 - 3.3));
-    let gsl_result = joint_insert__spec1(p, vector_zero, vector_dirZ, mat2x4<f32>(vec4<f32>(-20.0, 12.0, 7.5, 6.0), vec4<f32>(-0.0, -0.0, -1.0, 2.0)), lidBlank, baseBlank, 7.5);
+    let baseBlank = max(max(builtin_gcl_closure_boxCentered__lift1(p, vec3<f32>(0.0, 0.0, -12.5), vec3<f32>(40.0, 20.0, 12.5)), dot(p - vec3<f32>(0.0, 0.0, 0.0), vec3<f32>(0.0, 0.0, 1.0))), -max(gsl_tmp_6 - 5.3, gsl_tmp_7 - 3.3));
+    let gsl_result = joint_insert__spec1__lift1__lift1(p, vector_zero, mat2x4<f32>(vec4<f32>(-20.0, 12.0, 7.5, 6.0), vec4<f32>(-0.0, -0.0, -1.0, 2.0)), lidBlank, baseBlank, 7.5, vec3<f32>(-20.0, 12.0, 7.5), vec3<f32>(1.0, -0.0, -0.0), vec3<f32>(-0.0, 1.0, -0.0), vec3<f32>(0.0, 0.0, 1.0), 6.0, 20.0, 10.0, 5.0, 3.0, 11.0, 6.6, 4.917468, 23.0, 0.5150381, 0.8571673);
     let lid1 = gsl_result.v_2;
     let base1 = gsl_result.v_3;
-    let gsl_result_2 = joint_insert__spec1(p, vector_zero, vector_dirZ, mat2x4<f32>(vec4<f32>(-20.0, -12.0, 7.5, 6.0), vec4<f32>(-0.0, -0.0, -1.0, 2.0)), lid1, base1, 7.5);
+    let gsl_result_2 = joint_insert__spec1__lift1__lift1(p, vector_zero, mat2x4<f32>(vec4<f32>(-20.0, -12.0, 7.5, 6.0), vec4<f32>(-0.0, -0.0, -1.0, 2.0)), lid1, base1, 7.5, vec3<f32>(-20.0, -12.0, 7.5), vec3<f32>(1.0, -0.0, -0.0), vec3<f32>(-0.0, 1.0, -0.0), vec3<f32>(0.0, 0.0, 1.0), 6.0, 20.0, 10.0, 5.0, 3.0, 11.0, 6.6, 4.917468, 23.0, 0.5150381, 0.8571673);
     let base2 = gsl_result_2.v_3;
-    let gsl_result_3 = joint_insert__spec2(p, vector_dirZ, vector_zero, mat2x4<f32>(vec4<f32>(30.0, 13.0, 3.0, 3.0), vec4<f32>(-0.0, -0.0, -1.0, 2.0)), coverBlank, base2, 3.0);
+    let gsl_result_3 = joint_insert__spec2__lift1__lift1(p, vector_zero, mat2x4<f32>(vec4<f32>(30.0, 13.0, 3.0, 3.0), vec4<f32>(-0.0, -0.0, -1.0, 2.0)), coverBlank, base2, 3.0, vec3<f32>(30.0, 13.0, 3.0), vec3<f32>(1.0, -0.0, -0.0), vec3<f32>(-0.0, 1.0, -0.0), vec3<f32>(0.0, 0.0, 1.0), 3.0, 8.0, 6.72, 2.0, 1.0, 0.70710677, 2.0, 1.1, 6.72, 3.4, 2.458734, 9.5, 0.5150381, 0.8571673);
     let cover1 = gsl_result_3.v_2;
     let base3 = gsl_result_3.v_3;
-    let gslCarry14 = joint_insert__material__0__spec2(p, mat2x4<f32>(vec4<f32>(30.0, -13.0, 3.0, 3.0), vec4<f32>(-0.0, -0.0, -1.0, 2.0)), cover1, base3, 3.0);
+    let gslCarry14 = joint_insert__material__0__spec2__lift1(p, cover1, base3, vec3<f32>(30.0, -13.0, 3.0), vec3<f32>(1.0, -0.0, -0.0), vec3<f32>(-0.0, 1.0, -0.0), vec3<f32>(0.0, 0.0, 1.0), 3.0, 8.0, 6.72, 2.0, 1.0, 0.70710677, 2.0, 1.1, 5.5, 2.5, 1.3, 6.72, 3.4, 6.5, 3.4, 2.458734, 9.5, 0.5, -1.86, -8.0, 0.27063295, 1.770633, 0.9587341);
     let gsl_m = gslCarry14; return gsl_material(gsl_m[0], gsl_m[1], gsl_m[2], gsl_m[3], 1.0);
   }
   return gsl_material(vec4<f32>(0.5, 0.0, 1.5, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), 0.0);
@@ -854,27 +707,26 @@ var<private> gsl_simpleDetail: f32 = 1.0;
 var<private> gsl_dispDrawn: f32 = 0.0;
 
 fn gsl_heights(p: vec3<f32>, time: f32) -> array<vec2<f32>, 8> {
-  let vector_dirZ = vec3<f32>(0.0, 0.0, 1.0);
   let vector_zero = vec3<f32>(0.0, 0.0, 0.0);
-  let coverBlank = max(builtin_gcl_closure_boxCentered(p, vec3<f32>(40.0, 0.0, 3.0) * 0.5, abs(vec3<f32>(36.0, 36.0, 3.0))), -dot(p - vec3<f32>(0.0, 0.0, 0.0), vec3<f32>(0.0, 0.0, 1.0)));
-  let lidBlank = max(builtin_gcl_closure_boxCentered(p, vec3<f32>(-40.0, 0.0, 14.0) * 0.5, abs(vec3<f32>(36.0, 36.0, 14.0))), -dot(p - vec3<f32>(0.0, 0.0, 0.0), vec3<f32>(0.0, 0.0, 1.0)));
+  let coverBlank = max(builtin_gcl_closure_boxCentered__lift1(p, vec3<f32>(20.0, 0.0, 1.5), vec3<f32>(18.0, 18.0, 1.5)), -dot(p - vec3<f32>(0.0, 0.0, 0.0), vec3<f32>(0.0, 0.0, 1.0)));
+  let lidBlank = max(builtin_gcl_closure_boxCentered__lift1(p, vec3<f32>(-20.0, 0.0, 7.0), vec3<f32>(18.0, 18.0, 7.0)), -dot(p - vec3<f32>(0.0, 0.0, 0.0), vec3<f32>(0.0, 0.0, 1.0)));
   let gsl_tmp_5 = p - vec3<f32>(0.0, 0.0, -4.0);
   let gsl_tmp_6 = abs(dot(gsl_tmp_5, vec3<f32>(0.0, 1.0, 0.0)));
   let gsl_tmp_7 = abs(dot(gsl_tmp_5, vec3<f32>(0.0, 0.0, 1.0)));
-  let baseBlank = max(max(builtin_gcl_closure_boxCentered(p, vec3<f32>(0.0, 0.0, -25.0) * 0.5, abs(vec3<f32>(80.0, 40.0, 25.0))), dot(p - vec3<f32>(0.0, 0.0, 0.0), vec3<f32>(0.0, 0.0, 1.0))), -max(gsl_tmp_6 - 5.3, gsl_tmp_7 - 3.3));
-  let gsl_result = joint_insert__spec1(p, vector_zero, vector_dirZ, mat2x4<f32>(vec4<f32>(-20.0, 12.0, 7.5, 6.0), vec4<f32>(-0.0, -0.0, -1.0, 2.0)), lidBlank, baseBlank, 7.5);
+  let baseBlank = max(max(builtin_gcl_closure_boxCentered__lift1(p, vec3<f32>(0.0, 0.0, -12.5), vec3<f32>(40.0, 20.0, 12.5)), dot(p - vec3<f32>(0.0, 0.0, 0.0), vec3<f32>(0.0, 0.0, 1.0))), -max(gsl_tmp_6 - 5.3, gsl_tmp_7 - 3.3));
+  let gsl_result = joint_insert__spec1__lift1__lift1(p, vector_zero, mat2x4<f32>(vec4<f32>(-20.0, 12.0, 7.5, 6.0), vec4<f32>(-0.0, -0.0, -1.0, 2.0)), lidBlank, baseBlank, 7.5, vec3<f32>(-20.0, 12.0, 7.5), vec3<f32>(1.0, -0.0, -0.0), vec3<f32>(-0.0, 1.0, -0.0), vec3<f32>(0.0, 0.0, 1.0), 6.0, 20.0, 10.0, 5.0, 3.0, 11.0, 6.6, 4.917468, 23.0, 0.5150381, 0.8571673);
   let lid1 = gsl_result.v_2;
   let base1 = gsl_result.v_3;
-  let gsl_result_2 = joint_insert__spec1(p, vector_zero, vector_dirZ, mat2x4<f32>(vec4<f32>(-20.0, -12.0, 7.5, 6.0), vec4<f32>(-0.0, -0.0, -1.0, 2.0)), lid1, base1, 7.5);
+  let gsl_result_2 = joint_insert__spec1__lift1__lift1(p, vector_zero, mat2x4<f32>(vec4<f32>(-20.0, -12.0, 7.5, 6.0), vec4<f32>(-0.0, -0.0, -1.0, 2.0)), lid1, base1, 7.5, vec3<f32>(-20.0, -12.0, 7.5), vec3<f32>(1.0, -0.0, -0.0), vec3<f32>(-0.0, 1.0, -0.0), vec3<f32>(0.0, 0.0, 1.0), 6.0, 20.0, 10.0, 5.0, 3.0, 11.0, 6.6, 4.917468, 23.0, 0.5150381, 0.8571673);
   let base2 = gsl_result_2.v_3;
-  let gsl_result_3 = joint_insert__spec2(p, vector_dirZ, vector_zero, mat2x4<f32>(vec4<f32>(30.0, 13.0, 3.0, 3.0), vec4<f32>(-0.0, -0.0, -1.0, 2.0)), coverBlank, base2, 3.0);
+  let gsl_result_3 = joint_insert__spec2__lift1__lift1(p, vector_zero, mat2x4<f32>(vec4<f32>(30.0, 13.0, 3.0, 3.0), vec4<f32>(-0.0, -0.0, -1.0, 2.0)), coverBlank, base2, 3.0, vec3<f32>(30.0, 13.0, 3.0), vec3<f32>(1.0, -0.0, -0.0), vec3<f32>(-0.0, 1.0, -0.0), vec3<f32>(0.0, 0.0, 1.0), 3.0, 8.0, 6.72, 2.0, 1.0, 0.70710677, 2.0, 1.1, 6.72, 3.4, 2.458734, 9.5, 0.5150381, 0.8571673);
   let cover1 = gsl_result_3.v_2;
   let base3 = gsl_result_3.v_3;
-  let gslCarry16 = joint_insert__material__2__spec2(p, mat2x4<f32>(vec4<f32>(30.0, -13.0, 3.0, 3.0), vec4<f32>(-0.0, -0.0, -1.0, 2.0)), cover1, base3, 3.0);
-  let gslCarry2 = joint_insert__material__0__spec1(p, mat2x4<f32>(vec4<f32>(-20.0, 12.0, 7.5, 6.0), vec4<f32>(-0.0, -0.0, -1.0, 2.0)), lidBlank, baseBlank, 7.5);
-  let gslCarry6 = joint_insert__material__0__spec1(p, mat2x4<f32>(vec4<f32>(-20.0, -12.0, 7.5, 6.0), vec4<f32>(-0.0, -0.0, -1.0, 2.0)), lid1, base1, 7.5);
-  let gslCarry10 = joint_insert__material__0__spec2(p, mat2x4<f32>(vec4<f32>(30.0, 13.0, 3.0, 3.0), vec4<f32>(-0.0, -0.0, -1.0, 2.0)), coverBlank, base2, 3.0);
-  let gslCarry14 = joint_insert__material__0__spec2(p, mat2x4<f32>(vec4<f32>(30.0, -13.0, 3.0, 3.0), vec4<f32>(-0.0, -0.0, -1.0, 2.0)), cover1, base3, 3.0);
+  let gslCarry16 = joint_insert__material__2__spec2__lift1(p, cover1, base3, 3.0, vec3<f32>(30.0, -13.0, 3.0), vec3<f32>(1.0, -0.0, -0.0), vec3<f32>(-0.0, 1.0, -0.0), vec3<f32>(0.0, 0.0, 1.0), 3.0, 8.0, 6.72, 2.0, 1.0, 0.70710677, 2.0, 1.1, 5.5, 2.5, 1.3, 6.72, 3.4, 6.5, 3.4, 2.458734, 9.5, 0.5, -9.5, 2.458734, 0.27063295);
+  let gslCarry2 = joint_insert__material__0__spec1__lift1(p, lidBlank, baseBlank, vec3<f32>(-20.0, 12.0, 7.5), vec3<f32>(1.0, -0.0, -0.0), vec3<f32>(-0.0, 1.0, -0.0), vec3<f32>(0.0, 0.0, 1.0), 6.0, 20.0, 13.44, 2.0, 1.0, 0.70710677, 4.0, 2.2, 10.0, 5.0, 3.0, 13.44, 6.6, 11.0, 6.6, 4.917468, 23.0, 1.0, 0.0, -20.0, 0.5412659, 3.541266, 1.9174682);
+  let gslCarry6 = joint_insert__material__0__spec1__lift1(p, lid1, base1, vec3<f32>(-20.0, -12.0, 7.5), vec3<f32>(1.0, -0.0, -0.0), vec3<f32>(-0.0, 1.0, -0.0), vec3<f32>(0.0, 0.0, 1.0), 6.0, 20.0, 13.44, 2.0, 1.0, 0.70710677, 4.0, 2.2, 10.0, 5.0, 3.0, 13.44, 6.6, 11.0, 6.6, 4.917468, 23.0, 1.0, 0.0, -20.0, 0.5412659, 3.541266, 1.9174682);
+  let gslCarry10 = joint_insert__material__0__spec2__lift1(p, coverBlank, base2, vec3<f32>(30.0, 13.0, 3.0), vec3<f32>(1.0, -0.0, -0.0), vec3<f32>(-0.0, 1.0, -0.0), vec3<f32>(0.0, 0.0, 1.0), 3.0, 8.0, 6.72, 2.0, 1.0, 0.70710677, 2.0, 1.1, 5.5, 2.5, 1.3, 6.72, 3.4, 6.5, 3.4, 2.458734, 9.5, 0.5, -1.86, -8.0, 0.27063295, 1.770633, 0.9587341);
+  let gslCarry14 = joint_insert__material__0__spec2__lift1(p, cover1, base3, vec3<f32>(30.0, -13.0, 3.0), vec3<f32>(1.0, -0.0, -0.0), vec3<f32>(-0.0, 1.0, -0.0), vec3<f32>(0.0, 0.0, 1.0), 3.0, 8.0, 6.72, 2.0, 1.0, 0.70710677, 2.0, 1.1, 5.5, 2.5, 1.3, 6.72, 3.4, 6.5, 3.4, 2.458734, 9.5, 0.5, -1.86, -8.0, 0.27063295, 1.770633, 0.9587341);
   let gsl_v0 = gslCarry16[2];
   let gsl_v4 = gslCarry2[2];
   let gsl_v5 = gslCarry6[2];

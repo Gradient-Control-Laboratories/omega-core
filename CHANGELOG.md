@@ -403,6 +403,14 @@ from `1.0.0` onward).
 
 ### Changed
 
+- **Assembly lifts out what a function computes from constants**: a function that reads `p` and
+  is called more than once stays a function in the shader, so what it works out from its
+  parameters alone (a catalog lookup, a thread's pitch, a cone's sine and cosine) ran at every
+  sample even where each call passes constants. A new pass gives each such call a copy of the
+  function that is handed those values, folded to numbers at the call. The field is the same; the
+  shader is faster where library parts look their sizes up (an M4 Max, 67 M field evaluations: a
+  22-part gearbox 363 ms to 124 ms, `fastener_cosmetics` 63 ms to 14 ms) and no slower elsewhere.
+  It is on by default; `assembler.WithDisableParameterLift()` turns it off.
 - **Render image is the Export panel's Image (PNG)**: the Render panel's Render image button and
   its size buttons move to the Export panel as a format; choosing it shows the 1×, 2× and 4× size
   row, and while it traces the Export button shows its progress and cancels it. A page `gsl export`

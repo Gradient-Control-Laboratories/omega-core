@@ -19,8 +19,13 @@ fn gsl_remap(p: vec3<f32>, noiseTex: texture_3d<f32>) -> f32 {
   return noise_gradientLattice(p / 37.0, noiseTex);
 }
 
-fn material_blend(a: mat4x4<f32>, b: mat4x4<f32>, t: f32, noiseTex: texture_3d<f32>) -> mat4x4<f32> {
-  return mat4x4<f32>(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t, a[3] + (b[3] - a[3]) * t);
+fn color_mixOklab__lift1(b: vec3<f32>, t: f32, gsl_lift1: vec3<f32>, noiseTex: texture_3d<f32>) -> vec3<f32> {
+  let lb = color_rgb2oklab(b, noiseTex);
+  return color_oklab2rgb(gsl_lift1 + (lb - gsl_lift1) * t, noiseTex);
+}
+
+fn material_blend__lift1(a: mat4x4<f32>, t: f32, gsl_lift1: vec4<f32>, gsl_lift2: vec4<f32>, gsl_lift3: vec4<f32>, gsl_lift4: vec4<f32>, noiseTex: texture_3d<f32>) -> mat4x4<f32> {
+  return mat4x4<f32>(a[0] + gsl_lift1 * t, a[1] + gsl_lift2 * t, a[2] + gsl_lift3 * t, a[3] + gsl_lift4 * t);
 }
 
 fn builtin_intersectSharp(fields: vec3<f32>, noiseTex: texture_3d<f32>) -> f32 {
@@ -37,11 +42,34 @@ fn builtin_gcl_closure_intersectRound(fields: vec3<f32>, noiseTex: texture_3d<f3
   return builtin_intersectRound(fields, 0.0, noiseTex);
 }
 
-fn builtin_gcl_closure_boxCentered(p: vec3<f32>, center: vec3<f32>, size: vec3<f32>, noiseTex: texture_3d<f32>) -> f32 {
-  let halfSize = size * 0.5;
-  let d = abs(p - center) - halfSize;
+fn builtin_gcl_closure_boxCentered__lift1(p: vec3<f32>, center: vec3<f32>, gsl_lift1: vec3<f32>, noiseTex: texture_3d<f32>) -> f32 {
+  let d = abs(p - center) - gsl_lift1;
   let solid = builtin_gcl_closure_intersectRound(vec3<f32>(d.x, d.y, d.z), noiseTex);
   return solid;
+}
+
+fn color_linearToSrgbChannel(l: f32, noiseTex: texture_3d<f32>) -> f32 {
+  return select(1.055 * pow(l, 0.41666666) - 0.055, l * 12.92, l <= 0.0031308);
+}
+
+fn color_gammaEncode(c: vec3<f32>, noiseTex: texture_3d<f32>) -> vec3<f32> {
+  return vec3<f32>(color_linearToSrgbChannel(c.x, noiseTex), color_linearToSrgbChannel(c.y, noiseTex), color_linearToSrgbChannel(c.z, noiseTex));
+}
+
+fn color_oklab2rgb(c: vec3<f32>, noiseTex: texture_3d<f32>) -> vec3<f32> {
+  let l_ = c.x + 0.39633778 * c.y + 0.21580376 * c.z;
+  let l = l_ * l_ * l_;
+  let m_ = c.x - 0.105561346 * c.y - 0.06385417 * c.z;
+  let m = m_ * m_ * m_;
+  let s_ = c.x - 0.08948418 * c.y - 1.2914855 * c.z;
+  let s = s_ * s_ * s_;
+  let lms = vec3<f32>(l, m, s);
+  let lin = vec3<f32>(dot(vec3<f32>(4.0767417, -3.3077116, 0.23096994), lms), dot(vec3<f32>(-1.268438, 2.6097574, -0.34131938), lms), dot(vec3<f32>(-0.0041960864, -0.7034186, 1.7076147), lms));
+  return color_gammaEncode(lin, noiseTex);
+}
+
+fn color_mixOklab__lift2(t: f32, gsl_lift1: vec3<f32>, gsl_lift2: vec3<f32>, noiseTex: texture_3d<f32>) -> vec3<f32> {
+  return color_oklab2rgb(gsl_lift1 + gsl_lift2 * t, noiseTex);
 }
 
 fn color_srgbToLinearChannel(s: f32, noiseTex: texture_3d<f32>) -> f32 {
@@ -68,30 +96,9 @@ fn color_rgb2oklab(c: vec3<f32>, noiseTex: texture_3d<f32>) -> vec3<f32> {
   return vec3<f32>(dot(vec3<f32>(0.21045426, 0.7936178, -0.004072047), lms), dot(vec3<f32>(1.9779985, -2.4285922, 0.4505937), lms), dot(vec3<f32>(0.025904037, 0.78277177, -0.80867577), lms));
 }
 
-fn color_linearToSrgbChannel(l: f32, noiseTex: texture_3d<f32>) -> f32 {
-  return select(1.055 * pow(l, 0.41666666) - 0.055, l * 12.92, l <= 0.0031308);
-}
-
-fn color_gammaEncode(c: vec3<f32>, noiseTex: texture_3d<f32>) -> vec3<f32> {
-  return vec3<f32>(color_linearToSrgbChannel(c.x, noiseTex), color_linearToSrgbChannel(c.y, noiseTex), color_linearToSrgbChannel(c.z, noiseTex));
-}
-
-fn color_oklab2rgb(c: vec3<f32>, noiseTex: texture_3d<f32>) -> vec3<f32> {
-  let l_ = c.x + 0.39633778 * c.y + 0.21580376 * c.z;
-  let l = l_ * l_ * l_;
-  let m_ = c.x - 0.105561346 * c.y - 0.06385417 * c.z;
-  let m = m_ * m_ * m_;
-  let s_ = c.x - 0.08948418 * c.y - 1.2914855 * c.z;
-  let s = s_ * s_ * s_;
-  let lms = vec3<f32>(l, m, s);
-  let lin = vec3<f32>(dot(vec3<f32>(4.0767417, -3.3077116, 0.23096994), lms), dot(vec3<f32>(-1.268438, 2.6097574, -0.34131938), lms), dot(vec3<f32>(-0.0041960864, -0.7034186, 1.7076147), lms));
-  return color_gammaEncode(lin, noiseTex);
-}
-
-fn color_mixOklab(a: vec3<f32>, b: vec3<f32>, t: f32, noiseTex: texture_3d<f32>) -> vec3<f32> {
+fn color_mixOklab__lift3(a: vec3<f32>, t: f32, gsl_lift1: vec3<f32>, noiseTex: texture_3d<f32>) -> vec3<f32> {
   let la = color_rgb2oklab(a, noiseTex);
-  let lb = color_rgb2oklab(b, noiseTex);
-  return color_oklab2rgb(la + (lb - la) * t, noiseTex);
+  return color_oklab2rgb(la + (gsl_lift1 - la) * t, noiseTex);
 }
 
 fn material_withDisplacement(m: mat4x4<f32>, height: f32, noiseTex: texture_3d<f32>) -> mat4x4<f32> {
@@ -129,12 +136,12 @@ fn noise_gradientLattice(q: vec3<f32>, noiseTex: texture_3d<f32>) -> f32 {
   return gsl_fold;
 }
 
-fn texture_paint(field: f32, edge: f32, width: f32, colorA: vec3<f32>, colorB: vec3<f32>, noiseTex: texture_3d<f32>) -> vec3<f32> {
-  return color_mixOklab(colorA, colorB, pattern_mask(field, edge, width, noiseTex), noiseTex);
+fn texture_paint__lift1(field: f32, edge: f32, width: f32, colorB: vec3<f32>, gsl_lift1: vec3<f32>, noiseTex: texture_3d<f32>) -> vec3<f32> {
+  return color_mixOklab__lift1(colorB, pattern_mask(field, edge, width, noiseTex), gsl_lift1, noiseTex);
 }
 
-fn texture_paintMaterial(field: f32, edge: f32, width: f32, matA: mat4x4<f32>, matB: mat4x4<f32>, noiseTex: texture_3d<f32>) -> mat4x4<f32> {
-  return material_blend(matA, matB, pattern_mask(field, edge, width, noiseTex), noiseTex);
+fn texture_paintMaterial__lift1(field: f32, edge: f32, width: f32, matA: mat4x4<f32>, gsl_lift1: vec4<f32>, gsl_lift2: vec4<f32>, gsl_lift3: vec4<f32>, gsl_lift4: vec4<f32>, noiseTex: texture_3d<f32>) -> mat4x4<f32> {
+  return material_blend__lift1(matA, pattern_mask(field, edge, width, noiseTex), gsl_lift1, gsl_lift2, gsl_lift3, gsl_lift4, noiseTex);
 }
 
 fn headJoint(course: f32, k: f32, noiseTex: texture_3d<f32>) -> f32 {
@@ -165,7 +172,7 @@ fn sdShape(p: vec3<f32>, time: f32, noiseTex: texture_3d<f32>) -> gsl_shape {
   if (gsl_vanishView.w <= 0.0 || gsl_partBox <= gsl_vanishView.w) {
     let gsl_partVanish = gsl_vanish(gsl_partLo, gsl_partHi);
     gsl_part = 1e10;
-    if (gsl_partVanish.x > 0.0) { gsl_part = builtin_intersectSharp_2(builtin_gcl_closure_boxCentered(p, vec3<f32>(0.0, 0.0, 200.0), vec3<f32>(600.0, 100.0, 400.0), noiseTex), -p.y - 50.0 + 3.0 * inJoint - proud * (1.0 - inJoint), noiseTex) + gsl_partVanish.y; }
+    if (gsl_partVanish.x > 0.0) { gsl_part = builtin_intersectSharp_2(builtin_gcl_closure_boxCentered__lift1(p, vec3<f32>(0.0, 0.0, 200.0), vec3<f32>(300.0, 50.0, 200.0), noiseTex), -p.y - 50.0 + 3.0 * inJoint - proud * (1.0 - inJoint), noiseTex) + gsl_partVanish.y; }
     if (abs(gsl_part) < gsl_partNear.x) { gsl_partNear = vec3<f32>(abs(gsl_part), gsl_partVanish.zw); }
   }
   let wall = gsl_part;
@@ -190,10 +197,10 @@ fn gsl_colorField(p: vec3<f32>, time: f32, gsl_colorIdx: u32, noiseTex: texture_
     let toJoint = min((brickEnd - brickStart) * 0.5 - abs(alongBrick), 37.5 - abs(upBrick));
     let brickCentre = vec3<f32>(brickMid, p.y, (course + 0.5) * 75.0);
     let tone = gsl_remap(brickCentre, noiseTex);
-    let brickTone = color_mixOklab(vec3<f32>(0.5488, 0.3406, 0.274), vec3<f32>(0.38, 0.2, 0.15), pattern_mask(tone, 0.05, 0.2, noiseTex), noiseTex);
+    let brickTone = color_mixOklab__lift2(pattern_mask(tone, 0.05, 0.2, noiseTex), vec3<f32>(0.5115605, 0.05929053, 0.047152612), vec3<f32>(-0.13477646, -0.0030339004, -0.0056698634), noiseTex);
     let mottle = noise_gradientLattice(p / 6.0, noiseTex);
-    let brickFace = color_mixOklab(brickTone, vec3<f32>(0.66, 0.45, 0.36), 0.35 * pattern_mask(mottle, 0.1, 0.3, noiseTex), noiseTex);
-    return vec4<f32>(texture_paint(toJoint, 5.0, 0.8, vec3<f32>(0.7275456, 0.71601796, 0.6752879), brickFace, noiseTex), 1.0);
+    let brickFace = color_mixOklab__lift3(brickTone, 0.35 * pattern_mask(mottle, 0.1, 0.3, noiseTex), vec3<f32>(0.604393, 0.054688934, 0.052870963), noiseTex);
+    return vec4<f32>(texture_paint__lift1(toJoint, 5.0, 0.8, brickFace, vec3<f32>(0.7775566, -0.0009781935, 0.014815821), noiseTex), 1.0);
   }
   return vec4<f32>(0.0, 0.0, 0.0, 0.0);
 }
@@ -218,7 +225,7 @@ fn gsl_materialField(p: vec3<f32>, time: f32, gsl_materialIdx: u32, noiseTex: te
     let mortarRelief = 0.25 * (fract(textureLoad(noiseTex, vec3<i32>(floor(floor(p / 0.8) + vec3<f32>(7.0, 0.0, 0.0))) & vec3<i32>(63), 0).rgb + textureLoad(noiseTex, vec3<i32>(floor((floor(p / 0.8) + vec3<f32>(7.0, 0.0, 0.0)) / 64.0)) & vec3<i32>(63), 0).rgb).x - 0.5);
     let inJoint = 1.0 - pattern_mask(toJoint, 5.0, 0.8, noiseTex);
     let relief = brickRelief + (mortarRelief - brickRelief) * inJoint;
-    let gsl_m = material_withDisplacement(texture_paintMaterial(toJoint, 5.0, 0.8, mat4x4<f32>(vec4<f32>(0.5, 0.0, 1.5, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)), mat4x4<f32>(vec4<f32>(1.0, 0.0, 1.5, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)), noiseTex), relief, noiseTex); return gsl_material(gsl_m[0], gsl_m[1], gsl_m[2], gsl_m[3], 1.0);
+    let gsl_m = material_withDisplacement(texture_paintMaterial__lift1(toJoint, 5.0, 0.8, mat4x4<f32>(vec4<f32>(0.5, 0.0, 1.5, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)), vec4<f32>(0.5, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), noiseTex), relief, noiseTex); return gsl_material(gsl_m[0], gsl_m[1], gsl_m[2], gsl_m[3], 1.0);
   }
   return gsl_material(vec4<f32>(0.5, 0.0, 1.5, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), 0.0);
 }

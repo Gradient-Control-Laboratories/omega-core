@@ -28,30 +28,6 @@ fn material_withDisplacement(m: mat4x4<f32>, height: f32, noiseTex: texture_3d<f
   return mat4x4<f32>(m[0], m[1], vec4<f32>(volume.x, volume.y, height, volume.w), m[3]);
 }
 
-fn color_srgbToLinearChannel(s: f32, noiseTex: texture_3d<f32>) -> f32 {
-  return select(pow((s + 0.055) / 1.055, 2.4), s / 12.92, s <= 0.04045);
-}
-
-fn color_linearize(c: vec3<f32>, noiseTex: texture_3d<f32>) -> vec3<f32> {
-  return vec3<f32>(color_srgbToLinearChannel(c.x, noiseTex), color_srgbToLinearChannel(c.y, noiseTex), color_srgbToLinearChannel(c.z, noiseTex));
-}
-
-fn color_cbrt(x: f32, noiseTex: texture_3d<f32>) -> f32 {
-  return sign(x) * pow(abs(x), 0.33333334);
-}
-
-fn color_rgb2oklab(c: vec3<f32>, noiseTex: texture_3d<f32>) -> vec3<f32> {
-  let lin = color_linearize(c, noiseTex);
-  let l = dot(vec3<f32>(0.41222146, 0.53633255, 0.051445995), lin);
-  let l_ = color_cbrt(l, noiseTex);
-  let m = dot(vec3<f32>(0.2119035, 0.6806995, 0.10739696), lin);
-  let m_ = color_cbrt(m, noiseTex);
-  let s = dot(vec3<f32>(0.08830246, 0.28171885, 0.6299787), lin);
-  let s_ = color_cbrt(s, noiseTex);
-  let lms = vec3<f32>(l_, m_, s_);
-  return vec3<f32>(dot(vec3<f32>(0.21045426, 0.7936178, -0.004072047), lms), dot(vec3<f32>(1.9779985, -2.4285922, 0.4505937), lms), dot(vec3<f32>(0.025904037, 0.78277177, -0.80867577), lms));
-}
-
 fn color_linearToSrgbChannel(l: f32, noiseTex: texture_3d<f32>) -> f32 {
   return select(1.055 * pow(l, 0.41666666) - 0.055, l * 12.92, l <= 0.0031308);
 }
@@ -72,14 +48,12 @@ fn color_oklab2rgb(c: vec3<f32>, noiseTex: texture_3d<f32>) -> vec3<f32> {
   return color_gammaEncode(lin, noiseTex);
 }
 
-fn color_mixOklab(a: vec3<f32>, b: vec3<f32>, t: f32, noiseTex: texture_3d<f32>) -> vec3<f32> {
-  let la = color_rgb2oklab(a, noiseTex);
-  let lb = color_rgb2oklab(b, noiseTex);
-  return color_oklab2rgb(la + (lb - la) * t, noiseTex);
+fn color_mixOklab__lift1(t: f32, gsl_lift1: vec3<f32>, gsl_lift2: vec3<f32>, noiseTex: texture_3d<f32>) -> vec3<f32> {
+  return color_oklab2rgb(gsl_lift1 + gsl_lift2 * t, noiseTex);
 }
 
-fn material_blend(a: mat4x4<f32>, b: mat4x4<f32>, t: f32, noiseTex: texture_3d<f32>) -> mat4x4<f32> {
-  return mat4x4<f32>(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t, a[3] + (b[3] - a[3]) * t);
+fn material_blend__lift1(a: mat4x4<f32>, t: f32, gsl_lift1: vec4<f32>, gsl_lift2: vec4<f32>, gsl_lift3: vec4<f32>, gsl_lift4: vec4<f32>, noiseTex: texture_3d<f32>) -> mat4x4<f32> {
+  return mat4x4<f32>(a[0] + gsl_lift1 * t, a[1] + gsl_lift2 * t, a[2] + gsl_lift3 * t, a[3] + gsl_lift4 * t);
 }
 
 fn builtin_intersectSharp(fields: vec3<f32>, noiseTex: texture_3d<f32>) -> f32 {
@@ -96,9 +70,8 @@ fn builtin_gcl_closure_intersectRound(fields: vec3<f32>, noiseTex: texture_3d<f3
   return builtin_intersectRound(fields, 0.0, noiseTex);
 }
 
-fn builtin_gcl_closure_boxCentered(p: vec3<f32>, center: vec3<f32>, size: vec3<f32>, noiseTex: texture_3d<f32>) -> f32 {
-  let halfSize = size * 0.5;
-  let d = abs(p - center) - halfSize;
+fn builtin_gcl_closure_boxCentered__lift1(p: vec3<f32>, center: vec3<f32>, gsl_lift1: vec3<f32>, noiseTex: texture_3d<f32>) -> f32 {
+  let d = abs(p - center) - gsl_lift1;
   let solid = builtin_gcl_closure_intersectRound(vec3<f32>(d.x, d.y, d.z), noiseTex);
   return solid;
 }
@@ -186,13 +159,13 @@ fn animated_mudPot(p: vec3<f32>, time: f32, bubbleSize: f32, period: f32, thinne
   let dry = pattern_mask(found.y / cellSize, 0.55, 0.15, noiseTex);
   var gsl_simpleValue = material_withDisplacement(mat4x4<f32>(vec4<f32>(0.25855, 0.0, 1.4167, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)), 0.003 * bubbleSize, noiseTex);
   if (gsl_simpleDetail > 0.0) {
-    let gsl_simpleFull = material_withDisplacement(material_blend(mat4x4<f32>(vec4<f32>(0.15, 0.0, 1.4, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)), mat4x4<f32>(vec4<f32>(0.8, 0.0, 1.5, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)), dry, noiseTex), found.x, noiseTex);
+    let gsl_simpleFull = material_withDisplacement(material_blend__lift1(mat4x4<f32>(vec4<f32>(0.15, 0.0, 1.4, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)), dry, vec4<f32>(0.65, 0.0, 0.1, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), noiseTex), found.x, noiseTex);
     gsl_simpleValue = mat4x4<f32>(mix(gsl_simpleValue[0], gsl_simpleFull[0], gsl_simpleDetail), mix(gsl_simpleValue[1], gsl_simpleFull[1], gsl_simpleDetail), mix(gsl_simpleValue[2], gsl_simpleFull[2], gsl_simpleDetail), mix(gsl_simpleValue[3], gsl_simpleFull[3], gsl_simpleDetail));
   }
   let pot = gsl_simpleValue;
   var gsl_simpleValue_2 = vec3<f32>(0.34137827, 0.33132967, 0.309709);
   if (gsl_simpleDetail > 0.0) {
-    gsl_simpleValue_2 = mix(gsl_simpleValue_2, color_mixOklab(vec3<f32>(0.3, 0.29, 0.27), vec3<f32>(0.56, 0.55, 0.52), dry, noiseTex), gsl_simpleDetail);
+    gsl_simpleValue_2 = mix(gsl_simpleValue_2, color_mixOklab__lift1(dry, vec3<f32>(0.40969187, 0.0008491337, 0.008967907), vec3<f32>(0.23111218, -0.001164752, 0.0026260084), noiseTex), gsl_simpleDetail);
   }
   let col = gsl_simpleValue_2;
   var gsl_result : gsl_struct;
@@ -215,7 +188,7 @@ fn gsl_shapeParts(p: vec3<f32>, time: f32, gsl_param_9_26: f32, gsl_param_13_25:
   if (gsl_vanishView.w <= 0.0 || gsl_partBox <= gsl_vanishView.w) {
     let gsl_partVanish = gsl_vanish(gsl_partLo, gsl_partHi);
     gsl_part = 1e10;
-    if (gsl_partVanish.x > 0.0) { gsl_part = builtin_gcl_closure_boxCentered(p - vec3<f32>(-16.0, -0.0, 0.0), vec3<f32>(0.0, 0.0, 0.0) * 0.5, abs(vec3<f32>(24.0, 24.0, 8.0)), noiseTex) - rainHeight + gsl_partVanish.y; }
+    if (gsl_partVanish.x > 0.0) { gsl_part = builtin_gcl_closure_boxCentered__lift1(p - vec3<f32>(-16.0, -0.0, 0.0), vec3<f32>(0.0, 0.0, 0.0), vec3<f32>(12.0, 12.0, 4.0), noiseTex) - rainHeight + gsl_partVanish.y; }
     if (abs(gsl_part) < gsl_partNear.x) { gsl_partNear = vec3<f32>(abs(gsl_part), gsl_partVanish.zw); }
   }
   let rain = gsl_part;
@@ -229,7 +202,7 @@ fn gsl_shapeParts(p: vec3<f32>, time: f32, gsl_param_9_26: f32, gsl_param_13_25:
   if (gsl_vanishView.w <= 0.0 || gsl_partBox_2 <= gsl_vanishView.w) {
     let gsl_partVanish_2 = gsl_vanish(gsl_partLo_2, gsl_partHi_2);
     gsl_part_2 = 1e10;
-    if (gsl_partVanish_2.x > 0.0) { gsl_part_2 = builtin_gcl_closure_boxCentered(p - vec3<f32>(16.0, -0.0, 0.0), vec3<f32>(0.0, 0.0, 0.0) * 0.5, abs(vec3<f32>(24.0, 24.0, 8.0)), noiseTex) - mudHeight + gsl_partVanish_2.y; }
+    if (gsl_partVanish_2.x > 0.0) { gsl_part_2 = builtin_gcl_closure_boxCentered__lift1(p - vec3<f32>(16.0, -0.0, 0.0), vec3<f32>(0.0, 0.0, 0.0), vec3<f32>(12.0, 12.0, 4.0), noiseTex) - mudHeight + gsl_partVanish_2.y; }
     if (abs(gsl_part_2) < gsl_partNear.x) { gsl_partNear = vec3<f32>(abs(gsl_part_2), gsl_partVanish_2.zw); }
   }
   let mud = gsl_part_2;

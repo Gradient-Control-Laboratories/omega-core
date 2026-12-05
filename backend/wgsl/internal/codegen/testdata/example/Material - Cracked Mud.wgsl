@@ -45,27 +45,6 @@ fn pattern_mask(field: f32, edge: f32, width: f32, noiseTex: texture_3d<f32>) ->
   return ease_quadratic(t, noiseTex);
 }
 
-fn builtin_intersectSharp(fields: vec3<f32>, noiseTex: texture_3d<f32>) -> f32 {
-  return max(max(fields.x, fields.y), fields.z);
-}
-
-fn builtin_intersectRound(fields: vec3<f32>, radius: f32, noiseTex: texture_3d<f32>) -> f32 {
-  let sharp = builtin_intersectSharp(fields, noiseTex);
-  let sumOfSquares = 0.0 + max(fields.x + radius, 0.0) * max(fields.x + radius, 0.0) + max(fields.y + radius, 0.0) * max(fields.y + radius, 0.0) + max(fields.z + radius, 0.0) * max(fields.z + radius, 0.0);
-  return min(sharp, 0.000000000000000000000000000001 - radius) + sqrt(max(sumOfSquares, 0.000000000000000000000000000001));
-}
-
-fn builtin_gcl_closure_intersectRound(fields: vec3<f32>, noiseTex: texture_3d<f32>) -> f32 {
-  return builtin_intersectRound(fields, 0.0, noiseTex);
-}
-
-fn builtin_gcl_closure_boxCentered(p: vec3<f32>, center: vec3<f32>, size: vec3<f32>, noiseTex: texture_3d<f32>) -> f32 {
-  let halfSize = size * 0.5;
-  let d = abs(p - center) - halfSize;
-  let solid = builtin_gcl_closure_intersectRound(vec3<f32>(d.x, d.y, d.z), noiseTex);
-  return solid;
-}
-
 fn color_srgbToLinearChannel(s: f32, noiseTex: texture_3d<f32>) -> f32 {
   return select(pow((s + 0.055) / 1.055, 2.4), s / 12.92, s <= 0.04045);
 }
@@ -90,6 +69,31 @@ fn color_rgb2oklab(c: vec3<f32>, noiseTex: texture_3d<f32>) -> vec3<f32> {
   return vec3<f32>(dot(vec3<f32>(0.21045426, 0.7936178, -0.004072047), lms), dot(vec3<f32>(1.9779985, -2.4285922, 0.4505937), lms), dot(vec3<f32>(0.025904037, 0.78277177, -0.80867577), lms));
 }
 
+fn color_mixOklab__lift1(b: vec3<f32>, t: f32, gsl_lift1: vec3<f32>, noiseTex: texture_3d<f32>) -> vec3<f32> {
+  let lb = color_rgb2oklab(b, noiseTex);
+  return color_oklab2rgb(gsl_lift1 + (lb - gsl_lift1) * t, noiseTex);
+}
+
+fn builtin_intersectSharp(fields: vec3<f32>, noiseTex: texture_3d<f32>) -> f32 {
+  return max(max(fields.x, fields.y), fields.z);
+}
+
+fn builtin_intersectRound(fields: vec3<f32>, radius: f32, noiseTex: texture_3d<f32>) -> f32 {
+  let sharp = builtin_intersectSharp(fields, noiseTex);
+  let sumOfSquares = 0.0 + max(fields.x + radius, 0.0) * max(fields.x + radius, 0.0) + max(fields.y + radius, 0.0) * max(fields.y + radius, 0.0) + max(fields.z + radius, 0.0) * max(fields.z + radius, 0.0);
+  return min(sharp, 0.000000000000000000000000000001 - radius) + sqrt(max(sumOfSquares, 0.000000000000000000000000000001));
+}
+
+fn builtin_gcl_closure_intersectRound(fields: vec3<f32>, noiseTex: texture_3d<f32>) -> f32 {
+  return builtin_intersectRound(fields, 0.0, noiseTex);
+}
+
+fn builtin_gcl_closure_boxCentered__lift1(p: vec3<f32>, center: vec3<f32>, gsl_lift1: vec3<f32>, noiseTex: texture_3d<f32>) -> f32 {
+  let d = abs(p - center) - gsl_lift1;
+  let solid = builtin_gcl_closure_intersectRound(vec3<f32>(d.x, d.y, d.z), noiseTex);
+  return solid;
+}
+
 fn color_linearToSrgbChannel(l: f32, noiseTex: texture_3d<f32>) -> f32 {
   return select(1.055 * pow(l, 0.41666666) - 0.055, l * 12.92, l <= 0.0031308);
 }
@@ -110,14 +114,12 @@ fn color_oklab2rgb(c: vec3<f32>, noiseTex: texture_3d<f32>) -> vec3<f32> {
   return color_gammaEncode(lin, noiseTex);
 }
 
-fn color_mixOklab(a: vec3<f32>, b: vec3<f32>, t: f32, noiseTex: texture_3d<f32>) -> vec3<f32> {
-  let la = color_rgb2oklab(a, noiseTex);
-  let lb = color_rgb2oklab(b, noiseTex);
-  return color_oklab2rgb(la + (lb - la) * t, noiseTex);
+fn color_mixOklab__lift2(t: f32, gsl_lift1: vec3<f32>, gsl_lift2: vec3<f32>, noiseTex: texture_3d<f32>) -> vec3<f32> {
+  return color_oklab2rgb(gsl_lift1 + gsl_lift2 * t, noiseTex);
 }
 
-fn texture_paint(field: f32, edge: f32, width: f32, colorA: vec3<f32>, colorB: vec3<f32>, noiseTex: texture_3d<f32>) -> vec3<f32> {
-  return color_mixOklab(colorA, colorB, pattern_mask(field, edge, width, noiseTex), noiseTex);
+fn texture_paint__lift1(field: f32, edge: f32, width: f32, colorB: vec3<f32>, gsl_lift1: vec3<f32>, noiseTex: texture_3d<f32>) -> vec3<f32> {
+  return color_mixOklab__lift1(colorB, pattern_mask(field, edge, width, noiseTex), gsl_lift1, noiseTex);
 }
 
 fn sdShape(p: vec3<f32>, time: f32, noiseTex: texture_3d<f32>) -> gsl_shape {
@@ -126,7 +128,7 @@ fn sdShape(p: vec3<f32>, time: f32, noiseTex: texture_3d<f32>) -> gsl_shape {
   let gsl_partHi = vec3<f32>(60.0, 60.0, 0.0);
   let gsl_partBox = gsl_boxDistance(p, gsl_partLo, gsl_partHi);
   var gsl_part = gsl_partBox;
-  let block = builtin_gcl_closure_boxCentered(p, vec3<f32>(0.0, 0.0, -5.0), vec3<f32>(120.0, 120.0, 10.0), noiseTex);
+  let block = builtin_gcl_closure_boxCentered__lift1(p, vec3<f32>(0.0, 0.0, -5.0), vec3<f32>(60.0, 60.0, 5.0), noiseTex);
   let walls = gsl_cellularWallScan(p / 14.0, 1, noiseTex).wall * 14.0;
   let curl = 0.6 * clamp(1.0 - walls / 2.5, 0.0, 1.0);
   let crack = 3.0 * max(0.0, 1.0 - walls / 0.4);
@@ -145,8 +147,8 @@ fn sdShape(p: vec3<f32>, time: f32, noiseTex: texture_3d<f32>) -> gsl_shape {
 fn gsl_colorField(p: vec3<f32>, time: f32, gsl_colorIdx: u32, noiseTex: texture_3d<f32>) -> vec4<f32> {
   if (gsl_colorIdx == 1u) {
     let walls = gsl_cellularWallScan(p / 14.0, 1, noiseTex).wall * 14.0;
-    let plate = color_mixOklab(vec3<f32>(0.543, 0.378, 0.3336), vec3<f32>(0.7278824, 0.55116194, 0.50334877), pattern_mask(p.z + 0.2 * noise_gradientLattice(p / 6.0, noiseTex), 0.2, 0.3, noiseTex), noiseTex);
-    return vec4<f32>(texture_paint(walls, 0.4, 0.25, vec3<f32>(0.047742378, -0.006692655, -0.0029882735), plate, noiseTex), 1.0);
+    let plate = color_mixOklab__lift2(pattern_mask(p.z + 0.2 * noise_gradientLattice(p / 6.0, noiseTex), 0.2, 0.3, noiseTex), vec3<f32>(0.53169316, 0.047238406, 0.033894014), vec3<f32>(0.14999999, -0.0000000011885363, 0.000000025411802), noiseTex);
+    return vec4<f32>(texture_paint__lift1(walls, 0.4, 0.25, plate, vec3<f32>(0.08169317, 0.047238406, 0.033894017), noiseTex), 1.0);
   }
   return vec4<f32>(0.0, 0.0, 0.0, 0.0);
 }

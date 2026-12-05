@@ -15,11 +15,6 @@ fn texture_reliefRoughness(roughness: f32, slope: f32, size: f32, noiseTex: text
   return sqrt(roughness * roughness + (1.0 - pattern_fadeDetail(size, noiseTex) * gsl_dispDrawn) * slope * slope);
 }
 
-fn material_reliefDepth(m: mat4x4<f32>, noiseTex: texture_3d<f32>) -> f32 {
-  let surface = m[0];
-  return surface.w;
-}
-
 fn material_withRoughness(m: mat4x4<f32>, rough: f32, noiseTex: texture_3d<f32>) -> mat4x4<f32> {
   let surface = m[0];
   return mat4x4<f32>(vec4<f32>(rough, surface.y, surface.z, surface.w), m[1], m[2], m[3]);
@@ -52,24 +47,16 @@ fn builtin_intersectSharp(fields: array<f32, 6>, noiseTex: texture_3d<f32>) -> f
   return max(max(max(max(max(fields[0], fields[1]), fields[2]), fields[3]), fields[4]), fields[5]);
 }
 
-fn builtin_firstOf(list: f32, noiseTex: texture_3d<f32>) -> f32 {
-  return list;
-}
-
 fn builtin_intersectChamferEdges(fields: array<f32, 6>, offset: f32, noiseTex: texture_3d<f32>) -> f32 {
   return builtin_intersectSharp(array<f32, 6>(builtin_intersectSharp(array<f32, 6>(select(-100000.0, (fields[0] + fields[0] + offset) / 1.4142135, 0.0 > 0.0), select(-100000.0, (fields[0] + fields[1] + offset) / 1.4142135, 1.0 > 0.0), select(-100000.0, (fields[0] + fields[2] + offset) / 1.4142135, 1.0 > 0.0), select(-100000.0, (fields[0] + fields[3] + offset) / 1.4142135, 1.0 > 0.0), select(-100000.0, (fields[0] + fields[4] + offset) / 1.4142135, 1.0 > 0.0), select(-100000.0, (fields[0] + fields[5] + offset) / 1.4142135, 1.0 > 0.0)), noiseTex), builtin_intersectSharp(array<f32, 6>(select(-100000.0, (fields[1] + fields[0] + offset) / 1.4142135, 0.0 > 0.0), select(-100000.0, (fields[1] + fields[1] + offset) / 1.4142135, 0.0 > 0.0), select(-100000.0, (fields[1] + fields[2] + offset) / 1.4142135, 1.0 > 0.0), select(-100000.0, (fields[1] + fields[3] + offset) / 1.4142135, 1.0 > 0.0), select(-100000.0, (fields[1] + fields[4] + offset) / 1.4142135, 1.0 > 0.0), select(-100000.0, (fields[1] + fields[5] + offset) / 1.4142135, 1.0 > 0.0)), noiseTex), builtin_intersectSharp(array<f32, 6>(select(-100000.0, (fields[2] + fields[0] + offset) / 1.4142135, 0.0 > 0.0), select(-100000.0, (fields[2] + fields[1] + offset) / 1.4142135, 0.0 > 0.0), select(-100000.0, (fields[2] + fields[2] + offset) / 1.4142135, 0.0 > 0.0), select(-100000.0, (fields[2] + fields[3] + offset) / 1.4142135, 1.0 > 0.0), select(-100000.0, (fields[2] + fields[4] + offset) / 1.4142135, 1.0 > 0.0), select(-100000.0, (fields[2] + fields[5] + offset) / 1.4142135, 1.0 > 0.0)), noiseTex), builtin_intersectSharp(array<f32, 6>(select(-100000.0, (fields[3] + fields[0] + offset) / 1.4142135, 0.0 > 0.0), select(-100000.0, (fields[3] + fields[1] + offset) / 1.4142135, 0.0 > 0.0), select(-100000.0, (fields[3] + fields[2] + offset) / 1.4142135, 0.0 > 0.0), select(-100000.0, (fields[3] + fields[3] + offset) / 1.4142135, 0.0 > 0.0), select(-100000.0, (fields[3] + fields[4] + offset) / 1.4142135, 1.0 > 0.0), select(-100000.0, (fields[3] + fields[5] + offset) / 1.4142135, 1.0 > 0.0)), noiseTex), builtin_intersectSharp(array<f32, 6>(select(-100000.0, (fields[4] + fields[0] + offset) / 1.4142135, 0.0 > 0.0), select(-100000.0, (fields[4] + fields[1] + offset) / 1.4142135, 0.0 > 0.0), select(-100000.0, (fields[4] + fields[2] + offset) / 1.4142135, 0.0 > 0.0), select(-100000.0, (fields[4] + fields[3] + offset) / 1.4142135, 0.0 > 0.0), select(-100000.0, (fields[4] + fields[4] + offset) / 1.4142135, 0.0 > 0.0), select(-100000.0, (fields[4] + fields[5] + offset) / 1.4142135, 1.0 > 0.0)), noiseTex), builtin_intersectSharp(array<f32, 6>(select(-100000.0, (fields[5] + fields[0] + offset) / 1.4142135, 0.0 > 0.0), select(-100000.0, (fields[5] + fields[1] + offset) / 1.4142135, 0.0 > 0.0), select(-100000.0, (fields[5] + fields[2] + offset) / 1.4142135, 0.0 > 0.0), select(-100000.0, (fields[5] + fields[3] + offset) / 1.4142135, 0.0 > 0.0), select(-100000.0, (fields[5] + fields[4] + offset) / 1.4142135, 0.0 > 0.0), select(-100000.0, (fields[5] + fields[5] + offset) / 1.4142135, 0.0 > 0.0)), noiseTex)), noiseTex);
-}
-
-fn builtin_lastOf(list: f32, noiseTex: texture_3d<f32>) -> f32 {
-  return list;
 }
 
 fn builtin_intersectChamferVertices(fields: array<f32, 6>, offset: f32, noiseTex: texture_3d<f32>) -> f32 {
   return builtin_intersectSharp(array<f32, 6>(builtin_intersectSharp(array<f32, 6>(builtin_intersectSharp(array<f32, 6>(select(-100000.0, (fields[0] + fields[0] + fields[0] + offset) / 1.7320508, 0.0 > 0.0), select(-100000.0, (fields[0] + fields[0] + fields[1] + offset) / 1.7320508, 0.0 > 0.0), select(-100000.0, (fields[0] + fields[0] + fields[2] + offset) / 1.7320508, 0.0 > 0.0), select(-100000.0, (fields[0] + fields[0] + fields[3] + offset) / 1.7320508, 0.0 > 0.0), select(-100000.0, (fields[0] + fields[0] + fields[4] + offset) / 1.7320508, 0.0 > 0.0), select(-100000.0, (fields[0] + fields[0] + fields[5] + offset) / 1.7320508, 0.0 > 0.0)), noiseTex), builtin_intersectSharp(array<f32, 6>(select(-100000.0, (fields[0] + fields[1] + fields[0] + offset) / 1.7320508, 0.0 > 0.0), select(-100000.0, (fields[0] + fields[1] + fields[1] + offset) / 1.7320508, 0.0 > 0.0), select(-100000.0, (fields[0] + fields[1] + fields[2] + offset) / 1.7320508, 1.0 > 0.0), select(-100000.0, (fields[0] + fields[1] + fields[3] + offset) / 1.7320508, 1.0 > 0.0), select(-100000.0, (fields[0] + fields[1] + fields[4] + offset) / 1.7320508, 1.0 > 0.0), select(-100000.0, (fields[0] + fields[1] + fields[5] + offset) / 1.7320508, 1.0 > 0.0)), noiseTex), builtin_intersectSharp(array<f32, 6>(select(-100000.0, (fields[0] + fields[2] + fields[0] + offset) / 1.7320508, 0.0 > 0.0), select(-100000.0, (fields[0] + fields[2] + fields[1] + offset) / 1.7320508, 0.0 > 0.0), select(-100000.0, (fields[0] + fields[2] + fields[2] + offset) / 1.7320508, 0.0 > 0.0), select(-100000.0, (fields[0] + fields[2] + fields[3] + offset) / 1.7320508, 1.0 > 0.0), select(-100000.0, (fields[0] + fields[2] + fields[4] + offset) / 1.7320508, 1.0 > 0.0), select(-100000.0, (fields[0] + fields[2] + fields[5] + offset) / 1.7320508, 1.0 > 0.0)), noiseTex), builtin_intersectSharp(array<f32, 6>(select(-100000.0, (fields[0] + fields[3] + fields[0] + offset) / 1.7320508, 0.0 > 0.0), select(-100000.0, (fields[0] + fields[3] + fields[1] + offset) / 1.7320508, 0.0 > 0.0), select(-100000.0, (fields[0] + fields[3] + fields[2] + offset) / 1.7320508, 0.0 > 0.0), select(-100000.0, (fields[0] + fields[3] + fields[3] + offset) / 1.7320508, 0.0 > 0.0), select(-100000.0, (fields[0] + fields[3] + fields[4] + offset) / 1.7320508, 1.0 > 0.0), select(-100000.0, (fields[0] + fields[3] + fields[5] + offset) / 1.7320508, 1.0 > 0.0)), noiseTex), builtin_intersectSharp(array<f32, 6>(select(-100000.0, (fields[0] + fields[4] + fields[0] + offset) / 1.7320508, 0.0 > 0.0), select(-100000.0, (fields[0] + fields[4] + fields[1] + offset) / 1.7320508, 0.0 > 0.0), select(-100000.0, (fields[0] + fields[4] + fields[2] + offset) / 1.7320508, 0.0 > 0.0), select(-100000.0, (fields[0] + fields[4] + fields[3] + offset) / 1.7320508, 0.0 > 0.0), select(-100000.0, (fields[0] + fields[4] + fields[4] + offset) / 1.7320508, 0.0 > 0.0), select(-100000.0, (fields[0] + fields[4] + fields[5] + offset) / 1.7320508, 1.0 > 0.0)), noiseTex), builtin_intersectSharp(array<f32, 6>(select(-100000.0, (fields[0] + fields[5] + fields[0] + offset) / 1.7320508, 0.0 > 0.0), select(-100000.0, (fields[0] + fields[5] + fields[1] + offset) / 1.7320508, 0.0 > 0.0), select(-100000.0, (fields[0] + fields[5] + fields[2] + offset) / 1.7320508, 0.0 > 0.0), select(-100000.0, (fields[0] + fields[5] + fields[3] + offset) / 1.7320508, 0.0 > 0.0), select(-100000.0, (fields[0] + fields[5] + fields[4] + offset) / 1.7320508, 0.0 > 0.0), select(-100000.0, (fields[0] + fields[5] + fields[5] + offset) / 1.7320508, 0.0 > 0.0)), noiseTex)), noiseTex), builtin_intersectSharp(array<f32, 6>(builtin_intersectSharp(array<f32, 6>(select(-100000.0, (fields[1] + fields[0] + fields[0] + offset) / 1.7320508, 0.0 > 0.0), select(-100000.0, (fields[1] + fields[0] + fields[1] + offset) / 1.7320508, 0.0 > 0.0), select(-100000.0, (fields[1] + fields[0] + fields[2] + offset) / 1.7320508, 0.0 > 0.0), select(-100000.0, (fields[1] + fields[0] + fields[3] + offset) / 1.7320508, 0.0 > 0.0), select(-100000.0, (fields[1] + fields[0] + fields[4] + offset) / 1.7320508, 0.0 > 0.0), select(-100000.0, (fields[1] + fields[0] + fields[5] + offset) / 1.7320508, 0.0 > 0.0)), noiseTex), builtin_intersectSharp(array<f32, 6>(select(-100000.0, (fields[1] + fields[1] + fields[0] + offset) / 1.7320508, 0.0 > 0.0), select(-100000.0, (fields[1] + fields[1] + fields[1] + offset) / 1.7320508, 0.0 > 0.0), select(-100000.0, (fields[1] + fields[1] + fields[2] + offset) / 1.7320508, 0.0 > 0.0), select(-100000.0, (fields[1] + fields[1] + fields[3] + offset) / 1.7320508, 0.0 > 0.0), select(-100000.0, (fields[1] + fields[1] + fields[4] + offset) / 1.7320508, 0.0 > 0.0), select(-100000.0, (fields[1] + fields[1] + fields[5] + offset) / 1.7320508, 0.0 > 0.0)), noiseTex), builtin_intersectSharp(array<f32, 6>(select(-100000.0, (fields[1] + fields[2] + fields[0] + offset) / 1.7320508, 0.0 > 0.0), select(-100000.0, (fields[1] + fields[2] + fields[1] + offset) / 1.7320508, 0.0 > 0.0), select(-100000.0, (fields[1] + fields[2] + fields[2] + offset) / 1.7320508, 0.0 > 0.0), select(-100000.0, (fields[1] + fields[2] + fields[3] + offset) / 1.7320508, 1.0 > 0.0), select(-100000.0, (fields[1] + fields[2] + fields[4] + offset) / 1.7320508, 1.0 > 0.0), select(-100000.0, (fields[1] + fields[2] + fields[5] + offset) / 1.7320508, 1.0 > 0.0)), noiseTex), builtin_intersectSharp(array<f32, 6>(select(-100000.0, (fields[1] + fields[3] + fields[0] + offset) / 1.7320508, 0.0 > 0.0), select(-100000.0, (fields[1] + fields[3] + fields[1] + offset) / 1.7320508, 0.0 > 0.0), select(-100000.0, (fields[1] + fields[3] + fields[2] + offset) / 1.7320508, 0.0 > 0.0), select(-100000.0, (fields[1] + fields[3] + fields[3] + offset) / 1.7320508, 0.0 > 0.0), select(-100000.0, (fields[1] + fields[3] + fields[4] + offset) / 1.7320508, 1.0 > 0.0), select(-100000.0, (fields[1] + fields[3] + fields[5] + offset) / 1.7320508, 1.0 > 0.0)), noiseTex), builtin_intersectSharp(array<f32, 6>(select(-100000.0, (fields[1] + fields[4] + fields[0] + offset) / 1.7320508, 0.0 > 0.0), select(-100000.0, (fields[1] + fields[4] + fields[1] + offset) / 1.7320508, 0.0 > 0.0), select(-100000.0, (fields[1] + fields[4] + fields[2] + offset) / 1.7320508, 0.0 > 0.0), select(-100000.0, (fields[1] + fields[4] + fields[3] + offset) / 1.7320508, 0.0 > 0.0), select(-100000.0, (fields[1] + fields[4] + fields[4] + offset) / 1.7320508, 0.0 > 0.0), select(-100000.0, (fields[1] + fields[4] + fields[5] + offset) / 1.7320508, 1.0 > 0.0)), noiseTex), builtin_intersectSharp(array<f32, 6>(select(-100000.0, (fields[1] + fields[5] + fields[0] + offset) / 1.7320508, 0.0 > 0.0), select(-100000.0, (fields[1] + fields[5] + fields[1] + offset) / 1.7320508, 0.0 > 0.0), select(-100000.0, (fields[1] + fields[5] + fields[2] + offset) / 1.7320508, 0.0 > 0.0), select(-100000.0, (fields[1] + fields[5] + fields[3] + offset) / 1.7320508, 0.0 > 0.0), select(-100000.0, (fields[1] + fields[5] + fields[4] + offset) / 1.7320508, 0.0 > 0.0), select(-100000.0, (fields[1] + fields[5] + fields[5] + offset) / 1.7320508, 0.0 > 0.0)), noiseTex)), noiseTex), builtin_intersectSharp(array<f32, 6>(builtin_intersectSharp(array<f32, 6>(select(-100000.0, (fields[2] + fields[0] + fields[0] + offset) / 1.7320508, 0.0 > 0.0), select(-100000.0, (fields[2] + fields[0] + fields[1] + offset) / 1.7320508, 0.0 > 0.0), select(-100000.0, (fields[2] + fields[0] + fields[2] + offset) / 1.7320508, 0.0 > 0.0), select(-100000.0, (fields[2] + fields[0] + fields[3] + offset) / 1.7320508, 0.0 > 0.0), select(-100000.0, (fields[2] + fields[0] + fields[4] + offset) / 1.7320508, 0.0 > 0.0), select(-100000.0, (fields[2] + fields[0] + fields[5] + offset) / 1.7320508, 0.0 > 0.0)), noiseTex), builtin_intersectSharp(array<f32, 6>(select(-100000.0, (fields[2] + fields[1] + fields[0] + offset) / 1.7320508, 0.0 > 0.0), select(-100000.0, (fields[2] + fields[1] + fields[1] + offset) / 1.7320508, 0.0 > 0.0), select(-100000.0, (fields[2] + fields[1] + fields[2] + offset) / 1.7320508, 0.0 > 0.0), select(-100000.0, (fields[2] + fields[1] + fields[3] + offset) / 1.7320508, 0.0 > 0.0), select(-100000.0, (fields[2] + fields[1] + fields[4] + offset) / 1.7320508, 0.0 > 0.0), select(-100000.0, (fields[2] + fields[1] + fields[5] + offset) / 1.7320508, 0.0 > 0.0)), noiseTex), builtin_intersectSharp(array<f32, 6>(select(-100000.0, (fields[2] + fields[2] + fields[0] + offset) / 1.7320508, 0.0 > 0.0), select(-100000.0, (fields[2] + fields[2] + fields[1] + offset) / 1.7320508, 0.0 > 0.0), select(-100000.0, (fields[2] + fields[2] + fields[2] + offset) / 1.7320508, 0.0 > 0.0), select(-100000.0, (fields[2] + fields[2] + fields[3] + offset) / 1.7320508, 0.0 > 0.0), select(-100000.0, (fields[2] + fields[2] + fields[4] + offset) / 1.7320508, 0.0 > 0.0), select(-100000.0, (fields[2] + fields[2] + fields[5] + offset) / 1.7320508, 0.0 > 0.0)), noiseTex), builtin_intersectSharp(array<f32, 6>(select(-100000.0, (fields[2] + fields[3] + fields[0] + offset) / 1.7320508, 0.0 > 0.0), select(-100000.0, (fields[2] + fields[3] + fields[1] + offset) / 1.7320508, 0.0 > 0.0), select(-100000.0, (fields[2] + fields[3] + fields[2] + offset) / 1.7320508, 0.0 > 0.0), select(-100000.0, (fields[2] + fields[3] + fields[3] + offset) / 1.7320508, 0.0 > 0.0), select(-100000.0, (fields[2] + fields[3] + fields[4] + offset) / 1.7320508, 1.0 > 0.0), select(-100000.0, (fields[2] + fields[3] + fields[5] + offset) / 1.7320508, 1.0 > 0.0)), noiseTex), builtin_intersectSharp(array<f32, 6>(select(-100000.0, (fields[2] + fields[4] + fields[0] + offset) / 1.7320508, 0.0 > 0.0), select(-100000.0, (fields[2] + fields[4] + fields[1] + offset) / 1.7320508, 0.0 > 0.0), select(-100000.0, (fields[2] + fields[4] + fields[2] + offset) / 1.7320508, 0.0 > 0.0), select(-100000.0, (fields[2] + fields[4] + fields[3] + offset) / 1.7320508, 0.0 > 0.0), select(-100000.0, (fields[2] + fields[4] + fields[4] + offset) / 1.7320508, 0.0 > 0.0), select(-100000.0, (fields[2] + fields[4] + fields[5] + offset) / 1.7320508, 1.0 > 0.0)), noiseTex), builtin_intersectSharp(array<f32, 6>(select(-100000.0, (fields[2] + fields[5] + fields[0] + offset) / 1.7320508, 0.0 > 0.0), select(-100000.0, (fields[2] + fields[5] + fields[1] + offset) / 1.7320508, 0.0 > 0.0), select(-100000.0, (fields[2] + fields[5] + fields[2] + offset) / 1.7320508, 0.0 > 0.0), select(-100000.0, (fields[2] + fields[5] + fields[3] + offset) / 1.7320508, 0.0 > 0.0), select(-100000.0, (fields[2] + fields[5] + fields[4] + offset) / 1.7320508, 0.0 > 0.0), select(-100000.0, (fields[2] + fields[5] + fields[5] + offset) / 1.7320508, 0.0 > 0.0)), noiseTex)), noiseTex), builtin_intersectSharp(array<f32, 6>(builtin_intersectSharp(array<f32, 6>(select(-100000.0, (fields[3] + fields[0] + fields[0] + offset) / 1.7320508, 0.0 > 0.0), select(-100000.0, (fields[3] + fields[0] + fields[1] + offset) / 1.7320508, 0.0 > 0.0), select(-100000.0, (fields[3] + fields[0] + fields[2] + offset) / 1.7320508, 0.0 > 0.0), select(-100000.0, (fields[3] + fields[0] + fields[3] + offset) / 1.7320508, 0.0 > 0.0), select(-100000.0, (fields[3] + fields[0] + fields[4] + offset) / 1.7320508, 0.0 > 0.0), select(-100000.0, (fields[3] + fields[0] + fields[5] + offset) / 1.7320508, 0.0 > 0.0)), noiseTex), builtin_intersectSharp(array<f32, 6>(select(-100000.0, (fields[3] + fields[1] + fields[0] + offset) / 1.7320508, 0.0 > 0.0), select(-100000.0, (fields[3] + fields[1] + fields[1] + offset) / 1.7320508, 0.0 > 0.0), select(-100000.0, (fields[3] + fields[1] + fields[2] + offset) / 1.7320508, 0.0 > 0.0), select(-100000.0, (fields[3] + fields[1] + fields[3] + offset) / 1.7320508, 0.0 > 0.0), select(-100000.0, (fields[3] + fields[1] + fields[4] + offset) / 1.7320508, 0.0 > 0.0), select(-100000.0, (fields[3] + fields[1] + fields[5] + offset) / 1.7320508, 0.0 > 0.0)), noiseTex), builtin_intersectSharp(array<f32, 6>(select(-100000.0, (fields[3] + fields[2] + fields[0] + offset) / 1.7320508, 0.0 > 0.0), select(-100000.0, (fields[3] + fields[2] + fields[1] + offset) / 1.7320508, 0.0 > 0.0), select(-100000.0, (fields[3] + fields[2] + fields[2] + offset) / 1.7320508, 0.0 > 0.0), select(-100000.0, (fields[3] + fields[2] + fields[3] + offset) / 1.7320508, 0.0 > 0.0), select(-100000.0, (fields[3] + fields[2] + fields[4] + offset) / 1.7320508, 0.0 > 0.0), select(-100000.0, (fields[3] + fields[2] + fields[5] + offset) / 1.7320508, 0.0 > 0.0)), noiseTex), builtin_intersectSharp(array<f32, 6>(select(-100000.0, (fields[3] + fields[3] + fields[0] + offset) / 1.7320508, 0.0 > 0.0), select(-100000.0, (fields[3] + fields[3] + fields[1] + offset) / 1.7320508, 0.0 > 0.0), select(-100000.0, (fields[3] + fields[3] + fields[2] + offset) / 1.7320508, 0.0 > 0.0), select(-100000.0, (fields[3] + fields[3] + fields[3] + offset) / 1.7320508, 0.0 > 0.0), select(-100000.0, (fields[3] + fields[3] + fields[4] + offset) / 1.7320508, 0.0 > 0.0), select(-100000.0, (fields[3] + fields[3] + fields[5] + offset) / 1.7320508, 0.0 > 0.0)), noiseTex), builtin_intersectSharp(array<f32, 6>(select(-100000.0, (fields[3] + fields[4] + fields[0] + offset) / 1.7320508, 0.0 > 0.0), select(-100000.0, (fields[3] + fields[4] + fields[1] + offset) / 1.7320508, 0.0 > 0.0), select(-100000.0, (fields[3] + fields[4] + fields[2] + offset) / 1.7320508, 0.0 > 0.0), select(-100000.0, (fields[3] + fields[4] + fields[3] + offset) / 1.7320508, 0.0 > 0.0), select(-100000.0, (fields[3] + fields[4] + fields[4] + offset) / 1.7320508, 0.0 > 0.0), select(-100000.0, (fields[3] + fields[4] + fields[5] + offset) / 1.7320508, 1.0 > 0.0)), noiseTex), builtin_intersectSharp(array<f32, 6>(select(-100000.0, (fields[3] + fields[5] + fields[0] + offset) / 1.7320508, 0.0 > 0.0), select(-100000.0, (fields[3] + fields[5] + fields[1] + offset) / 1.7320508, 0.0 > 0.0), select(-100000.0, (fields[3] + fields[5] + fields[2] + offset) / 1.7320508, 0.0 > 0.0), select(-100000.0, (fields[3] + fields[5] + fields[3] + offset) / 1.7320508, 0.0 > 0.0), select(-100000.0, (fields[3] + fields[5] + fields[4] + offset) / 1.7320508, 0.0 > 0.0), select(-100000.0, (fields[3] + fields[5] + fields[5] + offset) / 1.7320508, 0.0 > 0.0)), noiseTex)), noiseTex), builtin_intersectSharp(array<f32, 6>(builtin_intersectSharp(array<f32, 6>(select(-100000.0, (fields[4] + fields[0] + fields[0] + offset) / 1.7320508, 0.0 > 0.0), select(-100000.0, (fields[4] + fields[0] + fields[1] + offset) / 1.7320508, 0.0 > 0.0), select(-100000.0, (fields[4] + fields[0] + fields[2] + offset) / 1.7320508, 0.0 > 0.0), select(-100000.0, (fields[4] + fields[0] + fields[3] + offset) / 1.7320508, 0.0 > 0.0), select(-100000.0, (fields[4] + fields[0] + fields[4] + offset) / 1.7320508, 0.0 > 0.0), select(-100000.0, (fields[4] + fields[0] + fields[5] + offset) / 1.7320508, 0.0 > 0.0)), noiseTex), builtin_intersectSharp(array<f32, 6>(select(-100000.0, (fields[4] + fields[1] + fields[0] + offset) / 1.7320508, 0.0 > 0.0), select(-100000.0, (fields[4] + fields[1] + fields[1] + offset) / 1.7320508, 0.0 > 0.0), select(-100000.0, (fields[4] + fields[1] + fields[2] + offset) / 1.7320508, 0.0 > 0.0), select(-100000.0, (fields[4] + fields[1] + fields[3] + offset) / 1.7320508, 0.0 > 0.0), select(-100000.0, (fields[4] + fields[1] + fields[4] + offset) / 1.7320508, 0.0 > 0.0), select(-100000.0, (fields[4] + fields[1] + fields[5] + offset) / 1.7320508, 0.0 > 0.0)), noiseTex), builtin_intersectSharp(array<f32, 6>(select(-100000.0, (fields[4] + fields[2] + fields[0] + offset) / 1.7320508, 0.0 > 0.0), select(-100000.0, (fields[4] + fields[2] + fields[1] + offset) / 1.7320508, 0.0 > 0.0), select(-100000.0, (fields[4] + fields[2] + fields[2] + offset) / 1.7320508, 0.0 > 0.0), select(-100000.0, (fields[4] + fields[2] + fields[3] + offset) / 1.7320508, 0.0 > 0.0), select(-100000.0, (fields[4] + fields[2] + fields[4] + offset) / 1.7320508, 0.0 > 0.0), select(-100000.0, (fields[4] + fields[2] + fields[5] + offset) / 1.7320508, 0.0 > 0.0)), noiseTex), builtin_intersectSharp(array<f32, 6>(select(-100000.0, (fields[4] + fields[3] + fields[0] + offset) / 1.7320508, 0.0 > 0.0), select(-100000.0, (fields[4] + fields[3] + fields[1] + offset) / 1.7320508, 0.0 > 0.0), select(-100000.0, (fields[4] + fields[3] + fields[2] + offset) / 1.7320508, 0.0 > 0.0), select(-100000.0, (fields[4] + fields[3] + fields[3] + offset) / 1.7320508, 0.0 > 0.0), select(-100000.0, (fields[4] + fields[3] + fields[4] + offset) / 1.7320508, 0.0 > 0.0), select(-100000.0, (fields[4] + fields[3] + fields[5] + offset) / 1.7320508, 0.0 > 0.0)), noiseTex), builtin_intersectSharp(array<f32, 6>(select(-100000.0, (fields[4] + fields[4] + fields[0] + offset) / 1.7320508, 0.0 > 0.0), select(-100000.0, (fields[4] + fields[4] + fields[1] + offset) / 1.7320508, 0.0 > 0.0), select(-100000.0, (fields[4] + fields[4] + fields[2] + offset) / 1.7320508, 0.0 > 0.0), select(-100000.0, (fields[4] + fields[4] + fields[3] + offset) / 1.7320508, 0.0 > 0.0), select(-100000.0, (fields[4] + fields[4] + fields[4] + offset) / 1.7320508, 0.0 > 0.0), select(-100000.0, (fields[4] + fields[4] + fields[5] + offset) / 1.7320508, 0.0 > 0.0)), noiseTex), builtin_intersectSharp(array<f32, 6>(select(-100000.0, (fields[4] + fields[5] + fields[0] + offset) / 1.7320508, 0.0 > 0.0), select(-100000.0, (fields[4] + fields[5] + fields[1] + offset) / 1.7320508, 0.0 > 0.0), select(-100000.0, (fields[4] + fields[5] + fields[2] + offset) / 1.7320508, 0.0 > 0.0), select(-100000.0, (fields[4] + fields[5] + fields[3] + offset) / 1.7320508, 0.0 > 0.0), select(-100000.0, (fields[4] + fields[5] + fields[4] + offset) / 1.7320508, 0.0 > 0.0), select(-100000.0, (fields[4] + fields[5] + fields[5] + offset) / 1.7320508, 0.0 > 0.0)), noiseTex)), noiseTex), builtin_intersectSharp(array<f32, 6>(builtin_intersectSharp(array<f32, 6>(select(-100000.0, (fields[5] + fields[0] + fields[0] + offset) / 1.7320508, 0.0 > 0.0), select(-100000.0, (fields[5] + fields[0] + fields[1] + offset) / 1.7320508, 0.0 > 0.0), select(-100000.0, (fields[5] + fields[0] + fields[2] + offset) / 1.7320508, 0.0 > 0.0), select(-100000.0, (fields[5] + fields[0] + fields[3] + offset) / 1.7320508, 0.0 > 0.0), select(-100000.0, (fields[5] + fields[0] + fields[4] + offset) / 1.7320508, 0.0 > 0.0), select(-100000.0, (fields[5] + fields[0] + fields[5] + offset) / 1.7320508, 0.0 > 0.0)), noiseTex), builtin_intersectSharp(array<f32, 6>(select(-100000.0, (fields[5] + fields[1] + fields[0] + offset) / 1.7320508, 0.0 > 0.0), select(-100000.0, (fields[5] + fields[1] + fields[1] + offset) / 1.7320508, 0.0 > 0.0), select(-100000.0, (fields[5] + fields[1] + fields[2] + offset) / 1.7320508, 0.0 > 0.0), select(-100000.0, (fields[5] + fields[1] + fields[3] + offset) / 1.7320508, 0.0 > 0.0), select(-100000.0, (fields[5] + fields[1] + fields[4] + offset) / 1.7320508, 0.0 > 0.0), select(-100000.0, (fields[5] + fields[1] + fields[5] + offset) / 1.7320508, 0.0 > 0.0)), noiseTex), builtin_intersectSharp(array<f32, 6>(select(-100000.0, (fields[5] + fields[2] + fields[0] + offset) / 1.7320508, 0.0 > 0.0), select(-100000.0, (fields[5] + fields[2] + fields[1] + offset) / 1.7320508, 0.0 > 0.0), select(-100000.0, (fields[5] + fields[2] + fields[2] + offset) / 1.7320508, 0.0 > 0.0), select(-100000.0, (fields[5] + fields[2] + fields[3] + offset) / 1.7320508, 0.0 > 0.0), select(-100000.0, (fields[5] + fields[2] + fields[4] + offset) / 1.7320508, 0.0 > 0.0), select(-100000.0, (fields[5] + fields[2] + fields[5] + offset) / 1.7320508, 0.0 > 0.0)), noiseTex), builtin_intersectSharp(array<f32, 6>(select(-100000.0, (fields[5] + fields[3] + fields[0] + offset) / 1.7320508, 0.0 > 0.0), select(-100000.0, (fields[5] + fields[3] + fields[1] + offset) / 1.7320508, 0.0 > 0.0), select(-100000.0, (fields[5] + fields[3] + fields[2] + offset) / 1.7320508, 0.0 > 0.0), select(-100000.0, (fields[5] + fields[3] + fields[3] + offset) / 1.7320508, 0.0 > 0.0), select(-100000.0, (fields[5] + fields[3] + fields[4] + offset) / 1.7320508, 0.0 > 0.0), select(-100000.0, (fields[5] + fields[3] + fields[5] + offset) / 1.7320508, 0.0 > 0.0)), noiseTex), builtin_intersectSharp(array<f32, 6>(select(-100000.0, (fields[5] + fields[4] + fields[0] + offset) / 1.7320508, 0.0 > 0.0), select(-100000.0, (fields[5] + fields[4] + fields[1] + offset) / 1.7320508, 0.0 > 0.0), select(-100000.0, (fields[5] + fields[4] + fields[2] + offset) / 1.7320508, 0.0 > 0.0), select(-100000.0, (fields[5] + fields[4] + fields[3] + offset) / 1.7320508, 0.0 > 0.0), select(-100000.0, (fields[5] + fields[4] + fields[4] + offset) / 1.7320508, 0.0 > 0.0), select(-100000.0, (fields[5] + fields[4] + fields[5] + offset) / 1.7320508, 0.0 > 0.0)), noiseTex), builtin_intersectSharp(array<f32, 6>(select(-100000.0, (fields[5] + fields[5] + fields[0] + offset) / 1.7320508, 0.0 > 0.0), select(-100000.0, (fields[5] + fields[5] + fields[1] + offset) / 1.7320508, 0.0 > 0.0), select(-100000.0, (fields[5] + fields[5] + fields[2] + offset) / 1.7320508, 0.0 > 0.0), select(-100000.0, (fields[5] + fields[5] + fields[3] + offset) / 1.7320508, 0.0 > 0.0), select(-100000.0, (fields[5] + fields[5] + fields[4] + offset) / 1.7320508, 0.0 > 0.0), select(-100000.0, (fields[5] + fields[5] + fields[5] + offset) / 1.7320508, 0.0 > 0.0)), noiseTex)), noiseTex)), noiseTex);
 }
 
-fn builtin_intersectChamfer(fields: array<f32, 6>, offset: f32, noiseTex: texture_3d<f32>) -> f32 {
-  return max(max(builtin_intersectSharp(fields, noiseTex), builtin_intersectChamferEdges(fields, builtin_firstOf(offset, noiseTex), noiseTex)), builtin_intersectChamferVertices(fields, builtin_lastOf(offset, noiseTex), noiseTex));
+fn builtin_intersectChamfer__lift1(fields: array<f32, 6>, gsl_lift1: f32, gsl_lift2: f32, noiseTex: texture_3d<f32>) -> f32 {
+  return max(max(builtin_intersectSharp(fields, noiseTex), builtin_intersectChamferEdges(fields, gsl_lift1, noiseTex)), builtin_intersectChamferVertices(fields, gsl_lift2, noiseTex));
 }
 
 fn noise_cellularF1F2CellLattice(q: vec3<f32>, noiseTex: texture_3d<f32>) -> gsl_struct {
@@ -101,17 +88,17 @@ fn builtin_sphere(p: vec3<f32>, radius: f32, noiseTex: texture_3d<f32>) -> f32 {
 }
 
 fn gsl_remap(p: vec3<f32>, noiseTex: texture_3d<f32>) -> vec4<f32> {
-  let endMat = machined_grooveFinish(mat4x4<f32>(vec4<f32>(0.45, 1.0, 1.5, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)), cross(normalize(vec3<f32>(1.0, 0.0, 0.0)), p - vec3<f32>(-40.0, 25.0, 0.0)), fract(length(p - vec3<f32>(-40.0, 25.0, 0.0) - normalize(vec3<f32>(1.0, 0.0, 0.0)) * dot(p - vec3<f32>(-40.0, 25.0, 0.0), normalize(vec3<f32>(1.0, 0.0, 0.0)))) / 0.2), 0.2, 0.8, noiseTex);
+  let endMat = machined_grooveFinish__lift1(mat4x4<f32>(vec4<f32>(0.45, 1.0, 1.5, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)), cross(vec3<f32>(1.0, 0.0, 0.0), p - vec3<f32>(-40.0, 25.0, 0.0)), fract(length(p - vec3<f32>(-40.0, 25.0, 0.0) - vec3<f32>(1.0, 0.0, 0.0) * dot(p - vec3<f32>(-40.0, 25.0, 0.0), vec3<f32>(1.0, 0.0, 0.0))) / 0.2), 0.2, 0.8, 0.7937254, 0.0062746066, 1.0, mat4x4<f32>(vec4<f32>(0.21352836, 1.0, 1.5, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)), 0.8973173, noiseTex);
   return endMat[0];
 }
 
 fn gsl_remap_2(p: vec3<f32>, noiseTex: texture_3d<f32>) -> vec4<f32> {
-  let sideMat = machined_grooveFinish(mat4x4<f32>(vec4<f32>(0.45, 1.0, 1.5, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)), cross(normalize(vec3<f32>(1.0, 0.0, 0.0)), p - vec3<f32>(-40.0, 25.0, 0.0)), fract(dot(p - vec3<f32>(-40.0, 25.0, 0.0), normalize(vec3<f32>(1.0, 0.0, 0.0))) / 0.2), 0.2, 0.8, noiseTex);
+  let sideMat = machined_grooveFinish__lift1(mat4x4<f32>(vec4<f32>(0.45, 1.0, 1.5, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)), cross(vec3<f32>(1.0, 0.0, 0.0), p - vec3<f32>(-40.0, 25.0, 0.0)), fract(dot(p - vec3<f32>(-40.0, 25.0, 0.0), vec3<f32>(1.0, 0.0, 0.0)) / 0.2), 0.2, 0.8, 0.7937254, 0.0062746066, 1.0, mat4x4<f32>(vec4<f32>(0.21352836, 1.0, 1.5, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)), 0.8973173, noiseTex);
   return sideMat[0];
 }
 
 fn gsl_remap_3(p: vec3<f32>, noiseTex: texture_3d<f32>) -> f32 {
-  let barSide = builtin_axis(p, vec3<f32>(-40.0, 25.0, 0.0), vec3<f32>(1.0, 0.0, 0.0), noiseTex) - 10.0;
+  let barSide = builtin_axis__lift1(p, vec3<f32>(-40.0, 25.0, 0.0), vec3<f32>(1.0, 0.0, 0.0), noiseTex) - 10.0;
   return barSide;
 }
 
@@ -121,32 +108,32 @@ fn gsl_remap_4(p: vec3<f32>, noiseTex: texture_3d<f32>) -> f32 {
 }
 
 fn gsl_remap_5(p: vec3<f32>, noiseTex: texture_3d<f32>) -> vec4<f32> {
-  let endMat = machined_grooveFinish(mat4x4<f32>(vec4<f32>(0.45, 1.0, 1.5, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)), cross(normalize(vec3<f32>(1.0, 0.0, 0.0)), p - vec3<f32>(-40.0, 25.0, 0.0)), fract(length(p - vec3<f32>(-40.0, 25.0, 0.0) - normalize(vec3<f32>(1.0, 0.0, 0.0)) * dot(p - vec3<f32>(-40.0, 25.0, 0.0), normalize(vec3<f32>(1.0, 0.0, 0.0)))) / 0.2), 0.2, 0.8, noiseTex);
+  let endMat = machined_grooveFinish__lift1(mat4x4<f32>(vec4<f32>(0.45, 1.0, 1.5, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)), cross(vec3<f32>(1.0, 0.0, 0.0), p - vec3<f32>(-40.0, 25.0, 0.0)), fract(length(p - vec3<f32>(-40.0, 25.0, 0.0) - vec3<f32>(1.0, 0.0, 0.0) * dot(p - vec3<f32>(-40.0, 25.0, 0.0), vec3<f32>(1.0, 0.0, 0.0))) / 0.2), 0.2, 0.8, 0.7937254, 0.0062746066, 1.0, mat4x4<f32>(vec4<f32>(0.21352836, 1.0, 1.5, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)), 0.8973173, noiseTex);
   return endMat[1];
 }
 
 fn gsl_remap_6(p: vec3<f32>, noiseTex: texture_3d<f32>) -> vec4<f32> {
-  let sideMat = machined_grooveFinish(mat4x4<f32>(vec4<f32>(0.45, 1.0, 1.5, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)), cross(normalize(vec3<f32>(1.0, 0.0, 0.0)), p - vec3<f32>(-40.0, 25.0, 0.0)), fract(dot(p - vec3<f32>(-40.0, 25.0, 0.0), normalize(vec3<f32>(1.0, 0.0, 0.0))) / 0.2), 0.2, 0.8, noiseTex);
+  let sideMat = machined_grooveFinish__lift1(mat4x4<f32>(vec4<f32>(0.45, 1.0, 1.5, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)), cross(vec3<f32>(1.0, 0.0, 0.0), p - vec3<f32>(-40.0, 25.0, 0.0)), fract(dot(p - vec3<f32>(-40.0, 25.0, 0.0), vec3<f32>(1.0, 0.0, 0.0)) / 0.2), 0.2, 0.8, 0.7937254, 0.0062746066, 1.0, mat4x4<f32>(vec4<f32>(0.21352836, 1.0, 1.5, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)), 0.8973173, noiseTex);
   return sideMat[1];
 }
 
 fn gsl_remap_7(p: vec3<f32>, noiseTex: texture_3d<f32>) -> vec4<f32> {
-  let endMat = machined_grooveFinish(mat4x4<f32>(vec4<f32>(0.45, 1.0, 1.5, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)), cross(normalize(vec3<f32>(1.0, 0.0, 0.0)), p - vec3<f32>(-40.0, 25.0, 0.0)), fract(length(p - vec3<f32>(-40.0, 25.0, 0.0) - normalize(vec3<f32>(1.0, 0.0, 0.0)) * dot(p - vec3<f32>(-40.0, 25.0, 0.0), normalize(vec3<f32>(1.0, 0.0, 0.0)))) / 0.2), 0.2, 0.8, noiseTex);
+  let endMat = machined_grooveFinish__lift1(mat4x4<f32>(vec4<f32>(0.45, 1.0, 1.5, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)), cross(vec3<f32>(1.0, 0.0, 0.0), p - vec3<f32>(-40.0, 25.0, 0.0)), fract(length(p - vec3<f32>(-40.0, 25.0, 0.0) - vec3<f32>(1.0, 0.0, 0.0) * dot(p - vec3<f32>(-40.0, 25.0, 0.0), vec3<f32>(1.0, 0.0, 0.0))) / 0.2), 0.2, 0.8, 0.7937254, 0.0062746066, 1.0, mat4x4<f32>(vec4<f32>(0.21352836, 1.0, 1.5, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)), 0.8973173, noiseTex);
   return endMat[2];
 }
 
 fn gsl_remap_8(p: vec3<f32>, noiseTex: texture_3d<f32>) -> vec4<f32> {
-  let sideMat = machined_grooveFinish(mat4x4<f32>(vec4<f32>(0.45, 1.0, 1.5, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)), cross(normalize(vec3<f32>(1.0, 0.0, 0.0)), p - vec3<f32>(-40.0, 25.0, 0.0)), fract(dot(p - vec3<f32>(-40.0, 25.0, 0.0), normalize(vec3<f32>(1.0, 0.0, 0.0))) / 0.2), 0.2, 0.8, noiseTex);
+  let sideMat = machined_grooveFinish__lift1(mat4x4<f32>(vec4<f32>(0.45, 1.0, 1.5, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)), cross(vec3<f32>(1.0, 0.0, 0.0), p - vec3<f32>(-40.0, 25.0, 0.0)), fract(dot(p - vec3<f32>(-40.0, 25.0, 0.0), vec3<f32>(1.0, 0.0, 0.0)) / 0.2), 0.2, 0.8, 0.7937254, 0.0062746066, 1.0, mat4x4<f32>(vec4<f32>(0.21352836, 1.0, 1.5, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)), 0.8973173, noiseTex);
   return sideMat[2];
 }
 
 fn gsl_remap_9(p: vec3<f32>, noiseTex: texture_3d<f32>) -> vec4<f32> {
-  let endMat = machined_grooveFinish(mat4x4<f32>(vec4<f32>(0.45, 1.0, 1.5, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)), cross(normalize(vec3<f32>(1.0, 0.0, 0.0)), p - vec3<f32>(-40.0, 25.0, 0.0)), fract(length(p - vec3<f32>(-40.0, 25.0, 0.0) - normalize(vec3<f32>(1.0, 0.0, 0.0)) * dot(p - vec3<f32>(-40.0, 25.0, 0.0), normalize(vec3<f32>(1.0, 0.0, 0.0)))) / 0.2), 0.2, 0.8, noiseTex);
+  let endMat = machined_grooveFinish__lift1(mat4x4<f32>(vec4<f32>(0.45, 1.0, 1.5, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)), cross(vec3<f32>(1.0, 0.0, 0.0), p - vec3<f32>(-40.0, 25.0, 0.0)), fract(length(p - vec3<f32>(-40.0, 25.0, 0.0) - vec3<f32>(1.0, 0.0, 0.0) * dot(p - vec3<f32>(-40.0, 25.0, 0.0), vec3<f32>(1.0, 0.0, 0.0))) / 0.2), 0.2, 0.8, 0.7937254, 0.0062746066, 1.0, mat4x4<f32>(vec4<f32>(0.21352836, 1.0, 1.5, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)), 0.8973173, noiseTex);
   return endMat[3];
 }
 
 fn gsl_remap_10(p: vec3<f32>, noiseTex: texture_3d<f32>) -> vec4<f32> {
-  let sideMat = machined_grooveFinish(mat4x4<f32>(vec4<f32>(0.45, 1.0, 1.5, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)), cross(normalize(vec3<f32>(1.0, 0.0, 0.0)), p - vec3<f32>(-40.0, 25.0, 0.0)), fract(dot(p - vec3<f32>(-40.0, 25.0, 0.0), normalize(vec3<f32>(1.0, 0.0, 0.0))) / 0.2), 0.2, 0.8, noiseTex);
+  let sideMat = machined_grooveFinish__lift1(mat4x4<f32>(vec4<f32>(0.45, 1.0, 1.5, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)), cross(vec3<f32>(1.0, 0.0, 0.0), p - vec3<f32>(-40.0, 25.0, 0.0)), fract(dot(p - vec3<f32>(-40.0, 25.0, 0.0), vec3<f32>(1.0, 0.0, 0.0)) / 0.2), 0.2, 0.8, 0.7937254, 0.0062746066, 1.0, mat4x4<f32>(vec4<f32>(0.21352836, 1.0, 1.5, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)), 0.8973173, noiseTex);
   return sideMat[3];
 }
 
@@ -203,11 +190,11 @@ fn gsl_remap_19(p: vec3<f32>, noiseTex: texture_3d<f32>) -> f32 {
 }
 
 fn gsl_remap_20(p: vec3<f32>, noiseTex: texture_3d<f32>) -> vec3<f32> {
-  let knobChamferMat = machined_grooveFinish(mat4x4<f32>(vec4<f32>(0.45, 1.0, 1.5, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)), cross(normalize(vec3<f32>(0.0, 0.0, 1.0)), p - vec3<f32>(0.0, 50.0, 0.0)), fract(dot(p - vec3<f32>(0.0, 50.0, 0.0), normalize(vec3<f32>(0.0, 0.0, 1.0))) / 0.05), 0.05, 0.4, noiseTex);
-  let knobEndMat = machined_grooveFinish(mat4x4<f32>(vec4<f32>(0.45, 1.0, 1.5, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)), cross(normalize(vec3<f32>(0.0, 0.0, 1.0)), p - vec3<f32>(0.0, 50.0, 0.0)), fract(length(p - vec3<f32>(0.0, 50.0, 0.0) - normalize(vec3<f32>(0.0, 0.0, 1.0)) * dot(p - vec3<f32>(0.0, 50.0, 0.0), normalize(vec3<f32>(0.0, 0.0, 1.0)))) / 0.15), 0.15, 0.8, noiseTex);
+  let knobChamferMat = machined_grooveFinish__lift1(mat4x4<f32>(vec4<f32>(0.45, 1.0, 1.5, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)), cross(vec3<f32>(0.0, 0.0, 1.0), p - vec3<f32>(0.0, 50.0, 0.0)), fract(dot(p - vec3<f32>(0.0, 50.0, 0.0), vec3<f32>(0.0, 0.0, 1.0)) / 0.05), 0.05, 0.4, 0.399218, 0.00078201445, 1.0, mat4x4<f32>(vec4<f32>(0.18193479, 1.0, 1.5, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)), 0.7054583, noiseTex);
+  let knobEndMat = machined_grooveFinish__lift1(mat4x4<f32>(vec4<f32>(0.45, 1.0, 1.5, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)), cross(vec3<f32>(0.0, 0.0, 1.0), p - vec3<f32>(0.0, 50.0, 0.0)), fract(length(p - vec3<f32>(0.0, 50.0, 0.0) - vec3<f32>(0.0, 0.0, 1.0) * dot(p - vec3<f32>(0.0, 50.0, 0.0), vec3<f32>(0.0, 0.0, 1.0))) / 0.15), 0.15, 0.8, 0.7964766, 0.003523384, 1.0, mat4x4<f32>(vec4<f32>(0.19941694, 1.0, 1.5, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)), 0.8300703, noiseTex);
   let gsl__incbuild__knobChamfer = knobChamferMat[2].w - knobEndMat[2].w;
   let gsl__inc__knobChamfer = knobChamferMat[2].z - knobEndMat[2].z;
-  let knobBlank = builtin_axis(p, vec3<f32>(0.0, 50.0, 0.0), vec3<f32>(0.0, 0.0, 1.0), noiseTex) - 8.0;
+  let knobBlank = builtin_axis__lift1(p, vec3<f32>(0.0, 50.0, 0.0), vec3<f32>(0.0, 0.0, 1.0), noiseTex) - 8.0;
   let gsl__under__knobEnds = abs(p.z) - 12.0;
   let gsl__incbuild__knobEnds = knobEndMat[2].w;
   let gsl__inc__knobEnds = knobEndMat[2].z;
@@ -224,7 +211,7 @@ fn gsl_remap_22(p: vec3<f32>, noiseTex: texture_3d<f32>) -> vec4<f32> {
   let gsl_tmp_3 = p - vec3<f32>(-20.0, -17.5, 8.0);
   let gsl_tmp_4 = clamp(dot(gsl_tmp_3, vec3<f32>(0.0, 1.0, 0.0)), -24.975, 24.975);
   let gsl_tmp_5 = sqrt(625.0 - gsl_tmp_4 * gsl_tmp_4);
-  let blockMat = machined_grooveFinish(mat4x4<f32>(vec4<f32>(0.4, 1.0, 1.5, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)), vec3<f32>(0.0, 1.0, 0.0) * gsl_tmp_5 - vec3<f32>(1.0, 0.0, 0.0) * gsl_tmp_4, fract((dot(gsl_tmp_3, vec3<f32>(1.0, 0.0, 0.0)) - gsl_tmp_5) / 0.3), 0.3, 0.8, noiseTex);
+  let blockMat = machined_grooveFinish__lift1(mat4x4<f32>(vec4<f32>(0.4, 1.0, 1.5, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)), vec3<f32>(0.0, 1.0, 0.0) * gsl_tmp_5 - vec3<f32>(1.0, 0.0, 0.0) * gsl_tmp_4, fract((dot(gsl_tmp_3, vec3<f32>(1.0, 0.0, 0.0)) - gsl_tmp_5) / 0.3), 0.3, 0.8, 0.78581166, 0.014188318, 1.0, mat4x4<f32>(vec4<f32>(0.23569487, 1.0, 1.5, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)), 0.96709305, noiseTex);
   return blockMat[0];
 }
 
@@ -236,7 +223,7 @@ fn gsl_remap_24(p: vec3<f32>, noiseTex: texture_3d<f32>) -> vec4<f32> {
   let gsl_tmp_3 = p - vec3<f32>(-20.0, -17.5, 8.0);
   let gsl_tmp_4 = clamp(dot(gsl_tmp_3, vec3<f32>(0.0, 1.0, 0.0)), -24.975, 24.975);
   let gsl_tmp_5 = sqrt(625.0 - gsl_tmp_4 * gsl_tmp_4);
-  let blockMat = machined_grooveFinish(mat4x4<f32>(vec4<f32>(0.4, 1.0, 1.5, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)), vec3<f32>(0.0, 1.0, 0.0) * gsl_tmp_5 - vec3<f32>(1.0, 0.0, 0.0) * gsl_tmp_4, fract((dot(gsl_tmp_3, vec3<f32>(1.0, 0.0, 0.0)) - gsl_tmp_5) / 0.3), 0.3, 0.8, noiseTex);
+  let blockMat = machined_grooveFinish__lift1(mat4x4<f32>(vec4<f32>(0.4, 1.0, 1.5, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)), vec3<f32>(0.0, 1.0, 0.0) * gsl_tmp_5 - vec3<f32>(1.0, 0.0, 0.0) * gsl_tmp_4, fract((dot(gsl_tmp_3, vec3<f32>(1.0, 0.0, 0.0)) - gsl_tmp_5) / 0.3), 0.3, 0.8, 0.78581166, 0.014188318, 1.0, mat4x4<f32>(vec4<f32>(0.23569487, 1.0, 1.5, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)), 0.96709305, noiseTex);
   return blockMat[1];
 }
 
@@ -244,7 +231,7 @@ fn gsl_remap_25(p: vec3<f32>, noiseTex: texture_3d<f32>) -> vec4<f32> {
   let gsl_tmp_3 = p - vec3<f32>(-20.0, -17.5, 8.0);
   let gsl_tmp_4 = clamp(dot(gsl_tmp_3, vec3<f32>(0.0, 1.0, 0.0)), -24.975, 24.975);
   let gsl_tmp_5 = sqrt(625.0 - gsl_tmp_4 * gsl_tmp_4);
-  let blockMat = machined_grooveFinish(mat4x4<f32>(vec4<f32>(0.4, 1.0, 1.5, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)), vec3<f32>(0.0, 1.0, 0.0) * gsl_tmp_5 - vec3<f32>(1.0, 0.0, 0.0) * gsl_tmp_4, fract((dot(gsl_tmp_3, vec3<f32>(1.0, 0.0, 0.0)) - gsl_tmp_5) / 0.3), 0.3, 0.8, noiseTex);
+  let blockMat = machined_grooveFinish__lift1(mat4x4<f32>(vec4<f32>(0.4, 1.0, 1.5, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)), vec3<f32>(0.0, 1.0, 0.0) * gsl_tmp_5 - vec3<f32>(1.0, 0.0, 0.0) * gsl_tmp_4, fract((dot(gsl_tmp_3, vec3<f32>(1.0, 0.0, 0.0)) - gsl_tmp_5) / 0.3), 0.3, 0.8, 0.78581166, 0.014188318, 1.0, mat4x4<f32>(vec4<f32>(0.23569487, 1.0, 1.5, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)), 0.96709305, noiseTex);
   return blockMat[2];
 }
 
@@ -260,7 +247,7 @@ fn gsl_remap_28(p: vec3<f32>, noiseTex: texture_3d<f32>) -> vec4<f32> {
   let gsl_tmp_3 = p - vec3<f32>(-20.0, -17.5, 8.0);
   let gsl_tmp_4 = clamp(dot(gsl_tmp_3, vec3<f32>(0.0, 1.0, 0.0)), -24.975, 24.975);
   let gsl_tmp_5 = sqrt(625.0 - gsl_tmp_4 * gsl_tmp_4);
-  let blockMat = machined_grooveFinish(mat4x4<f32>(vec4<f32>(0.4, 1.0, 1.5, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)), vec3<f32>(0.0, 1.0, 0.0) * gsl_tmp_5 - vec3<f32>(1.0, 0.0, 0.0) * gsl_tmp_4, fract((dot(gsl_tmp_3, vec3<f32>(1.0, 0.0, 0.0)) - gsl_tmp_5) / 0.3), 0.3, 0.8, noiseTex);
+  let blockMat = machined_grooveFinish__lift1(mat4x4<f32>(vec4<f32>(0.4, 1.0, 1.5, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)), vec3<f32>(0.0, 1.0, 0.0) * gsl_tmp_5 - vec3<f32>(1.0, 0.0, 0.0) * gsl_tmp_4, fract((dot(gsl_tmp_3, vec3<f32>(1.0, 0.0, 0.0)) - gsl_tmp_5) / 0.3), 0.3, 0.8, 0.78581166, 0.014188318, 1.0, mat4x4<f32>(vec4<f32>(0.23569487, 1.0, 1.5, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)), 0.96709305, noiseTex);
   return blockMat[3];
 }
 
@@ -269,11 +256,11 @@ fn gsl_remap_29(p: vec3<f32>, noiseTex: texture_3d<f32>) -> vec4<f32> {
 }
 
 fn gsl_remap_30(p: vec3<f32>, noiseTex: texture_3d<f32>) -> vec4<f32> {
-  let knobChamferMat = machined_grooveFinish(mat4x4<f32>(vec4<f32>(0.45, 1.0, 1.5, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)), cross(normalize(vec3<f32>(0.0, 0.0, 1.0)), p - vec3<f32>(0.0, 50.0, 0.0)), fract(dot(p - vec3<f32>(0.0, 50.0, 0.0), normalize(vec3<f32>(0.0, 0.0, 1.0))) / 0.05), 0.05, 0.4, noiseTex);
-  let knobEndMat = machined_grooveFinish(mat4x4<f32>(vec4<f32>(0.45, 1.0, 1.5, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)), cross(normalize(vec3<f32>(0.0, 0.0, 1.0)), p - vec3<f32>(0.0, 50.0, 0.0)), fract(length(p - vec3<f32>(0.0, 50.0, 0.0) - normalize(vec3<f32>(0.0, 0.0, 1.0)) * dot(p - vec3<f32>(0.0, 50.0, 0.0), normalize(vec3<f32>(0.0, 0.0, 1.0)))) / 0.15), 0.15, 0.8, noiseTex);
+  let knobChamferMat = machined_grooveFinish__lift1(mat4x4<f32>(vec4<f32>(0.45, 1.0, 1.5, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)), cross(vec3<f32>(0.0, 0.0, 1.0), p - vec3<f32>(0.0, 50.0, 0.0)), fract(dot(p - vec3<f32>(0.0, 50.0, 0.0), vec3<f32>(0.0, 0.0, 1.0)) / 0.05), 0.05, 0.4, 0.399218, 0.00078201445, 1.0, mat4x4<f32>(vec4<f32>(0.18193479, 1.0, 1.5, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)), 0.7054583, noiseTex);
+  let knobEndMat = machined_grooveFinish__lift1(mat4x4<f32>(vec4<f32>(0.45, 1.0, 1.5, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)), cross(vec3<f32>(0.0, 0.0, 1.0), p - vec3<f32>(0.0, 50.0, 0.0)), fract(length(p - vec3<f32>(0.0, 50.0, 0.0) - vec3<f32>(0.0, 0.0, 1.0) * dot(p - vec3<f32>(0.0, 50.0, 0.0), vec3<f32>(0.0, 0.0, 1.0))) / 0.15), 0.15, 0.8, 0.7964766, 0.003523384, 1.0, mat4x4<f32>(vec4<f32>(0.19941694, 1.0, 1.5, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)), 0.8300703, noiseTex);
   let gsl__incbuild__knobChamfer = knobChamferMat[2].w - knobEndMat[2].w;
   let gsl__inc__knobChamfer = knobChamferMat[2].z - knobEndMat[2].z;
-  let knobBlank = builtin_axis(p, vec3<f32>(0.0, 50.0, 0.0), vec3<f32>(0.0, 0.0, 1.0), noiseTex) - 8.0;
+  let knobBlank = builtin_axis__lift1(p, vec3<f32>(0.0, 50.0, 0.0), vec3<f32>(0.0, 0.0, 1.0), noiseTex) - 8.0;
   let gsl__under__knobEnds = abs(p.z) - 12.0;
   let gsl__incbuild__knobEnds = knobEndMat[2].w;
   let gsl__inc__knobEnds = knobEndMat[2].z;
@@ -283,22 +270,22 @@ fn gsl_remap_30(p: vec3<f32>, noiseTex: texture_3d<f32>) -> vec4<f32> {
 }
 
 fn gsl_remap_31(p: vec3<f32>, noiseTex: texture_3d<f32>) -> vec4<f32> {
-  let knobEndMat = machined_grooveFinish(mat4x4<f32>(vec4<f32>(0.45, 1.0, 1.5, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)), cross(normalize(vec3<f32>(0.0, 0.0, 1.0)), p - vec3<f32>(0.0, 50.0, 0.0)), fract(length(p - vec3<f32>(0.0, 50.0, 0.0) - normalize(vec3<f32>(0.0, 0.0, 1.0)) * dot(p - vec3<f32>(0.0, 50.0, 0.0), normalize(vec3<f32>(0.0, 0.0, 1.0)))) / 0.15), 0.15, 0.8, noiseTex);
+  let knobEndMat = machined_grooveFinish__lift1(mat4x4<f32>(vec4<f32>(0.45, 1.0, 1.5, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)), cross(vec3<f32>(0.0, 0.0, 1.0), p - vec3<f32>(0.0, 50.0, 0.0)), fract(length(p - vec3<f32>(0.0, 50.0, 0.0) - vec3<f32>(0.0, 0.0, 1.0) * dot(p - vec3<f32>(0.0, 50.0, 0.0), vec3<f32>(0.0, 0.0, 1.0))) / 0.15), 0.15, 0.8, 0.7964766, 0.003523384, 1.0, mat4x4<f32>(vec4<f32>(0.19941694, 1.0, 1.5, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)), 0.8300703, noiseTex);
   return knobEndMat[0];
 }
 
 fn gsl_remap_32(p: vec3<f32>, noiseTex: texture_3d<f32>) -> vec4<f32> {
-  let knobTurnedMat = machined_grooveFinish(mat4x4<f32>(vec4<f32>(0.45, 1.0, 1.5, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)), cross(normalize(vec3<f32>(0.0, 0.0, 1.0)), p - vec3<f32>(0.0, 50.0, 0.0)), fract(dot(p - vec3<f32>(0.0, 50.0, 0.0), normalize(vec3<f32>(0.0, 0.0, 1.0))) / 0.15), 0.15, 0.8, noiseTex);
+  let knobTurnedMat = machined_grooveFinish__lift1(mat4x4<f32>(vec4<f32>(0.45, 1.0, 1.5, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)), cross(vec3<f32>(0.0, 0.0, 1.0), p - vec3<f32>(0.0, 50.0, 0.0)), fract(dot(p - vec3<f32>(0.0, 50.0, 0.0), vec3<f32>(0.0, 0.0, 1.0)) / 0.15), 0.15, 0.8, 0.7964766, 0.003523384, 1.0, mat4x4<f32>(vec4<f32>(0.19941694, 1.0, 1.5, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)), 0.8300703, noiseTex);
   let runOut = clamp((10.5 - abs(p.z)) / 0.5, 0.0, 1.0);
   return material_blend(knobTurnedMat, mat4x4<f32>(vec4<f32>(0.45, 1.0, 1.5, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)), runOut, noiseTex)[0];
 }
 
 fn gsl_remap_33(p: vec3<f32>, noiseTex: texture_3d<f32>) -> vec4<f32> {
-  let knobChamferMat = machined_grooveFinish(mat4x4<f32>(vec4<f32>(0.45, 1.0, 1.5, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)), cross(normalize(vec3<f32>(0.0, 0.0, 1.0)), p - vec3<f32>(0.0, 50.0, 0.0)), fract(dot(p - vec3<f32>(0.0, 50.0, 0.0), normalize(vec3<f32>(0.0, 0.0, 1.0))) / 0.05), 0.05, 0.4, noiseTex);
-  let knobEndMat = machined_grooveFinish(mat4x4<f32>(vec4<f32>(0.45, 1.0, 1.5, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)), cross(normalize(vec3<f32>(0.0, 0.0, 1.0)), p - vec3<f32>(0.0, 50.0, 0.0)), fract(length(p - vec3<f32>(0.0, 50.0, 0.0) - normalize(vec3<f32>(0.0, 0.0, 1.0)) * dot(p - vec3<f32>(0.0, 50.0, 0.0), normalize(vec3<f32>(0.0, 0.0, 1.0)))) / 0.15), 0.15, 0.8, noiseTex);
+  let knobChamferMat = machined_grooveFinish__lift1(mat4x4<f32>(vec4<f32>(0.45, 1.0, 1.5, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)), cross(vec3<f32>(0.0, 0.0, 1.0), p - vec3<f32>(0.0, 50.0, 0.0)), fract(dot(p - vec3<f32>(0.0, 50.0, 0.0), vec3<f32>(0.0, 0.0, 1.0)) / 0.05), 0.05, 0.4, 0.399218, 0.00078201445, 1.0, mat4x4<f32>(vec4<f32>(0.18193479, 1.0, 1.5, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)), 0.7054583, noiseTex);
+  let knobEndMat = machined_grooveFinish__lift1(mat4x4<f32>(vec4<f32>(0.45, 1.0, 1.5, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)), cross(vec3<f32>(0.0, 0.0, 1.0), p - vec3<f32>(0.0, 50.0, 0.0)), fract(length(p - vec3<f32>(0.0, 50.0, 0.0) - vec3<f32>(0.0, 0.0, 1.0) * dot(p - vec3<f32>(0.0, 50.0, 0.0), vec3<f32>(0.0, 0.0, 1.0))) / 0.15), 0.15, 0.8, 0.7964766, 0.003523384, 1.0, mat4x4<f32>(vec4<f32>(0.19941694, 1.0, 1.5, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)), 0.8300703, noiseTex);
   let gsl__incbuild__knobChamfer = knobChamferMat[2].w - knobEndMat[2].w;
   let gsl__inc__knobChamfer = knobChamferMat[2].z - knobEndMat[2].z;
-  let knobBlank = builtin_axis(p, vec3<f32>(0.0, 50.0, 0.0), vec3<f32>(0.0, 0.0, 1.0), noiseTex) - 8.0;
+  let knobBlank = builtin_axis__lift1(p, vec3<f32>(0.0, 50.0, 0.0), vec3<f32>(0.0, 0.0, 1.0), noiseTex) - 8.0;
   let gsl__under__knobEnds = abs(p.z) - 12.0;
   let gsl__incbuild__knobEnds = knobEndMat[2].w;
   let gsl__inc__knobEnds = knobEndMat[2].z;
@@ -308,22 +295,22 @@ fn gsl_remap_33(p: vec3<f32>, noiseTex: texture_3d<f32>) -> vec4<f32> {
 }
 
 fn gsl_remap_34(p: vec3<f32>, noiseTex: texture_3d<f32>) -> vec4<f32> {
-  let knobEndMat = machined_grooveFinish(mat4x4<f32>(vec4<f32>(0.45, 1.0, 1.5, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)), cross(normalize(vec3<f32>(0.0, 0.0, 1.0)), p - vec3<f32>(0.0, 50.0, 0.0)), fract(length(p - vec3<f32>(0.0, 50.0, 0.0) - normalize(vec3<f32>(0.0, 0.0, 1.0)) * dot(p - vec3<f32>(0.0, 50.0, 0.0), normalize(vec3<f32>(0.0, 0.0, 1.0)))) / 0.15), 0.15, 0.8, noiseTex);
+  let knobEndMat = machined_grooveFinish__lift1(mat4x4<f32>(vec4<f32>(0.45, 1.0, 1.5, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)), cross(vec3<f32>(0.0, 0.0, 1.0), p - vec3<f32>(0.0, 50.0, 0.0)), fract(length(p - vec3<f32>(0.0, 50.0, 0.0) - vec3<f32>(0.0, 0.0, 1.0) * dot(p - vec3<f32>(0.0, 50.0, 0.0), vec3<f32>(0.0, 0.0, 1.0))) / 0.15), 0.15, 0.8, 0.7964766, 0.003523384, 1.0, mat4x4<f32>(vec4<f32>(0.19941694, 1.0, 1.5, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)), 0.8300703, noiseTex);
   return knobEndMat[1];
 }
 
 fn gsl_remap_35(p: vec3<f32>, noiseTex: texture_3d<f32>) -> vec4<f32> {
-  let knobTurnedMat = machined_grooveFinish(mat4x4<f32>(vec4<f32>(0.45, 1.0, 1.5, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)), cross(normalize(vec3<f32>(0.0, 0.0, 1.0)), p - vec3<f32>(0.0, 50.0, 0.0)), fract(dot(p - vec3<f32>(0.0, 50.0, 0.0), normalize(vec3<f32>(0.0, 0.0, 1.0))) / 0.15), 0.15, 0.8, noiseTex);
+  let knobTurnedMat = machined_grooveFinish__lift1(mat4x4<f32>(vec4<f32>(0.45, 1.0, 1.5, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)), cross(vec3<f32>(0.0, 0.0, 1.0), p - vec3<f32>(0.0, 50.0, 0.0)), fract(dot(p - vec3<f32>(0.0, 50.0, 0.0), vec3<f32>(0.0, 0.0, 1.0)) / 0.15), 0.15, 0.8, 0.7964766, 0.003523384, 1.0, mat4x4<f32>(vec4<f32>(0.19941694, 1.0, 1.5, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)), 0.8300703, noiseTex);
   let runOut = clamp((10.5 - abs(p.z)) / 0.5, 0.0, 1.0);
   return material_blend(knobTurnedMat, mat4x4<f32>(vec4<f32>(0.45, 1.0, 1.5, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)), runOut, noiseTex)[1];
 }
 
 fn gsl_remap_36(p: vec3<f32>, noiseTex: texture_3d<f32>) -> vec4<f32> {
-  let knobChamferMat = machined_grooveFinish(mat4x4<f32>(vec4<f32>(0.45, 1.0, 1.5, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)), cross(normalize(vec3<f32>(0.0, 0.0, 1.0)), p - vec3<f32>(0.0, 50.0, 0.0)), fract(dot(p - vec3<f32>(0.0, 50.0, 0.0), normalize(vec3<f32>(0.0, 0.0, 1.0))) / 0.05), 0.05, 0.4, noiseTex);
-  let knobEndMat = machined_grooveFinish(mat4x4<f32>(vec4<f32>(0.45, 1.0, 1.5, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)), cross(normalize(vec3<f32>(0.0, 0.0, 1.0)), p - vec3<f32>(0.0, 50.0, 0.0)), fract(length(p - vec3<f32>(0.0, 50.0, 0.0) - normalize(vec3<f32>(0.0, 0.0, 1.0)) * dot(p - vec3<f32>(0.0, 50.0, 0.0), normalize(vec3<f32>(0.0, 0.0, 1.0)))) / 0.15), 0.15, 0.8, noiseTex);
+  let knobChamferMat = machined_grooveFinish__lift1(mat4x4<f32>(vec4<f32>(0.45, 1.0, 1.5, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)), cross(vec3<f32>(0.0, 0.0, 1.0), p - vec3<f32>(0.0, 50.0, 0.0)), fract(dot(p - vec3<f32>(0.0, 50.0, 0.0), vec3<f32>(0.0, 0.0, 1.0)) / 0.05), 0.05, 0.4, 0.399218, 0.00078201445, 1.0, mat4x4<f32>(vec4<f32>(0.18193479, 1.0, 1.5, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)), 0.7054583, noiseTex);
+  let knobEndMat = machined_grooveFinish__lift1(mat4x4<f32>(vec4<f32>(0.45, 1.0, 1.5, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)), cross(vec3<f32>(0.0, 0.0, 1.0), p - vec3<f32>(0.0, 50.0, 0.0)), fract(length(p - vec3<f32>(0.0, 50.0, 0.0) - vec3<f32>(0.0, 0.0, 1.0) * dot(p - vec3<f32>(0.0, 50.0, 0.0), vec3<f32>(0.0, 0.0, 1.0))) / 0.15), 0.15, 0.8, 0.7964766, 0.003523384, 1.0, mat4x4<f32>(vec4<f32>(0.19941694, 1.0, 1.5, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)), 0.8300703, noiseTex);
   let gsl__incbuild__knobChamfer = knobChamferMat[2].w - knobEndMat[2].w;
   let gsl__inc__knobChamfer = knobChamferMat[2].z - knobEndMat[2].z;
-  let knobBlank = builtin_axis(p, vec3<f32>(0.0, 50.0, 0.0), vec3<f32>(0.0, 0.0, 1.0), noiseTex) - 8.0;
+  let knobBlank = builtin_axis__lift1(p, vec3<f32>(0.0, 50.0, 0.0), vec3<f32>(0.0, 0.0, 1.0), noiseTex) - 8.0;
   let gsl__under__knobEnds = abs(p.z) - 12.0;
   let gsl__incbuild__knobEnds = knobEndMat[2].w;
   let gsl__inc__knobEnds = knobEndMat[2].z;
@@ -333,22 +320,22 @@ fn gsl_remap_36(p: vec3<f32>, noiseTex: texture_3d<f32>) -> vec4<f32> {
 }
 
 fn gsl_remap_37(p: vec3<f32>, noiseTex: texture_3d<f32>) -> vec4<f32> {
-  let knobEndMat = machined_grooveFinish(mat4x4<f32>(vec4<f32>(0.45, 1.0, 1.5, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)), cross(normalize(vec3<f32>(0.0, 0.0, 1.0)), p - vec3<f32>(0.0, 50.0, 0.0)), fract(length(p - vec3<f32>(0.0, 50.0, 0.0) - normalize(vec3<f32>(0.0, 0.0, 1.0)) * dot(p - vec3<f32>(0.0, 50.0, 0.0), normalize(vec3<f32>(0.0, 0.0, 1.0)))) / 0.15), 0.15, 0.8, noiseTex);
+  let knobEndMat = machined_grooveFinish__lift1(mat4x4<f32>(vec4<f32>(0.45, 1.0, 1.5, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)), cross(vec3<f32>(0.0, 0.0, 1.0), p - vec3<f32>(0.0, 50.0, 0.0)), fract(length(p - vec3<f32>(0.0, 50.0, 0.0) - vec3<f32>(0.0, 0.0, 1.0) * dot(p - vec3<f32>(0.0, 50.0, 0.0), vec3<f32>(0.0, 0.0, 1.0))) / 0.15), 0.15, 0.8, 0.7964766, 0.003523384, 1.0, mat4x4<f32>(vec4<f32>(0.19941694, 1.0, 1.5, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)), 0.8300703, noiseTex);
   return knobEndMat[2];
 }
 
 fn gsl_remap_38(p: vec3<f32>, noiseTex: texture_3d<f32>) -> vec4<f32> {
-  let knobTurnedMat = machined_grooveFinish(mat4x4<f32>(vec4<f32>(0.45, 1.0, 1.5, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)), cross(normalize(vec3<f32>(0.0, 0.0, 1.0)), p - vec3<f32>(0.0, 50.0, 0.0)), fract(dot(p - vec3<f32>(0.0, 50.0, 0.0), normalize(vec3<f32>(0.0, 0.0, 1.0))) / 0.15), 0.15, 0.8, noiseTex);
+  let knobTurnedMat = machined_grooveFinish__lift1(mat4x4<f32>(vec4<f32>(0.45, 1.0, 1.5, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)), cross(vec3<f32>(0.0, 0.0, 1.0), p - vec3<f32>(0.0, 50.0, 0.0)), fract(dot(p - vec3<f32>(0.0, 50.0, 0.0), vec3<f32>(0.0, 0.0, 1.0)) / 0.15), 0.15, 0.8, 0.7964766, 0.003523384, 1.0, mat4x4<f32>(vec4<f32>(0.19941694, 1.0, 1.5, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)), 0.8300703, noiseTex);
   let runOut = clamp((10.5 - abs(p.z)) / 0.5, 0.0, 1.0);
   return material_blend(knobTurnedMat, mat4x4<f32>(vec4<f32>(0.45, 1.0, 1.5, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)), runOut, noiseTex)[2];
 }
 
 fn gsl_remap_39(p: vec3<f32>, noiseTex: texture_3d<f32>) -> vec4<f32> {
-  let knobChamferMat = machined_grooveFinish(mat4x4<f32>(vec4<f32>(0.45, 1.0, 1.5, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)), cross(normalize(vec3<f32>(0.0, 0.0, 1.0)), p - vec3<f32>(0.0, 50.0, 0.0)), fract(dot(p - vec3<f32>(0.0, 50.0, 0.0), normalize(vec3<f32>(0.0, 0.0, 1.0))) / 0.05), 0.05, 0.4, noiseTex);
-  let knobEndMat = machined_grooveFinish(mat4x4<f32>(vec4<f32>(0.45, 1.0, 1.5, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)), cross(normalize(vec3<f32>(0.0, 0.0, 1.0)), p - vec3<f32>(0.0, 50.0, 0.0)), fract(length(p - vec3<f32>(0.0, 50.0, 0.0) - normalize(vec3<f32>(0.0, 0.0, 1.0)) * dot(p - vec3<f32>(0.0, 50.0, 0.0), normalize(vec3<f32>(0.0, 0.0, 1.0)))) / 0.15), 0.15, 0.8, noiseTex);
+  let knobChamferMat = machined_grooveFinish__lift1(mat4x4<f32>(vec4<f32>(0.45, 1.0, 1.5, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)), cross(vec3<f32>(0.0, 0.0, 1.0), p - vec3<f32>(0.0, 50.0, 0.0)), fract(dot(p - vec3<f32>(0.0, 50.0, 0.0), vec3<f32>(0.0, 0.0, 1.0)) / 0.05), 0.05, 0.4, 0.399218, 0.00078201445, 1.0, mat4x4<f32>(vec4<f32>(0.18193479, 1.0, 1.5, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)), 0.7054583, noiseTex);
+  let knobEndMat = machined_grooveFinish__lift1(mat4x4<f32>(vec4<f32>(0.45, 1.0, 1.5, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)), cross(vec3<f32>(0.0, 0.0, 1.0), p - vec3<f32>(0.0, 50.0, 0.0)), fract(length(p - vec3<f32>(0.0, 50.0, 0.0) - vec3<f32>(0.0, 0.0, 1.0) * dot(p - vec3<f32>(0.0, 50.0, 0.0), vec3<f32>(0.0, 0.0, 1.0))) / 0.15), 0.15, 0.8, 0.7964766, 0.003523384, 1.0, mat4x4<f32>(vec4<f32>(0.19941694, 1.0, 1.5, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)), 0.8300703, noiseTex);
   let gsl__incbuild__knobChamfer = knobChamferMat[2].w - knobEndMat[2].w;
   let gsl__inc__knobChamfer = knobChamferMat[2].z - knobEndMat[2].z;
-  let knobBlank = builtin_axis(p, vec3<f32>(0.0, 50.0, 0.0), vec3<f32>(0.0, 0.0, 1.0), noiseTex) - 8.0;
+  let knobBlank = builtin_axis__lift1(p, vec3<f32>(0.0, 50.0, 0.0), vec3<f32>(0.0, 0.0, 1.0), noiseTex) - 8.0;
   let gsl__under__knobEnds = abs(p.z) - 12.0;
   let gsl__incbuild__knobEnds = knobEndMat[2].w;
   let gsl__inc__knobEnds = knobEndMat[2].z;
@@ -358,21 +345,20 @@ fn gsl_remap_39(p: vec3<f32>, noiseTex: texture_3d<f32>) -> vec4<f32> {
 }
 
 fn gsl_remap_40(p: vec3<f32>, noiseTex: texture_3d<f32>) -> vec4<f32> {
-  let knobEndMat = machined_grooveFinish(mat4x4<f32>(vec4<f32>(0.45, 1.0, 1.5, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)), cross(normalize(vec3<f32>(0.0, 0.0, 1.0)), p - vec3<f32>(0.0, 50.0, 0.0)), fract(length(p - vec3<f32>(0.0, 50.0, 0.0) - normalize(vec3<f32>(0.0, 0.0, 1.0)) * dot(p - vec3<f32>(0.0, 50.0, 0.0), normalize(vec3<f32>(0.0, 0.0, 1.0)))) / 0.15), 0.15, 0.8, noiseTex);
+  let knobEndMat = machined_grooveFinish__lift1(mat4x4<f32>(vec4<f32>(0.45, 1.0, 1.5, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)), cross(vec3<f32>(0.0, 0.0, 1.0), p - vec3<f32>(0.0, 50.0, 0.0)), fract(length(p - vec3<f32>(0.0, 50.0, 0.0) - vec3<f32>(0.0, 0.0, 1.0) * dot(p - vec3<f32>(0.0, 50.0, 0.0), vec3<f32>(0.0, 0.0, 1.0))) / 0.15), 0.15, 0.8, 0.7964766, 0.003523384, 1.0, mat4x4<f32>(vec4<f32>(0.19941694, 1.0, 1.5, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)), 0.8300703, noiseTex);
   return knobEndMat[3];
 }
 
 fn gsl_remap_41(p: vec3<f32>, noiseTex: texture_3d<f32>) -> vec4<f32> {
-  let knobTurnedMat = machined_grooveFinish(mat4x4<f32>(vec4<f32>(0.45, 1.0, 1.5, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)), cross(normalize(vec3<f32>(0.0, 0.0, 1.0)), p - vec3<f32>(0.0, 50.0, 0.0)), fract(dot(p - vec3<f32>(0.0, 50.0, 0.0), normalize(vec3<f32>(0.0, 0.0, 1.0))) / 0.15), 0.15, 0.8, noiseTex);
+  let knobTurnedMat = machined_grooveFinish__lift1(mat4x4<f32>(vec4<f32>(0.45, 1.0, 1.5, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)), cross(vec3<f32>(0.0, 0.0, 1.0), p - vec3<f32>(0.0, 50.0, 0.0)), fract(dot(p - vec3<f32>(0.0, 50.0, 0.0), vec3<f32>(0.0, 0.0, 1.0)) / 0.15), 0.15, 0.8, 0.7964766, 0.003523384, 1.0, mat4x4<f32>(vec4<f32>(0.19941694, 1.0, 1.5, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)), 0.8300703, noiseTex);
   let runOut = clamp((10.5 - abs(p.z)) / 0.5, 0.0, 1.0);
   return material_blend(knobTurnedMat, mat4x4<f32>(vec4<f32>(0.45, 1.0, 1.5, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)), runOut, noiseTex)[3];
 }
 
-fn builtin_axis(p: vec3<f32>, center: vec3<f32>, direction: vec3<f32>, noiseTex: texture_3d<f32>) -> f32 {
+fn builtin_axis__lift1(p: vec3<f32>, center: vec3<f32>, gsl_lift1: vec3<f32>, noiseTex: texture_3d<f32>) -> f32 {
   let offset = p - center;
-  let unitDirection = normalize(direction);
-  let along = dot(offset, unitDirection);
-  let perp = offset - unitDirection * along;
+  let along = dot(offset, gsl_lift1);
+  let perp = offset - gsl_lift1 * along;
   return length(perp);
 }
 
@@ -393,10 +379,6 @@ fn texture_grainShade(p: vec3<f32>, size: f32, spread: f32, noiseTex: texture_3d
   return shade;
 }
 
-fn machined_grooveDepth(spacing: f32, radius: f32, noiseTex: texture_3d<f32>) -> f32 {
-  return radius - sqrt(max(radius * radius - 0.25 * spacing * spacing, 0.0));
-}
-
 fn machined_layFinish(baseMaterial: mat4x4<f32>, direction: vec3<f32>, along: f32, across: f32, noiseTex: texture_3d<f32>) -> mat4x4<f32> {
   let alpha = sqrt(along * across);
   let squeeze = clamp(along / across, 0.1, 1.0);
@@ -405,19 +387,23 @@ fn machined_layFinish(baseMaterial: mat4x4<f32>, direction: vec3<f32>, along: f3
   return material_withLay(material_withRoughness(baseMaterial, sqrt(alpha), noiseTex), unit, stretch, noiseTex);
 }
 
-fn machined_nosePitch(s: f32, spacing: f32, radius: f32, noiseTex: texture_3d<f32>) -> f32 {
+fn machined_nosePitch__lift1(s: f32, spacing: f32, radius: f32, gsl_lift1: f32, noiseTex: texture_3d<f32>) -> f32 {
   let x = (s - 0.5) * spacing;
-  return sqrt(max(radius * radius - x * x, 0.0)) - sqrt(max(radius * radius - 0.25 * spacing * spacing, 0.0));
+  return sqrt(max(radius * radius - x * x, 0.0)) - gsl_lift1;
 }
 
-fn machined_grooveFinish(baseMaterial: mat4x4<f32>, direction: vec3<f32>, s: f32, spacing: f32, radius: f32, noiseTex: texture_3d<f32>) -> mat4x4<f32> {
-  let slope = 0.408 * spacing / radius;
-  let depth = material_reliefDepth(baseMaterial, noiseTex) + machined_grooveDepth(spacing, radius, noiseTex);
-  var gsl_simpleValue = material_withReliefDepth(material_addDisplacement(machined_layFinish(baseMaterial, direction, 0.02, sqrt(0.0004 + slope * slope), noiseTex), -spacing * spacing / (12.0 * radius), noiseTex), depth, noiseTex);
+fn machined_layFinish__lift1(direction: vec3<f32>, gsl_lift1: f32, gsl_lift2: mat4x4<f32>, gsl_lift3: f32, noiseTex: texture_3d<f32>) -> mat4x4<f32> {
+  let unit = select(vec3<f32>(0.0, 0.0, 0.0), direction / max(length(direction), 0.000001), gsl_lift1 > 0.0);
+  return material_withLay(gsl_lift2, unit, gsl_lift3, noiseTex);
+}
+
+fn machined_grooveFinish__lift1(baseMaterial: mat4x4<f32>, direction: vec3<f32>, s: f32, spacing: f32, radius: f32, gsl_lift1: f32, gsl_lift2: f32, gsl_lift3: f32, gsl_lift4: mat4x4<f32>, gsl_lift5: f32, noiseTex: texture_3d<f32>) -> mat4x4<f32> {
+  var gsl_simpleValue = material_withReliefDepth(material_addDisplacement(machined_layFinish__lift1(direction, gsl_lift3, gsl_lift4, gsl_lift5, noiseTex), -spacing * spacing / (12.0 * radius), noiseTex), gsl_lift2, noiseTex);
   if (gsl_simpleDetail > 0.0) {
+    let slope = 0.408 * spacing / radius;
     let across = texture_reliefRoughness(0.02, slope, spacing, noiseTex);
     let fade = pattern_fadeDetail(spacing, noiseTex);
-    let gsl_simpleFull = material_withReliefDepth(material_addDisplacement(machined_layFinish(baseMaterial, direction, 0.02, across, noiseTex), -machined_nosePitch(s, spacing, radius, noiseTex) * fade, noiseTex), depth, noiseTex);
+    let gsl_simpleFull = material_withReliefDepth(material_addDisplacement(machined_layFinish(baseMaterial, direction, 0.02, across, noiseTex), -machined_nosePitch__lift1(s, spacing, radius, gsl_lift1, noiseTex) * fade, noiseTex), gsl_lift2, noiseTex);
     gsl_simpleValue = mat4x4<f32>(mix(gsl_simpleValue[0], gsl_simpleFull[0], gsl_simpleDetail), mix(gsl_simpleValue[1], gsl_simpleFull[1], gsl_simpleDetail), mix(gsl_simpleValue[2], gsl_simpleFull[2], gsl_simpleDetail), mix(gsl_simpleValue[3], gsl_simpleFull[3], gsl_simpleDetail));
   }
   let finish = gsl_simpleValue;
@@ -430,7 +416,7 @@ fn machined_knurlTooth(u: f32, noiseTex: texture_3d<f32>) -> f32 {
 
 fn gsl_shapeParts(p: vec3<f32>, time: f32, noiseTex: texture_3d<f32>) -> array<f32, 7> {
   gsl_partNear = vec3<f32>(1e10, 1e10, 1e10);
-  let barSide = builtin_axis(p, vec3<f32>(-40.0, 25.0, 0.0), vec3<f32>(1.0, 0.0, 0.0), noiseTex) - 10.0;
+  let barSide = builtin_axis__lift1(p, vec3<f32>(-40.0, 25.0, 0.0), vec3<f32>(1.0, 0.0, 0.0), noiseTex) - 10.0;
   let barEnds = max(p.x - 5.0, -p.x - 85.0);
   let barChamfer = (barSide + barEnds + 0.5) / 1.4142135;
   let bar = max(max(barSide, barEnds), barChamfer);
@@ -459,7 +445,7 @@ fn gsl_shapeParts(p: vec3<f32>, time: f32, noiseTex: texture_3d<f32>) -> array<f
   if (gsl_vanishView.w <= 0.0 || gsl_partBox_3 <= gsl_vanishView.w) {
     let gsl_partVanish_3 = gsl_vanish(gsl_partLo_3, gsl_partHi_3);
     gsl_part_3 = 1e10;
-    if (gsl_partVanish_3.x > 0.0) { gsl_part_3 = builtin_intersectChamfer(array<f32, 6>(p.x - 30.0, 10.0 - p.x, p.y - -5.0, -30.0 - p.y, p.z - 3.0, -3.0 - p.z), 0.3, noiseTex) + gsl_partVanish_3.y; }
+    if (gsl_partVanish_3.x > 0.0) { gsl_part_3 = builtin_intersectChamfer__lift1(array<f32, 6>(p.x - 30.0, 10.0 - p.x, p.y - -5.0, -30.0 - p.y, p.z - 3.0, -3.0 - p.z), 0.3, 0.3, noiseTex) + gsl_partVanish_3.y; }
     if (abs(gsl_part_3) < gsl_partNear.x) { gsl_partNear = vec3<f32>(abs(gsl_part_3), gsl_partVanish_3.zw); }
   }
   let groundPlate = gsl_part_3;
@@ -470,13 +456,13 @@ fn gsl_shapeParts(p: vec3<f32>, time: f32, noiseTex: texture_3d<f32>) -> array<f
   if (gsl_vanishView.w <= 0.0 || gsl_partBox_4 <= gsl_vanishView.w) {
     let gsl_partVanish_4 = gsl_vanish(gsl_partLo_4, gsl_partHi_4);
     gsl_part_4 = 1e10;
-    if (gsl_partVanish_4.x > 0.0) { gsl_part_4 = builtin_intersectChamfer(array<f32, 6>(p.x - 55.0, 35.0 - p.x, p.y - -5.0, -30.0 - p.y, p.z - 3.0, -3.0 - p.z), 0.3, noiseTex) + gsl_partVanish_4.y; }
+    if (gsl_partVanish_4.x > 0.0) { gsl_part_4 = builtin_intersectChamfer__lift1(array<f32, 6>(p.x - 55.0, 35.0 - p.x, p.y - -5.0, -30.0 - p.y, p.z - 3.0, -3.0 - p.z), 0.3, 0.3, noiseTex) + gsl_partVanish_4.y; }
     if (abs(gsl_part_4) < gsl_partNear.x) { gsl_partNear = vec3<f32>(abs(gsl_part_4), gsl_partVanish_4.zw); }
   }
   let brushedPlate = gsl_part_4;
   let beads = builtin_sphere(p - vec3<f32>(20.0, 25.0, 0.0), 8.0, noiseTex);
   let sand = builtin_sphere(p - vec3<f32>(45.0, 25.0, 0.0), 8.0, noiseTex);
-  let knobBlank = builtin_axis(p, vec3<f32>(0.0, 50.0, 0.0), vec3<f32>(0.0, 0.0, 1.0), noiseTex) - 8.0;
+  let knobBlank = builtin_axis__lift1(p, vec3<f32>(0.0, 50.0, 0.0), vec3<f32>(0.0, 0.0, 1.0), noiseTex) - 8.0;
   let gsl_tmp_6 = p - vec3<f32>(0.0, 50.0, 0.0);
   let gsl_tmp_7 = gsl_tmp_6 - vec3<f32>(0.0, 0.0, 1.0) * dot(gsl_tmp_6, vec3<f32>(0.0, 0.0, 1.0));
   let gsl_tmp_9 = (atan2(dot(gsl_tmp_7, vec3<f32>(-0.70710737, -0.7071062, 0.0)), dot(gsl_tmp_7, vec3<f32>(-0.7071062, 0.70710737, 0.0))) / 6.2831855 + 0.5) * 50.0;
@@ -505,18 +491,18 @@ fn sdShape(p: vec3<f32>, time: f32, noiseTex: texture_3d<f32>) -> gsl_shape {
 }
 fn gsl_colorField(p: vec3<f32>, time: f32, gsl_colorIdx: u32, noiseTex: texture_3d<f32>) -> vec4<f32> {
   if (gsl_colorIdx == 1u) {
-    let barSide = builtin_axis(p, vec3<f32>(-40.0, 25.0, 0.0), vec3<f32>(1.0, 0.0, 0.0), noiseTex) - 10.0;
+    let barSide = builtin_axis__lift1(p, vec3<f32>(-40.0, 25.0, 0.0), vec3<f32>(1.0, 0.0, 0.0), noiseTex) - 10.0;
     let barEnds = max(p.x - 5.0, -p.x - 85.0);
-    let barChamferMat = machined_grooveFinish(mat4x4<f32>(vec4<f32>(0.45, 1.0, 1.5, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)), cross(normalize(vec3<f32>(1.0, 0.0, 0.0)), p - vec3<f32>(-40.0, 25.0, 0.0)), fract(dot(p - vec3<f32>(-40.0, 25.0, 0.0), normalize(vec3<f32>(1.0, 0.0, 0.0))) / 0.05), 0.05, 0.4, noiseTex);
+    let barChamferMat = machined_grooveFinish__lift1(mat4x4<f32>(vec4<f32>(0.45, 1.0, 1.5, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)), cross(vec3<f32>(1.0, 0.0, 0.0), p - vec3<f32>(-40.0, 25.0, 0.0)), fract(dot(p - vec3<f32>(-40.0, 25.0, 0.0), vec3<f32>(1.0, 0.0, 0.0)) / 0.05), 0.05, 0.4, 0.399218, 0.00078201445, 1.0, mat4x4<f32>(vec4<f32>(0.18193479, 1.0, 1.5, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)), 0.7054583, noiseTex);
     let gsl__incbuild__barChamfer = barChamferMat[2].w - clamp((gsl_remap_7(p, noiseTex) * (1.4142135 - (barSide + barEnds + 0.5) * 0.0) / 2.0 + gsl_remap_8(p, noiseTex) * (1.4142135 - (barSide + barEnds + 0.5) * 0.0) / 2.0 + select(gsl_remap_7(p, noiseTex), gsl_remap_8(p, noiseTex), gsl_remap_3(p, noiseTex) < gsl_remap_4(p, noiseTex)) * max(1.0 - ((1.4142135 - (barSide + barEnds + 0.5) * 0.0) / 2.0 + (1.4142135 - (barSide + barEnds + 0.5) * 0.0) / 2.0), 0.0)) / max((1.4142135 - (barSide + barEnds + 0.5) * 0.0) / 2.0 + (1.4142135 - (barSide + barEnds + 0.5) * 0.0) / 2.0, 1.0), vec4<f32>(0.0, 0.0, -10000.0, 0.0), vec4<f32>(1.0, 10000.0, 10000.0, 10000.0)).w;
     let gsl__inc__barChamfer = barChamferMat[2].z - clamp((gsl_remap_7(p, noiseTex) * (1.4142135 - (barSide + barEnds + 0.5) * 0.0) / 2.0 + gsl_remap_8(p, noiseTex) * (1.4142135 - (barSide + barEnds + 0.5) * 0.0) / 2.0 + select(gsl_remap_7(p, noiseTex), gsl_remap_8(p, noiseTex), gsl_remap_3(p, noiseTex) < gsl_remap_4(p, noiseTex)) * max(1.0 - ((1.4142135 - (barSide + barEnds + 0.5) * 0.0) / 2.0 + (1.4142135 - (barSide + barEnds + 0.5) * 0.0) / 2.0), 0.0)) / max((1.4142135 - (barSide + barEnds + 0.5) * 0.0) / 2.0 + (1.4142135 - (barSide + barEnds + 0.5) * 0.0) / 2.0, 1.0), vec4<f32>(0.0, 0.0, -10000.0, 0.0), vec4<f32>(1.0, 10000.0, 10000.0, 10000.0)).z;
-    let gsl__under__barSide = builtin_axis(p, vec3<f32>(-40.0, 25.0, 0.0), vec3<f32>(1.0, 0.0, 0.0), noiseTex) - 10.0;
-    let sideMat = machined_grooveFinish(mat4x4<f32>(vec4<f32>(0.45, 1.0, 1.5, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)), cross(normalize(vec3<f32>(1.0, 0.0, 0.0)), p - vec3<f32>(-40.0, 25.0, 0.0)), fract(dot(p - vec3<f32>(-40.0, 25.0, 0.0), normalize(vec3<f32>(1.0, 0.0, 0.0))) / 0.2), 0.2, 0.8, noiseTex);
+    let gsl__under__barSide = builtin_axis__lift1(p, vec3<f32>(-40.0, 25.0, 0.0), vec3<f32>(1.0, 0.0, 0.0), noiseTex) - 10.0;
+    let sideMat = machined_grooveFinish__lift1(mat4x4<f32>(vec4<f32>(0.45, 1.0, 1.5, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)), cross(vec3<f32>(1.0, 0.0, 0.0), p - vec3<f32>(-40.0, 25.0, 0.0)), fract(dot(p - vec3<f32>(-40.0, 25.0, 0.0), vec3<f32>(1.0, 0.0, 0.0)) / 0.2), 0.2, 0.8, 0.7937254, 0.0062746066, 1.0, mat4x4<f32>(vec4<f32>(0.21352836, 1.0, 1.5, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)), 0.8973173, noiseTex);
     let gsl__incbuild__barSide = sideMat[2].w;
     let gsl__inc__barSide = sideMat[2].z;
     let gsl__disp__barSide = gsl__under__barSide - gsl_buildScaleK * gsl__incbuild__barSide - gsl_dispScaleK * (gsl__inc__barSide - gsl__incbuild__barSide);
     let gsl__under__barEnds = max(p.x - 5.0, -p.x - 85.0);
-    let endMat = machined_grooveFinish(mat4x4<f32>(vec4<f32>(0.45, 1.0, 1.5, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)), cross(normalize(vec3<f32>(1.0, 0.0, 0.0)), p - vec3<f32>(-40.0, 25.0, 0.0)), fract(length(p - vec3<f32>(-40.0, 25.0, 0.0) - normalize(vec3<f32>(1.0, 0.0, 0.0)) * dot(p - vec3<f32>(-40.0, 25.0, 0.0), normalize(vec3<f32>(1.0, 0.0, 0.0)))) / 0.2), 0.2, 0.8, noiseTex);
+    let endMat = machined_grooveFinish__lift1(mat4x4<f32>(vec4<f32>(0.45, 1.0, 1.5, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)), cross(vec3<f32>(1.0, 0.0, 0.0), p - vec3<f32>(-40.0, 25.0, 0.0)), fract(length(p - vec3<f32>(-40.0, 25.0, 0.0) - vec3<f32>(1.0, 0.0, 0.0) * dot(p - vec3<f32>(-40.0, 25.0, 0.0), vec3<f32>(1.0, 0.0, 0.0))) / 0.2), 0.2, 0.8, 0.7937254, 0.0062746066, 1.0, mat4x4<f32>(vec4<f32>(0.21352836, 1.0, 1.5, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)), 0.8973173, noiseTex);
     let gsl__incbuild__barEnds = endMat[2].w;
     let gsl__inc__barEnds = endMat[2].z;
     let gsl__disp__barEnds = gsl__under__barEnds - gsl_buildScaleK * gsl__incbuild__barEnds - gsl_dispScaleK * (gsl__inc__barEnds - gsl__incbuild__barEnds);
@@ -539,7 +525,7 @@ fn gsl_colorField(p: vec3<f32>, time: f32, gsl_colorIdx: u32, noiseTex: texture_
   if (gsl_colorIdx == 5u) { return vec4<f32>(vec3<f32>(0.9621, 0.9654, 0.9658), 1.0); }
   if (gsl_colorIdx == 6u) { return vec4<f32>(vec3<f32>(0.9621, 0.9654, 0.9658), 1.0); }
   if (gsl_colorIdx == 7u) {
-    let knobBlank = builtin_axis(p, vec3<f32>(0.0, 50.0, 0.0), vec3<f32>(0.0, 0.0, 1.0), noiseTex) - 8.0;
+    let knobBlank = builtin_axis__lift1(p, vec3<f32>(0.0, 50.0, 0.0), vec3<f32>(0.0, 0.0, 1.0), noiseTex) - 8.0;
     let gsl_tmp_6 = p - vec3<f32>(0.0, 50.0, 0.0);
     let gsl_tmp_7 = gsl_tmp_6 - vec3<f32>(0.0, 0.0, 1.0) * dot(gsl_tmp_6, vec3<f32>(0.0, 0.0, 1.0));
     let gsl_tmp_9 = (atan2(dot(gsl_tmp_7, vec3<f32>(-0.70710737, -0.7071062, 0.0)), dot(gsl_tmp_7, vec3<f32>(-0.7071062, 0.70710737, 0.0))) / 6.2831855 + 0.5) * 50.0;
@@ -557,18 +543,18 @@ fn gsl_colorField(p: vec3<f32>, time: f32, gsl_colorIdx: u32, noiseTex: texture_
 }
 fn gsl_materialField(p: vec3<f32>, time: f32, gsl_materialIdx: u32, noiseTex: texture_3d<f32>) -> gsl_material {
   if (gsl_materialIdx == 1u) {
-    let barChamferMat = machined_grooveFinish(mat4x4<f32>(vec4<f32>(0.45, 1.0, 1.5, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)), cross(normalize(vec3<f32>(1.0, 0.0, 0.0)), p - vec3<f32>(-40.0, 25.0, 0.0)), fract(dot(p - vec3<f32>(-40.0, 25.0, 0.0), normalize(vec3<f32>(1.0, 0.0, 0.0))) / 0.05), 0.05, 0.4, noiseTex);
-    let barSide = builtin_axis(p, vec3<f32>(-40.0, 25.0, 0.0), vec3<f32>(1.0, 0.0, 0.0), noiseTex) - 10.0;
+    let barChamferMat = machined_grooveFinish__lift1(mat4x4<f32>(vec4<f32>(0.45, 1.0, 1.5, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)), cross(vec3<f32>(1.0, 0.0, 0.0), p - vec3<f32>(-40.0, 25.0, 0.0)), fract(dot(p - vec3<f32>(-40.0, 25.0, 0.0), vec3<f32>(1.0, 0.0, 0.0)) / 0.05), 0.05, 0.4, 0.399218, 0.00078201445, 1.0, mat4x4<f32>(vec4<f32>(0.18193479, 1.0, 1.5, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)), 0.7054583, noiseTex);
+    let barSide = builtin_axis__lift1(p, vec3<f32>(-40.0, 25.0, 0.0), vec3<f32>(1.0, 0.0, 0.0), noiseTex) - 10.0;
     let barEnds = max(p.x - 5.0, -p.x - 85.0);
     let gsl__incbuild__barChamfer = barChamferMat[2].w - clamp((gsl_remap_7(p, noiseTex) * (1.4142135 - (barSide + barEnds + 0.5) * 0.0) / 2.0 + gsl_remap_8(p, noiseTex) * (1.4142135 - (barSide + barEnds + 0.5) * 0.0) / 2.0 + select(gsl_remap_7(p, noiseTex), gsl_remap_8(p, noiseTex), gsl_remap_3(p, noiseTex) < gsl_remap_4(p, noiseTex)) * max(1.0 - ((1.4142135 - (barSide + barEnds + 0.5) * 0.0) / 2.0 + (1.4142135 - (barSide + barEnds + 0.5) * 0.0) / 2.0), 0.0)) / max((1.4142135 - (barSide + barEnds + 0.5) * 0.0) / 2.0 + (1.4142135 - (barSide + barEnds + 0.5) * 0.0) / 2.0, 1.0), vec4<f32>(0.0, 0.0, -10000.0, 0.0), vec4<f32>(1.0, 10000.0, 10000.0, 10000.0)).w;
     let gsl__inc__barChamfer = barChamferMat[2].z - clamp((gsl_remap_7(p, noiseTex) * (1.4142135 - (barSide + barEnds + 0.5) * 0.0) / 2.0 + gsl_remap_8(p, noiseTex) * (1.4142135 - (barSide + barEnds + 0.5) * 0.0) / 2.0 + select(gsl_remap_7(p, noiseTex), gsl_remap_8(p, noiseTex), gsl_remap_3(p, noiseTex) < gsl_remap_4(p, noiseTex)) * max(1.0 - ((1.4142135 - (barSide + barEnds + 0.5) * 0.0) / 2.0 + (1.4142135 - (barSide + barEnds + 0.5) * 0.0) / 2.0), 0.0)) / max((1.4142135 - (barSide + barEnds + 0.5) * 0.0) / 2.0 + (1.4142135 - (barSide + barEnds + 0.5) * 0.0) / 2.0, 1.0), vec4<f32>(0.0, 0.0, -10000.0, 0.0), vec4<f32>(1.0, 10000.0, 10000.0, 10000.0)).z;
-    let gsl__under__barSide = builtin_axis(p, vec3<f32>(-40.0, 25.0, 0.0), vec3<f32>(1.0, 0.0, 0.0), noiseTex) - 10.0;
-    let sideMat = machined_grooveFinish(mat4x4<f32>(vec4<f32>(0.45, 1.0, 1.5, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)), cross(normalize(vec3<f32>(1.0, 0.0, 0.0)), p - vec3<f32>(-40.0, 25.0, 0.0)), fract(dot(p - vec3<f32>(-40.0, 25.0, 0.0), normalize(vec3<f32>(1.0, 0.0, 0.0))) / 0.2), 0.2, 0.8, noiseTex);
+    let gsl__under__barSide = builtin_axis__lift1(p, vec3<f32>(-40.0, 25.0, 0.0), vec3<f32>(1.0, 0.0, 0.0), noiseTex) - 10.0;
+    let sideMat = machined_grooveFinish__lift1(mat4x4<f32>(vec4<f32>(0.45, 1.0, 1.5, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)), cross(vec3<f32>(1.0, 0.0, 0.0), p - vec3<f32>(-40.0, 25.0, 0.0)), fract(dot(p - vec3<f32>(-40.0, 25.0, 0.0), vec3<f32>(1.0, 0.0, 0.0)) / 0.2), 0.2, 0.8, 0.7937254, 0.0062746066, 1.0, mat4x4<f32>(vec4<f32>(0.21352836, 1.0, 1.5, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)), 0.8973173, noiseTex);
     let gsl__incbuild__barSide = sideMat[2].w;
     let gsl__inc__barSide = sideMat[2].z;
     let gsl__disp__barSide = gsl__under__barSide - gsl_buildScaleK * gsl__incbuild__barSide - gsl_dispScaleK * (gsl__inc__barSide - gsl__incbuild__barSide);
     let gsl__under__barEnds = max(p.x - 5.0, -p.x - 85.0);
-    let endMat = machined_grooveFinish(mat4x4<f32>(vec4<f32>(0.45, 1.0, 1.5, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)), cross(normalize(vec3<f32>(1.0, 0.0, 0.0)), p - vec3<f32>(-40.0, 25.0, 0.0)), fract(length(p - vec3<f32>(-40.0, 25.0, 0.0) - normalize(vec3<f32>(1.0, 0.0, 0.0)) * dot(p - vec3<f32>(-40.0, 25.0, 0.0), normalize(vec3<f32>(1.0, 0.0, 0.0)))) / 0.2), 0.2, 0.8, noiseTex);
+    let endMat = machined_grooveFinish__lift1(mat4x4<f32>(vec4<f32>(0.45, 1.0, 1.5, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)), cross(vec3<f32>(1.0, 0.0, 0.0), p - vec3<f32>(-40.0, 25.0, 0.0)), fract(length(p - vec3<f32>(-40.0, 25.0, 0.0) - vec3<f32>(1.0, 0.0, 0.0) * dot(p - vec3<f32>(-40.0, 25.0, 0.0), vec3<f32>(1.0, 0.0, 0.0))) / 0.2), 0.2, 0.8, 0.7937254, 0.0062746066, 1.0, mat4x4<f32>(vec4<f32>(0.21352836, 1.0, 1.5, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)), 0.8973173, noiseTex);
     let gsl__incbuild__barEnds = endMat[2].w;
     let gsl__inc__barEnds = endMat[2].z;
     let gsl__disp__barEnds = gsl__under__barEnds - gsl_buildScaleK * gsl__incbuild__barEnds - gsl_dispScaleK * (gsl__inc__barEnds - gsl__incbuild__barEnds);
@@ -591,7 +577,7 @@ fn gsl_materialField(p: vec3<f32>, time: f32, gsl_materialIdx: u32, noiseTex: te
   if (gsl_materialIdx == 5u) { let gsl_m = mat4x4<f32>(vec4<f32>(0.5732115, 1.0, 1.5, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)); return gsl_material(gsl_m[0], gsl_m[1], gsl_m[2], gsl_m[3], 1.0); }
   if (gsl_materialIdx == 6u) { let gsl_m = mat4x4<f32>(vec4<f32>(0.80178374, 1.0, 1.5, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)); return gsl_material(gsl_m[0], gsl_m[1], gsl_m[2], gsl_m[3], 1.0); }
   if (gsl_materialIdx == 7u) {
-    let knobBlank = builtin_axis(p, vec3<f32>(0.0, 50.0, 0.0), vec3<f32>(0.0, 0.0, 1.0), noiseTex) - 8.0;
+    let knobBlank = builtin_axis__lift1(p, vec3<f32>(0.0, 50.0, 0.0), vec3<f32>(0.0, 0.0, 1.0), noiseTex) - 8.0;
     let gsl_tmp_6 = p - vec3<f32>(0.0, 50.0, 0.0);
     let gsl_tmp_7 = gsl_tmp_6 - vec3<f32>(0.0, 0.0, 1.0) * dot(gsl_tmp_6, vec3<f32>(0.0, 0.0, 1.0));
     let gsl_tmp_9 = (atan2(dot(gsl_tmp_7, vec3<f32>(-0.70710737, -0.7071062, 0.0)), dot(gsl_tmp_7, vec3<f32>(-0.7071062, 0.70710737, 0.0))) / 6.2831855 + 0.5) * 50.0;
@@ -696,19 +682,19 @@ var<private> gsl_dispScaleK: f32 = 0.0;
 var<private> gsl_buildScaleK: f32 = 0.0;
 
 fn gsl_displacedParts(p: vec3<f32>, time: f32, noiseTex: texture_3d<f32>) -> array<f32, 7> {
-  let gsl__under__barSide = builtin_axis(p, vec3<f32>(-40.0, 25.0, 0.0), vec3<f32>(1.0, 0.0, 0.0), noiseTex) - 10.0;
-  let sideMat = machined_grooveFinish(mat4x4<f32>(vec4<f32>(0.45, 1.0, 1.5, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)), cross(normalize(vec3<f32>(1.0, 0.0, 0.0)), p - vec3<f32>(-40.0, 25.0, 0.0)), fract(dot(p - vec3<f32>(-40.0, 25.0, 0.0), normalize(vec3<f32>(1.0, 0.0, 0.0))) / 0.2), 0.2, 0.8, noiseTex);
+  let gsl__under__barSide = builtin_axis__lift1(p, vec3<f32>(-40.0, 25.0, 0.0), vec3<f32>(1.0, 0.0, 0.0), noiseTex) - 10.0;
+  let sideMat = machined_grooveFinish__lift1(mat4x4<f32>(vec4<f32>(0.45, 1.0, 1.5, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)), cross(vec3<f32>(1.0, 0.0, 0.0), p - vec3<f32>(-40.0, 25.0, 0.0)), fract(dot(p - vec3<f32>(-40.0, 25.0, 0.0), vec3<f32>(1.0, 0.0, 0.0)) / 0.2), 0.2, 0.8, 0.7937254, 0.0062746066, 1.0, mat4x4<f32>(vec4<f32>(0.21352836, 1.0, 1.5, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)), 0.8973173, noiseTex);
   let gsl__incbuild__barSide = sideMat[2].w;
   let gsl__inc__barSide = sideMat[2].z;
   let gsl__disp__barSide = gsl__under__barSide - gsl_buildScaleK * gsl__incbuild__barSide - gsl_dispScaleK * (gsl__inc__barSide - gsl__incbuild__barSide);
   let gsl__under__barEnds = max(p.x - 5.0, -p.x - 85.0);
-  let endMat = machined_grooveFinish(mat4x4<f32>(vec4<f32>(0.45, 1.0, 1.5, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)), cross(normalize(vec3<f32>(1.0, 0.0, 0.0)), p - vec3<f32>(-40.0, 25.0, 0.0)), fract(length(p - vec3<f32>(-40.0, 25.0, 0.0) - normalize(vec3<f32>(1.0, 0.0, 0.0)) * dot(p - vec3<f32>(-40.0, 25.0, 0.0), normalize(vec3<f32>(1.0, 0.0, 0.0)))) / 0.2), 0.2, 0.8, noiseTex);
+  let endMat = machined_grooveFinish__lift1(mat4x4<f32>(vec4<f32>(0.45, 1.0, 1.5, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)), cross(vec3<f32>(1.0, 0.0, 0.0), p - vec3<f32>(-40.0, 25.0, 0.0)), fract(length(p - vec3<f32>(-40.0, 25.0, 0.0) - vec3<f32>(1.0, 0.0, 0.0) * dot(p - vec3<f32>(-40.0, 25.0, 0.0), vec3<f32>(1.0, 0.0, 0.0))) / 0.2), 0.2, 0.8, 0.7937254, 0.0062746066, 1.0, mat4x4<f32>(vec4<f32>(0.21352836, 1.0, 1.5, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)), 0.8973173, noiseTex);
   let gsl__incbuild__barEnds = endMat[2].w;
   let gsl__inc__barEnds = endMat[2].z;
   let gsl__disp__barEnds = gsl__under__barEnds - gsl_buildScaleK * gsl__incbuild__barEnds - gsl_dispScaleK * (gsl__inc__barEnds - gsl__incbuild__barEnds);
   let gsl__under__barChamfer = (gsl__disp__barSide + gsl__disp__barEnds + 0.5) / 1.4142135;
-  let barChamferMat = machined_grooveFinish(mat4x4<f32>(vec4<f32>(0.45, 1.0, 1.5, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)), cross(normalize(vec3<f32>(1.0, 0.0, 0.0)), p - vec3<f32>(-40.0, 25.0, 0.0)), fract(dot(p - vec3<f32>(-40.0, 25.0, 0.0), normalize(vec3<f32>(1.0, 0.0, 0.0))) / 0.05), 0.05, 0.4, noiseTex);
-  let barSide = builtin_axis(p, vec3<f32>(-40.0, 25.0, 0.0), vec3<f32>(1.0, 0.0, 0.0), noiseTex) - 10.0;
+  let barChamferMat = machined_grooveFinish__lift1(mat4x4<f32>(vec4<f32>(0.45, 1.0, 1.5, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)), cross(vec3<f32>(1.0, 0.0, 0.0), p - vec3<f32>(-40.0, 25.0, 0.0)), fract(dot(p - vec3<f32>(-40.0, 25.0, 0.0), vec3<f32>(1.0, 0.0, 0.0)) / 0.05), 0.05, 0.4, 0.399218, 0.00078201445, 1.0, mat4x4<f32>(vec4<f32>(0.18193479, 1.0, 1.5, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)), 0.7054583, noiseTex);
+  let barSide = builtin_axis__lift1(p, vec3<f32>(-40.0, 25.0, 0.0), vec3<f32>(1.0, 0.0, 0.0), noiseTex) - 10.0;
   let barEnds = max(p.x - 5.0, -p.x - 85.0);
   let gsl__incbuild__barChamfer = barChamferMat[2].w - clamp((gsl_remap_7(p, noiseTex) * (1.4142135 - (barSide + barEnds + 0.5) * 0.0) / 2.0 + gsl_remap_8(p, noiseTex) * (1.4142135 - (barSide + barEnds + 0.5) * 0.0) / 2.0 + select(gsl_remap_7(p, noiseTex), gsl_remap_8(p, noiseTex), gsl_remap_3(p, noiseTex) < gsl_remap_4(p, noiseTex)) * max(1.0 - ((1.4142135 - (barSide + barEnds + 0.5) * 0.0) / 2.0 + (1.4142135 - (barSide + barEnds + 0.5) * 0.0) / 2.0), 0.0)) / max((1.4142135 - (barSide + barEnds + 0.5) * 0.0) / 2.0 + (1.4142135 - (barSide + barEnds + 0.5) * 0.0) / 2.0, 1.0), vec4<f32>(0.0, 0.0, -10000.0, 0.0), vec4<f32>(1.0, 10000.0, 10000.0, 10000.0)).w;
   let gsl__inc__barChamfer = barChamferMat[2].z - clamp((gsl_remap_7(p, noiseTex) * (1.4142135 - (barSide + barEnds + 0.5) * 0.0) / 2.0 + gsl_remap_8(p, noiseTex) * (1.4142135 - (barSide + barEnds + 0.5) * 0.0) / 2.0 + select(gsl_remap_7(p, noiseTex), gsl_remap_8(p, noiseTex), gsl_remap_3(p, noiseTex) < gsl_remap_4(p, noiseTex)) * max(1.0 - ((1.4142135 - (barSide + barEnds + 0.5) * 0.0) / 2.0 + (1.4142135 - (barSide + barEnds + 0.5) * 0.0) / 2.0), 0.0)) / max((1.4142135 - (barSide + barEnds + 0.5) * 0.0) / 2.0 + (1.4142135 - (barSide + barEnds + 0.5) * 0.0) / 2.0, 1.0), vec4<f32>(0.0, 0.0, -10000.0, 0.0), vec4<f32>(1.0, 10000.0, 10000.0, 10000.0)).z;
@@ -724,7 +710,7 @@ fn gsl_displacedParts(p: vec3<f32>, time: f32, noiseTex: texture_3d<f32>) -> arr
   let gsl_tmp_3 = p - vec3<f32>(-20.0, -17.5, 8.0);
   let gsl_tmp_4 = clamp(dot(gsl_tmp_3, vec3<f32>(0.0, 1.0, 0.0)), -24.975, 24.975);
   let gsl_tmp_5 = sqrt(625.0 - gsl_tmp_4 * gsl_tmp_4);
-  let blockMat = machined_grooveFinish(mat4x4<f32>(vec4<f32>(0.4, 1.0, 1.5, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)), vec3<f32>(0.0, 1.0, 0.0) * gsl_tmp_5 - vec3<f32>(1.0, 0.0, 0.0) * gsl_tmp_4, fract((dot(gsl_tmp_3, vec3<f32>(1.0, 0.0, 0.0)) - gsl_tmp_5) / 0.3), 0.3, 0.8, noiseTex);
+  let blockMat = machined_grooveFinish__lift1(mat4x4<f32>(vec4<f32>(0.4, 1.0, 1.5, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)), vec3<f32>(0.0, 1.0, 0.0) * gsl_tmp_5 - vec3<f32>(1.0, 0.0, 0.0) * gsl_tmp_4, fract((dot(gsl_tmp_3, vec3<f32>(1.0, 0.0, 0.0)) - gsl_tmp_5) / 0.3), 0.3, 0.8, 0.78581166, 0.014188318, 1.0, mat4x4<f32>(vec4<f32>(0.23569487, 1.0, 1.5, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)), 0.96709305, noiseTex);
   let gsl__incbuild__slabZ = blockMat[2].w;
   let gsl__inc__slabZ = blockMat[2].z;
   let gsl__disp__slabZ = gsl__under__slabZ - gsl_buildScaleK * gsl__incbuild__slabZ - gsl_dispScaleK * (gsl__inc__slabZ - gsl__incbuild__slabZ);
@@ -740,7 +726,7 @@ fn gsl_displacedParts(p: vec3<f32>, time: f32, noiseTex: texture_3d<f32>) -> arr
     if (abs(gsl_part) < gsl_partNear.x) { gsl_partNear = vec3<f32>(abs(gsl_part), gsl_partVanish.zw); }
   }
   let gsl__disp__block = gsl_part;
-  let knobBlank = builtin_axis(p, vec3<f32>(0.0, 50.0, 0.0), vec3<f32>(0.0, 0.0, 1.0), noiseTex) - 8.0;
+  let knobBlank = builtin_axis__lift1(p, vec3<f32>(0.0, 50.0, 0.0), vec3<f32>(0.0, 0.0, 1.0), noiseTex) - 8.0;
   let gsl_tmp_6 = p - vec3<f32>(0.0, 50.0, 0.0);
   let gsl_tmp_7 = gsl_tmp_6 - vec3<f32>(0.0, 0.0, 1.0) * dot(gsl_tmp_6, vec3<f32>(0.0, 0.0, 1.0));
   let gsl_tmp_9 = (atan2(dot(gsl_tmp_7, vec3<f32>(-0.70710737, -0.7071062, 0.0)), dot(gsl_tmp_7, vec3<f32>(-0.7071062, 0.70710737, 0.0))) / 6.2831855 + 0.5) * 50.0;
@@ -750,17 +736,17 @@ fn gsl_displacedParts(p: vec3<f32>, time: f32, noiseTex: texture_3d<f32>) -> arr
   let knurlHeight = min(gsl_tmp_11, gsl_tmp_12) * 1.0 + 0.25 + 0.0;
   let runOut = clamp((10.5 - abs(p.z)) / 0.5, 0.0, 1.0);
   let gsl__under__knobSide = (knobBlank - knurlHeight * runOut) / 3.2;
-  let knobTurnedMat = machined_grooveFinish(mat4x4<f32>(vec4<f32>(0.45, 1.0, 1.5, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)), cross(normalize(vec3<f32>(0.0, 0.0, 1.0)), p - vec3<f32>(0.0, 50.0, 0.0)), fract(dot(p - vec3<f32>(0.0, 50.0, 0.0), normalize(vec3<f32>(0.0, 0.0, 1.0))) / 0.15), 0.15, 0.8, noiseTex);
+  let knobTurnedMat = machined_grooveFinish__lift1(mat4x4<f32>(vec4<f32>(0.45, 1.0, 1.5, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)), cross(vec3<f32>(0.0, 0.0, 1.0), p - vec3<f32>(0.0, 50.0, 0.0)), fract(dot(p - vec3<f32>(0.0, 50.0, 0.0), vec3<f32>(0.0, 0.0, 1.0)) / 0.15), 0.15, 0.8, 0.7964766, 0.003523384, 1.0, mat4x4<f32>(vec4<f32>(0.19941694, 1.0, 1.5, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)), 0.8300703, noiseTex);
   let gsl__incbuild__knobSide = material_blend(knobTurnedMat, mat4x4<f32>(vec4<f32>(0.45, 1.0, 1.5, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)), runOut, noiseTex)[2].w;
   let gsl__inc__knobSide = material_blend(knobTurnedMat, mat4x4<f32>(vec4<f32>(0.45, 1.0, 1.5, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)), runOut, noiseTex)[2].z;
   let gsl__disp__knobSide = gsl__under__knobSide - gsl_buildScaleK * gsl__incbuild__knobSide - gsl_dispScaleK * (gsl__inc__knobSide - gsl__incbuild__knobSide);
   let gsl__under__knobEnds = abs(p.z) - 12.0;
-  let knobEndMat = machined_grooveFinish(mat4x4<f32>(vec4<f32>(0.45, 1.0, 1.5, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)), cross(normalize(vec3<f32>(0.0, 0.0, 1.0)), p - vec3<f32>(0.0, 50.0, 0.0)), fract(length(p - vec3<f32>(0.0, 50.0, 0.0) - normalize(vec3<f32>(0.0, 0.0, 1.0)) * dot(p - vec3<f32>(0.0, 50.0, 0.0), normalize(vec3<f32>(0.0, 0.0, 1.0)))) / 0.15), 0.15, 0.8, noiseTex);
+  let knobEndMat = machined_grooveFinish__lift1(mat4x4<f32>(vec4<f32>(0.45, 1.0, 1.5, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)), cross(vec3<f32>(0.0, 0.0, 1.0), p - vec3<f32>(0.0, 50.0, 0.0)), fract(length(p - vec3<f32>(0.0, 50.0, 0.0) - vec3<f32>(0.0, 0.0, 1.0) * dot(p - vec3<f32>(0.0, 50.0, 0.0), vec3<f32>(0.0, 0.0, 1.0))) / 0.15), 0.15, 0.8, 0.7964766, 0.003523384, 1.0, mat4x4<f32>(vec4<f32>(0.19941694, 1.0, 1.5, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)), 0.8300703, noiseTex);
   let gsl__incbuild__knobEnds = knobEndMat[2].w;
   let gsl__inc__knobEnds = knobEndMat[2].z;
   let gsl__disp__knobEnds = gsl__under__knobEnds - gsl_buildScaleK * gsl__incbuild__knobEnds - gsl_dispScaleK * (gsl__inc__knobEnds - gsl__incbuild__knobEnds);
   let gsl__under__knobChamfer = (knobBlank + gsl__disp__knobEnds + 0.5) / 1.4142135;
-  let knobChamferMat = machined_grooveFinish(mat4x4<f32>(vec4<f32>(0.45, 1.0, 1.5, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)), cross(normalize(vec3<f32>(0.0, 0.0, 1.0)), p - vec3<f32>(0.0, 50.0, 0.0)), fract(dot(p - vec3<f32>(0.0, 50.0, 0.0), normalize(vec3<f32>(0.0, 0.0, 1.0))) / 0.05), 0.05, 0.4, noiseTex);
+  let knobChamferMat = machined_grooveFinish__lift1(mat4x4<f32>(vec4<f32>(0.45, 1.0, 1.5, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)), cross(vec3<f32>(0.0, 0.0, 1.0), p - vec3<f32>(0.0, 50.0, 0.0)), fract(dot(p - vec3<f32>(0.0, 50.0, 0.0), vec3<f32>(0.0, 0.0, 1.0)) / 0.05), 0.05, 0.4, 0.399218, 0.00078201445, 1.0, mat4x4<f32>(vec4<f32>(0.18193479, 1.0, 1.5, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)), 0.7054583, noiseTex);
   let gsl__incbuild__knobChamfer = knobChamferMat[2].w - knobEndMat[2].w;
   let gsl__inc__knobChamfer = knobChamferMat[2].z - knobEndMat[2].z;
   let gsl__disp__knobChamfer = gsl__under__knobChamfer - gsl_buildScaleK * gsl__incbuild__knobChamfer - gsl_dispScaleK * (gsl__inc__knobChamfer - gsl__incbuild__knobChamfer);

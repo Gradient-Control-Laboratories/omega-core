@@ -3,6 +3,8 @@ package codegen_test
 import (
 	"strings"
 	"testing"
+
+	"github.com/Gradient-Control-Laboratories/omega-core/assembler"
 )
 
 // A collection wider than a vec4 reaching a real function, and arithmetic on
@@ -41,7 +43,10 @@ stud(d) {
 
 return min(stud(1.0), stud(2.0));`)
 
-	res, err := runTestBuildOne(t, "", src)
+	// Without the parameter lift: it renames the functions this test looks for
+	// (to their kernels, f__liftN), and the shape it pins is the one written
+	// without it.
+	res, err := runTestBuildOneWith(t, "", src, assembler.WithDisableParameterLift())
 	if err != nil {
 		t.Fatalf("build: %v", err)
 	}
@@ -84,7 +89,10 @@ stud(d) {
 
 return min(stud(1.0), stud(2.0));`)
 
-	res, err := runTestBuildOne(t, "", src)
+	// Without the parameter lift: it renames the functions this test looks for
+	// (to their kernels, f__liftN), and the shape it pins is the one written
+	// without it.
+	res, err := runTestBuildOneWith(t, "", src, assembler.WithDisableParameterLift())
 	if err != nil {
 		t.Fatalf("build: %v", err)
 	}

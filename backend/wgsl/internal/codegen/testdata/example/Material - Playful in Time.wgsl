@@ -25,23 +25,22 @@ fn pattern_fadeTo(gsl_var_value: f32, mean: f32, size: f32, noiseTex: texture_3d
   return mean + (gsl_var_value - mean) * pattern_fadeDetail(size, noiseTex);
 }
 
-fn domain_repeatCentered(x: vec2<f32>, period: vec2<f32>, noiseTex: texture_3d<f32>) -> vec2<f32> {
-  let half = period * 0.5;
-  return gsl_floored_vec2((gsl_floored_vec2((x + half), period) + period), period) - half;
+fn domain_repeatCentered__lift1(x: vec2<f32>, period: vec2<f32>, gsl_lift1: vec2<f32>, noiseTex: texture_3d<f32>) -> vec2<f32> {
+  return gsl_floored_vec2((gsl_floored_vec2((x + gsl_lift1), period) + period), period) - gsl_lift1;
 }
 
-fn gsl_remap(p: vec3<f32>, material_polishedMetal: mat4x4<f32>, color_white: vec3<f32>, time: f32, color_black: vec3<f32>, noiseTex: texture_3d<f32>) -> vec3<f32> {
+fn gsl_remap(p: vec3<f32>, material_polishedMetal: mat4x4<f32>, color_white: vec3<f32>, time: f32, noiseTex: texture_3d<f32>) -> vec3<f32> {
   var gsl_simpleValue = vec3<f32>(0.6604224, 0.6490635, 0.6588749);
   if (gsl_simpleDetail > 0.0) {
     gsl_simpleValue = mix(gsl_simpleValue, color_cyclicRainbow(fract(p.z / 10.0 - time / 5.0), noiseTex), gsl_simpleDetail);
   }
   let rainbow = gsl_simpleValue;
   let gsl_tmp_74 = color_rgb2oklab(rainbow, noiseTex);
-  let gsl_tmp_70 = domain_repeatCentered(p.xy - vec2<f32>(5.196152, 15.0), vec2<f32>(10.392304, 18.0), noiseTex);
-  let gsl_tmp_69 = domain_repeatCentered(p.xy - vec2<f32>(5.196152, 9.0), vec2<f32>(10.392304, 18.0), noiseTex);
+  let gsl_tmp_70 = domain_repeatCentered__lift1(p.xy - vec2<f32>(5.196152, 15.0), vec2<f32>(10.392304, 18.0), vec2<f32>(5.196152, 9.0), noiseTex);
+  let gsl_tmp_69 = domain_repeatCentered__lift1(p.xy - vec2<f32>(5.196152, 9.0), vec2<f32>(10.392304, 18.0), vec2<f32>(5.196152, 9.0), noiseTex);
   let gsl_tmp_72 = select(gsl_tmp_70, gsl_tmp_69, dot(gsl_tmp_69, gsl_tmp_69) < dot(gsl_tmp_70, gsl_tmp_70));
-  let gsl_tmp_68 = domain_repeatCentered(p.xy - vec2<f32>(0.0, 6.0), vec2<f32>(10.392304, 18.0), noiseTex);
-  let gsl_tmp_67 = domain_repeatCentered(p.xy, vec2<f32>(10.392304, 18.0), noiseTex);
+  let gsl_tmp_68 = domain_repeatCentered__lift1(p.xy - vec2<f32>(0.0, 6.0), vec2<f32>(10.392304, 18.0), vec2<f32>(5.196152, 9.0), noiseTex);
+  let gsl_tmp_67 = domain_repeatCentered__lift1(p.xy, vec2<f32>(10.392304, 18.0), vec2<f32>(5.196152, 9.0), noiseTex);
   let gsl_tmp_71 = select(gsl_tmp_68, gsl_tmp_67, dot(gsl_tmp_67, gsl_tmp_67) < dot(gsl_tmp_68, gsl_tmp_68));
   let gsl_tmp_73 = select(gsl_tmp_72, gsl_tmp_71, dot(gsl_tmp_71, gsl_tmp_71) < dot(gsl_tmp_72, gsl_tmp_72));
   let gsl_tmp_76 = gsl_tmp_74 + (vec3<f32>(1.0, 0.00000000008095291, 0.000000037273907) - gsl_tmp_74) * pattern_fadeTo(pattern_coverageDisc(length(vec3<f32>(gsl_tmp_73.x, gsl_tmp_73.y, p.z).xy), 2.0, noiseTex), 0.26871103, 6.0, noiseTex);
@@ -49,21 +48,55 @@ fn gsl_remap(p: vec3<f32>, material_polishedMetal: mat4x4<f32>, color_white: vec
   let gsl_tmp_78 = gsl_tmp_76.x - 0.105561346 * gsl_tmp_76.y - 0.06385417 * gsl_tmp_76.z;
   let gsl_tmp_79 = gsl_tmp_76.x - 0.08948418 * gsl_tmp_76.y - 1.2914855 * gsl_tmp_76.z;
   let gsl_tmp_80 = vec3<f32>(gsl_tmp_77 * gsl_tmp_77 * gsl_tmp_77, gsl_tmp_78 * gsl_tmp_78 * gsl_tmp_78, gsl_tmp_79 * gsl_tmp_79 * gsl_tmp_79);
-  let gsl_tmp_89 = vec3<f32>(dot(vec3<f32>(4.0767417, -3.3077116, 0.23096994), gsl_tmp_80), dot(vec3<f32>(-1.268438, 2.6097574, -0.34131938), gsl_tmp_80), dot(vec3<f32>(-0.0041960864, -0.7034186, 1.7076147), gsl_tmp_80));
-  return vec3<f32>(color_linearToSrgbChannel(gsl_tmp_89.x, noiseTex), color_linearToSrgbChannel(gsl_tmp_89.y, noiseTex), color_linearToSrgbChannel(gsl_tmp_89.z, noiseTex));
+  let gsl_tmp_94 = vec3<f32>(dot(vec3<f32>(4.0767417, -3.3077116, 0.23096994), gsl_tmp_80), dot(vec3<f32>(-1.268438, 2.6097574, -0.34131938), gsl_tmp_80), dot(vec3<f32>(-0.0041960864, -0.7034186, 1.7076147), gsl_tmp_80));
+  return vec3<f32>(color_linearToSrgbChannel(gsl_tmp_94.x, noiseTex), color_linearToSrgbChannel(gsl_tmp_94.y, noiseTex), color_linearToSrgbChannel(gsl_tmp_94.z, noiseTex));
 }
 
-fn gsl_remap_2(p: vec3<f32>, material_polishedMetal: mat4x4<f32>, color_white: vec3<f32>, time: f32, color_black: vec3<f32>, noiseTex: texture_3d<f32>) -> vec3<f32> {
+fn gsl_remap_2(p: vec3<f32>, material_polishedMetal: mat4x4<f32>, color_white: vec3<f32>, time: f32, noiseTex: texture_3d<f32>) -> vec3<f32> {
   var gsl_simpleValue = vec3<f32>(0.6604224, 0.6490635, 0.6588749);
   if (gsl_simpleDetail > 0.0) {
     gsl_simpleValue = mix(gsl_simpleValue, color_cyclicRainbow(fract(p.z / 10.0 - time / 5.0), noiseTex), gsl_simpleDetail);
   }
   let rainbow = gsl_simpleValue;
-  var gsl_simpleValue_2 = color_mixOklab(rainbow, color_white, 0.26871103, noiseTex);
+  var gsl_simpleValue_2 = color_mixOklab__lift2(rainbow, 0.26871103, vec3<f32>(1.0, 0.00000000008095291, 0.000000037273907), noiseTex);
   if (gsl_simpleDetail > 0.0) {
-    gsl_simpleValue_2 = mix(gsl_simpleValue_2, gsl_remap(vec3<f32>(dot(p, vec3<f32>(1.0, 0.0, 0.0)), dot(p, vec3<f32>(0.0, 1.0, 0.0)), dot(p, vec3<f32>(0.0, 0.0, 1.0))), material_polishedMetal, color_white, time, color_black, noiseTex), gsl_simpleDetail);
+    gsl_simpleValue_2 = mix(gsl_simpleValue_2, gsl_remap(vec3<f32>(dot(p, vec3<f32>(1.0, 0.0, 0.0)), dot(p, vec3<f32>(0.0, 1.0, 0.0)), dot(p, vec3<f32>(0.0, 0.0, 1.0))), material_polishedMetal, color_white, time, noiseTex), gsl_simpleDetail);
   }
   return gsl_simpleValue_2;
+}
+
+fn color_linearToSrgbChannel(l: f32, noiseTex: texture_3d<f32>) -> f32 {
+  return select(1.055 * pow(l, 0.41666666) - 0.055, l * 12.92, l <= 0.0031308);
+}
+
+fn color_gammaEncode(c: vec3<f32>, noiseTex: texture_3d<f32>) -> vec3<f32> {
+  return vec3<f32>(color_linearToSrgbChannel(c.x, noiseTex), color_linearToSrgbChannel(c.y, noiseTex), color_linearToSrgbChannel(c.z, noiseTex));
+}
+
+fn color_oklab2rgb(c: vec3<f32>, noiseTex: texture_3d<f32>) -> vec3<f32> {
+  let l_ = c.x + 0.39633778 * c.y + 0.21580376 * c.z;
+  let l = l_ * l_ * l_;
+  let m_ = c.x - 0.105561346 * c.y - 0.06385417 * c.z;
+  let m = m_ * m_ * m_;
+  let s_ = c.x - 0.08948418 * c.y - 1.2914855 * c.z;
+  let s = s_ * s_ * s_;
+  let lms = vec3<f32>(l, m, s);
+  let lin = vec3<f32>(dot(vec3<f32>(4.0767417, -3.3077116, 0.23096994), lms), dot(vec3<f32>(-1.268438, 2.6097574, -0.34131938), lms), dot(vec3<f32>(-0.0041960864, -0.7034186, 1.7076147), lms));
+  return color_gammaEncode(lin, noiseTex);
+}
+
+fn color_mixOklab__lift1(t: f32, gsl_lift1: vec3<f32>, gsl_lift2: vec3<f32>, noiseTex: texture_3d<f32>) -> vec3<f32> {
+  return color_oklab2rgb(gsl_lift1 + gsl_lift2 * t, noiseTex);
+}
+
+fn color_sampleMap(palette: array<vec3<f32>, 7>, t: f32, noiseTex: texture_3d<f32>) -> vec3<f32> {
+  let tt = clamp(t, 0.0, 1.0);
+  let weighted = array<vec3<f32>, 7>(palette[0] * max(0.0, 1.0 - abs(tt * 6.0 - 0.0)), palette[1] * max(0.0, 1.0 - abs(tt * 6.0 - 1.0)), palette[2] * max(0.0, 1.0 - abs(tt * 6.0 - 2.0)), palette[3] * max(0.0, 1.0 - abs(tt * 6.0 - 3.0)), palette[4] * max(0.0, 1.0 - abs(tt * 6.0 - 4.0)), palette[5] * max(0.0, 1.0 - abs(tt * 6.0 - 5.0)), palette[6] * max(0.0, 1.0 - abs(tt * 6.0 - 6.0)));
+  return weighted[0] + weighted[1] + weighted[2] + weighted[3] + weighted[4] + weighted[5] + weighted[6];
+}
+
+fn color_cyclicRainbow(t: f32, noiseTex: texture_3d<f32>) -> vec3<f32> {
+  return color_sampleMap(array<vec3<f32>, 7>(vec3<f32>(1.0, 0.0, 0.0), vec3<f32>(1.0, 1.0, 0.0), vec3<f32>(0.0, 1.0, 0.0), vec3<f32>(0.0, 1.0, 1.0), vec3<f32>(0.0, 0.0, 1.0), vec3<f32>(1.0, 0.0, 1.0), vec3<f32>(1.0, 0.0, 0.0)), t, noiseTex);
 }
 
 fn color_srgbToLinearChannel(s: f32, noiseTex: texture_3d<f32>) -> f32 {
@@ -90,56 +123,21 @@ fn color_rgb2oklab(c: vec3<f32>, noiseTex: texture_3d<f32>) -> vec3<f32> {
   return vec3<f32>(dot(vec3<f32>(0.21045426, 0.7936178, -0.004072047), lms), dot(vec3<f32>(1.9779985, -2.4285922, 0.4505937), lms), dot(vec3<f32>(0.025904037, 0.78277177, -0.80867577), lms));
 }
 
-fn color_linearToSrgbChannel(l: f32, noiseTex: texture_3d<f32>) -> f32 {
-  return select(1.055 * pow(l, 0.41666666) - 0.055, l * 12.92, l <= 0.0031308);
-}
-
-fn color_gammaEncode(c: vec3<f32>, noiseTex: texture_3d<f32>) -> vec3<f32> {
-  return vec3<f32>(color_linearToSrgbChannel(c.x, noiseTex), color_linearToSrgbChannel(c.y, noiseTex), color_linearToSrgbChannel(c.z, noiseTex));
-}
-
-fn color_oklab2rgb(c: vec3<f32>, noiseTex: texture_3d<f32>) -> vec3<f32> {
-  let l_ = c.x + 0.39633778 * c.y + 0.21580376 * c.z;
-  let l = l_ * l_ * l_;
-  let m_ = c.x - 0.105561346 * c.y - 0.06385417 * c.z;
-  let m = m_ * m_ * m_;
-  let s_ = c.x - 0.08948418 * c.y - 1.2914855 * c.z;
-  let s = s_ * s_ * s_;
-  let lms = vec3<f32>(l, m, s);
-  let lin = vec3<f32>(dot(vec3<f32>(4.0767417, -3.3077116, 0.23096994), lms), dot(vec3<f32>(-1.268438, 2.6097574, -0.34131938), lms), dot(vec3<f32>(-0.0041960864, -0.7034186, 1.7076147), lms));
-  return color_gammaEncode(lin, noiseTex);
-}
-
-fn color_mixOklab(a: vec3<f32>, b: vec3<f32>, t: f32, noiseTex: texture_3d<f32>) -> vec3<f32> {
+fn color_mixOklab__lift2(a: vec3<f32>, t: f32, gsl_lift1: vec3<f32>, noiseTex: texture_3d<f32>) -> vec3<f32> {
   let la = color_rgb2oklab(a, noiseTex);
-  let lb = color_rgb2oklab(b, noiseTex);
-  return color_oklab2rgb(la + (lb - la) * t, noiseTex);
+  return color_oklab2rgb(la + (gsl_lift1 - la) * t, noiseTex);
 }
 
-fn color_sampleMap(palette: array<vec3<f32>, 7>, t: f32, noiseTex: texture_3d<f32>) -> vec3<f32> {
-  let tt = clamp(t, 0.0, 1.0);
-  let weighted = array<vec3<f32>, 7>(palette[0] * max(0.0, 1.0 - abs(tt * 6.0 - 0.0)), palette[1] * max(0.0, 1.0 - abs(tt * 6.0 - 1.0)), palette[2] * max(0.0, 1.0 - abs(tt * 6.0 - 2.0)), palette[3] * max(0.0, 1.0 - abs(tt * 6.0 - 3.0)), palette[4] * max(0.0, 1.0 - abs(tt * 6.0 - 4.0)), palette[5] * max(0.0, 1.0 - abs(tt * 6.0 - 5.0)), palette[6] * max(0.0, 1.0 - abs(tt * 6.0 - 6.0)));
-  return weighted[0] + weighted[1] + weighted[2] + weighted[3] + weighted[4] + weighted[5] + weighted[6];
-}
-
-fn color_cyclicRainbow(t: f32, noiseTex: texture_3d<f32>) -> vec3<f32> {
-  return color_sampleMap(array<vec3<f32>, 7>(vec3<f32>(1.0, 0.0, 0.0), vec3<f32>(1.0, 1.0, 0.0), vec3<f32>(0.0, 1.0, 0.0), vec3<f32>(0.0, 1.0, 1.0), vec3<f32>(0.0, 0.0, 1.0), vec3<f32>(1.0, 0.0, 1.0), vec3<f32>(1.0, 0.0, 0.0)), t, noiseTex);
-}
-
-fn material_blend(a: mat4x4<f32>, b: mat4x4<f32>, t: f32, noiseTex: texture_3d<f32>) -> mat4x4<f32> {
-  return mat4x4<f32>(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t, a[3] + (b[3] - a[3]) * t);
+fn material_blend__lift1(a: mat4x4<f32>, t: f32, gsl_lift1: vec4<f32>, gsl_lift2: vec4<f32>, gsl_lift3: vec4<f32>, gsl_lift4: vec4<f32>, noiseTex: texture_3d<f32>) -> mat4x4<f32> {
+  return mat4x4<f32>(a[0] + gsl_lift1 * t, a[1] + gsl_lift2 * t, a[2] + gsl_lift3 * t, a[3] + gsl_lift4 * t);
 }
 
 fn material_withEmissive(m: mat4x4<f32>, rgb: vec3<f32>, strength: f32, noiseTex: texture_3d<f32>) -> mat4x4<f32> {
   return mat4x4<f32>(m[0], vec4<f32>(rgb.x, rgb.y, rgb.z, strength), m[2], m[3]);
 }
 
-fn playful_glitterShare(density: f32, noiseTex: texture_3d<f32>) -> f32 {
-  return 1.0 - exp(-4.18879 * density * density * density);
-}
-
-fn playful_glitterFlakes(f1: f32, flakeCellSize: f32, density: f32, noiseTex: texture_3d<f32>) -> f32 {
-  return pattern_fadeTo(pattern_coverageDisc(f1, density * flakeCellSize, noiseTex), playful_glitterShare(density, noiseTex), flakeCellSize, noiseTex);
+fn playful_glitterFlakes__lift1(f1: f32, flakeCellSize: f32, density: f32, gsl_lift1: f32, noiseTex: texture_3d<f32>) -> f32 {
+  return pattern_fadeTo(pattern_coverageDisc(f1, density * flakeCellSize, noiseTex), gsl_lift1, flakeCellSize, noiseTex);
 }
 
 fn gsl_ball_remap(p: vec3<f32>, noiseTex: texture_3d<f32>) -> f32 {
@@ -179,11 +177,9 @@ fn gsl_colorField(p: vec3<f32>, time: f32, gsl_colorIdx: u32, noiseTex: texture_
   if (gsl_colorIdx == 1u) {
     var gsl_simpleValue = vec3<f32>(0.0032853691, 0.003285369, 0.003285368);
     if (gsl_simpleDetail > 0.0) {
-      let color_black = vec3<f32>(0.0, 0.0, 0.0);
-      let color_white = vec3<f32>(1.0, 1.0, 1.0);
       let gsl_tmp_1 = p / 1.0;
-      let gsl_tmp_2 = playful_glitterFlakes(gsl_cellularScan(gsl_tmp_1, 1, noiseTex).f1 * 1.0, 1.0, 0.25, noiseTex);
-      gsl_simpleValue = mix(gsl_simpleValue, color_mixOklab(color_black, color_white, gsl_tmp_2, noiseTex), gsl_simpleDetail);
+      let gsl_tmp_2 = playful_glitterFlakes__lift1(gsl_cellularScan(gsl_tmp_1, 1, noiseTex).f1 * 1.0, 1.0, 0.25, 0.06335398, noiseTex);
+      gsl_simpleValue = mix(gsl_simpleValue, color_mixOklab__lift1(gsl_tmp_2, vec3<f32>(0.0, 0.0, 0.0), vec3<f32>(1.0, 0.00000000008095291, 0.000000037273907), noiseTex), gsl_simpleDetail);
     }
     let glitterColor = gsl_simpleValue;
     return vec4<f32>(glitterColor, 1.0);
@@ -194,12 +190,11 @@ fn gsl_colorField(p: vec3<f32>, time: f32, gsl_colorIdx: u32, noiseTex: texture_
       gsl_simpleValue_2 = mix(gsl_simpleValue_2, color_cyclicRainbow(fract(p.z / 10.0 - time / 5.0), noiseTex), gsl_simpleDetail);
     }
     let rainbow = gsl_simpleValue_2;
-    let color_white = vec3<f32>(1.0, 1.0, 1.0);
-    var gsl_simpleValue_3 = color_mixOklab(rainbow, color_white, 0.26871103, noiseTex);
+    var gsl_simpleValue_3 = color_mixOklab__lift2(rainbow, 0.26871103, vec3<f32>(1.0, 0.00000000008095291, 0.000000037273907), noiseTex);
     if (gsl_simpleDetail > 0.0) {
       let material_polishedMetal = mat4x4<f32>(vec4<f32>(0.15, 1.0, 1.5, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0));
-      let color_black = vec3<f32>(0.0, 0.0, 0.0);
-      gsl_simpleValue_3 = mix(gsl_simpleValue_3, gsl_remap_2(p - vec3<f32>(0.0, 0.0, 0.0) - vec3<f32>(2.0, 0.0, 0.0) * time, material_polishedMetal, color_white, time, color_black, noiseTex), gsl_simpleDetail);
+      let color_white = vec3<f32>(1.0, 1.0, 1.0);
+      gsl_simpleValue_3 = mix(gsl_simpleValue_3, gsl_remap_2(p - vec3<f32>(0.0, 0.0, 0.0) - vec3<f32>(2.0, 0.0, 0.0) * time, material_polishedMetal, color_white, time, noiseTex), gsl_simpleDetail);
     }
     return vec4<f32>(gsl_simpleValue_3, 1.0);
   }
@@ -211,9 +206,9 @@ fn gsl_materialField(p: vec3<f32>, time: f32, gsl_materialIdx: u32, noiseTex: te
     if (gsl_simpleDetail > 0.0) {
       let material_polishedMetal = mat4x4<f32>(vec4<f32>(0.15, 1.0, 1.5, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0));
       let gsl_tmp_1 = p / 1.0;
-      let gsl_tmp_2 = playful_glitterFlakes(gsl_cellularScan(gsl_tmp_1, 1, noiseTex).f1 * 1.0, 1.0, 0.25, noiseTex);
+      let gsl_tmp_2 = playful_glitterFlakes__lift1(gsl_cellularScan(gsl_tmp_1, 1, noiseTex).f1 * 1.0, 1.0, 0.25, 0.06335398, noiseTex);
       let color_white = vec3<f32>(1.0, 1.0, 1.0);
-      let gsl_simpleFull = material_withEmissive(material_blend(material_polishedMetal, mat4x4<f32>(vec4<f32>(0.08, 1.0, 1.5, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)), gsl_tmp_2, noiseTex), color_white, 8.0 * pattern_fadeTo(pow(max(dot(normalize(fract(textureLoad(noiseTex, vec3<i32>(floor(gsl_cellularScan(gsl_tmp_1, 1, noiseTex).nearCell + vec3<f32>(17.0, 5.0, 3.0))) & vec3<i32>(63), 0).rgb + textureLoad(noiseTex, vec3<i32>(floor((gsl_cellularScan(gsl_tmp_1, 1, noiseTex).nearCell + vec3<f32>(17.0, 5.0, 3.0)) / 64.0)) & vec3<i32>(63), 0).rgb) * 2.0 - 1.0), normalize(vec3<f32>(sin(0.7 * time), cos(0.49 * time), sin(0.91 * time + 1.0)))), 0.0), 200.0), 0.0024875621, 1.0, noiseTex) * gsl_tmp_2, noiseTex);
+      let gsl_simpleFull = material_withEmissive(material_blend__lift1(material_polishedMetal, gsl_tmp_2, vec4<f32>(0.08, 1.0, 1.5, 0.0) - material_polishedMetal[0], vec4<f32>(0.0, 0.0, 0.0, 0.0) - material_polishedMetal[1], vec4<f32>(0.0, 0.0, 0.0, 0.0) - material_polishedMetal[2], vec4<f32>(0.0, 0.0, 0.0, 0.0) - material_polishedMetal[3], noiseTex), color_white, 8.0 * pattern_fadeTo(pow(max(dot(normalize(fract(textureLoad(noiseTex, vec3<i32>(floor(gsl_cellularScan(gsl_tmp_1, 1, noiseTex).nearCell + vec3<f32>(17.0, 5.0, 3.0))) & vec3<i32>(63), 0).rgb + textureLoad(noiseTex, vec3<i32>(floor((gsl_cellularScan(gsl_tmp_1, 1, noiseTex).nearCell + vec3<f32>(17.0, 5.0, 3.0)) / 64.0)) & vec3<i32>(63), 0).rgb) * 2.0 - 1.0), normalize(vec3<f32>(sin(0.7 * time), cos(0.49 * time), sin(0.91 * time + 1.0)))), 0.0), 200.0), 0.0024875621, 1.0, noiseTex) * gsl_tmp_2, noiseTex);
       gsl_simpleValue_4 = mat4x4<f32>(mix(gsl_simpleValue_4[0], gsl_simpleFull[0], gsl_simpleDetail), mix(gsl_simpleValue_4[1], gsl_simpleFull[1], gsl_simpleDetail), mix(gsl_simpleValue_4[2], gsl_simpleFull[2], gsl_simpleDetail), mix(gsl_simpleValue_4[3], gsl_simpleFull[3], gsl_simpleDetail));
     }
     let glitterMat = gsl_simpleValue_4;

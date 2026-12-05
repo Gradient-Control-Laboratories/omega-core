@@ -90,50 +90,42 @@ fn gsl_remap_12(p: vec3<f32>, vector_dirX: vec3<f32>, vector_dirZ: vec3<f32>) ->
   return builtin_intersectChamferVertices(vec3<f32>(gsl_tmp_43, -gsl_tmp_44, -gsl_tmp_45), 0.25);
 }
 
-fn builtin_firstOf(list: vec2<f32>) -> f32 {
-  return list.x;
-}
-
-fn builtin_lastOf(list: vec2<f32>) -> f32 {
-  return list.y;
-}
-
-fn builtin_intersectChamfer(fields: vec3<f32>, offset: vec2<f32>) -> f32 {
-  return max(max(builtin_intersectSharp(fields), builtin_intersectChamferEdges(fields, builtin_firstOf(offset))), builtin_intersectChamferVertices(fields, builtin_lastOf(offset)));
+fn builtin_intersectChamfer__lift1(fields: vec3<f32>, gsl_lift1: f32, gsl_lift2: f32) -> f32 {
+  return max(max(builtin_intersectSharp(fields), builtin_intersectChamferEdges(fields, gsl_lift1)), builtin_intersectChamferVertices(fields, gsl_lift2));
 }
 
 fn gsl_remap_13(p: vec3<f32>, vector_dirX: vec3<f32>, vector_dirZ: vec3<f32>) -> f32 {
-  return builtin_intersectChamfer(vec3<f32>(length(p + vector_dirX) - 2.0, length(p - vector_dirX) - 2.0, length(p - vec3<f32>(0.0, 0.0, 1.7320508)) - 2.0), vec2<f32>(0.25, 0.5));
+  return builtin_intersectChamfer__lift1(vec3<f32>(length(p + vector_dirX) - 2.0, length(p - vector_dirX) - 2.0, length(p - vec3<f32>(0.0, 0.0, 1.7320508)) - 2.0), 0.25, 0.5);
 }
 
 fn gsl_remap_14(p: vec3<f32>, vector_dirX: vec3<f32>, vector_dirZ: vec3<f32>) -> f32 {
   let gsl_tmp_46 = length(p + vector_dirX) - 2.0;
   let gsl_tmp_47 = length(p - vector_dirX) - 2.0;
   let gsl_tmp_48 = length(p - vec3<f32>(0.0, 0.0, 1.7320508)) - 2.0;
-  return builtin_intersectChamfer(vec3<f32>(gsl_tmp_46, -gsl_tmp_47, -gsl_tmp_48), vec2<f32>(0.25, 0.5));
+  return builtin_intersectChamfer__lift1(vec3<f32>(gsl_tmp_46, -gsl_tmp_47, -gsl_tmp_48), 0.25, 0.5);
 }
 
 fn builtin_gcl_closure_intersectRound(radius: f32, fields: vec3<f32>) -> f32 {
   return builtin_intersectRound(fields, radius);
 }
 
-fn builtin_gcl_closure_intersectChamferBlend(radius: f32, fields: vec3<f32>, offset: vec2<f32>) -> f32 {
-  return builtin_gcl_closure_intersectRound(radius, vec3<f32>(builtin_intersectSharp(fields), builtin_intersectChamferEdges(fields, builtin_firstOf(offset)), builtin_intersectChamferVertices(fields, builtin_lastOf(offset))));
+fn builtin_gcl_closure_intersectChamferBlend__lift1(radius: f32, fields: vec3<f32>, gsl_lift1: f32, gsl_lift2: f32) -> f32 {
+  return builtin_gcl_closure_intersectRound(radius, vec3<f32>(builtin_intersectSharp(fields), builtin_intersectChamferEdges(fields, gsl_lift1), builtin_intersectChamferVertices(fields, gsl_lift2)));
 }
 
-fn builtin_intersectChamferRound(fields: vec3<f32>, offset: vec2<f32>, radius: f32) -> f32 {
-  return builtin_gcl_closure_intersectChamferBlend(radius, fields, offset);
+fn builtin_intersectChamferRound__lift1(fields: vec3<f32>, radius: f32, gsl_lift1: f32, gsl_lift2: f32) -> f32 {
+  return builtin_gcl_closure_intersectChamferBlend__lift1(radius, fields, gsl_lift1, gsl_lift2);
 }
 
 fn gsl_remap_15(p: vec3<f32>, vector_dirX: vec3<f32>, vector_dirZ: vec3<f32>) -> f32 {
-  return builtin_intersectChamferRound(vec3<f32>(length(p + vector_dirX) - 2.0, length(p - vector_dirX) - 2.0, length(p - vec3<f32>(0.0, 0.0, 1.7320508)) - 2.0), vec2<f32>(0.25, 0.5), 0.3);
+  return builtin_intersectChamferRound__lift1(vec3<f32>(length(p + vector_dirX) - 2.0, length(p - vector_dirX) - 2.0, length(p - vec3<f32>(0.0, 0.0, 1.7320508)) - 2.0), 0.3, 0.25, 0.5);
 }
 
 fn gsl_remap_16(p: vec3<f32>, vector_dirX: vec3<f32>, vector_dirZ: vec3<f32>) -> f32 {
   let gsl_tmp_49 = length(p + vector_dirX) - 2.0;
   let gsl_tmp_50 = length(p - vector_dirX) - 2.0;
   let gsl_tmp_51 = length(p - vec3<f32>(0.0, 0.0, 1.7320508)) - 2.0;
-  return builtin_intersectChamferRound(vec3<f32>(gsl_tmp_49, -gsl_tmp_50, -gsl_tmp_51), vec2<f32>(0.25, 0.5), 0.3);
+  return builtin_intersectChamferRound__lift1(vec3<f32>(gsl_tmp_49, -gsl_tmp_50, -gsl_tmp_51), 0.3, 0.25, 0.5);
 }
 
 fn builtin_intersectExponential(fields: vec3<f32>, width: f32) -> f32 {
@@ -279,11 +271,11 @@ fn chamferVerticesKernel(list: vec3<f32>) -> f32 {
 }
 
 fn chamferKernel(list: vec3<f32>) -> f32 {
-  return builtin_intersectChamfer(list, vec2<f32>(0.25, 0.5));
+  return builtin_intersectChamfer__lift1(list, 0.25, 0.5);
 }
 
 fn chamferBlendKernel(list: vec3<f32>) -> f32 {
-  return builtin_intersectChamferRound(list, vec2<f32>(0.25, 0.5), 0.3);
+  return builtin_intersectChamferRound__lift1(list, 0.3, 0.25, 0.5);
 }
 
 fn expKernel(list: vec3<f32>) -> f32 {

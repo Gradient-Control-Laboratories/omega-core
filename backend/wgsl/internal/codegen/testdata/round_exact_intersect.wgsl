@@ -26,7 +26,7 @@ fn builtin_intersectRoundExact(p: vec3<f32>, a: f32, b: f32, radius: f32, normal
 fn gsl_remap(p: vec3<f32>) -> f32 {
   let n1 = normalize(p);
   let n2 = normalize(p - vec3<f32>(1.2, 0.0, 0.0));
-  let blob = builtin_intersectRoundExact(p, builtin_gcl_closure_boxCentered(p, vec3<f32>(0.0, 0.0, 0.0), vec3<f32>(1.6, 1.6, 1.6)), length(p - vec3<f32>(0.8, 0.0, 0.0)) - 1.0, 0.0, n1, n2);
+  let blob = builtin_intersectRoundExact(p, builtin_gcl_closure_boxCentered__lift1(p, vec3<f32>(0.0, 0.0, 0.0), vec3<f32>(0.8, 0.8, 0.8)), length(p - vec3<f32>(0.8, 0.0, 0.0)) - 1.0, 0.0, n1, n2);
   return blob;
 }
 
@@ -48,9 +48,8 @@ fn builtin_gcl_closure_intersectRound(fields: vec3<f32>) -> f32 {
   return builtin_intersectRound(fields, 0.0);
 }
 
-fn builtin_gcl_closure_boxCentered(p: vec3<f32>, center: vec3<f32>, size: vec3<f32>) -> f32 {
-  let halfSize = size * 0.5;
-  let d = abs(p - center) - halfSize;
+fn builtin_gcl_closure_boxCentered__lift1(p: vec3<f32>, center: vec3<f32>, gsl_lift1: vec3<f32>) -> f32 {
+  let d = abs(p - center) - gsl_lift1;
   let solid = builtin_gcl_closure_intersectRound(vec3<f32>(d.x, d.y, d.z));
   return solid;
 }

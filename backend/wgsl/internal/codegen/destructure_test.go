@@ -23,7 +23,10 @@ func TestDestructureTempsDistinct(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	res, err := assembler.Assemble([]string{string(src)}, assembler.SourceManager(mockMgr))
+	// Without the parameter lift: it renames the functions this test looks for
+	// (to their kernels, f__liftN), and the shape it pins is the one written
+	// without it.
+	res, err := assembler.Assemble([]string{string(src)}, assembler.SourceManager(mockMgr), assembler.WithDisableParameterLift())
 	if err != nil {
 		t.Fatalf("assemble: %v", err)
 	}
