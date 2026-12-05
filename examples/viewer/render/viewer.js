@@ -11,7 +11,7 @@ import { FrameGovernor, FLOOR_FPS } from "./gsl-frame-governor.js";
 import { SIMPLE, srgbToLinear, simpleRay } from "./gsl-simple.js";
 import { fidgetGpuFrame } from "./fidget-gpu.js";
 import { traceKnobsU, lensKnobsU, traceFlagsU, TRACE_STANDARD_WEIGHT, LENS_RADIUS_AT_FULL, FINAL_RENDER_SAMPLES } from "./gsl-trace.js";
-import { buildRenderJob, RenderJob } from "./gsl-render-job.js";
+import { buildRenderJob, RenderJob, resolveSumToPng } from "./gsl-render-job.js";
 import { showNotification } from "../ui/notification.js";
 import { buildRenderGraph, gsl_shape, gsl_material, gsl_fieldFilterNode } from "./gsl-render-graph.js";
 import { GSL_SHADING_WGSL, GSL_MATERIAL_STRUCT_WGSL, shadingKnobsU, glassKnobsU, surfaceKnobsU, renderKnobsU, BACK_FACE_DIM, onShadingChange, srgbEncode, detailKnobsU, detailKnobs2U } from "./gsl-shading.js";
@@ -1791,11 +1791,37 @@ function updateLens() {
   lensKnobsU.value.set(radius, focus, 0, 0);
 }
 
+function downloadPng(blob) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "render.png";
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+// progressiveFinished says whether the Progressive tier's sum is done: the
+// tier is chosen, the sum has reached its cap and is not being started over,
+// and it is the size of the view.
+function progressiveFinished() {
+  const target = accumTargets[accumIdx];
+  return getRestTier() === "progressive" && !accumDirty && accumN >= traceKnobsU.value.z
+    && !!target && target.width === renderer.domElement.width && target.height === renderer.domElement.height;
+}
+
+// A 1× image being read back from the Progressive sum.
+let readingProgressive = false;
+
 // renderImage path traces the current view in a worker at scale times its
 // size and downloads it as a PNG with a transparent background: the Export
 // panel's Image (PNG). The job is a snapshot (gsl-render-job.js), so the view
 // can move and the program recompile while it runs. Called while one runs, it
 // cancels it. onProgress gets the share done, then null when the job ends.
+//
+// A 1× image of a view Progressive has finished is that sum, read back and
+// resolved as the job resolves its own: the same pass, at the cap's samples.
+// A larger image takes FINAL_RENDER_SAMPLES / scale² samples a pixel, so each
+// pixel of the view gets as many as at 1× and the job costs about the same.
 export function renderImage(scale, onProgress = () => {}) {
   if (renderJob) {
     renderJob.cancel();
@@ -1803,7 +1829,22 @@ export function renderImage(scale, onProgress = () => {}) {
     onProgress(null);
     return;
   }
-  if (!ptJobSource) return;
+  if (readingProgressive || !ptJobSource) return;
+  if (scale === 1 && progressiveFinished()) {
+    readingProgressive = true;
+    onProgress(0);
+    const target = accumTargets[accumIdx];
+    const { width, height } = target;
+    renderer.readRenderTargetPixelsAsync(target, 0, 0, width, height)
+      .then((sum) => resolveSumToPng(sum, accumN, width, height))
+      .then(downloadPng)
+      .catch((e) => showNotification(true, `Image export failed: ${e?.message || e}`))
+      .finally(() => {
+        readingProgressive = false;
+        onProgress(null);
+      });
+    return;
+  }
   const width = renderer.domElement.width * scale;
   const height = renderer.domElement.height * scale;
   updateCameraUniforms();
@@ -1816,7 +1857,7 @@ export function renderImage(scale, onProgress = () => {}) {
       overrides: { pixelScale: pixelScaleU.value * renderer.domElement.height / height },
       width,
       height,
-      samples: FINAL_RENDER_SAMPLES,
+      samples: Math.max(1, Math.round(FINAL_RENDER_SAMPLES / (scale * scale))),
     });
   } catch (e) {
     showNotification(true, `Image export: ${e.message}`);
@@ -1831,12 +1872,7 @@ export function renderImage(scale, onProgress = () => {}) {
     onProgress: (done, total) => onProgress(done / total),
     onDone: (blob) => {
       finish();
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = "render.png";
-      a.click();
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      downloadPng(blob);
     },
     onError: (message) => {
       finish();
