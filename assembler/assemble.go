@@ -161,6 +161,12 @@ func assembleWithOptions(primarySources []string, srcMgr source.Manager, o *opti
 	// Hoist anonymous closures to package level and convert higher-order function patterns
 	// to first-order representations, re-linking references afterwards.
 	report("Transforming closures", 2)
+	// A standard library part's declared box is applied first: the closure pass
+	// clones some library functions into the document's file, and a box left
+	// declared there would be applied as the document's own crop.
+	if err = property.ApplyLibraryBoxes(prog); err != nil {
+		return nil, err
+	}
 	if err = closure.Transform(prog); err != nil {
 		return nil, err
 	}

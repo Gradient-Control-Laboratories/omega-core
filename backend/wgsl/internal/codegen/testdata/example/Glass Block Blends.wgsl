@@ -14,24 +14,10 @@ fn builtin_gcl_closure_intersectLp(width: f32, exponent: f32, fields: vec3<f32>,
   return builtin_intersectLp(fields, width, exponent, noiseTex);
 }
 
-fn builtin_cropToBox(p: vec3<f32>, shape: f32, gsl_var_min: vec3<f32>, gsl_var_max: vec3<f32>, noiseTex: texture_3d<f32>) -> f32 {
-  let lowCorner = min(gsl_var_min, gsl_var_max) - 0.01;
-  let highCorner = max(gsl_var_min, gsl_var_max) + 0.01;
-  let d = abs(p - (lowCorner + highCorner) * 0.5) - (highCorner - lowCorner) * 0.5;
-  let outside = length(vec3<f32>(max(d.x, 0.0), max(d.y, 0.0), max(d.z, 0.0)));
-  let inside = min(max(d.x, max(d.y, d.z)), 0.0);
-  let gsl_capped = max(shape, outside + inside);
-  if (gsl_boxCap) { return gsl_capped; }
-  if (gsl_capped <= max(shape, 0.0)) { return shape; }
-  return select(-1.0, 1.0, shape >= 0.0) * max(abs(shape), gsl_capped);
-}
-
-var<private> gsl_boxCap: bool = false;
-
 fn gsl_remap(p: vec3<f32>, gsl_param_22_19: f32, noiseTex: texture_3d<f32>) -> f32 {
   let P = gsl_param_22_19;
   let gsl_tmp_5 = abs(p - vec3<f32>(0.0, 0.0, 0.0)) - vec3<f32>(3.5, 3.5, 3.5);
-  return builtin_cropToBox(p, builtin_gcl_closure_intersectLp(0.25 * P, P, vec3<f32>(gsl_tmp_5.x, gsl_tmp_5.y, gsl_tmp_5.z), noiseTex), vec3<f32>(-3.5, -3.5, -3.5), vec3<f32>(3.5, 3.5, 3.5), noiseTex);
+  return builtin_gcl_closure_intersectLp(0.25 * P, P, vec3<f32>(gsl_tmp_5.x, gsl_tmp_5.y, gsl_tmp_5.z), noiseTex);
 }
 
 fn builtin_intersectExponential(fields: vec3<f32>, width: f32, noiseTex: texture_3d<f32>) -> f32 {
