@@ -425,3 +425,92 @@ func countOperations(prog *program.Program, want program.Operation) int {
 	}
 	return n
 }
+
+// TestParameterLiftSplitsBuiltinPrimitives: the primitives of the builtin
+// package are functions as any library's are, and a document's constants land
+// in them more often than anywhere: a cone turns its angle into a sine and a
+// cosine and normalizes its direction, at every point, from numbers the call
+// wrote out. Each call gets a kernel that is handed those values, the field is
+// the same, and no sine or cosine is left in the program.
+func TestParameterLiftSplitsBuiltinPrimitives(t *testing.T) {
+	src := `
+a = cylinder([0.0, 0.0, 0.0], [1.0, 2.0, 2.0], 3.0);
+b = cylinder([9.0, 0.0, 0.0], [0.0, 3.0, 4.0], 2.0);
+c = cone([0.0, 0.0, 20.0], [0.0, 1.0, 1.0], 0.4);
+d = cone([0.0, 9.0, 20.0], [1.0, 0.0, 1.0], 0.3);
+return a, b, c, d;
+`
+	plain, err := Assemble([]string{src})
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	trig := countOperations(plain.Program, program.Operation_SIN) + countOperations(plain.Program, program.Operation_COS)
+	if trig == 0 {
+		t.Skip("assembly folds the cone's angle without the lift, which then has nothing to show here")
+	}
+
+	lifted, err := Assemble([]string{src}, WithParameterLift())
+	if err != nil {
+		t.Fatalf("unexpected error with the lift: %v", err)
+	}
+	names := functionNames(lifted.Program)
+	for _, kernel := range []string{"cone__lift", "axis__lift"} {
+		if !hasPrefixed(names, kernel) {
+			t.Errorf("functions %v: want a kernel %s1", names, kernel)
+		}
+	}
+	for _, op := range []program.Operation{program.Operation_SIN, program.Operation_COS} {
+		if n := countOperations(lifted.Program, op); n != 0 {
+			t.Errorf("%d %s left in the program; each cone's angle is a constant", n, op)
+		}
+	}
+
+	points := [][3]float64{{0, 0, 0}, {3, 1, -2}, {9, 4, 5}, {-6, 2, 18}, {1, 9.5, 22}, {12, -7, 30}}
+	want := fieldValues(t, plain.Program, points)
+	got := fieldValues(t, lifted.Program, points)
+	if len(want) == 0 || len(got) != len(want) {
+		t.Fatalf("%d and %d values to compare", len(want), len(got))
+	}
+	for name, a := range want {
+		b, ok := got[name]
+		if !ok || math.Abs(a-b) > 1e-9*math.Max(1, math.Abs(a)) {
+			t.Errorf("%s: %v without the lift, %v with it", name, a, b)
+		}
+	}
+}
+
+// TestParameterLiftKeepsNamedBuiltinsWhole: a few functions of the builtin
+// package are known by name to what comes after the lift. cropToBox is the
+// crop a declared box applies, and the WGSL codegen reads the box off the call
+// by that name; a kernel of it, cropToBox__lift1, would be an ordinary
+// function to the codegen. The same holds for choose, shrinkToVanish,
+// pruneBelow and simplified. Here two declared boxes with constant corners
+// give cropToBox work the lift would otherwise take out.
+func TestParameterLiftKeepsNamedBuiltinsWhole(t *testing.T) {
+	src := `
+a = sphere(5.0);
+a.box = [[-4.0, -4.0, -4.0], [4.0, 4.0, 4.0]];
+b = transform.translate(sphere(6.0), [20.0, 0.0, 0.0]);
+b.box = [[15.0, -5.0, -5.0], [25.0, 5.0, 5.0]];
+return a, b;
+`
+	lifted, err := Assemble([]string{src}, WithParameterLift())
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	names := functionNames(lifted.Program)
+	found := false
+	for _, n := range names {
+		if n == "cropToBox" {
+			found = true
+		}
+	}
+	if !found {
+		t.Fatalf("functions %v: the declared boxes no longer call cropToBox, so this document does not test the case", names)
+	}
+	for _, kept := range []string{"choose", "cropToBox", "shrinkToVanish", "pruneBelow", "simplified"} {
+		if hasPrefixed(names, kept+"__lift") {
+			t.Errorf("functions %v: %s is known by name to later passes and must not be split", names, kept)
+		}
+	}
+}

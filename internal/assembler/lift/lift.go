@@ -68,11 +68,37 @@ const (
 	maxCopyNodes = 12
 )
 
-// skipPkgs are packages whose functions are never split. The WGSL codegen
-// knows builtin's cropToBox, choose and shrinkToVanish by name and writes its
-// own code for them, and text's glyph functions are kept whole by the inliner
-// for the same reason.
-var skipPkgs = map[string]bool{"builtin": true, "text": true}
+// skipPkgs are packages whose functions are never split: text's glyph
+// functions are kept whole by the inliner, for a backend to write as routines
+// of their own.
+var skipPkgs = map[string]bool{"text": true}
+
+// builtinKeptWhole are the functions of the builtin package that a later pass
+// or a backend knows by name, and writes its own code for: choose (constspec
+// and the WGSL codegen's branch), cropToBox, which a declared box applies,
+// shrinkToVanish, which marks a part (the WGSL codegen and fidget's
+// converter), pruneBelow and simplified. A kernel of one would be another
+// function to them, and the crop, the part or the stand-in would be lost.
+//
+// The rest of builtin is split as any library is. Its primitives are where a
+// document's constants most often land: an axis's direction is normalized, a
+// capped cylinder's length measured and a cone's angle turned into a sine and
+// a cosine at every sample, from numbers the call wrote out.
+var builtinKeptWhole = map[string]bool{
+	"choose":         true,
+	"cropToBox":      true,
+	"shrinkToVanish": true,
+	"pruneBelow":     true,
+	"simplified":     true,
+}
+
+// keptWhole reports whether e is a function the lift never splits.
+func keptWhole(e *fnEntry) bool {
+	if e.pkgPath == "builtin" {
+		return builtinKeptWhole[e.name]
+	}
+	return skipPkgs[e.pkgPath]
+}
 
 // Transform gives every call that passes constants a kernel of its callee
 // with what those constants decide lifted out, and reports whether it changed
@@ -755,7 +781,7 @@ func maskKey(mask []bool) string {
 
 func (l *lifter) buildPlan(e *fnEntry, mask []bool) *plan {
 	src := e.fn
-	if skipPkgs[e.pkgPath] || len(src.Parameters) != len(mask) || len(src.FnTypes) > 0 || len(src.Returns) == 0 {
+	if keptWhole(e) || len(src.Parameters) != len(mask) || len(src.FnTypes) > 0 || len(src.Returns) == 0 {
 		return nil
 	}
 	shadow := localNames(src, nil)
