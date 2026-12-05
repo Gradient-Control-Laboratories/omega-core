@@ -37,11 +37,11 @@ return plateB, baseB, unionSharp(screwA, screwB), bushes, balls;
 		}
 		return out.WGSL
 	}
-	plain := render()
+	plain := render(assembler.WithDisableParameterLift())
 	if !strings.Contains(plain, "catalog_onRow(") {
 		t.Skip("the shader holds no catalog table without the lift, which then has nothing to show here")
 	}
-	lifted := render(assembler.WithParameterLift())
+	lifted := render()
 	for _, table := range []string{
 		"bearing_bore(", "bearing_outerDia(", "bearing_width(", "bearing_bushingOuterDia(", "bearing_bushingChamfer(",
 		"catalog_shcsHeadDia(", "catalog_shcsSocket(", "catalog_counterbore(", "catalog_clearance(",
@@ -77,7 +77,7 @@ octet = max(lattice.solidify(beam.octet([12.0, 12.0, 12.0]), 0.6), boxCentered([
 column = max(lattice.solidify(beam.columnTriangular(12.0), 0.6), boxCentered([40.0, 0.0, 0.0], [28.0, 28.0, 28.0]));
 return octet, column;
 `
-	res, err := assembler.Assemble([]string{src}, assembler.WithParameterLift())
+	res, err := assembler.Assemble([]string{src})
 	if err != nil {
 		t.Fatalf("Assemble failed: %v", err)
 	}
@@ -99,7 +99,7 @@ c = cone([0.0, 0.0, 20.0], -vector.dirZ, 0.4);
 d = cone([0.0, 9.0, 20.0], -vector.dirZ, 0.3);
 return c, d;
 `
-	res, err := assembler.Assemble([]string{src}, assembler.WithParameterLift())
+	res, err := assembler.Assemble([]string{src})
 	if err != nil {
 		t.Fatalf("Assemble failed: %v", err)
 	}

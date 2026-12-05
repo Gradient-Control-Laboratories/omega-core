@@ -12,9 +12,8 @@ fn builtin_gcl_closure_intersectRound(fields: vec3<f32>, spinodoidTex: texture_2
   return builtin_intersectRound(fields, 0.0, spinodoidTex);
 }
 
-fn builtin_gcl_closure_boxCentered(p: vec3<f32>, center: vec3<f32>, size: vec3<f32>, spinodoidTex: texture_2d<f32>) -> f32 {
-  let halfSize = size * 0.5;
-  let d = abs(p - center) - halfSize;
+fn builtin_gcl_closure_boxCentered__lift1(p: vec3<f32>, center: vec3<f32>, gsl_lift1: vec3<f32>, spinodoidTex: texture_2d<f32>) -> f32 {
+  let d = abs(p - center) - gsl_lift1;
   let solid = builtin_gcl_closure_intersectRound(vec3<f32>(d.x, d.y, d.z), spinodoidTex);
   return solid;
 }
@@ -29,7 +28,7 @@ fn sdShape(p: vec3<f32>, time: f32, spinodoidTex: texture_2d<f32>) -> gsl_shape 
   let gsl_partHi = vec3<f32>(-2.0, 15.0, 15.0);
   let gsl_partBox = gsl_boxDistance(p, gsl_partLo, gsl_partHi);
   var gsl_part = gsl_partBox;
-  let referenceBlock = builtin_gcl_closure_boxCentered(p, vec3<f32>(-34.0, 0.0, 0.0) * 0.5, abs(vec3<f32>(30.0, 30.0, 30.0)), spinodoidTex);
+  let referenceBlock = builtin_gcl_closure_boxCentered__lift1(p, vec3<f32>(-17.0, 0.0, 0.0), vec3<f32>(15.0, 15.0, 15.0), spinodoidTex);
   if (gsl_vanishView.w <= 0.0 || gsl_partBox <= gsl_vanishView.w) {
     let gsl_partVanish = gsl_vanish(gsl_partLo, gsl_partHi);
     gsl_part = 1e10;
@@ -41,7 +40,7 @@ fn sdShape(p: vec3<f32>, time: f32, spinodoidTex: texture_2d<f32>) -> gsl_shape 
   let gsl_partHi_2 = vec3<f32>(32.0, 15.0, 15.0);
   let gsl_partBox_2 = gsl_boxDistance(p, gsl_partLo_2, gsl_partHi_2);
   var gsl_part_2 = gsl_partBox_2;
-  let fastBlock = builtin_gcl_closure_boxCentered(p, vec3<f32>(34.0, 0.0, 0.0) * 0.5, abs(vec3<f32>(30.0, 30.0, 30.0)), spinodoidTex);
+  let fastBlock = builtin_gcl_closure_boxCentered__lift1(p, vec3<f32>(17.0, 0.0, 0.0), vec3<f32>(15.0, 15.0, 15.0), spinodoidTex);
   if (gsl_vanishView.w <= 0.0 || gsl_partBox_2 <= gsl_vanishView.w) {
     let gsl_partVanish_2 = gsl_vanish(gsl_partLo_2, gsl_partHi_2);
     gsl_part_2 = 1e10;

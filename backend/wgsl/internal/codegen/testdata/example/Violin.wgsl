@@ -49,7 +49,7 @@ fn gsl_remap_8(p: vec3<f32>) -> f32 {
 }
 
 fn gsl_remap_9(p: vec3<f32>) -> f32 {
-  return min(min(min(min(capsule(p, vec3<f32>(3.3, -0.25, 0.9), vec3<f32>(1.0, -0.3, 1.45), 0.03), capsule(p, vec3<f32>(1.0, -0.3, 1.45), vec3<f32>(-7.5, -0.15, 0.85), 0.03)), min(capsule(p, vec3<f32>(3.3, -0.08, 0.9), vec3<f32>(1.0, -0.1, 1.45), 0.025), capsule(p, vec3<f32>(1.0, -0.1, 1.45), vec3<f32>(-7.5, -0.05, 0.85), 0.025))), min(capsule(p, vec3<f32>(3.3, 0.08, 0.9), vec3<f32>(1.0, 0.1, 1.45), 0.02), capsule(p, vec3<f32>(1.0, 0.1, 1.45), vec3<f32>(-7.5, 0.05, 0.85), 0.02))), min(capsule(p, vec3<f32>(3.3, 0.25, 0.9), vec3<f32>(1.0, 0.3, 1.45), 0.015), capsule(p, vec3<f32>(1.0, 0.3, 1.45), vec3<f32>(-7.5, 0.15, 0.85), 0.015)));
+  return min(min(min(min(capsule__lift1(p, vec3<f32>(3.3, -0.25, 0.9), 0.03, vec3<f32>(-2.3, -0.05, 0.55), 5.595), capsule__lift1(p, vec3<f32>(1.0, -0.3, 1.45), 0.03, vec3<f32>(-8.5, 0.15, -0.6), 72.6325)), min(capsule__lift1(p, vec3<f32>(3.3, -0.08, 0.9), 0.025, vec3<f32>(-2.3, -0.02, 0.55), 5.5929), capsule__lift1(p, vec3<f32>(1.0, -0.1, 1.45), 0.025, vec3<f32>(-8.5, 0.05, -0.6), 72.6125))), min(capsule__lift1(p, vec3<f32>(3.3, 0.08, 0.9), 0.02, vec3<f32>(-2.3, 0.02, 0.55), 5.5929), capsule__lift1(p, vec3<f32>(1.0, 0.1, 1.45), 0.02, vec3<f32>(-8.5, -0.05, -0.6), 72.6125))), min(capsule__lift1(p, vec3<f32>(3.3, 0.25, 0.9), 0.015, vec3<f32>(-2.3, 0.05, 0.55), 5.595), capsule__lift1(p, vec3<f32>(1.0, 0.3, 1.45), 0.015, vec3<f32>(-8.5, -0.15, -0.6), 72.6325)));
 }
 
 fn smin(a: f32, b: f32, k: f32) -> f32 {
@@ -57,11 +57,10 @@ fn smin(a: f32, b: f32, k: f32) -> f32 {
   return min(a, b) - pow(h, 2.0) / (4.0 * k);
 }
 
-fn capsule(p: vec3<f32>, a: vec3<f32>, b: vec3<f32>, r: f32) -> f32 {
+fn capsule__lift1(p: vec3<f32>, a: vec3<f32>, r: f32, gsl_lift1: vec3<f32>, gsl_lift2: f32) -> f32 {
   let pa = p - a;
-  let ba = b - a;
-  let h = clamp(dot(pa, ba) / dot(ba, ba), 0.0, 1.0);
-  return length(pa - ba * h) - r;
+  let h = clamp(dot(pa, gsl_lift1) / gsl_lift2, 0.0, 1.0);
+  return length(pa - gsl_lift1 * h) - r;
 }
 
 fn sdShape(p: vec3<f32>, time: f32) -> gsl_shape {

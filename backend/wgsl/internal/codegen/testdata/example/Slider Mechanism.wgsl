@@ -1,8 +1,8 @@
-fn gsl_remap(p: vec3<f32>, gsl_param_3_28: f32, gsl_param_4_27: f32, gsl_param_9_12: f32, vector_zero: vec3<f32>, vector_dirY: vec3<f32>) -> f32 {
-  return max(builtin_axis(p, vector_zero, vector_dirY) - 0.5, abs(p.y) - 6.5);
+fn gsl_remap(p: vec3<f32>, gsl_param_3_28: f32, gsl_param_4_27: f32, gsl_param_9_12: f32, vector_zero: vec3<f32>) -> f32 {
+  return max(builtin_axis__lift1(p, vector_zero, vec3<f32>(0.0, 1.0, 0.0)) - 0.5, abs(p.y) - 6.5);
 }
 
-fn gsl_remap_2(p: vec3<f32>, gsl_param_3_28: f32, gsl_param_4_27: f32, gsl_param_9_12: f32, vector_zero: vec3<f32>, vector_dirY: vec3<f32>) -> vec2<f32> {
+fn gsl_remap_2(p: vec3<f32>, gsl_param_3_28: f32, gsl_param_4_27: f32, gsl_param_9_12: f32, vector_zero: vec3<f32>) -> vec2<f32> {
   let slidePos = gsl_param_9_12;
   return vec2<f32>(-1.7, slidePos);
 }
@@ -11,11 +11,10 @@ fn builtin_sphere(p: vec3<f32>, radius: f32) -> f32 {
   return length(p) - radius;
 }
 
-fn builtin_axis(p: vec3<f32>, center: vec3<f32>, direction: vec3<f32>) -> f32 {
+fn builtin_axis__lift1(p: vec3<f32>, center: vec3<f32>, gsl_lift1: vec3<f32>) -> f32 {
   let offset = p - center;
-  let unitDirection = normalize(direction);
-  let along = dot(offset, unitDirection);
-  let perp = offset - unitDirection * along;
+  let along = dot(offset, gsl_lift1);
+  let perp = offset - gsl_lift1 * along;
   return length(perp);
 }
 
@@ -61,14 +60,13 @@ fn coupler(p: vec3<f32>, x0: f32, x1: f32, y: f32, height: f32, width: f32) -> f
 
 fn sdShape(p: vec3<f32>, time: f32, gsl_param_3_28: f32, gsl_param_4_27: f32, gsl_param_9_12: f32) -> gsl_shape {
   let vector_zero = vec3<f32>(0.0, 0.0, 0.0);
-  let vector_dirY = vec3<f32>(0.0, 1.0, 0.0);
-  let shaft = gsl_remap(vec3<f32>(p.x + 3.3, p.y - 1.7, p.z), gsl_param_3_28, gsl_param_4_27, gsl_param_9_12, vector_zero, vector_dirY);
+  let shaft = gsl_remap(vec3<f32>(p.x + 3.3, p.y - 1.7, p.z), gsl_param_3_28, gsl_param_4_27, gsl_param_9_12, vector_zero);
   let baseRadius = gsl_param_4_27;
   let r1 = baseRadius;
   let slideRadius = gsl_param_3_28;
   let r2 = slideRadius;
   let slidePos = gsl_param_9_12;
-  let slideCenter = gsl_remap_2(p - vec3<f32>(0.0, 0.0, slidePos), gsl_param_3_28, gsl_param_4_27, gsl_param_9_12, vector_zero, vector_dirY);
+  let slideCenter = gsl_remap_2(p - vec3<f32>(0.0, 0.0, slidePos), gsl_param_3_28, gsl_param_4_27, gsl_param_9_12, vector_zero);
   let dx_c = slideCenter.x - -1.7;
   let dy_c = slideCenter.y - -4.0;
   let d = sqrt(dx_c * dx_c + dy_c * dy_c);
@@ -83,7 +81,9 @@ fn sdShape(p: vec3<f32>, time: f32, gsl_param_3_28: f32, gsl_param_4_27: f32, gs
   let lowerArm = arm(p, -1.7, -4.0, intPt.x, intPt.y, 0.7, 0.8);
   let upperArm = arm(p, slideCenter.x, slideCenter.y, intPt.x, intPt.y, 0.7, 0.8);
   let couplerArmSlider = coupler(p, -3.3, -1.7, slideCenter.y, 1.6, 1.4);
-  let couplerArmBase = coupler(p, -3.3, -1.7, -4.0, 1.6, 1.4);
+  let gsl_tmp_1 = clamp(dot(p - vec3<f32>(-3.3, -4.0, 0.0), vec3<f32>(1.6, 0.0, 0.0)) / 2.56, 0.0, 1.0);
+  let gsl_tmp_2 = vec3<f32>(-3.3, -4.0, 0.0) + vec3<f32>(1.6, 0.0, 0.0) * gsl_tmp_1;
+  let couplerArmBase = select(max(length(p.zx - gsl_tmp_2.zx) - 0.8, abs(p.y - -4.0) - 0.7), max(length(p.xy - gsl_tmp_2.xy) - 0.7, abs(p.z) - 0.8), gsl_tmp_1 > 0.5);
   let cylBase = length(p.xy - vec2<f32>(-1.7, -4.0)) - r1;
   let cylSlide = length(p.xy - slideCenter - vec2<f32>(0.0, p.z)) - r2;
   let gsl_result = normalizeCurve__d(cylBase, cylSlide, dot(clamp((p.xy - vec2<f32>(-1.7, -4.0)) / max(length(p.xy - vec2<f32>(-1.7, -4.0)), 0.00000000000000000001), vec2<f32>(-1.0), vec2<f32>(1.0)), vec2<f32>(1.0, 0.0)), dot(clamp((p.xy - vec2<f32>(-1.7, -4.0)) / max(length(p.xy - vec2<f32>(-1.7, -4.0)), 0.00000000000000000001), vec2<f32>(-1.0), vec2<f32>(1.0)), vec2<f32>(0.0, 1.0)), dot(clamp((p.xy - vec2<f32>(-1.7, -4.0)) / max(length(p.xy - vec2<f32>(-1.7, -4.0)), 0.00000000000000000001), vec2<f32>(-1.0), vec2<f32>(1.0)), vec2<f32>(0.0, 0.0)), dot(clamp((p.xy - slideCenter - vec2<f32>(0.0, p.z)) / max(length(p.xy - slideCenter - vec2<f32>(0.0, p.z)), 0.00000000000000000001), vec2<f32>(-1.0), vec2<f32>(1.0)), vec2<f32>(1.0, 0.0)), dot(clamp((p.xy - slideCenter - vec2<f32>(0.0, p.z)) / max(length(p.xy - slideCenter - vec2<f32>(0.0, p.z)), 0.00000000000000000001), vec2<f32>(-1.0), vec2<f32>(1.0)), vec2<f32>(0.0, 1.0)), dot(clamp((p.xy - slideCenter - vec2<f32>(0.0, p.z)) / max(length(p.xy - slideCenter - vec2<f32>(0.0, p.z)), 0.00000000000000000001), vec2<f32>(-1.0), vec2<f32>(1.0)), vec2<f32>(0.0, -1.0)));

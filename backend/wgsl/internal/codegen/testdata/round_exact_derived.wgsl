@@ -69,7 +69,7 @@ fn gsl_remap_6(p: vec3<f32>) -> vec3<f32> {
 }
 
 fn gsl_remap_7(p: vec3<f32>) -> f32 {
-  let gsl_tmp_17 = builtin_gcl_closure_boxCentered(p, vec3<f32>(0.0, 0.0, 0.0), vec3<f32>(1.6, 1.6, 1.6)) + 0.0;
+  let gsl_tmp_17 = builtin_gcl_closure_boxCentered__lift1(p, vec3<f32>(0.0, 0.0, 0.0), vec3<f32>(0.8, 0.8, 0.8)) + 0.0;
   return gsl_tmp_17;
 }
 
@@ -90,7 +90,7 @@ fn gsl_remap_9(p: vec3<f32>) -> f32 {
   let gsl_tmp_44 = gsl_remap_6(gsl_tmp_27);
   let gsl_tmp_28 = builtin_edgeSlideFrom(p, builtin_edgeProjectFrom(gsl_remap_7(gsl_tmp_27), gsl_remap_8(gsl_tmp_27), gsl_tmp_43, gsl_tmp_44, gsl_tmp_27), gsl_tmp_43, gsl_tmp_44);
   let gsl_tmp_32 = builtin_edgeProjectFrom(gsl_remap_7(gsl_tmp_28), gsl_remap_8(gsl_tmp_28), gsl_remap_5(gsl_tmp_28), gsl_remap_6(gsl_tmp_28), gsl_tmp_28);
-  let gsl_tmp_17 = builtin_gcl_closure_boxCentered(p, vec3<f32>(0.0, 0.0, 0.0), vec3<f32>(1.6, 1.6, 1.6)) + 0.0;
+  let gsl_tmp_17 = builtin_gcl_closure_boxCentered__lift1(p, vec3<f32>(0.0, 0.0, 0.0), vec3<f32>(0.8, 0.8, 0.8)) + 0.0;
   let gsl_tmp_18 = length(p - vec3<f32>(0.8, 0.0, 0.0)) - 1.0 + 0.0;
   let notch = builtin_edgeVerdict(p - gsl_tmp_32, gsl_remap_5(gsl_tmp_32), gsl_remap_6(gsl_tmp_32), max(gsl_tmp_17, gsl_tmp_18), max(abs(gsl_remap_7(gsl_tmp_32)), abs(gsl_remap_8(gsl_tmp_32)))) - 0.0;
   return notch;
@@ -114,9 +114,8 @@ fn builtin_gcl_closure_intersectRound(fields: vec3<f32>) -> f32 {
   return builtin_intersectRound(fields, 0.0);
 }
 
-fn builtin_gcl_closure_boxCentered(p: vec3<f32>, center: vec3<f32>, size: vec3<f32>) -> f32 {
-  let halfSize = size * 0.5;
-  let d = abs(p - center) - halfSize;
+fn builtin_gcl_closure_boxCentered__lift1(p: vec3<f32>, center: vec3<f32>, gsl_lift1: vec3<f32>) -> f32 {
+  let d = abs(p - center) - gsl_lift1;
   let solid = builtin_gcl_closure_intersectRound(vec3<f32>(d.x, d.y, d.z));
   return solid;
 }

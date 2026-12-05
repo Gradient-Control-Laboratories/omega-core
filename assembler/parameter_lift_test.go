@@ -28,7 +28,7 @@ table(k) { return 2.0 * cos(k) + sqrt(k); }
 ring(k, r) { c = table(k); return length(p) - r - c; }
 return min(ring(1.0, 5.0), ring(2.0, 6.0));
 `
-	plain, err := Assemble([]string{src})
+	plain, err := Assemble([]string{src}, WithDisableParameterLift())
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -36,7 +36,7 @@ return min(ring(1.0, 5.0), ring(2.0, 6.0));
 		t.Skip("assembly folds this without the lift, which then has nothing to show here")
 	}
 
-	lifted, err := Assemble([]string{src}, WithParameterLift())
+	lifted, err := Assemble([]string{src})
 	if err != nil {
 		t.Fatalf("unexpected error with the lift: %v", err)
 	}
@@ -68,7 +68,7 @@ inner(k, r) { return length(p) - r - table(k); }
 outer(k, r, s) { return max(inner(k, r), s); }
 return min(outer(1.0, 5.0, p.x), outer(2.0, 6.0, p.y));
 `
-	lifted, err := Assemble([]string{src}, WithParameterLift())
+	lifted, err := Assemble([]string{src})
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -77,9 +77,9 @@ return min(outer(1.0, 5.0, p.x), outer(2.0, 6.0, p.y));
 	}
 }
 
-// TestParameterLiftIsOffByDefault: assembly without the option writes the
-// program it always has.
-func TestParameterLiftIsOffByDefault(t *testing.T) {
+// TestParameterLiftIsOnByDefault: assembly lifts unless told not to, and with
+// WithDisableParameterLift writes the program it wrote before the lift.
+func TestParameterLiftIsOnByDefault(t *testing.T) {
 	src := `
 table(k) { return 2.0 * cos(k); }
 ring(k, r) { return length(p) - r - table(k); }
@@ -89,8 +89,15 @@ return min(ring(1.0, 5.0), ring(2.0, 6.0));
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
-	if names := functionNames(res.Program); hasContaining(names, "__lift") {
-		t.Errorf("functions %v: nothing is lifted unless asked", names)
+	if names := functionNames(res.Program); !hasContaining(names, "__lift") {
+		t.Errorf("functions %v: want a kernel by default", names)
+	}
+	off, err := Assemble([]string{src}, WithDisableParameterLift())
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if names := functionNames(off.Program); hasContaining(names, "__lift") {
+		t.Errorf("functions %v: nothing is lifted when it is disabled", names)
 	}
 }
 
@@ -104,7 +111,7 @@ table(q) { return 2.0 * cos(q); }
 ring(q, r) { return length(p) - r - table(q); }
 return min(ring(k, 5.0), ring(k + 1.0, 6.0));
 `
-	res, err := Assemble([]string{src}, WithParameterLift())
+	res, err := Assemble([]string{src})
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -137,11 +144,11 @@ return plateCut2, baseCut2, min(screw, screw2), bushA, bushB, ballA, ballB, movi
 		{14, -14, 31}, {30, 2, -4}, {0.5, 9.9, 10}, {-23.5, 0.1, 44}, {7, 7, 60}, {3, -31, 12},
 		{-25, 0, 10.5}, {-25, 2.8, 4}, {-22, 0, -8}, {25, 1, 12}, {27.5, 0, -3}, {-25, 0, -19},
 	}
-	plain, err := Assemble([]string{src})
+	plain, err := Assemble([]string{src}, WithDisableParameterLift())
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
-	lifted, err := Assemble([]string{src}, WithParameterLift())
+	lifted, err := Assemble([]string{src})
 	if err != nil {
 		t.Fatalf("unexpected error with the lift: %v", err)
 	}
@@ -196,11 +203,11 @@ func TestParameterLiftKeepsTheFieldOfADocument(t *testing.T) {
 		}
 	}
 	opts := []Option{WithSourcePaths(filepath.Dir(path))}
-	plain, err := Assemble([]string{string(data)}, opts...)
+	plain, err := Assemble([]string{string(data)}, append(opts[:len(opts):len(opts)], WithDisableParameterLift())...)
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
-	lifted, err := Assemble([]string{string(data)}, append(opts, WithParameterLift())...)
+	lifted, err := Assemble([]string{string(data)}, opts...)
 	if err != nil {
 		t.Fatalf("unexpected error with the lift: %v", err)
 	}
@@ -440,7 +447,7 @@ c = cone([0.0, 0.0, 20.0], [0.0, 1.0, 1.0], 0.4);
 d = cone([0.0, 9.0, 20.0], [1.0, 0.0, 1.0], 0.3);
 return a, b, c, d;
 `
-	plain, err := Assemble([]string{src})
+	plain, err := Assemble([]string{src}, WithDisableParameterLift())
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -449,7 +456,7 @@ return a, b, c, d;
 		t.Skip("assembly folds the cone's angle without the lift, which then has nothing to show here")
 	}
 
-	lifted, err := Assemble([]string{src}, WithParameterLift())
+	lifted, err := Assemble([]string{src})
 	if err != nil {
 		t.Fatalf("unexpected error with the lift: %v", err)
 	}
@@ -494,7 +501,7 @@ b = transform.translate(sphere(6.0), [20.0, 0.0, 0.0]);
 b.box = [[15.0, -5.0, -5.0], [25.0, 5.0, 5.0]];
 return a, b;
 `
-	lifted, err := Assemble([]string{src}, WithParameterLift())
+	lifted, err := Assemble([]string{src})
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}

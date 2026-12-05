@@ -44,15 +44,14 @@ fn builtin_gcl_closure_intersectRound(fields: vec3<f32>) -> f32 {
   return builtin_intersectRound(fields, 0.0);
 }
 
-fn builtin_gcl_closure_boxCentered(p: vec3<f32>, center: vec3<f32>, size: vec3<f32>) -> f32 {
-  let halfSize = size * 0.5;
-  let d = abs(p - center) - halfSize;
+fn builtin_gcl_closure_boxCentered__lift1(p: vec3<f32>, center: vec3<f32>, gsl_lift1: vec3<f32>) -> f32 {
+  let d = abs(p - center) - gsl_lift1;
   let solid = builtin_gcl_closure_intersectRound(vec3<f32>(d.x, d.y, d.z));
   return solid;
 }
 
-fn builtin_boxCentered(p: vec3<f32>, center: vec3<f32>, size: vec3<f32>) -> f32 {
-  return builtin_gcl_closure_boxCentered(p, center, size);
+fn builtin_boxCentered__lift1(p: vec3<f32>, center: vec3<f32>, gsl_lift1: vec3<f32>) -> f32 {
+  return builtin_gcl_closure_boxCentered__lift1(p, center, gsl_lift1);
 }
 
 fn domain_triangleWaveOddPositive(x: f32, period: f32) -> f32 {
@@ -63,13 +62,12 @@ fn builtin_gcl_closure_unionRound_2(fields: vec3<f32>) -> f32 {
   return builtin_unionRound(fields, 0.5);
 }
 
-fn domain_repeatCentered(x: vec3<f32>, period: vec3<f32>) -> vec3<f32> {
-  let half = period * 0.5;
-  return gsl_floored_vec3((gsl_floored_vec3((x + half), period) + period), period) - half;
+fn domain_repeatCentered__lift1(x: vec3<f32>, period: vec3<f32>, gsl_lift1: vec3<f32>) -> vec3<f32> {
+  return gsl_floored_vec3((gsl_floored_vec3((x + gsl_lift1), period) + period), period) - gsl_lift1;
 }
 
-fn builtin_plane(p: vec3<f32>, point: vec3<f32>, normal: vec3<f32>) -> f32 {
-  return dot(p - point, normalize(normal));
+fn builtin_plane__lift1(p: vec3<f32>, point: vec3<f32>, gsl_lift1: vec3<f32>) -> f32 {
+  return dot(p - point, gsl_lift1);
 }
 
 fn builtin_intersectSharp_2(fields: vec2<f32>) -> f32 {
@@ -92,7 +90,7 @@ fn builtin_gcl_closure_unionRound_3(fields: vec2<f32>) -> f32 {
 }
 
 fn gsl_remap(p: vec3<f32>) -> f32 {
-  return builtin_gcl_closure_unionRound_3(vec2<f32>(abs(builtin_plane(p, vec3<f32>(0.0, 0.0, 0.0), vec3<f32>(12.0, 12.0, 0.0))), abs(builtin_plane(p, vec3<f32>(0.0, 0.0, 0.0), vec3<f32>(12.0, -12.0, 0.0)))));
+  return builtin_gcl_closure_unionRound_3(vec2<f32>(abs(builtin_plane__lift1(p, vec3<f32>(0.0, 0.0, 0.0), vec3<f32>(0.70710677, 0.70710677, 0.0))), abs(builtin_plane__lift1(p, vec3<f32>(0.0, 0.0, 0.0), vec3<f32>(0.70710677, -0.70710677, 0.0)))));
 }
 
 fn builtin_gcl_closure_unionRound_4(fields: vec3<f32>) -> f32 {
@@ -108,15 +106,15 @@ fn builtin_gcl_closure_unionRound_6(fields: vec2<f32>) -> f32 {
 }
 
 fn gsl_remap_2(p: vec3<f32>) -> f32 {
-  return builtin_gcl_closure_unionRound_6(vec2<f32>(builtin_gcl_closure_unionRound_5(vec3<f32>(abs(builtin_plane(p, vec3<f32>(0.0, 0.0, 0.0), vec3<f32>(1.0, -1.0, -1.0))), abs(builtin_plane(p, vec3<f32>(0.0, 0.0, 0.0), vec3<f32>(-1.0, 1.0, -1.0))), abs(builtin_plane(p, vec3<f32>(0.0, 0.0, 0.0), vec3<f32>(-1.0, -1.0, 1.0))))), abs(builtin_plane(p, vec3<f32>(0.0, 6.0, 6.0), vec3<f32>(1.0, 1.0, 1.0)))));
+  return builtin_gcl_closure_unionRound_6(vec2<f32>(builtin_gcl_closure_unionRound_5(vec3<f32>(abs(builtin_plane__lift1(p, vec3<f32>(0.0, 0.0, 0.0), vec3<f32>(0.57735026, -0.57735026, -0.57735026))), abs(builtin_plane__lift1(p, vec3<f32>(0.0, 0.0, 0.0), vec3<f32>(-0.57735026, 0.57735026, -0.57735026))), abs(builtin_plane__lift1(p, vec3<f32>(0.0, 0.0, 0.0), vec3<f32>(-0.57735026, -0.57735026, 0.57735026))))), abs(builtin_plane__lift1(p, vec3<f32>(0.0, 6.0, 6.0), vec3<f32>(0.57735026, 0.57735026, 0.57735026)))));
 }
 
 fn lattice_solidify(field: f32, bias: f32) -> f32 {
   return field - bias;
 }
 
-fn specimen(p: vec3<f32>, field: f32, off: f32) -> f32 {
-  return max(lattice_solidify(field, 0.6), builtin_boxCentered(p, vec3<f32>(off, 0.0, 0.0), vec3<f32>(28.0, 28.0, 28.0)));
+fn specimen__lift1(p: vec3<f32>, field: f32, off: f32, gsl_lift1: vec3<f32>) -> f32 {
+  return max(lattice_solidify(field, 0.6), builtin_boxCentered__lift1(p, vec3<f32>(off, 0.0, 0.0), gsl_lift1));
 }
 
 fn sdShape(p: vec3<f32>, time: f32) -> gsl_shape {
@@ -128,7 +126,7 @@ fn sdShape(p: vec3<f32>, time: f32) -> gsl_shape {
   if (gsl_vanishView.w <= 0.0 || gsl_partBox <= gsl_vanishView.w) {
     let gsl_partVanish = gsl_vanish(gsl_partLo, gsl_partHi);
     gsl_part = 1e10;
-    if (gsl_partVanish.x > 0.0) { gsl_part = specimen(p, builtin_gcl_closure_unionRound(vec3<f32>(domain_triangleWaveEvenPositive(p.x, 12.0), domain_triangleWaveEvenPositive(p.y, 12.0), domain_triangleWaveEvenPositive(p.z, 12.0))), -51.0) + gsl_partVanish.y; }
+    if (gsl_partVanish.x > 0.0) { gsl_part = specimen__lift1(p, builtin_gcl_closure_unionRound(vec3<f32>(domain_triangleWaveEvenPositive(p.x, 12.0), domain_triangleWaveEvenPositive(p.y, 12.0), domain_triangleWaveEvenPositive(p.z, 12.0))), -51.0, vec3<f32>(14.0, 14.0, 14.0)) + gsl_partVanish.y; }
     if (abs(gsl_part) < gsl_partNear.x) { gsl_partNear = vec3<f32>(abs(gsl_part), gsl_partVanish.zw); }
   }
   let cub = gsl_part;
@@ -139,7 +137,7 @@ fn sdShape(p: vec3<f32>, time: f32) -> gsl_shape {
   if (gsl_vanishView.w <= 0.0 || gsl_partBox_2 <= gsl_vanishView.w) {
     let gsl_partVanish_2 = gsl_vanish(gsl_partLo_2, gsl_partHi_2);
     gsl_part_2 = 1e10;
-    if (gsl_partVanish_2.x > 0.0) { gsl_part_2 = specimen(p, builtin_gcl_closure_unionRound_2(vec3<f32>(domain_triangleWaveOddPositive(p.x, 12.0), domain_triangleWaveOddPositive(p.y, 12.0), domain_triangleWaveOddPositive(p.z, 12.0))), -17.0) + gsl_partVanish_2.y; }
+    if (gsl_partVanish_2.x > 0.0) { gsl_part_2 = specimen__lift1(p, builtin_gcl_closure_unionRound_2(vec3<f32>(domain_triangleWaveOddPositive(p.x, 12.0), domain_triangleWaveOddPositive(p.y, 12.0), domain_triangleWaveOddPositive(p.z, 12.0))), -17.0, vec3<f32>(14.0, 14.0, 14.0)) + gsl_partVanish_2.y; }
     if (abs(gsl_part_2) < gsl_partNear.x) { gsl_partNear = vec3<f32>(abs(gsl_part_2), gsl_partVanish_2.zw); }
   }
   let cgr = gsl_part_2;
@@ -147,11 +145,11 @@ fn sdShape(p: vec3<f32>, time: f32) -> gsl_shape {
   let gsl_partHi_3 = vec3<f32>(31.0, 14.0, 14.0);
   let gsl_partBox_3 = gsl_boxDistance(p, gsl_partLo_3, gsl_partHi_3);
   var gsl_part_3 = gsl_partBox_3;
-  let gsl_tmp_1 = domain_repeatCentered(p, vec3<f32>(12.0, 12.0, 12.0));
+  let gsl_tmp_1 = domain_repeatCentered__lift1(p, vec3<f32>(12.0, 12.0, 12.0), vec3<f32>(6.0, 6.0, 6.0));
   if (gsl_vanishView.w <= 0.0 || gsl_partBox_3 <= gsl_vanishView.w) {
     let gsl_partVanish_3 = gsl_vanish(gsl_partLo_3, gsl_partHi_3);
     gsl_part_3 = 1e10;
-    if (gsl_partVanish_3.x > 0.0) { gsl_part_3 = specimen(p, builtin_gcl_closure_unionRound_4(vec3<f32>(gsl_remap(gsl_tmp_1), gsl_remap(vec3<f32>(gsl_tmp_1.y, gsl_tmp_1.z, gsl_tmp_1.x)), gsl_remap(vec3<f32>(gsl_tmp_1.z, gsl_tmp_1.x, gsl_tmp_1.y)))), 17.0) + gsl_partVanish_3.y; }
+    if (gsl_partVanish_3.x > 0.0) { gsl_part_3 = specimen__lift1(p, builtin_gcl_closure_unionRound_4(vec3<f32>(gsl_remap(gsl_tmp_1), gsl_remap(vec3<f32>(gsl_tmp_1.y, gsl_tmp_1.z, gsl_tmp_1.x)), gsl_remap(vec3<f32>(gsl_tmp_1.z, gsl_tmp_1.x, gsl_tmp_1.y)))), 17.0, vec3<f32>(14.0, 14.0, 14.0)) + gsl_partVanish_3.y; }
     if (abs(gsl_part_3) < gsl_partNear.x) { gsl_partNear = vec3<f32>(abs(gsl_part_3), gsl_partVanish_3.zw); }
   }
   let bcc = gsl_part_3;
@@ -162,7 +160,7 @@ fn sdShape(p: vec3<f32>, time: f32) -> gsl_shape {
   if (gsl_vanishView.w <= 0.0 || gsl_partBox_4 <= gsl_vanishView.w) {
     let gsl_partVanish_4 = gsl_vanish(gsl_partLo_4, gsl_partHi_4);
     gsl_part_4 = 1e10;
-    if (gsl_partVanish_4.x > 0.0) { gsl_part_4 = specimen(p, gsl_remap_2(abs(domain_repeatCentered(p, vec3<f32>(12.0, 12.0, 12.0)))), 51.0) + gsl_partVanish_4.y; }
+    if (gsl_partVanish_4.x > 0.0) { gsl_part_4 = specimen__lift1(p, gsl_remap_2(abs(domain_repeatCentered__lift1(p, vec3<f32>(12.0, 12.0, 12.0), vec3<f32>(6.0, 6.0, 6.0)))), 51.0, vec3<f32>(14.0, 14.0, 14.0)) + gsl_partVanish_4.y; }
     if (abs(gsl_part_4) < gsl_partNear.x) { gsl_partNear = vec3<f32>(abs(gsl_part_4), gsl_partVanish_4.zw); }
   }
   let fcc = gsl_part_4;

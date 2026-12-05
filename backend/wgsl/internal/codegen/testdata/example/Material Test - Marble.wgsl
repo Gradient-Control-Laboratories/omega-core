@@ -50,30 +50,6 @@ fn pattern_mask(field: f32, edge: f32, width: f32, noiseTex: texture_3d<f32>) ->
   return ease_quadratic(t, noiseTex);
 }
 
-fn color_srgbToLinearChannel(s: f32, noiseTex: texture_3d<f32>) -> f32 {
-  return select(pow((s + 0.055) / 1.055, 2.4), s / 12.92, s <= 0.04045);
-}
-
-fn color_linearize(c: vec3<f32>, noiseTex: texture_3d<f32>) -> vec3<f32> {
-  return vec3<f32>(color_srgbToLinearChannel(c.x, noiseTex), color_srgbToLinearChannel(c.y, noiseTex), color_srgbToLinearChannel(c.z, noiseTex));
-}
-
-fn color_cbrt(x: f32, noiseTex: texture_3d<f32>) -> f32 {
-  return sign(x) * pow(abs(x), 0.33333334);
-}
-
-fn color_rgb2oklab(c: vec3<f32>, noiseTex: texture_3d<f32>) -> vec3<f32> {
-  let lin = color_linearize(c, noiseTex);
-  let l = dot(vec3<f32>(0.41222146, 0.53633255, 0.051445995), lin);
-  let l_ = color_cbrt(l, noiseTex);
-  let m = dot(vec3<f32>(0.2119035, 0.6806995, 0.10739696), lin);
-  let m_ = color_cbrt(m, noiseTex);
-  let s = dot(vec3<f32>(0.08830246, 0.28171885, 0.6299787), lin);
-  let s_ = color_cbrt(s, noiseTex);
-  let lms = vec3<f32>(l_, m_, s_);
-  return vec3<f32>(dot(vec3<f32>(0.21045426, 0.7936178, -0.004072047), lms), dot(vec3<f32>(1.9779985, -2.4285922, 0.4505937), lms), dot(vec3<f32>(0.025904037, 0.78277177, -0.80867577), lms));
-}
-
 fn color_linearToSrgbChannel(l: f32, noiseTex: texture_3d<f32>) -> f32 {
   return select(1.055 * pow(l, 0.41666666) - 0.055, l * 12.92, l <= 0.0031308);
 }
@@ -102,8 +78,7 @@ fn stone_warpAt(q: vec3<f32>, size: f32, strength: f32, noiseTex: texture_3d<f32
   return q + vec3<f32>(stone_gradientAt(q, size, noiseTex), stone_gradientAt(q + vec3<f32>(37.0, 0.0, 0.0), size, noiseTex), stone_gradientAt(q + vec3<f32>(0.0, 59.0, 0.0), size, noiseTex)) * strength;
 }
 
-fn stone_veinedMarble__spec1(p: vec3<f32>, q: vec3<f32>, foldSize: f32, foldDepth: f32, veinScale: f32, veinWidth: f32, sharpness: f32, crackShare: f32, facing: f32, clusterSize: f32, clusterLevel: f32, haloStrength: f32, fineStrength: f32, groundColor: vec3<f32>, cloudColor: vec3<f32>, veinColor: vec3<f32>, accentColor: vec3<f32>, noiseTex: texture_3d<f32>) -> vec3<f32> {
-  let groundLab = color_rgb2oklab(groundColor, noiseTex);
+fn stone_veinedMarble__spec1__lift1(p: vec3<f32>, q: vec3<f32>, foldSize: f32, foldDepth: f32, veinScale: f32, veinWidth: f32, sharpness: f32, crackShare: f32, facing: f32, clusterSize: f32, clusterLevel: f32, haloStrength: f32, fineStrength: f32, gsl_lift1: vec3<f32>, gsl_lift2: vec3<f32>, gsl_lift3: vec3<f32>, gsl_lift4: vec3<f32>, noiseTex: texture_3d<f32>) -> vec3<f32> {
   let folded = stone_warpAt(q, foldSize, foldDepth, noiseTex);
   let cloud = pattern_mask(stone_gradientAt(folded + vec3<f32>(19.0, 3.0, 47.0), veinScale * 1.5, noiseTex) + 0.5 * stone_gradientAt(folded + vec3<f32>(19.0, 3.0, 47.0), veinScale * 0.75, noiseTex), 0.15, 0.35, noiseTex);
   let zone = pattern_mask(stone_gradientAt(q + vec3<f32>(5.0, 101.0, 37.0), clusterSize, noiseTex), clusterLevel, 0.06, noiseTex);
@@ -126,9 +101,8 @@ fn stone_veinedMarble__spec1(p: vec3<f32>, q: vec3<f32>, foldSize: f32, foldDept
   let halfWidth = 0.5 * veinWidth * (0.2 + 1.3 * pattern_mask(along, -0.1, 0.5, noiseTex));
   let halo = haloStrength * zone * cracked * (1.0 - pattern_mask(wall, 2.5 * halfWidth, 1.5 * halfWidth, noiseTex));
   let grain = (fract(textureLoad(noiseTex, vec3<i32>(floor(floor(p / 0.35) + vec3<f32>(9.0, 0.0, 0.0))) & vec3<i32>(63), 0).rgb + textureLoad(noiseTex, vec3<i32>(floor((floor(p / 0.35) + vec3<f32>(9.0, 0.0, 0.0)) / 64.0)) & vec3<i32>(63), 0).rgb).x - 0.5) * 0.025 * (1.0 - pattern_mask(gsl_pw, 0.13125, 0.04375, noiseTex));
-  let ground = groundLab + (color_rgb2oklab(cloudColor, noiseTex) - groundLab) * clamp(0.5 * cloud + halo, 0.0, 1.0) + vec3<f32>(grain, 0.0, 0.0);
-  let veinLab = color_rgb2oklab(veinColor, noiseTex);
-  let tinted = veinLab + (color_rgb2oklab(accentColor, noiseTex) - veinLab) * pattern_mask(along, 0.3, 0.25, noiseTex);
+  let ground = gsl_lift1 + gsl_lift2 * clamp(0.5 * cloud + halo, 0.0, 1.0) + vec3<f32>(grain, 0.0, 0.0);
+  let tinted = gsl_lift3 + gsl_lift4 * pattern_mask(along, 0.3, 0.25, noiseTex);
   let vein = zone * cracked * (1.0 - pattern_mask(wall, halfWidth, max(halfWidth / sharpness, gsl_pw), noiseTex));
   let gsl_result_2 = noise_cellularF1F2PairLattice((jagged + vec3<f32>(31.0, 17.0, 5.0)) / (veinScale / 3.0), noiseTex);
   let farFine = gsl_result_2.v_4;
@@ -164,9 +138,7 @@ fn gsl_colorField(p: vec3<f32>, time: f32, gsl_colorIdx: u32, noiseTex: texture_
   if (gsl_colorIdx == 1u) {
     var gsl_simpleValue = vec3<f32>(0.94624364, 0.9462436, 0.94624346);
     if (gsl_simpleDetail > 0.0) {
-      let color_white = vec3<f32>(1.0, 1.0, 1.0);
-      let color_gray = vec3<f32>(0.5, 0.5, 0.5);
-      gsl_simpleValue = mix(gsl_simpleValue, stone_veinedMarble__spec1(p, p, 25.0, 10.0, 10.0, 0.4, 0.8, 0.45, -1.0, 30.0, -0.2, 0.25, 0.5, color_white, vec3<f32>(0.9, 0.9, 0.9), color_gray, color_gray, noiseTex), gsl_simpleDetail);
+      gsl_simpleValue = mix(gsl_simpleValue, stone_veinedMarble__spec1__lift1(p, p, 25.0, 10.0, 10.0, 0.4, 0.8, 0.45, -1.0, 30.0, -0.2, 0.25, 0.5, vec3<f32>(1.0, 0.00000000008095291, 0.000000037273907), vec3<f32>(-0.07657691, -0.0000000000061990252, -0.0000000028543208), vec3<f32>(0.5981807, 0.000000000048424487, 0.000000022296533), vec3<f32>(0.0, 0.0, 0.0), noiseTex), gsl_simpleDetail);
     }
     let marbleColor = gsl_simpleValue;
     return vec4<f32>(marbleColor, 1.0);

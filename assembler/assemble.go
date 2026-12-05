@@ -100,6 +100,7 @@ func defaultOptions() options {
 		parsePkg:              parser.ParsePackage,
 		enableSlotFold:        true,
 		enableDeadcodeRemoval: true,
+		parameterLift:         true,
 	}
 }
 
@@ -559,7 +560,7 @@ func optimizeProgram(prog *program.Program, o *options, srcMgr source.Manager) (
 			modifiedAny = true
 		}
 
-		// 3c. Opt-in: move what a function computes from its parameters alone
+		// 3c. Unless disabled: move what a function computes from its parameters alone
 		// to its callers, where the next inline and fold reduce it to a number
 		// wherever the arguments are constant
 		if o.parameterLift {

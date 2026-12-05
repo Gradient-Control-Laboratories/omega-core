@@ -28,20 +28,19 @@ fn builtin_intersectChamfer(a: f32, b: f32, offset: f32) -> f32 {
   return max(face, edge);
 }
 
-fn builtin_axis(p: vec3<f32>, center: vec3<f32>, direction: vec3<f32>) -> f32 {
+fn builtin_axis__lift1(p: vec3<f32>, center: vec3<f32>, gsl_lift1: vec3<f32>) -> f32 {
   let offset = p - center;
-  let unitDirection = normalize(direction);
-  let along = dot(offset, unitDirection);
-  let perp = offset - unitDirection * along;
+  let along = dot(offset, gsl_lift1);
+  let perp = offset - gsl_lift1 * along;
   return length(perp);
 }
 
-fn builtin_cylinder(p: vec3<f32>, center: vec3<f32>, direction: vec3<f32>, radius: f32) -> f32 {
-  return builtin_axis(p, center, direction) - radius;
+fn builtin_cylinder__lift1(p: vec3<f32>, center: vec3<f32>, radius: f32, gsl_lift1: vec3<f32>) -> f32 {
+  return builtin_axis__lift1(p, center, gsl_lift1) - radius;
 }
 
-fn builtin_cylinderZ(p: vec3<f32>, vector_dirZ: vec3<f32>, center: vec3<f32>, radius: f32) -> f32 {
-  return builtin_cylinder(p, center, vector_dirZ, radius);
+fn builtin_cylinderZ__lift1(p: vec3<f32>, center: vec3<f32>, radius: f32, gsl_lift1: vec3<f32>) -> f32 {
+  return builtin_cylinder__lift1(p, center, radius, gsl_lift1);
 }
 
 fn builtin_unionChamfer(a: f32, b: f32, offset: f32) -> f32 {
@@ -128,7 +127,7 @@ fn gears_gearProfile(p: vec3<f32>, numTeeth: f32, moduleVal: f32, pressureAngle:
   return profile;
 }
 
-fn gears_gear(p: vec3<f32>, vector_zero: vec3<f32>, vector_dirZ: vec3<f32>, numTeeth: f32, moduleVal: f32, pressureAngle: f32, rotOffset: f32, thickness: f32, helixAngle: f32, standoffDiameter: f32, standoffHeight: f32, standoffChamfer: f32, boreDiameter: f32, dedendumClearance: f32, kSmall: f32) -> f32 {
+fn gears_gear__lift1(p: vec3<f32>, vector_zero: vec3<f32>, numTeeth: f32, moduleVal: f32, pressureAngle: f32, rotOffset: f32, thickness: f32, helixAngle: f32, standoffDiameter: f32, standoffHeight: f32, standoffChamfer: f32, boreDiameter: f32, dedendumClearance: f32, kSmall: f32, gsl_lift1: vec3<f32>) -> f32 {
   let pitchRadius = numTeeth / 2.0 * moduleVal;
   let twistRate = tan(helixAngle) / pitchRadius;
   let twistAngle = p.z * twistRate;
@@ -140,25 +139,25 @@ fn gears_gear(p: vec3<f32>, vector_zero: vec3<f32>, vector_dirZ: vec3<f32>, numT
   let slab = abs(p.z) - thickness / 2.0;
   let gearBody = builtin_intersectChamfer(profile, slab, kSmall);
   let standoffRadius = standoffDiameter / 2.0;
-  let standoffCyl = builtin_cylinderZ(p, vector_dirZ, vector_zero, standoffRadius);
+  let standoffCyl = builtin_cylinderZ__lift1(p, vector_zero, standoffRadius, gsl_lift1);
   let standoffSlabZ = builtin_intersectChamfer(-p.z, p.z - standoffHeight, kSmall);
   let standoffSolid = builtin_intersectChamfer(standoffCyl, standoffSlabZ, kSmall);
   let withStandoff = builtin_unionChamfer(gearBody, standoffSolid, standoffChamfer);
   let boreRadius = boreDiameter / 2.0;
-  let bore = builtin_cylinderZ(p, vector_dirZ, vector_zero, boreRadius);
+  let bore = builtin_cylinderZ__lift1(p, vector_zero, boreRadius, gsl_lift1);
   let form = builtin_differenceChamfer(withStandoff, bore, kSmall);
   return form;
 }
 
-fn gears_gearPair(p: vec3<f32>, vector_zero: vec3<f32>, vector_dirZ: vec3<f32>, numTeeth1: f32, numTeeth2: f32, moduleVal: f32, pressureAngle: f32, thickness: f32, helixAngle: f32, standoffDiam1: f32, standoffDiam2: f32, standoffHeight: f32, standoffChamfer: f32, boreDiam1: f32, boreDiam2: f32, dedendumClearance: f32, kSmall: f32, phase: f32) -> gsl_struct {
+fn gears_gearPair__lift1(p: vec3<f32>, vector_zero: vec3<f32>, numTeeth1: f32, numTeeth2: f32, moduleVal: f32, pressureAngle: f32, thickness: f32, helixAngle: f32, standoffDiam1: f32, standoffDiam2: f32, standoffHeight: f32, standoffChamfer: f32, boreDiam1: f32, boreDiam2: f32, dedendumClearance: f32, kSmall: f32, phase: f32, gsl_lift1: vec3<f32>) -> gsl_struct {
   let pitchR1 = numTeeth1 / 2.0 * moduleVal;
   let pitchAng1 = 3.1415927 / numTeeth1;
   let rot1 = pitchAng1 * 0.5 + pitchAng1 * phase * 2.0;
-  let g1 = gears_gear(vec3<f32>(p.x + pitchR1, p.y, p.z), vector_zero, vector_dirZ, numTeeth1, moduleVal, pressureAngle, rot1, thickness, helixAngle, standoffDiam1, standoffHeight, standoffChamfer, boreDiam1, dedendumClearance, kSmall);
+  let g1 = gears_gear__lift1(vec3<f32>(p.x + pitchR1, p.y, p.z), vector_zero, numTeeth1, moduleVal, pressureAngle, rot1, thickness, helixAngle, standoffDiam1, standoffHeight, standoffChamfer, boreDiam1, dedendumClearance, kSmall, gsl_lift1);
   let pitchR2 = numTeeth2 / 2.0 * moduleVal;
   let pitchAng2 = 3.1415927 / numTeeth2;
   let rot2 = -pitchAng2 * 0.5 + pitchAng2 * phase * 2.0;
-  let g2 = gears_gear(vec3<f32>(-p.x + pitchR2, p.y, p.z), vector_zero, vector_dirZ, numTeeth2, moduleVal, pressureAngle, rot2, thickness, helixAngle, standoffDiam2, standoffHeight, standoffChamfer, boreDiam2, dedendumClearance, kSmall);
+  let g2 = gears_gear__lift1(vec3<f32>(-p.x + pitchR2, p.y, p.z), vector_zero, numTeeth2, moduleVal, pressureAngle, rot2, thickness, helixAngle, standoffDiam2, standoffHeight, standoffChamfer, boreDiam2, dedendumClearance, kSmall, gsl_lift1);
   var gsl_result : gsl_struct;
   gsl_result.v_1 = g1;
   gsl_result.v_2 = g2;
@@ -176,12 +175,11 @@ fn sdShape(p: vec3<f32>, time: f32, gsl_param_5_28: f32, gsl_param_6_28: f32, gs
   let gsl_partBox = gsl_boxDistance(p, gsl_partLo, gsl_partHi);
   var gsl_part = gsl_partBox;
   let vector_zero = vec3<f32>(0.0, 0.0, 0.0);
-  let vector_dirZ = vec3<f32>(0.0, 0.0, 1.0);
   let numTeeth2 = gsl_param_6_28;
   let pressureAngle = gsl_param_8_34;
   let helixAngle = gsl_param_12_32;
   let animate = gsl_floored(time, 1.0);
-  let gsl_result = gears_gearPair(p, vector_zero, vector_dirZ, numTeeth1, numTeeth2, moduleVal, pressureAngle, 3.5, helixAngle, 3.0, 4.0, 2.5, 0.1, 1.2, 1.6, 0.25, 0.025, animate);
+  let gsl_result = gears_gearPair__lift1(p, vector_zero, numTeeth1, numTeeth2, moduleVal, pressureAngle, 3.5, helixAngle, 3.0, 4.0, 2.5, 0.1, 1.2, 1.6, 0.25, 0.025, animate, vec3<f32>(0.0, 0.0, 1.0));
   let gsl_part_g1 = gsl_result.v_1;
   if (gsl_vanishView.w <= 0.0 || gsl_partBox <= gsl_vanishView.w) {
     let gsl_partVanish = gsl_vanish(gsl_partLo, gsl_partHi);

@@ -12,15 +12,14 @@ fn builtin_gcl_closure_intersectRound(fields: vec3<f32>) -> f32 {
   return builtin_intersectRound(fields, 0.0);
 }
 
-fn builtin_gcl_closure_boxCentered(p: vec3<f32>, center: vec3<f32>, size: vec3<f32>) -> f32 {
-  let halfSize = size * 0.5;
-  let d = abs(p - center) - halfSize;
+fn builtin_gcl_closure_boxCentered__lift1(p: vec3<f32>, center: vec3<f32>, gsl_lift1: vec3<f32>) -> f32 {
+  let d = abs(p - center) - gsl_lift1;
   let solid = builtin_gcl_closure_intersectRound(vec3<f32>(d.x, d.y, d.z));
   return solid;
 }
 
-fn builtin_boxCentered(p: vec3<f32>, center: vec3<f32>, size: vec3<f32>) -> f32 {
-  return builtin_gcl_closure_boxCentered(p, center, size);
+fn builtin_boxCentered__lift1(p: vec3<f32>, center: vec3<f32>, gsl_lift1: vec3<f32>) -> f32 {
+  return builtin_gcl_closure_boxCentered__lift1(p, center, gsl_lift1);
 }
 
 fn builtin_linearMap(gsl_var_value: f32, inMin: f32, inMax: f32, outMin: f32, outMax: f32) -> f32 {
@@ -47,18 +46,16 @@ fn tpms_sum3(v: vec3<f32>) -> f32 {
   return v.x + v.y + v.z;
 }
 
-fn tpms_gyroid(p: vec3<f32>, period: vec3<f32>, drop: vec3<f32>) -> f32 {
-  let freq = 6.2831855 / period;
-  let xyz = p * freq;
+fn tpms_gyroid__lift1(p: vec3<f32>, drop: vec3<f32>, gsl_lift1: vec3<f32>, gsl_lift2: f32) -> f32 {
+  let xyz = p * gsl_lift1;
   let yzx = vec3<f32>(xyz.y, xyz.z, xyz.x);
   let terms = drop * sin(xyz) * cos(yzx);
-  return tpms_sum3(terms) * tpms_sum3(period) / 18.0;
+  return tpms_sum3(terms) * gsl_lift2 / 18.0;
 }
 
-fn tpms_diamond(p: vec3<f32>, period: vec3<f32>, drop: vec3<f32>, gyroidBlend: f32) -> f32 {
+fn tpms_diamond__lift1(p: vec3<f32>, drop: vec3<f32>, gyroidBlend: f32, gsl_lift1: vec3<f32>, gsl_lift2: f32) -> f32 {
   let blendFactor = 1.0 - gyroidBlend;
-  let freq = 6.2831855 / period;
-  let xyz = p * freq;
+  let xyz = p * gsl_lift1;
   let sinXyz = sin(xyz);
   let term1 = blendFactor * sinXyz.x * sinXyz.y * sinXyz.z;
   let yzx = vec3<f32>(xyz.y, xyz.z, xyz.x);
@@ -66,11 +63,11 @@ fn tpms_diamond(p: vec3<f32>, period: vec3<f32>, drop: vec3<f32>, gyroidBlend: f
   let cosZxy = vec3<f32>(cosYzx.y, cosYzx.z, cosYzx.x);
   let gsl_var_mix = cosZxy * blendFactor + gyroidBlend;
   let term2 = tpms_sum3(drop * sinXyz * cosYzx * gsl_var_mix);
-  return (term1 + term2) * tpms_sum3(period) / 33.941124;
+  return (term1 + term2) * gsl_lift2 / 33.941124;
 }
 
-fn specimen(p: vec3<f32>, field: f32, ox: f32, oy: f32) -> f32 {
-  return max(field, builtin_boxCentered(p, vec3<f32>(ox, oy, 0.0), vec3<f32>(28.0, 28.0, 28.0)));
+fn specimen__lift1(p: vec3<f32>, field: f32, ox: f32, oy: f32, gsl_lift1: vec3<f32>) -> f32 {
+  return max(field, builtin_boxCentered__lift1(p, vec3<f32>(ox, oy, 0.0), gsl_lift1));
 }
 
 fn sdShape(p: vec3<f32>, time: f32) -> gsl_shape {
@@ -82,7 +79,7 @@ fn sdShape(p: vec3<f32>, time: f32) -> gsl_shape {
   if (gsl_vanishView.w <= 0.0 || gsl_partBox <= gsl_vanishView.w) {
     let gsl_partVanish = gsl_vanish(gsl_partLo, gsl_partHi);
     gsl_part = 1e10;
-    if (gsl_partVanish.x > 0.0) { gsl_part = specimen(p, tpms_gyroid(p, vec3<f32>(22.0, 22.0, 22.0), vec3<f32>(1.0, 1.0, 1.0)), -102.0, 36.0) + gsl_partVanish.y; }
+    if (gsl_partVanish.x > 0.0) { gsl_part = specimen__lift1(p, tpms_gyroid__lift1(p, vec3<f32>(1.0, 1.0, 1.0), vec3<f32>(0.28559932, 0.28559932, 0.28559932), 66.0), -102.0, 36.0, vec3<f32>(14.0, 14.0, 14.0)) + gsl_partVanish.y; }
     if (abs(gsl_part) < gsl_partNear.x) { gsl_partNear = vec3<f32>(abs(gsl_part), gsl_partVanish.zw); }
   }
   let gyr = gsl_part;
@@ -94,7 +91,7 @@ fn sdShape(p: vec3<f32>, time: f32) -> gsl_shape {
   if (gsl_vanishView.w <= 0.0 || gsl_partBox_2 <= gsl_vanishView.w) {
     let gsl_partVanish_2 = gsl_vanish(gsl_partLo_2, gsl_partHi_2);
     gsl_part_2 = 1e10;
-    if (gsl_partVanish_2.x > 0.0) { gsl_part_2 = specimen(p, tpms_sum3(vec3<f32>(1.0, 1.0, 1.0) * cos(vec3<f32>(gsl_tmp_1.y, gsl_tmp_1.z, gsl_tmp_1.x)) * (sin(gsl_tmp_1) * 0.0 - 1.0)) * 66.0 / 36.0, -68.0, 36.0) + gsl_partVanish_2.y; }
+    if (gsl_partVanish_2.x > 0.0) { gsl_part_2 = specimen__lift1(p, tpms_sum3(vec3<f32>(1.0, 1.0, 1.0) * cos(vec3<f32>(gsl_tmp_1.y, gsl_tmp_1.z, gsl_tmp_1.x)) * (sin(gsl_tmp_1) * 0.0 - 1.0)) * 66.0 / 36.0, -68.0, 36.0, vec3<f32>(14.0, 14.0, 14.0)) + gsl_partVanish_2.y; }
     if (abs(gsl_part_2) < gsl_partNear.x) { gsl_partNear = vec3<f32>(abs(gsl_part_2), gsl_partVanish_2.zw); }
   }
   let sch = gsl_part_2;
@@ -105,7 +102,7 @@ fn sdShape(p: vec3<f32>, time: f32) -> gsl_shape {
   if (gsl_vanishView.w <= 0.0 || gsl_partBox_3 <= gsl_vanishView.w) {
     let gsl_partVanish_3 = gsl_vanish(gsl_partLo_3, gsl_partHi_3);
     gsl_part_3 = 1e10;
-    if (gsl_partVanish_3.x > 0.0) { gsl_part_3 = specimen(p, tpms_diamond(p, vec3<f32>(22.0, 22.0, 22.0), vec3<f32>(1.0, 1.0, 1.0), 0.0), -34.0, 36.0) + gsl_partVanish_3.y; }
+    if (gsl_partVanish_3.x > 0.0) { gsl_part_3 = specimen__lift1(p, tpms_diamond__lift1(p, vec3<f32>(1.0, 1.0, 1.0), 0.0, vec3<f32>(0.28559932, 0.28559932, 0.28559932), 66.0), -34.0, 36.0, vec3<f32>(14.0, 14.0, 14.0)) + gsl_partVanish_3.y; }
     if (abs(gsl_part_3) < gsl_partNear.x) { gsl_partNear = vec3<f32>(abs(gsl_part_3), gsl_partVanish_3.zw); }
   }
   let dia = gsl_part_3;
@@ -118,7 +115,7 @@ fn sdShape(p: vec3<f32>, time: f32) -> gsl_shape {
   if (gsl_vanishView.w <= 0.0 || gsl_partBox_4 <= gsl_vanishView.w) {
     let gsl_partVanish_4 = gsl_vanish(gsl_partLo_4, gsl_partHi_4);
     gsl_part_4 = 1e10;
-    if (gsl_partVanish_4.x > 0.0) { gsl_part_4 = specimen(p, (tpms_sum3(vec3<f32>(1.0, 1.0, 1.0) * sin(vec3<f32>(gsl_tmp_2.z, gsl_tmp_2.x, gsl_tmp_2.y)) * cos(vec3<f32>(gsl_tmp_2.y, gsl_tmp_2.z, gsl_tmp_2.x)) * (sin(gsl_tmp_2 * 2.0) * 1.0 + 0.0)) - 1.0 * tpms_sum3(gsl_tmp_3 * vec3<f32>(gsl_tmp_3.y, gsl_tmp_3.z, gsl_tmp_3.x))) * 66.0 / 72.0, 0.0, 36.0) + gsl_partVanish_4.y; }
+    if (gsl_partVanish_4.x > 0.0) { gsl_part_4 = specimen__lift1(p, (tpms_sum3(vec3<f32>(1.0, 1.0, 1.0) * sin(vec3<f32>(gsl_tmp_2.z, gsl_tmp_2.x, gsl_tmp_2.y)) * cos(vec3<f32>(gsl_tmp_2.y, gsl_tmp_2.z, gsl_tmp_2.x)) * (sin(gsl_tmp_2 * 2.0) * 1.0 + 0.0)) - 1.0 * tpms_sum3(gsl_tmp_3 * vec3<f32>(gsl_tmp_3.y, gsl_tmp_3.z, gsl_tmp_3.x))) * 66.0 / 72.0, 0.0, 36.0, vec3<f32>(14.0, 14.0, 14.0)) + gsl_partVanish_4.y; }
     if (abs(gsl_part_4) < gsl_partNear.x) { gsl_partNear = vec3<f32>(abs(gsl_part_4), gsl_partVanish_4.zw); }
   }
   let lid = gsl_part_4;
@@ -130,7 +127,7 @@ fn sdShape(p: vec3<f32>, time: f32) -> gsl_shape {
   if (gsl_vanishView.w <= 0.0 || gsl_partBox_5 <= gsl_vanishView.w) {
     let gsl_partVanish_5 = gsl_vanish(gsl_partLo_5, gsl_partHi_5);
     gsl_part_5 = 1e10;
-    if (gsl_partVanish_5.x > 0.0) { gsl_part_5 = specimen(p, (-tpms_sum3(gsl_tmp_4) - 1.3333334 * gsl_tmp_4.x * gsl_tmp_4.y * gsl_tmp_4.z) * 66.0 / 52.0, 34.0, 36.0) + gsl_partVanish_5.y; }
+    if (gsl_partVanish_5.x > 0.0) { gsl_part_5 = specimen__lift1(p, (-tpms_sum3(gsl_tmp_4) - 1.3333334 * gsl_tmp_4.x * gsl_tmp_4.y * gsl_tmp_4.z) * 66.0 / 52.0, 34.0, 36.0, vec3<f32>(14.0, 14.0, 14.0)) + gsl_partVanish_5.y; }
     if (abs(gsl_part_5) < gsl_partNear.x) { gsl_partNear = vec3<f32>(abs(gsl_part_5), gsl_partVanish_5.zw); }
   }
   let neo = gsl_part_5;
@@ -142,7 +139,7 @@ fn sdShape(p: vec3<f32>, time: f32) -> gsl_shape {
   if (gsl_vanishView.w <= 0.0 || gsl_partBox_6 <= gsl_vanishView.w) {
     let gsl_partVanish_6 = gsl_vanish(gsl_partLo_6, gsl_partHi_6);
     gsl_part_6 = 1e10;
-    if (gsl_partVanish_6.x > 0.0) { gsl_part_6 = specimen(p, (2.0 * tpms_sum3(vec3<f32>(1.0, 1.0, 1.0) * cos(gsl_tmp_5) * cos(vec3<f32>(gsl_tmp_5.y, gsl_tmp_5.z, gsl_tmp_5.x))) - tpms_sum3(cos(gsl_tmp_5 * 2.0))) * 66.0 / 48.0, 68.0, 36.0) + gsl_partVanish_6.y; }
+    if (gsl_partVanish_6.x > 0.0) { gsl_part_6 = specimen__lift1(p, (2.0 * tpms_sum3(vec3<f32>(1.0, 1.0, 1.0) * cos(gsl_tmp_5) * cos(vec3<f32>(gsl_tmp_5.y, gsl_tmp_5.z, gsl_tmp_5.x))) - tpms_sum3(cos(gsl_tmp_5 * 2.0))) * 66.0 / 48.0, 68.0, 36.0, vec3<f32>(14.0, 14.0, 14.0)) + gsl_partVanish_6.y; }
     if (abs(gsl_part_6) < gsl_partNear.x) { gsl_partNear = vec3<f32>(abs(gsl_part_6), gsl_partVanish_6.zw); }
   }
   let wp = gsl_part_6;
@@ -156,7 +153,7 @@ fn sdShape(p: vec3<f32>, time: f32) -> gsl_shape {
   if (gsl_vanishView.w <= 0.0 || gsl_partBox_7 <= gsl_vanishView.w) {
     let gsl_partVanish_7 = gsl_vanish(gsl_partLo_7, gsl_partHi_7);
     gsl_part_7 = 1e10;
-    if (gsl_partVanish_7.x > 0.0) { gsl_part_7 = specimen(p, (-1.0 * tpms_sum3(gsl_tmp_7 * cos(vec3<f32>(gsl_tmp_6.y, gsl_tmp_6.z, gsl_tmp_6.x)) * sin(vec3<f32>(gsl_tmp_6.z, gsl_tmp_6.x, gsl_tmp_6.y))) + 0.5 * tpms_sum3(gsl_tmp_7 * gsl_tmp_8) + 0.25 * tpms_sum3(gsl_tmp_8)) * 66.0 / 36.0, 102.0, 36.0) + gsl_partVanish_7.y; }
+    if (gsl_partVanish_7.x > 0.0) { gsl_part_7 = specimen__lift1(p, (-1.0 * tpms_sum3(gsl_tmp_7 * cos(vec3<f32>(gsl_tmp_6.y, gsl_tmp_6.z, gsl_tmp_6.x)) * sin(vec3<f32>(gsl_tmp_6.z, gsl_tmp_6.x, gsl_tmp_6.y))) + 0.5 * tpms_sum3(gsl_tmp_7 * gsl_tmp_8) + 0.25 * tpms_sum3(gsl_tmp_8)) * 66.0 / 36.0, 102.0, 36.0, vec3<f32>(14.0, 14.0, 14.0)) + gsl_partVanish_7.y; }
     if (abs(gsl_part_7) < gsl_partNear.x) { gsl_partNear = vec3<f32>(abs(gsl_part_7), gsl_partVanish_7.zw); }
   }
   let spl = gsl_part_7;
@@ -164,11 +161,11 @@ fn sdShape(p: vec3<f32>, time: f32) -> gsl_shape {
   let gsl_partHi_8 = vec3<f32>(-37.0, 14.0, 14.0);
   let gsl_partBox_8 = gsl_boxDistance(p, gsl_partLo_8, gsl_partHi_8);
   var gsl_part_8 = gsl_partBox_8;
-  let gf = tpms_gyroid(p, vec3<f32>(22.0, 22.0, 22.0), vec3<f32>(1.0, 1.0, 1.0));
+  let gf = tpms_gyroid__lift1(p, vec3<f32>(1.0, 1.0, 1.0), vec3<f32>(0.28559932, 0.28559932, 0.28559932), 66.0);
   if (gsl_vanishView.w <= 0.0 || gsl_partBox_8 <= gsl_vanishView.w) {
     let gsl_partVanish_8 = gsl_vanish(gsl_partLo_8, gsl_partHi_8);
     gsl_part_8 = 1e10;
-    if (gsl_partVanish_8.x > 0.0) { gsl_part_8 = specimen(p, lattice_solidify(gf, 0.0), -51.0, 0.0) + gsl_partVanish_8.y; }
+    if (gsl_partVanish_8.x > 0.0) { gsl_part_8 = specimen__lift1(p, lattice_solidify(gf, 0.0), -51.0, 0.0, vec3<f32>(14.0, 14.0, 14.0)) + gsl_partVanish_8.y; }
     if (abs(gsl_part_8) < gsl_partNear.x) { gsl_partNear = vec3<f32>(abs(gsl_part_8), gsl_partVanish_8.zw); }
   }
   let vThick = gsl_part_8;
@@ -179,7 +176,7 @@ fn sdShape(p: vec3<f32>, time: f32) -> gsl_shape {
   if (gsl_vanishView.w <= 0.0 || gsl_partBox_9 <= gsl_vanishView.w) {
     let gsl_partVanish_9 = gsl_vanish(gsl_partLo_9, gsl_partHi_9);
     gsl_part_9 = 1e10;
-    if (gsl_partVanish_9.x > 0.0) { gsl_part_9 = specimen(p, lattice_solidify_2(gf, 0.0, 1.4), -17.0, 0.0) + gsl_partVanish_9.y; }
+    if (gsl_partVanish_9.x > 0.0) { gsl_part_9 = specimen__lift1(p, lattice_solidify_2(gf, 0.0, 1.4), -17.0, 0.0, vec3<f32>(14.0, 14.0, 14.0)) + gsl_partVanish_9.y; }
     if (abs(gsl_part_9) < gsl_partNear.x) { gsl_partNear = vec3<f32>(abs(gsl_part_9), gsl_partVanish_9.zw); }
   }
   let vThin = gsl_part_9;
@@ -190,7 +187,7 @@ fn sdShape(p: vec3<f32>, time: f32) -> gsl_shape {
   if (gsl_vanishView.w <= 0.0 || gsl_partBox_10 <= gsl_vanishView.w) {
     let gsl_partVanish_10 = gsl_vanish(gsl_partLo_10, gsl_partHi_10);
     gsl_part_10 = 1e10;
-    if (gsl_partVanish_10.x > 0.0) { gsl_part_10 = specimen(p, lattice_solidify(-gf, 0.0), 17.0, 0.0) + gsl_partVanish_10.y; }
+    if (gsl_partVanish_10.x > 0.0) { gsl_part_10 = specimen__lift1(p, lattice_solidify(-gf, 0.0), 17.0, 0.0, vec3<f32>(14.0, 14.0, 14.0)) + gsl_partVanish_10.y; }
     if (abs(gsl_part_10) < gsl_partNear.x) { gsl_partNear = vec3<f32>(abs(gsl_part_10), gsl_partVanish_10.zw); }
   }
   let vInverse = gsl_part_10;
@@ -201,7 +198,7 @@ fn sdShape(p: vec3<f32>, time: f32) -> gsl_shape {
   if (gsl_vanishView.w <= 0.0 || gsl_partBox_11 <= gsl_vanishView.w) {
     let gsl_partVanish_11 = gsl_vanish(gsl_partLo_11, gsl_partHi_11);
     gsl_part_11 = 1e10;
-    if (gsl_partVanish_11.x > 0.0) { gsl_part_11 = specimen(p, -lattice_solidify_2(gf, 0.0, 1.4), 51.0, 0.0) + gsl_partVanish_11.y; }
+    if (gsl_partVanish_11.x > 0.0) { gsl_part_11 = specimen__lift1(p, -lattice_solidify_2(gf, 0.0, 1.4), 51.0, 0.0, vec3<f32>(14.0, 14.0, 14.0)) + gsl_partVanish_11.y; }
     if (abs(gsl_part_11) < gsl_partNear.x) { gsl_partNear = vec3<f32>(abs(gsl_part_11), gsl_partVanish_11.zw); }
   }
   let vThinInv = gsl_part_11;
@@ -213,7 +210,7 @@ fn sdShape(p: vec3<f32>, time: f32) -> gsl_shape {
   if (gsl_vanishView.w <= 0.0 || gsl_partBox_12 <= gsl_vanishView.w) {
     let gsl_partVanish_12 = gsl_vanish(gsl_partLo_12, gsl_partHi_12);
     gsl_part_12 = 1e10;
-    if (gsl_partVanish_12.x > 0.0) { gsl_part_12 = max(tpms_diamond(p, vec3<f32>(22.0, 22.0, 22.0), vec3<f32>(1.0, 1.0, 1.0), gyrToDia), builtin_gcl_closure_boxCentered(p, vec3<f32>(0.0, -36.0, 0.0), vec3<f32>(238.0, 28.0, 28.0))) + gsl_partVanish_12.y; }
+    if (gsl_partVanish_12.x > 0.0) { gsl_part_12 = max(tpms_diamond__lift1(p, vec3<f32>(1.0, 1.0, 1.0), gyrToDia, vec3<f32>(0.28559932, 0.28559932, 0.28559932), 66.0), builtin_gcl_closure_boxCentered__lift1(p, vec3<f32>(0.0, -36.0, 0.0), vec3<f32>(119.0, 14.0, 14.0))) + gsl_partVanish_12.y; }
     if (abs(gsl_part_12) < gsl_partNear.x) { gsl_partNear = vec3<f32>(abs(gsl_part_12), gsl_partVanish_12.zw); }
   }
   let morph = gsl_part_12;

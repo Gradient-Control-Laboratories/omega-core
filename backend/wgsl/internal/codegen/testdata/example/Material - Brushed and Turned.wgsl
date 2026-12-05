@@ -16,18 +16,16 @@ fn builtin_gcl_closure_intersectRound(fields: vec3<f32>) -> f32 {
   return builtin_intersectRound(fields, 0.0);
 }
 
-fn builtin_gcl_closure_boxCentered(p: vec3<f32>, center: vec3<f32>, size: vec3<f32>) -> f32 {
-  let halfSize = size * 0.5;
-  let d = abs(p - center) - halfSize;
+fn builtin_gcl_closure_boxCentered__lift1(p: vec3<f32>, center: vec3<f32>, gsl_lift1: vec3<f32>) -> f32 {
+  let d = abs(p - center) - gsl_lift1;
   let solid = builtin_gcl_closure_intersectRound(vec3<f32>(d.x, d.y, d.z));
   return solid;
 }
 
-fn builtin_axis(p: vec3<f32>, center: vec3<f32>, direction: vec3<f32>) -> f32 {
+fn builtin_axis__lift1(p: vec3<f32>, center: vec3<f32>, gsl_lift1: vec3<f32>) -> f32 {
   let offset = p - center;
-  let unitDirection = normalize(direction);
-  let along = dot(offset, unitDirection);
-  let perp = offset - unitDirection * along;
+  let along = dot(offset, gsl_lift1);
+  let perp = offset - gsl_lift1 * along;
   return length(perp);
 }
 
@@ -44,11 +42,11 @@ fn sdShape(p: vec3<f32>, time: f32, gsl_param_11_27: f32) -> gsl_shape {
   if (gsl_vanishView.w <= 0.0 || gsl_partBox <= gsl_vanishView.w) {
     let gsl_partVanish = gsl_vanish(gsl_partLo, gsl_partHi);
     gsl_part = 1e10;
-    if (gsl_partVanish.x > 0.0) { gsl_part = builtin_gcl_closure_boxCentered(p, vec3<f32>(-40.0, 0.0, 0.0) * 0.5, abs(vec3<f32>(30.0, 20.0, 4.0))) + gsl_partVanish.y; }
+    if (gsl_partVanish.x > 0.0) { gsl_part = builtin_gcl_closure_boxCentered__lift1(p, vec3<f32>(-20.0, 0.0, 0.0), vec3<f32>(15.0, 10.0, 2.0)) + gsl_partVanish.y; }
     if (abs(gsl_part) < gsl_partNear.x) { gsl_partNear = vec3<f32>(abs(gsl_part), gsl_partVanish.zw); }
   }
   let plate = gsl_part;
-  let bar = max(builtin_axis(p, vec3<f32>(15.0, 0.0, 0.0), vec3<f32>(0.0, 0.0, 1.0)) - 10.0, max(p.z - 12.0, -p.z - 12.0));
+  let bar = max(builtin_axis__lift1(p, vec3<f32>(15.0, 0.0, 0.0), vec3<f32>(0.0, 0.0, 1.0)) - 10.0, max(p.z - 12.0, -p.z - 12.0));
   let plain = builtin_sphere(p - vec3<f32>(-20.0, 25.0, 0.0), 8.0);
   let gsl_s1 = gsl_shape(plate, 1u);
   let gsl_s2 = gsl_shape(bar, 2u);

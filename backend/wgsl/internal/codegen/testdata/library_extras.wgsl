@@ -3,11 +3,10 @@ fn builtin_torus(p: vec3<f32>, majorRadius: f32, minorRadius: f32) -> f32 {
   return length(vec2<f32>(radial, p.z)) - minorRadius;
 }
 
-fn builtin_lineSegment(p: vec3<f32>, pointA: vec3<f32>, pointB: vec3<f32>) -> f32 {
+fn builtin_lineSegment__lift1(p: vec3<f32>, pointA: vec3<f32>, gsl_lift1: vec3<f32>, gsl_lift2: f32) -> f32 {
   let pa = p - pointA;
-  let ba = pointB - pointA;
-  let h = clamp(dot(pa, ba) / dot(ba, ba), 0.0, 1.0);
-  return length(pa - ba * h);
+  let h = clamp(dot(pa, gsl_lift1) / gsl_lift2, 0.0, 1.0);
+  return length(pa - gsl_lift1 * h);
 }
 
 fn builtin_shell(d: f32, thickness: f32) -> f32 {
@@ -22,8 +21,8 @@ fn builtin_twoBodyField(d1: f32, d2: f32) -> f32 {
   return (d1 - d2) / (d1 + d2);
 }
 
-fn builtin_mixAngle(a: f32, b: f32, angle: f32) -> f32 {
-  return a * cos(angle) + b * sin(angle);
+fn builtin_mixAngle__lift1(a: f32, b: f32, gsl_lift1: f32, gsl_lift2: f32) -> f32 {
+  return a * gsl_lift1 + b * gsl_lift2;
 }
 
 fn builtin_intersectSharp_2(fields: vec2<f32>) -> f32 {
@@ -56,6 +55,10 @@ fn gsl_remap(p: vec3<f32>) -> f32 {
   return t;
 }
 
+fn builtin_boxCentered__lift1(p: vec3<f32>, center: vec3<f32>, gsl_lift1: vec3<f32>) -> f32 {
+  return builtin_gcl_closure_boxCentered__lift1(p, center, gsl_lift1);
+}
+
 fn builtin_intersectSharp(fields: vec3<f32>) -> f32 {
   return max(max(fields.x, fields.y), fields.z);
 }
@@ -70,19 +73,15 @@ fn builtin_gcl_closure_intersectRound(fields: vec3<f32>) -> f32 {
   return builtin_intersectRound(fields, 0.0);
 }
 
-fn builtin_gcl_closure_boxCentered(p: vec3<f32>, center: vec3<f32>, size: vec3<f32>) -> f32 {
-  let halfSize = size * 0.5;
-  let d = abs(p - center) - halfSize;
+fn builtin_gcl_closure_boxCentered__lift1(p: vec3<f32>, center: vec3<f32>, gsl_lift1: vec3<f32>) -> f32 {
+  let d = abs(p - center) - gsl_lift1;
   let solid = builtin_gcl_closure_intersectRound(vec3<f32>(d.x, d.y, d.z));
   return solid;
 }
 
-fn domain_rotateAxis(v: vec3<f32>, axisOrigin: vec3<f32>, axisDirection: vec3<f32>, angle: f32) -> vec3<f32> {
+fn domain_rotateAxis__lift1(v: vec3<f32>, axisOrigin: vec3<f32>, gsl_lift1: f32, gsl_lift2: vec3<f32>, gsl_lift3: f32, gsl_lift4: f32) -> vec3<f32> {
   let rel = v - axisOrigin;
-  let ca = cos(angle);
-  let kn = normalize(axisDirection);
-  let sa = sin(angle);
-  return axisOrigin + rel * ca + cross(kn, rel) * sa + kn * dot(kn, rel) * (1.0 - ca);
+  return axisOrigin + rel * gsl_lift1 + cross(gsl_lift2, rel) * gsl_lift3 + gsl_lift2 * dot(gsl_lift2, rel) * gsl_lift4;
 }
 
 fn sdShape(p: vec3<f32>, time: f32) -> gsl_shape {
@@ -95,7 +94,7 @@ fn sdShape(p: vec3<f32>, time: f32) -> gsl_shape {
   if (gsl_vanishView.w <= 0.0 || gsl_partBox <= gsl_vanishView.w) {
     let gsl_partVanish = gsl_vanish(gsl_partLo, gsl_partHi);
     gsl_part = 1e10;
-    if (gsl_partVanish.x > 0.0) { gsl_part = builtin_lineSegment(p, vec3<f32>(-10.0, 0.0, 0.0), vec3<f32>(10.0, 0.0, 0.0)) - 2.0 + gsl_partVanish.y; }
+    if (gsl_partVanish.x > 0.0) { gsl_part = builtin_lineSegment__lift1(p, vec3<f32>(-10.0, 0.0, 0.0), vec3<f32>(20.0, 0.0, 0.0), 400.0) - 2.0 + gsl_partVanish.y; }
     if (abs(gsl_part) < gsl_partNear.x) { gsl_partNear = vec3<f32>(abs(gsl_part), gsl_partVanish.zw); }
   }
   let seg = gsl_part;
@@ -121,13 +120,13 @@ fn sdShape(p: vec3<f32>, time: f32) -> gsl_shape {
     if (abs(gsl_part_3) < gsl_partNear.x) { gsl_partNear = vec3<f32>(abs(gsl_part_3), gsl_partVanish_3.zw); }
   }
   let hollowBias = gsl_part_3;
-  let cay = builtin_twoBodyField(length(p) - 8.0, builtin_gcl_closure_boxCentered(p, vec3<f32>(0.0, 0.0, 0.0), vec3<f32>(12.0, 12.0, 12.0)));
-  let pol = builtin_mixAngle(length(p) - 8.0, builtin_gcl_closure_boxCentered(p, vec3<f32>(0.0, 0.0, 0.0), vec3<f32>(12.0, 12.0, 12.0)), 0.6);
-  let rv = builtin_intersectRvachev(vec2<f32>(length(p) - 8.0, builtin_gcl_closure_boxCentered(p, vec3<f32>(0.0, 0.0, 0.0), vec3<f32>(12.0, 12.0, 12.0))), 1.0);
-  let ru = builtin_unionRvachev(vec2<f32>(length(p) - 8.0, builtin_gcl_closure_boxCentered(p, vec3<f32>(0.0, 0.0, 0.0), vec3<f32>(12.0, 12.0, 12.0))), 1.0);
-  let rd = builtin_differenceRvachev(length(p) - 8.0, builtin_gcl_closure_boxCentered(p, vec3<f32>(0.0, 0.0, 0.0), vec3<f32>(12.0, 12.0, 12.0)), 1.0);
-  let spun = gsl_remap(domain_rotateAxis(p, vec3<f32>(0.0, 0.0, 0.0), vec3<f32>(1.0, 1.0, 0.0), 0.5));
-  let cyl = builtin_gcl_closure_boxCentered(vec3<f32>(length(p.xy), atan2(p.y, p.x) * 40.0 / 6.2831855, p.z), vec3<f32>(0.0, 0.0, 0.0), vec3<f32>(3.0, 3.0, 3.0));
+  let cay = builtin_twoBodyField(length(p) - 8.0, builtin_gcl_closure_boxCentered__lift1(p, vec3<f32>(0.0, 0.0, 0.0), vec3<f32>(6.0, 6.0, 6.0)));
+  let pol = builtin_mixAngle__lift1(length(p) - 8.0, builtin_gcl_closure_boxCentered__lift1(p, vec3<f32>(0.0, 0.0, 0.0), vec3<f32>(6.0, 6.0, 6.0)), 0.8253356, 0.5646425);
+  let rv = builtin_intersectRvachev(vec2<f32>(length(p) - 8.0, builtin_gcl_closure_boxCentered__lift1(p, vec3<f32>(0.0, 0.0, 0.0), vec3<f32>(6.0, 6.0, 6.0))), 1.0);
+  let ru = builtin_unionRvachev(vec2<f32>(length(p) - 8.0, builtin_gcl_closure_boxCentered__lift1(p, vec3<f32>(0.0, 0.0, 0.0), vec3<f32>(6.0, 6.0, 6.0))), 1.0);
+  let rd = builtin_differenceRvachev(length(p) - 8.0, builtin_gcl_closure_boxCentered__lift1(p, vec3<f32>(0.0, 0.0, 0.0), vec3<f32>(6.0, 6.0, 6.0)), 1.0);
+  let spun = gsl_remap(domain_rotateAxis__lift1(p, vec3<f32>(0.0, 0.0, 0.0), 0.87758255, vec3<f32>(0.70710677, 0.70710677, 0.0), 0.47942555, 0.122417435));
+  let cyl = builtin_boxCentered__lift1(vec3<f32>(length(p.xy), atan2(p.y, p.x) * 40.0 / 6.2831855, p.z), vec3<f32>(0.0, 0.0, 0.0), vec3<f32>(1.5, 1.5, 1.5));
   let gsl_s1 = gsl_shape(min(min(min(t, seg), min(hollow, hollowBias)), min(min(cay, pol), min(min(rv, ru), min(rd, min(spun, cyl))))), 1u);
   return gsl_s1;
 }

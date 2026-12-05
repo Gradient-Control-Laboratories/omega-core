@@ -216,15 +216,16 @@ func WithConditionDerivatives() Option {
 	}
 }
 
-// WithParameterLift moves what a function computes from its parameters alone
-// out to its callers (internal/assembler/lift), so a catalog lookup or a
-// gear's constants, written inside a function that reads p, are folded where
-// the call's arguments are constant instead of evaluated at every point.
-// Experimental and off by default: the field is the same, the program that
-// computes it is not.
-func WithParameterLift() Option {
+// WithDisableParameterLift turns off the parameter lift (internal/assembler/lift),
+// which is on by default. The lift moves what a function computes from its
+// parameters alone out to its callers, so a catalog lookup or a gear's
+// constants, written inside a function that reads p, are folded where the
+// call's arguments are constant instead of evaluated at every point. The
+// field is the same either way; the program that computes it is not, and a
+// test of a program's shape may want the one written without it.
+func WithDisableParameterLift() Option {
 	return func(o *options) {
-		o.parameterLift = true
+		o.parameterLift = false
 	}
 }
 

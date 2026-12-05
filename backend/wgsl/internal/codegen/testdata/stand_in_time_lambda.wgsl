@@ -18,22 +18,6 @@ fn color_linearize(c: vec3<f32>) -> vec3<f32> {
   return vec3<f32>(color_srgbToLinearChannel(c.x), color_srgbToLinearChannel(c.y), color_srgbToLinearChannel(c.z));
 }
 
-fn color_cbrt(x: f32) -> f32 {
-  return sign(x) * pow(abs(x), 0.33333334);
-}
-
-fn color_rgb2oklab(c: vec3<f32>) -> vec3<f32> {
-  let lin = color_linearize(c);
-  let l = dot(vec3<f32>(0.41222146, 0.53633255, 0.051445995), lin);
-  let l_ = color_cbrt(l);
-  let m = dot(vec3<f32>(0.2119035, 0.6806995, 0.10739696), lin);
-  let m_ = color_cbrt(m);
-  let s = dot(vec3<f32>(0.08830246, 0.28171885, 0.6299787), lin);
-  let s_ = color_cbrt(s);
-  let lms = vec3<f32>(l_, m_, s_);
-  return vec3<f32>(dot(vec3<f32>(0.21045426, 0.7936178, -0.004072047), lms), dot(vec3<f32>(1.9779985, -2.4285922, 0.4505937), lms), dot(vec3<f32>(0.025904037, 0.78277177, -0.80867577), lms));
-}
-
 fn color_linearToSrgbChannel(l: f32) -> f32 {
   return select(1.055 * pow(l, 0.41666666) - 0.055, l * 12.92, l <= 0.0031308);
 }
@@ -54,10 +38,8 @@ fn color_oklab2rgb(c: vec3<f32>) -> vec3<f32> {
   return color_gammaEncode(lin);
 }
 
-fn color_mixOklab(a: vec3<f32>, b: vec3<f32>, t: f32) -> vec3<f32> {
-  let la = color_rgb2oklab(a);
-  let lb = color_rgb2oklab(b);
-  return color_oklab2rgb(la + (lb - la) * t);
+fn color_mixOklab__lift1(t: f32, gsl_lift1: vec3<f32>, gsl_lift2: vec3<f32>) -> vec3<f32> {
+  return color_oklab2rgb(gsl_lift1 + gsl_lift2 * t);
 }
 
 fn zzf_gsl_anon(time: f32, acc: f32, i: f32) -> f32 {
@@ -107,13 +89,11 @@ fn gsl_colorField(p: vec3<f32>, time: f32, gsl_colorIdx: u32) -> vec4<f32> {
   if (gsl_colorIdx == 2u) {
     var gsl_simpleValue = vec3<f32>(0.38857287, 0.38857284, 0.3885728);
     if (gsl_simpleDetail > 0.0) {
-      let color_white = vec3<f32>(1.0, 1.0, 1.0);
-      let color_black = vec3<f32>(0.0, 0.0, 0.0);
       let gsl_tmp_8 = pattern_squareWave(p.x, 20.0);
       let gsl_tmp_9 = pattern_squareWave(p.y, 20.0);
       let gsl_tmp_11 = gsl_tmp_8 + gsl_tmp_9 - 2.0 * gsl_tmp_8 * gsl_tmp_9;
       let gsl_tmp_10 = pattern_squareWave(p.z, 20.0);
-      gsl_simpleValue = mix(gsl_simpleValue, color_mixOklab(color_white, color_black, gsl_tmp_11 + gsl_tmp_10 - 2.0 * gsl_tmp_11 * gsl_tmp_10), gsl_simpleDetail);
+      gsl_simpleValue = mix(gsl_simpleValue, color_mixOklab__lift1(gsl_tmp_11 + gsl_tmp_10 - 2.0 * gsl_tmp_11 * gsl_tmp_10, vec3<f32>(1.0, 0.00000000008095291, 0.000000037273907), vec3<f32>(-1.0, -0.00000000008095291, -0.000000037273907)), gsl_simpleDetail);
     }
     return vec4<f32>(gsl_simpleValue, 1.0);
   }

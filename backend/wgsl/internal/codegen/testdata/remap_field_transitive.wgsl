@@ -21,14 +21,12 @@ fn builtin_unionSharp(fields: vec4<f32>) -> f32 {
   return min(min(min(fields.x, fields.y), fields.z), fields.w);
 }
 
-fn domain_rotateXY(v: vec3<f32>, angle: f32) -> vec3<f32> {
-  let ca = cos(angle);
-  let sa = sin(angle);
-  return vec3<f32>(v.x * ca + v.y * sa, -v.x * sa + v.y * ca, v.z);
+fn domain_rotateXY__lift1(v: vec3<f32>, gsl_lift1: f32, gsl_lift2: f32) -> vec3<f32> {
+  return vec3<f32>(v.x * gsl_lift1 + v.y * gsl_lift2, -v.x * gsl_lift2 + v.y * gsl_lift1, v.z);
 }
 
 fn sdShape(p: vec3<f32>, time: f32) -> gsl_shape {
-  let sides = vec4<f32>(gsl_remap_2(domain_rotateXY(p, -1.0471976)), gsl_remap_2(domain_rotateXY(p, -2.0943952)), gsl_remap_2(domain_rotateXY(p, 1.0471976)), gsl_remap_2(domain_rotateXY(p, 2.0943952)));
+  let sides = vec4<f32>(gsl_remap_2(domain_rotateXY__lift1(p, 0.5, -0.8660254)), gsl_remap_2(domain_rotateXY__lift1(p, -0.5, -0.8660254)), gsl_remap_2(domain_rotateXY__lift1(p, 0.5, 0.8660254)), gsl_remap_2(domain_rotateXY__lift1(p, -0.5, 0.8660254)));
   let gsl_s1 = gsl_shape(builtin_unionSharp(sides), 1u);
   return gsl_s1;
 }

@@ -1,13 +1,3 @@
-fn material_reliefDepth(m: mat4x4<f32>, noiseTex: texture_3d<f32>) -> f32 {
-  let surface = m[0];
-  return surface.w;
-}
-
-fn material_withRoughness(m: mat4x4<f32>, rough: f32, noiseTex: texture_3d<f32>) -> mat4x4<f32> {
-  let surface = m[0];
-  return mat4x4<f32>(vec4<f32>(rough, surface.y, surface.z, surface.w), m[1], m[2], m[3]);
-}
-
 fn material_withLay(m: mat4x4<f32>, direction: vec3<f32>, anisotropy: f32, noiseTex: texture_3d<f32>) -> mat4x4<f32> {
   return mat4x4<f32>(m[0], m[1], m[2], vec4<f32>(direction.x, direction.y, direction.z, anisotropy));
 }
@@ -44,20 +34,23 @@ fn pattern_fadeDetail(size: f32, noiseTex: texture_3d<f32>) -> f32 {
   return 1.0 - pattern_mask(gsl_pw, 0.375 * size, 0.125 * size, noiseTex);
 }
 
-fn builtin_coneCapped(p: vec3<f32>, pointA: vec3<f32>, pointB: vec3<f32>, radiusA: f32, radiusB: f32, noiseTex: texture_3d<f32>) -> f32 {
+fn material_withRoughness(m: mat4x4<f32>, rough: f32, noiseTex: texture_3d<f32>) -> mat4x4<f32> {
+  let surface = m[0];
+  return mat4x4<f32>(vec4<f32>(rough, surface.y, surface.z, surface.w), m[1], m[2], m[3]);
+}
+
+fn builtin_coneCapped__lift1(p: vec3<f32>, pointA: vec3<f32>, radiusA: f32, radiusB: f32, gsl_lift1: vec3<f32>, gsl_lift2: f32, gsl_lift3: f32, noiseTex: texture_3d<f32>) -> f32 {
   let papa = dot(p - pointA, p - pointA);
-  let baba = dot(pointB - pointA, pointB - pointA);
-  let paba = dot(p - pointA, pointB - pointA) / baba;
-  let x = sqrt(papa - paba * paba * baba);
+  let paba = dot(p - pointA, gsl_lift1) / gsl_lift2;
+  let x = sqrt(papa - paba * paba * gsl_lift2);
   let rba = radiusB - radiusA;
-  let k = rba * rba + baba;
-  let f = clamp((rba * (x - radiusA) + paba * baba) / k, 0.0, 1.0);
+  let f = clamp((rba * (x - radiusA) + paba * gsl_lift2) / gsl_lift3, 0.0, 1.0);
   let cbx = x - radiusA - f * rba;
   let cay = abs(paba - 0.5) - 0.5;
   let s = select(1.0, -1.0, cbx < 0.0 && cay < 0.0);
   let cax = max(0.0, x - select(radiusB, radiusA, paba < 0.5));
   let cby = paba - f;
-  return s * sqrt(min(cax * cax + cay * cay * baba, cbx * cbx + cby * cby * baba));
+  return s * sqrt(min(cax * cax + cay * cay * gsl_lift2, cbx * cbx + cby * cby * gsl_lift2));
 }
 
 fn builtin_sphere(p: vec3<f32>, radius: f32, noiseTex: texture_3d<f32>) -> f32 {
@@ -88,14 +81,6 @@ fn pattern_fadeTo(gsl_var_value: f32, mean: f32, size: f32, noiseTex: texture_3d
   return mean + (gsl_var_value - mean) * pattern_fadeDetail(size, noiseTex);
 }
 
-fn builtin_differenceSharp(gsl_var_target: f32, tool: f32, noiseTex: texture_3d<f32>) -> f32 {
-  return max(gsl_var_target, -tool);
-}
-
-fn gsl_remap(p: vec3<f32>, noiseTex: texture_3d<f32>) -> f32 {
-  return builtin_differenceSharp(builtin_gcl_closure_boxCentered(p, vec3<f32>(0.0, 0.0, 0.0), vec3<f32>(20.0, 20.0, 20.0), noiseTex) - 2.0, builtin_gcl_closure_cylinderCapped(p, vec3<f32>(0.0, -13.0, 0.0), vec3<f32>(0.0, 13.0, 0.0), 7.0, noiseTex), noiseTex);
-}
-
 fn builtin_intersectSharp(fields: vec3<f32>, noiseTex: texture_3d<f32>) -> f32 {
   return max(max(fields.x, fields.y), fields.z);
 }
@@ -110,11 +95,22 @@ fn builtin_gcl_closure_intersectRound(fields: vec3<f32>, noiseTex: texture_3d<f3
   return builtin_intersectRound(fields, 0.0, noiseTex);
 }
 
-fn builtin_gcl_closure_boxCentered(p: vec3<f32>, center: vec3<f32>, size: vec3<f32>, noiseTex: texture_3d<f32>) -> f32 {
-  let halfSize = size * 0.5;
-  let d = abs(p - center) - halfSize;
+fn builtin_gcl_closure_boxCentered__lift1(p: vec3<f32>, center: vec3<f32>, gsl_lift1: vec3<f32>, noiseTex: texture_3d<f32>) -> f32 {
+  let d = abs(p - center) - gsl_lift1;
   let solid = builtin_gcl_closure_intersectRound(vec3<f32>(d.x, d.y, d.z), noiseTex);
   return solid;
+}
+
+fn builtin_boxCentered__lift1(p: vec3<f32>, center: vec3<f32>, gsl_lift1: vec3<f32>, noiseTex: texture_3d<f32>) -> f32 {
+  return builtin_gcl_closure_boxCentered__lift1(p, center, gsl_lift1, noiseTex);
+}
+
+fn builtin_differenceSharp(gsl_var_target: f32, tool: f32, noiseTex: texture_3d<f32>) -> f32 {
+  return max(gsl_var_target, -tool);
+}
+
+fn gsl_remap(p: vec3<f32>, noiseTex: texture_3d<f32>) -> f32 {
+  return builtin_differenceSharp(builtin_boxCentered__lift1(p, vec3<f32>(0.0, 0.0, 0.0), vec3<f32>(10.0, 10.0, 10.0), noiseTex) - 2.0, builtin_gcl_closure_cylinderCapped__lift1(p, vec3<f32>(0.0, -13.0, 0.0), 7.0, vec3<f32>(0.0, 26.0, 0.0), 676.0, 338.0, 26.0, noiseTex), noiseTex);
 }
 
 fn builtin_intersectSharp_2(fields: vec2<f32>, noiseTex: texture_3d<f32>) -> f32 {
@@ -131,37 +127,23 @@ fn builtin_gcl_closure_intersectRound_2(fields: vec2<f32>, noiseTex: texture_3d<
   return builtin_intersectRound_2(fields, 0.0, noiseTex);
 }
 
-fn builtin_gcl_closure_cylinderCapped(p: vec3<f32>, pointA: vec3<f32>, pointB: vec3<f32>, radius: f32, noiseTex: texture_3d<f32>) -> f32 {
+fn builtin_gcl_closure_cylinderCapped__lift1(p: vec3<f32>, pointA: vec3<f32>, radius: f32, gsl_lift1: vec3<f32>, gsl_lift2: f32, gsl_lift3: f32, gsl_lift4: f32, noiseTex: texture_3d<f32>) -> f32 {
   let pa = p - pointA;
-  let ba = pointB - pointA;
-  let paba = dot(pa, ba);
-  let baba = dot(ba, ba);
-  let t = clamp(paba / baba, 0.0, 1.0);
-  let radialDistance = length(pa - ba * t) - radius;
-  let axialDistance = (abs(paba - baba * 0.5) - baba * 0.5) / sqrt(baba);
+  let paba = dot(pa, gsl_lift1);
+  let t = clamp(paba / gsl_lift2, 0.0, 1.0);
+  let radialDistance = length(pa - gsl_lift1 * t) - radius;
+  let axialDistance = (abs(paba - gsl_lift3) - gsl_lift3) / gsl_lift4;
   let form = builtin_gcl_closure_intersectRound_2(vec2<f32>(radialDistance, axialDistance), noiseTex);
   return form;
 }
 
-fn material_translucent(m: mat4x4<f32>, transmission: f32, absorptionDistance: f32, noiseTex: texture_3d<f32>) -> mat4x4<f32> {
-  let volume = m[2];
-  return mat4x4<f32>(m[0], m[1], vec4<f32>(transmission, absorptionDistance, volume.z, volume.w), m[3]);
+fn printed_layerLay__lift1(p: vec3<f32>, center: vec3<f32>, gsl_lift1: vec3<f32>, noiseTex: texture_3d<f32>) -> vec3<f32> {
+  return cross(gsl_lift1, p - center);
 }
 
-fn material_withTransmission(m: mat4x4<f32>, transmission: f32, absorptionDistance: f32, noiseTex: texture_3d<f32>) -> mat4x4<f32> {
-  return material_translucent(m, transmission, absorptionDistance, noiseTex);
-}
-
-fn printed_layerLay(p: vec3<f32>, buildDir: vec3<f32>, center: vec3<f32>, noiseTex: texture_3d<f32>) -> vec3<f32> {
-  return cross(normalize(buildDir), p - center);
-}
-
-fn printed_layerFinish(p: vec3<f32>, baseMaterial: mat4x4<f32>, up: vec3<f32>, center: vec3<f32>, layerHeight: f32, relief: f32, crest: f32, depth: f32, edgeAlpha: f32, slope: f32, noiseTex: texture_3d<f32>) -> mat4x4<f32> {
-  let farAcross = sqrt(edgeAlpha * edgeAlpha + slope * slope);
-  let layDir = printed_layerLay(p, up, center, noiseTex);
-  let farStretch = (1.0 - clamp(edgeAlpha / farAcross, 0.1, 1.0)) / 0.9;
-  let full = material_reliefDepth(baseMaterial, noiseTex) + depth;
-  let coarse = material_withReliefDepth(material_addDisplacement(material_withLay(material_withRoughness(baseMaterial, sqrt(sqrt(edgeAlpha * farAcross)), noiseTex), layDir, farStretch, noiseTex), -crest, noiseTex), full, noiseTex);
+fn printed_layerFinish__lift1(p: vec3<f32>, baseMaterial: mat4x4<f32>, center: vec3<f32>, layerHeight: f32, relief: f32, crest: f32, edgeAlpha: f32, slope: f32, gsl_lift1: vec3<f32>, gsl_lift2: mat4x4<f32>, gsl_lift3: f32, gsl_lift4: f32, noiseTex: texture_3d<f32>) -> mat4x4<f32> {
+  let layDir = printed_layerLay__lift1(p, center, gsl_lift1, noiseTex);
+  let coarse = material_withReliefDepth(material_addDisplacement(material_withLay(gsl_lift2, layDir, gsl_lift3, noiseTex), -crest, noiseTex), gsl_lift4, noiseTex);
   let size = min(layerHeight, 0.15);
   var gsl_detailValue = coarse;
   if (max(gsl_pw, gsl_detailPw) < 0.5 * (size)) { let gsl_detailOuterPw = gsl_pw; gsl_pw = max(gsl_pw, gsl_detailPw);
@@ -169,7 +151,7 @@ fn printed_layerFinish(p: vec3<f32>, baseMaterial: mat4x4<f32>, up: vec3<f32>, c
     let across = sqrt(edgeAlpha * edgeAlpha + (1.0 - shown) * slope * slope);
     let stretch = (1.0 - clamp(edgeAlpha / across, 0.1, 1.0)) / 0.9;
     let fineLay = select(vec3<f32>(0.0, 0.0, 0.0), layDir, stretch > 0.0);
-    let fine = material_withReliefDepth(material_addDisplacement(material_withLay(material_withRoughness(baseMaterial, sqrt(sqrt(edgeAlpha * across)), noiseTex), fineLay, stretch, noiseTex), relief * pattern_fadeDetail(size, noiseTex) - crest, noiseTex), full, noiseTex);
+    let fine = material_withReliefDepth(material_addDisplacement(material_withLay(material_withRoughness(baseMaterial, sqrt(sqrt(edgeAlpha * across)), noiseTex), fineLay, stretch, noiseTex), relief * pattern_fadeDetail(size, noiseTex) - crest, noiseTex), gsl_lift4, noiseTex);
     gsl_detailValue = fine;
     gsl_pw = gsl_detailOuterPw;
   }
@@ -191,7 +173,7 @@ fn gsl_shapeParts(p: vec3<f32>, time: f32, noiseTex: texture_3d<f32>) -> array<f
   if (gsl_vanishView.w <= 0.0 || gsl_partBox <= gsl_vanishView.w) {
     let gsl_partVanish = gsl_vanish(gsl_partLo, gsl_partHi);
     gsl_part = 1e10;
-    if (gsl_partVanish.x > 0.0) { gsl_part = builtin_coneCapped(p - vec3<f32>(-40.0, 25.0, 0.0), vec3<f32>(0.0, 0.0, -15.0), vec3<f32>(0.0, 0.0, 15.0), 16.4, 0.0, noiseTex) + gsl_partVanish.y; }
+    if (gsl_partVanish.x > 0.0) { gsl_part = builtin_coneCapped__lift1(p - vec3<f32>(-40.0, 25.0, 0.0), vec3<f32>(0.0, 0.0, -15.0), 16.4, 0.0, vec3<f32>(0.0, 0.0, 30.0), 900.0, 1168.96, noiseTex) + gsl_partVanish.y; }
     if (abs(gsl_part) < gsl_partNear.x) { gsl_partNear = vec3<f32>(abs(gsl_part), gsl_partVanish.zw); }
   }
   let plaCone = gsl_part;
@@ -268,7 +250,7 @@ fn gsl_shapeParts(p: vec3<f32>, time: f32, noiseTex: texture_3d<f32>) -> array<f
   if (gsl_vanishView.w <= 0.0 || gsl_partBox_8 <= gsl_vanishView.w) {
     let gsl_partVanish_8 = gsl_vanish(gsl_partLo_8, gsl_partHi_8);
     gsl_part_8 = 1e10;
-    if (gsl_partVanish_8.x > 0.0) { gsl_part_8 = builtin_coneCapped(p - vec3<f32>(50.0, -25.0, 0.0), vec3<f32>(0.0, 0.0, -15.0), vec3<f32>(0.0, 0.0, 15.0), 16.4, 0.0, noiseTex) + gsl_partVanish_8.y; }
+    if (gsl_partVanish_8.x > 0.0) { gsl_part_8 = builtin_coneCapped__lift1(p - vec3<f32>(50.0, -25.0, 0.0), vec3<f32>(0.0, 0.0, -15.0), 16.4, 0.0, vec3<f32>(0.0, 0.0, 30.0), 900.0, 1168.96, noiseTex) + gsl_partVanish_8.y; }
     if (abs(gsl_part_8) < gsl_partNear.x) { gsl_partNear = vec3<f32>(abs(gsl_part_8), gsl_partVanish_8.zw); }
   }
   let tiCone = gsl_part_8;
@@ -354,19 +336,19 @@ fn gsl_colorField(p: vec3<f32>, time: f32, gsl_colorIdx: u32, noiseTex: texture_
 }
 fn gsl_materialField(p: vec3<f32>, time: f32, gsl_materialIdx: u32, noiseTex: texture_3d<f32>) -> gsl_material {
   if (gsl_materialIdx == 1u) {
-    let plaMat = printed_layerFinish(p, mat4x4<f32>(vec4<f32>(0.5, 0.0, 1.5, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)), normalize(vec3<f32>(0.0, 0.0, 1.0)), vec3<f32>(-40.0, 25.0, 0.0), 0.2, 0.1 * (sqrt(max(1.0 - (2.0 * fract(dot(p, normalize(vec3<f32>(0.0, 0.0, 1.0))) / 0.2) - 1.0) * (2.0 * fract(dot(p, normalize(vec3<f32>(0.0, 0.0, 1.0))) / 0.2) - 1.0), 0.0)) - 0.785398), 0.0214602, 0.1, 0.044 * sqrt(100.0 / clamp(40.0, 1.0, 99.0) - 1.0), 0.8, noiseTex);
+    let plaMat = printed_layerFinish__lift1(p, mat4x4<f32>(vec4<f32>(0.5, 0.0, 1.5, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)), vec3<f32>(-40.0, 25.0, 0.0), 0.2, 0.1 * (sqrt(max(1.0 - (2.0 * fract(dot(p, vec3<f32>(0.0, 0.0, 1.0)) / 0.2) - 1.0) * (2.0 * fract(dot(p, vec3<f32>(0.0, 0.0, 1.0)) / 0.2) - 1.0), 0.0)) - 0.785398), 0.0214602, 0.053888775, 0.8, vec3<f32>(0.0, 0.0, 1.0), mat4x4<f32>(vec4<f32>(0.45592442, 0.0, 1.5, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)), 1.0, 0.1, noiseTex);
     let gsl_m = plaMat; return gsl_material(gsl_m[0], gsl_m[1], gsl_m[2], gsl_m[3], 1.0);
   }
   if (gsl_materialIdx == 2u) {
-    let petgMat = printed_layerFinish(p, mat4x4<f32>(vec4<f32>(0.5, 0.0, 1.5, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)), normalize(vec3<f32>(0.0, 0.0, 1.0)), vec3<f32>(-10.0, 25.0, 0.0), 0.2, 0.1 * (sqrt(max(1.0 - (2.0 * fract(dot(p, normalize(vec3<f32>(0.0, 0.0, 1.0))) / 0.2) - 1.0) * (2.0 * fract(dot(p, normalize(vec3<f32>(0.0, 0.0, 1.0))) / 0.2) - 1.0), 0.0)) - 0.785398), 0.0214602, 0.1, 0.044 * sqrt(100.0 / clamp(70.0, 1.0, 99.0) - 1.0), 0.8, noiseTex);
+    let petgMat = printed_layerFinish__lift1(p, mat4x4<f32>(vec4<f32>(0.5, 0.0, 1.5, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)), vec3<f32>(-10.0, 25.0, 0.0), 0.2, 0.1 * (sqrt(max(1.0 - (2.0 * fract(dot(p, vec3<f32>(0.0, 0.0, 1.0)) / 0.2) - 1.0) * (2.0 * fract(dot(p, vec3<f32>(0.0, 0.0, 1.0)) / 0.2) - 1.0), 0.0)) - 0.785398), 0.0214602, 0.028804762, 0.8, vec3<f32>(0.0, 0.0, 1.0), mat4x4<f32>(vec4<f32>(0.3896807, 0.0, 1.5, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)), 1.0, 0.1, noiseTex);
     let gsl_m = petgMat; return gsl_material(gsl_m[0], gsl_m[1], gsl_m[2], gsl_m[3], 1.0);
   }
   if (gsl_materialIdx == 3u) {
-    let greyMat = printed_layerFinish(p, material_withTransmission(mat4x4<f32>(vec4<f32>(0.5, 0.0, 1.5, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)), clamp(0.0, 0.0, 1.0), 20.0, noiseTex), normalize(vec3<f32>(0.0, 0.0, 1.0)), vec3<f32>(20.0, 25.0, 0.0), 0.05, (fract(dot(p, normalize(vec3<f32>(0.0, 0.0, 1.0))) / 0.05) - 0.5) * 0.004, 0.002, 0.004, 0.0225, 0.05, noiseTex);
+    let greyMat = printed_layerFinish__lift1(p, mat4x4<f32>(vec4<f32>(0.5, 0.0, 1.5, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 20.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)), vec3<f32>(20.0, 25.0, 0.0), 0.05, (fract(dot(p, vec3<f32>(0.0, 0.0, 1.0)) / 0.05) - 0.5) * 0.004, 0.002, 0.0225, 0.05, vec3<f32>(0.0, 0.0, 1.0), mat4x4<f32>(vec4<f32>(0.18741259, 0.0, 1.5, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 20.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)), 0.65515035, 0.004, noiseTex);
     let gsl_m = greyMat; return gsl_material(gsl_m[0], gsl_m[1], gsl_m[2], gsl_m[3], 1.0);
   }
   if (gsl_materialIdx == 4u) {
-    let clearMat = printed_layerFinish(p, material_withTransmission(mat4x4<f32>(vec4<f32>(0.5, 0.0, 1.5, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)), clamp(0.9, 0.0, 1.0), 20.0, noiseTex), normalize(vec3<f32>(0.0, 0.0, 1.0)), vec3<f32>(48.0, 25.0, 0.0), 0.05, (fract(dot(p, normalize(vec3<f32>(0.0, 0.0, 1.0))) / 0.05) - 0.5) * 0.004, 0.002, 0.004, 0.0225, 0.05, noiseTex);
+    let clearMat = printed_layerFinish__lift1(p, mat4x4<f32>(vec4<f32>(0.5, 0.0, 1.5, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.9, 20.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)), vec3<f32>(48.0, 25.0, 0.0), 0.05, (fract(dot(p, vec3<f32>(0.0, 0.0, 1.0)) / 0.05) - 0.5) * 0.004, 0.002, 0.0225, 0.05, vec3<f32>(0.0, 0.0, 1.0), mat4x4<f32>(vec4<f32>(0.18741259, 0.0, 1.5, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.9, 20.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)), 0.65515035, 0.004, noiseTex);
     let gsl_m = clearMat; return gsl_material(gsl_m[0], gsl_m[1], gsl_m[2], gsl_m[3], 1.0);
   }
   if (gsl_materialIdx == 5u) {
@@ -378,7 +360,7 @@ fn gsl_materialField(p: vec3<f32>, time: f32, gsl_materialIdx: u32, noiseTex: te
       gsl_detailValue_5 = vec2<f32>((clamp(1.0 - grainF1 / 0.03, 0.0, 1.0) * clamp(1.0 - grainF1 / 0.03, 0.0, 1.0) - 0.2) * 0.018 * (1.0 - pattern_mask(gsl_pw, 0.0225, 0.0075, noiseTex)) - 0.0144, pattern_fadeTo(0.9 + 0.2 * fract(textureLoad(noiseTex, vec3<i32>(floor(grainCell + vec3<f32>(23.0, 61.0, 7.0))) & vec3<i32>(63), 0).rgb + textureLoad(noiseTex, vec3<i32>(floor((grainCell + vec3<f32>(23.0, 61.0, 7.0)) / 64.0)) & vec3<i32>(63), 0).rgb).x, 1.0, 0.06, noiseTex));
       gsl_pw = gsl_detailOuterPw_5;
     }
-    var gsl_simpleValue_5 = material_withReliefDepth(mat4x4<f32>(vec4<f32>(0.85, 0.0, 1.53, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, -0.0144, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)), 0.018, noiseTex);
+    var gsl_simpleValue_5 = mat4x4<f32>(vec4<f32>(0.85, 0.0, 1.53, 0.018), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, -0.0144, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0));
     if (gsl_simpleDetail > 0.0) {
       let gsl_simpleFull = material_withReliefDepth(material_withDisplacement(mat4x4<f32>(vec4<f32>(0.85, 0.0, 1.53, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)), gsl_detailValue_5.x, noiseTex), 0.018, noiseTex);
       gsl_simpleValue_5 = mat4x4<f32>(mix(gsl_simpleValue_5[0], gsl_simpleFull[0], gsl_simpleDetail), mix(gsl_simpleValue_5[1], gsl_simpleFull[1], gsl_simpleDetail), mix(gsl_simpleValue_5[2], gsl_simpleFull[2], gsl_simpleDetail), mix(gsl_simpleValue_5[3], gsl_simpleFull[3], gsl_simpleDetail));
@@ -395,7 +377,7 @@ fn gsl_materialField(p: vec3<f32>, time: f32, gsl_materialIdx: u32, noiseTex: te
       gsl_detailValue_6 = vec2<f32>((clamp(1.0 - grainF1_2 / 0.03, 0.0, 1.0) * clamp(1.0 - grainF1_2 / 0.03, 0.0, 1.0) - 0.2) * 0.018 * (1.0 - pattern_mask(gsl_pw, 0.0225, 0.0075, noiseTex)) - 0.0144, pattern_fadeTo(0.9 + 0.2 * fract(textureLoad(noiseTex, vec3<i32>(floor(grainCell_2 + vec3<f32>(23.0, 61.0, 7.0))) & vec3<i32>(63), 0).rgb + textureLoad(noiseTex, vec3<i32>(floor((grainCell_2 + vec3<f32>(23.0, 61.0, 7.0)) / 64.0)) & vec3<i32>(63), 0).rgb).x, 1.0, 0.06, noiseTex));
       gsl_pw = gsl_detailOuterPw_6;
     }
-    var gsl_simpleValue_6 = material_withReliefDepth(mat4x4<f32>(vec4<f32>(0.85, 0.0, 1.53, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, -0.0144, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)), 0.018, noiseTex);
+    var gsl_simpleValue_6 = mat4x4<f32>(vec4<f32>(0.85, 0.0, 1.53, 0.018), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, -0.0144, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0));
     if (gsl_simpleDetail > 0.0) {
       let gsl_simpleFull_2 = material_withReliefDepth(material_withDisplacement(mat4x4<f32>(vec4<f32>(0.85, 0.0, 1.53, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)), gsl_detailValue_6.x, noiseTex), 0.018, noiseTex);
       gsl_simpleValue_6 = mat4x4<f32>(mix(gsl_simpleValue_6[0], gsl_simpleFull_2[0], gsl_simpleDetail), mix(gsl_simpleValue_6[1], gsl_simpleFull_2[1], gsl_simpleDetail), mix(gsl_simpleValue_6[2], gsl_simpleFull_2[2], gsl_simpleDetail), mix(gsl_simpleValue_6[3], gsl_simpleFull_2[3], gsl_simpleDetail));
@@ -492,10 +474,10 @@ var<private> gsl_dispDrawn: f32 = 0.0;
 var<private> gsl_detailPw: f32 = 0.0;
 
 fn gsl_heights(p: vec3<f32>, time: f32, noiseTex: texture_3d<f32>) -> array<vec2<f32>, 8> {
-  let plaMat = printed_layerFinish(p, mat4x4<f32>(vec4<f32>(0.5, 0.0, 1.5, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)), normalize(vec3<f32>(0.0, 0.0, 1.0)), vec3<f32>(-40.0, 25.0, 0.0), 0.2, 0.1 * (sqrt(max(1.0 - (2.0 * fract(dot(p, normalize(vec3<f32>(0.0, 0.0, 1.0))) / 0.2) - 1.0) * (2.0 * fract(dot(p, normalize(vec3<f32>(0.0, 0.0, 1.0))) / 0.2) - 1.0), 0.0)) - 0.785398), 0.0214602, 0.1, 0.044 * sqrt(100.0 / clamp(40.0, 1.0, 99.0) - 1.0), 0.8, noiseTex);
-  let petgMat = printed_layerFinish(p, mat4x4<f32>(vec4<f32>(0.5, 0.0, 1.5, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)), normalize(vec3<f32>(0.0, 0.0, 1.0)), vec3<f32>(-10.0, 25.0, 0.0), 0.2, 0.1 * (sqrt(max(1.0 - (2.0 * fract(dot(p, normalize(vec3<f32>(0.0, 0.0, 1.0))) / 0.2) - 1.0) * (2.0 * fract(dot(p, normalize(vec3<f32>(0.0, 0.0, 1.0))) / 0.2) - 1.0), 0.0)) - 0.785398), 0.0214602, 0.1, 0.044 * sqrt(100.0 / clamp(70.0, 1.0, 99.0) - 1.0), 0.8, noiseTex);
-  let greyMat = printed_layerFinish(p, material_withTransmission(mat4x4<f32>(vec4<f32>(0.5, 0.0, 1.5, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)), clamp(0.0, 0.0, 1.0), 20.0, noiseTex), normalize(vec3<f32>(0.0, 0.0, 1.0)), vec3<f32>(20.0, 25.0, 0.0), 0.05, (fract(dot(p, normalize(vec3<f32>(0.0, 0.0, 1.0))) / 0.05) - 0.5) * 0.004, 0.002, 0.004, 0.0225, 0.05, noiseTex);
-  let clearMat = printed_layerFinish(p, material_withTransmission(mat4x4<f32>(vec4<f32>(0.5, 0.0, 1.5, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)), clamp(0.9, 0.0, 1.0), 20.0, noiseTex), normalize(vec3<f32>(0.0, 0.0, 1.0)), vec3<f32>(48.0, 25.0, 0.0), 0.05, (fract(dot(p, normalize(vec3<f32>(0.0, 0.0, 1.0))) / 0.05) - 0.5) * 0.004, 0.002, 0.004, 0.0225, 0.05, noiseTex);
+  let plaMat = printed_layerFinish__lift1(p, mat4x4<f32>(vec4<f32>(0.5, 0.0, 1.5, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)), vec3<f32>(-40.0, 25.0, 0.0), 0.2, 0.1 * (sqrt(max(1.0 - (2.0 * fract(dot(p, vec3<f32>(0.0, 0.0, 1.0)) / 0.2) - 1.0) * (2.0 * fract(dot(p, vec3<f32>(0.0, 0.0, 1.0)) / 0.2) - 1.0), 0.0)) - 0.785398), 0.0214602, 0.053888775, 0.8, vec3<f32>(0.0, 0.0, 1.0), mat4x4<f32>(vec4<f32>(0.45592442, 0.0, 1.5, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)), 1.0, 0.1, noiseTex);
+  let petgMat = printed_layerFinish__lift1(p, mat4x4<f32>(vec4<f32>(0.5, 0.0, 1.5, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)), vec3<f32>(-10.0, 25.0, 0.0), 0.2, 0.1 * (sqrt(max(1.0 - (2.0 * fract(dot(p, vec3<f32>(0.0, 0.0, 1.0)) / 0.2) - 1.0) * (2.0 * fract(dot(p, vec3<f32>(0.0, 0.0, 1.0)) / 0.2) - 1.0), 0.0)) - 0.785398), 0.0214602, 0.028804762, 0.8, vec3<f32>(0.0, 0.0, 1.0), mat4x4<f32>(vec4<f32>(0.3896807, 0.0, 1.5, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)), 1.0, 0.1, noiseTex);
+  let greyMat = printed_layerFinish__lift1(p, mat4x4<f32>(vec4<f32>(0.5, 0.0, 1.5, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 20.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)), vec3<f32>(20.0, 25.0, 0.0), 0.05, (fract(dot(p, vec3<f32>(0.0, 0.0, 1.0)) / 0.05) - 0.5) * 0.004, 0.002, 0.0225, 0.05, vec3<f32>(0.0, 0.0, 1.0), mat4x4<f32>(vec4<f32>(0.18741259, 0.0, 1.5, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 20.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)), 0.65515035, 0.004, noiseTex);
+  let clearMat = printed_layerFinish__lift1(p, mat4x4<f32>(vec4<f32>(0.5, 0.0, 1.5, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.9, 20.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)), vec3<f32>(48.0, 25.0, 0.0), 0.05, (fract(dot(p, vec3<f32>(0.0, 0.0, 1.0)) / 0.05) - 0.5) * 0.004, 0.002, 0.0225, 0.05, vec3<f32>(0.0, 0.0, 1.0), mat4x4<f32>(vec4<f32>(0.18741259, 0.0, 1.5, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.9, 20.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)), 0.65515035, 0.004, noiseTex);
   var gsl_detailValue_7 = vec2<f32>(-0.0144, 1.0);
   let gsl_result_2 = noise_cellularCell(p, 0.06, noiseTex);
   let grainF1 = gsl_result_2.v_1;
@@ -504,7 +486,7 @@ fn gsl_heights(p: vec3<f32>, time: f32, noiseTex: texture_3d<f32>) -> array<vec2
     gsl_detailValue_7 = vec2<f32>((clamp(1.0 - grainF1 / 0.03, 0.0, 1.0) * clamp(1.0 - grainF1 / 0.03, 0.0, 1.0) - 0.2) * 0.018 * (1.0 - pattern_mask(gsl_pw, 0.0225, 0.0075, noiseTex)) - 0.0144, pattern_fadeTo(0.9 + 0.2 * fract(textureLoad(noiseTex, vec3<i32>(floor(grainCell + vec3<f32>(23.0, 61.0, 7.0))) & vec3<i32>(63), 0).rgb + textureLoad(noiseTex, vec3<i32>(floor((grainCell + vec3<f32>(23.0, 61.0, 7.0)) / 64.0)) & vec3<i32>(63), 0).rgb).x, 1.0, 0.06, noiseTex));
     gsl_pw = gsl_detailOuterPw_7;
   }
-  var gsl_simpleValue_7 = material_withReliefDepth(mat4x4<f32>(vec4<f32>(0.85, 0.0, 1.53, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, -0.0144, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)), 0.018, noiseTex);
+  var gsl_simpleValue_7 = mat4x4<f32>(vec4<f32>(0.85, 0.0, 1.53, 0.018), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, -0.0144, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0));
   if (gsl_simpleDetail > 0.0) {
     let gsl_simpleFull_3 = material_withReliefDepth(material_withDisplacement(mat4x4<f32>(vec4<f32>(0.85, 0.0, 1.53, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)), gsl_detailValue_7.x, noiseTex), 0.018, noiseTex);
     gsl_simpleValue_7 = mat4x4<f32>(mix(gsl_simpleValue_7[0], gsl_simpleFull_3[0], gsl_simpleDetail), mix(gsl_simpleValue_7[1], gsl_simpleFull_3[1], gsl_simpleDetail), mix(gsl_simpleValue_7[2], gsl_simpleFull_3[2], gsl_simpleDetail), mix(gsl_simpleValue_7[3], gsl_simpleFull_3[3], gsl_simpleDetail));
@@ -518,7 +500,7 @@ fn gsl_heights(p: vec3<f32>, time: f32, noiseTex: texture_3d<f32>) -> array<vec2
     gsl_detailValue_8 = vec2<f32>((clamp(1.0 - grainF1_2 / 0.03, 0.0, 1.0) * clamp(1.0 - grainF1_2 / 0.03, 0.0, 1.0) - 0.2) * 0.018 * (1.0 - pattern_mask(gsl_pw, 0.0225, 0.0075, noiseTex)) - 0.0144, pattern_fadeTo(0.9 + 0.2 * fract(textureLoad(noiseTex, vec3<i32>(floor(grainCell_2 + vec3<f32>(23.0, 61.0, 7.0))) & vec3<i32>(63), 0).rgb + textureLoad(noiseTex, vec3<i32>(floor((grainCell_2 + vec3<f32>(23.0, 61.0, 7.0)) / 64.0)) & vec3<i32>(63), 0).rgb).x, 1.0, 0.06, noiseTex));
     gsl_pw = gsl_detailOuterPw_8;
   }
-  var gsl_simpleValue_8 = material_withReliefDepth(mat4x4<f32>(vec4<f32>(0.85, 0.0, 1.53, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, -0.0144, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)), 0.018, noiseTex);
+  var gsl_simpleValue_8 = mat4x4<f32>(vec4<f32>(0.85, 0.0, 1.53, 0.018), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, -0.0144, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0));
   if (gsl_simpleDetail > 0.0) {
     let gsl_simpleFull_4 = material_withReliefDepth(material_withDisplacement(mat4x4<f32>(vec4<f32>(0.85, 0.0, 1.53, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)), gsl_detailValue_8.x, noiseTex), 0.018, noiseTex);
     gsl_simpleValue_8 = mat4x4<f32>(mix(gsl_simpleValue_8[0], gsl_simpleFull_4[0], gsl_simpleDetail), mix(gsl_simpleValue_8[1], gsl_simpleFull_4[1], gsl_simpleDetail), mix(gsl_simpleValue_8[2], gsl_simpleFull_4[2], gsl_simpleDetail), mix(gsl_simpleValue_8[3], gsl_simpleFull_4[3], gsl_simpleDetail));

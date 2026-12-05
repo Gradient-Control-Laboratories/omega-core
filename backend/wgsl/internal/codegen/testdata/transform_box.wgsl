@@ -9,12 +9,19 @@ fn builtin_unionRound(a: f32, b: f32, radius: f32) -> f32 {
 }
 
 fn gsl_remap(p: vec3<f32>, gsl_param_3_26: f32) -> f32 {
-  let body = builtin_unionRound(builtin_gcl_closure_boxCentered(p, vec3<f32>(2.0, 1.0, 1.0) * 0.5, abs(vec3<f32>(2.0, 1.0, 1.0))), length(p - vec3<f32>(2.0, 0.5, 0.5)) - 0.6, 0.2);
+  let body = builtin_unionRound(builtin_gcl_closure_boxCentered__lift1(p, vec3<f32>(1.0, 0.5, 0.5), vec3<f32>(1.0, 0.5, 0.5)), length(p - vec3<f32>(2.0, 0.5, 0.5)) - 0.6, 0.2);
   return body;
 }
 
 fn gsl_remap_2(p: vec3<f32>, gsl_param_3_26: f32) -> f32 {
   return gsl_remap(p - vec3<f32>(1.0, 2.0, 0.0), gsl_param_3_26);
+}
+
+fn builtin_gcl_closure_boxCentered(p: vec3<f32>, center: vec3<f32>, size: vec3<f32>) -> f32 {
+  let halfSize = size * 0.5;
+  let d = abs(p - center) - halfSize;
+  let solid = builtin_gcl_closure_intersectRound(vec3<f32>(d.x, d.y, d.z));
+  return solid;
 }
 
 fn builtin_gcl_closure_box(p: vec3<f32>, gsl_var_min: vec3<f32>, gsl_var_max: vec3<f32>) -> f32 {
@@ -41,9 +48,8 @@ fn builtin_gcl_closure_intersectRound(fields: vec3<f32>) -> f32 {
   return builtin_intersectRound(fields, 0.0);
 }
 
-fn builtin_gcl_closure_boxCentered(p: vec3<f32>, center: vec3<f32>, size: vec3<f32>) -> f32 {
-  let halfSize = size * 0.5;
-  let d = abs(p - center) - halfSize;
+fn builtin_gcl_closure_boxCentered__lift1(p: vec3<f32>, center: vec3<f32>, gsl_lift1: vec3<f32>) -> f32 {
+  let d = abs(p - center) - gsl_lift1;
   let solid = builtin_gcl_closure_intersectRound(vec3<f32>(d.x, d.y, d.z));
   return solid;
 }

@@ -34,6 +34,27 @@ fn gsl_remap(p: vec3<f32>, gsl_param_22_19: f32, noiseTex: texture_3d<f32>) -> f
   return builtin_cropToBox(p, builtin_gcl_closure_intersectLp(0.25 * P, P, vec3<f32>(gsl_tmp_5.x, gsl_tmp_5.y, gsl_tmp_5.z), noiseTex), vec3<f32>(-3.5, -3.5, -3.5), vec3<f32>(3.5, 3.5, 3.5), noiseTex);
 }
 
+fn builtin_intersectExponential(fields: vec3<f32>, width: f32, noiseTex: texture_3d<f32>) -> f32 {
+  let peak = builtin_intersectSharp(fields, noiseTex);
+  let scale = width / 2.0;
+  let total = 0.0 + exp((fields.x - peak) / scale) + exp((fields.y - peak) / scale) + exp((fields.z - peak) / scale);
+  return peak + scale * log(total);
+}
+
+fn builtin_gcl_closure_intersectExponential(fields: vec3<f32>, noiseTex: texture_3d<f32>) -> f32 {
+  return builtin_intersectExponential(fields, 0.5, noiseTex);
+}
+
+fn builtin_gcl_closure_boxCentered_2__lift1(p: vec3<f32>, center: vec3<f32>, gsl_lift1: vec3<f32>, noiseTex: texture_3d<f32>) -> f32 {
+  let d = abs(p - center) - gsl_lift1;
+  let solid = builtin_gcl_closure_intersectExponential(vec3<f32>(d.x, d.y, d.z), noiseTex);
+  return solid;
+}
+
+fn builtin_gcl_closure_box_2__lift1(p: vec3<f32>, gsl_lift1: vec3<f32>, gsl_lift2: vec3<f32>, noiseTex: texture_3d<f32>) -> f32 {
+  return builtin_gcl_closure_boxCentered_2__lift1(p, gsl_lift1, gsl_lift2, noiseTex);
+}
+
 fn ease_cubic(t: f32, noiseTex: texture_3d<f32>) -> f32 {
   return t * t * t * (t * (t * 6.0 - 15.0) + 10.0);
 }
@@ -46,24 +67,6 @@ fn gsl_remap_3(p: vec3<f32>, gsl_param_22_19: f32, material_plastic: mat4x4<f32>
   return noise_gradientLattice(p / 4.0, noiseTex);
 }
 
-fn builtin_intersectExponential(fields: vec3<f32>, width: f32, noiseTex: texture_3d<f32>) -> f32 {
-  let peak = builtin_intersectSharp(fields, noiseTex);
-  let scale = width / 2.0;
-  let total = 0.0 + exp((fields.x - peak) / scale) + exp((fields.y - peak) / scale) + exp((fields.z - peak) / scale);
-  return peak + scale * log(total);
-}
-
-fn builtin_gcl_closure_intersectExponential(fields: vec3<f32>, noiseTex: texture_3d<f32>) -> f32 {
-  return builtin_intersectExponential(fields, 0.5, noiseTex);
-}
-
-fn builtin_gcl_closure_boxCentered_2(p: vec3<f32>, center: vec3<f32>, size: vec3<f32>, noiseTex: texture_3d<f32>) -> f32 {
-  let halfSize = size * 0.5;
-  let d = abs(p - center) - halfSize;
-  let solid = builtin_gcl_closure_intersectExponential(vec3<f32>(d.x, d.y, d.z), noiseTex);
-  return solid;
-}
-
 fn builtin_intersectRound(fields: vec3<f32>, radius: f32, noiseTex: texture_3d<f32>) -> f32 {
   let sharp = builtin_intersectSharp(fields, noiseTex);
   let sumOfSquares = 0.0 + max(fields.x + radius, 0.0) * max(fields.x + radius, 0.0) + max(fields.y + radius, 0.0) * max(fields.y + radius, 0.0) + max(fields.z + radius, 0.0) * max(fields.z + radius, 0.0);
@@ -74,9 +77,8 @@ fn builtin_gcl_closure_intersectRound(fields: vec3<f32>, noiseTex: texture_3d<f3
   return builtin_intersectRound(fields, 0.0, noiseTex);
 }
 
-fn builtin_gcl_closure_boxCentered_3(p: vec3<f32>, center: vec3<f32>, size: vec3<f32>, noiseTex: texture_3d<f32>) -> f32 {
-  let halfSize = size * 0.5;
-  let d = abs(p - center) - halfSize;
+fn builtin_gcl_closure_boxCentered_3__lift1(p: vec3<f32>, center: vec3<f32>, gsl_lift1: vec3<f32>, noiseTex: texture_3d<f32>) -> f32 {
+  let d = abs(p - center) - gsl_lift1;
   let solid = builtin_gcl_closure_intersectRound(vec3<f32>(d.x, d.y, d.z), noiseTex);
   return solid;
 }
@@ -144,7 +146,7 @@ fn sdShape(p: vec3<f32>, time: f32, gsl_param_22_19: f32, noiseTex: texture_3d<f
   gsl_featurePixel = select(0.0, gsl_vanishEye.w * mix(max(length(gsl_vanishEye.xyz - p), 1.0), 1.0, gsl_vanishView.x), gsl_vanishEye.w > 0.0);
   gsl_partNear = vec3<f32>(1e10, 1e10, 1e10);
   let lp = gsl_remap(p - vec3<f32>(-5.0, 0.0, 0.0), gsl_param_22_19, noiseTex);
-  let exponential = builtin_gcl_closure_boxCentered_2(p - vec3<f32>(5.0, 0.0, 0.0), vec3<f32>(0.0, 0.0, 0.0) * 0.5, abs(vec3<f32>(7.0, 7.0, 7.0)), noiseTex);
+  let exponential = builtin_gcl_closure_box_2__lift1(p - vec3<f32>(5.0, 0.0, 0.0), vec3<f32>(0.0, 0.0, 0.0), vec3<f32>(3.5, 3.5, 3.5), noiseTex);
   let pinLp = pin(p, -5.0, noiseTex);
   let pinExp = pin(p, 5.0, noiseTex);
   let gsl_partLo = vec3<f32>(-12.0, -7.0, -4.49);
@@ -154,7 +156,7 @@ fn sdShape(p: vec3<f32>, time: f32, gsl_param_22_19: f32, noiseTex: texture_3d<f
   if (gsl_vanishView.w <= 0.0 || gsl_partBox <= gsl_vanishView.w) {
     let gsl_partVanish = gsl_vanish(gsl_partLo, gsl_partHi);
     gsl_part = 1e10;
-    if (gsl_partVanish.x > 0.0) { gsl_part = builtin_gcl_closure_boxCentered_3(p, vec3<f32>(0.0, 0.0, -3.99), vec3<f32>(24.0, 14.0, 1.0), noiseTex) + gsl_partVanish.y; }
+    if (gsl_partVanish.x > 0.0) { gsl_part = builtin_gcl_closure_boxCentered_3__lift1(p, vec3<f32>(0.0, 0.0, -3.99), vec3<f32>(12.0, 7.0, 0.5), noiseTex) + gsl_partVanish.y; }
     if (abs(gsl_part) < gsl_partNear.x) { gsl_partNear = vec3<f32>(abs(gsl_part), gsl_partVanish.zw); }
   }
   let board = gsl_part;

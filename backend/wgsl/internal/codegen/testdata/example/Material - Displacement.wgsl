@@ -20,14 +20,12 @@ fn builtin_gcl_closure_intersectRound(fields: vec2<f32>, noiseTex: texture_3d<f3
   return builtin_intersectRound(fields, 0.3, noiseTex);
 }
 
-fn builtin_gcl_closure_cylinderCapped(p: vec3<f32>, pointA: vec3<f32>, pointB: vec3<f32>, radius: f32, noiseTex: texture_3d<f32>) -> f32 {
+fn builtin_gcl_closure_cylinderCapped__lift1(p: vec3<f32>, pointA: vec3<f32>, radius: f32, gsl_lift1: vec3<f32>, gsl_lift2: f32, gsl_lift3: f32, gsl_lift4: f32, noiseTex: texture_3d<f32>) -> f32 {
   let pa = p - pointA;
-  let ba = pointB - pointA;
-  let paba = dot(pa, ba);
-  let baba = dot(ba, ba);
-  let t = clamp(paba / baba, 0.0, 1.0);
-  let radialDistance = length(pa - ba * t) - radius;
-  let axialDistance = (abs(paba - baba * 0.5) - baba * 0.5) / sqrt(baba);
+  let paba = dot(pa, gsl_lift1);
+  let t = clamp(paba / gsl_lift2, 0.0, 1.0);
+  let radialDistance = length(pa - gsl_lift1 * t) - radius;
+  let axialDistance = (abs(paba - gsl_lift3) - gsl_lift3) / gsl_lift4;
   let form = builtin_gcl_closure_intersectRound(vec2<f32>(radialDistance, axialDistance), noiseTex);
   return form;
 }
@@ -86,7 +84,7 @@ fn gsl_shapeParts(p: vec3<f32>, time: f32, noiseTex: texture_3d<f32>) -> array<f
   if (gsl_vanishView.w <= 0.0 || gsl_partBox_4 <= gsl_vanishView.w) {
     let gsl_partVanish_4 = gsl_vanish(gsl_partLo_4, gsl_partHi_4);
     gsl_part_4 = 1e10;
-    if (gsl_partVanish_4.x > 0.0) { gsl_part_4 = builtin_gcl_closure_cylinderCapped(p - vec3<f32>(13.5, 0.0, 0.0), vec3<f32>(0.0, 0.0, -3.0), vec3<f32>(0.0, 0.0, 3.0), 2.5, noiseTex) + gsl_partVanish_4.y; }
+    if (gsl_partVanish_4.x > 0.0) { gsl_part_4 = builtin_gcl_closure_cylinderCapped__lift1(p - vec3<f32>(13.5, 0.0, 0.0), vec3<f32>(0.0, 0.0, -3.0), 2.5, vec3<f32>(0.0, 0.0, 6.0), 36.0, 18.0, 6.0, noiseTex) + gsl_partVanish_4.y; }
     if (abs(gsl_part_4) < gsl_partNear.x) { gsl_partNear = vec3<f32>(abs(gsl_part_4), gsl_partVanish_4.zw); }
   }
   let spool = gsl_part_4;
