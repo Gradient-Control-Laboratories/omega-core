@@ -66,8 +66,10 @@ A request names its op and its document, by path ("source") or text ("code"):
              timeLimit                                bracket met the tolerance, "reason" why it did not; it
                                                       stops after timeLimit seconds, 10 unless named
   describe                                            the sliders, top-level names and returns
-  render     out, expr, views, width, height, light,   a PNG at out, as compile -t png draws it; expr defaults
-             extent, time                              to the returns, each in its own colour
+  render     out, expr, views | camera, width, height,  a PNG at out, as compile -t png draws it; expr defaults
+             light, extent, time, device, colors,      to the returns, each in its own colour; and with buffers,
+             noMaterials, environment,                 its linear images as raw files beside it
+             environmentTurn, glassSamples, buffers
   mesh       out, region, subdivision, algorithm,      a .glb at out: a node per return, a normal per vertex from
              time, coatings, relief                    the field's gradient; and each body's counts and volume
   shader     target, outDir                            the field as a library a host's shader calls, in "wgsl" or
@@ -82,7 +84,20 @@ as nominal until spreads exist); mesh then meshes as with "coatings" and "relief
 the claim's band by the surface's material.reliefDepth.
 "expr" defaults to the union of the document's returns, and eval's "exprs" to each of them.
 "region" is [x0, y0, z0, x1, y1, z1] in mm.
-render's "views" is compile's --views ("iso,top,-1,1,0.6"), its size 640 by 480 unless named.
+render's "views" is compile's --views ("iso,top,-1,1,0.6"), its size 640 by 480 unless named. Or "camera" places
+one view: {"pos", "right", "up", "fwd": [x, y, z], "tanFov": [x, y], "ortho"}, in world Z-up coordinates; tanFov
+is the tangent of each half-angle, or each half-size in mm when ortho; it draws the box of half-size "extent" about
+the origin, which it then needs. "device" is compile's --device: "trace" (the default) or "fidget". "colors" are
+the bodies' colours, [r, g, b] in 0..1 as a colour field's, in place of the palette where the document authors none
+(the list repeats for more bodies); "noMaterials" draws without the materials.
+"environment" is a viewer lighting preset ("Viewer", "Softbox", "Overcast", "Horizon"), turned "environmentTurn"
+degrees; "glassSamples" is how many rays a rough glass interface takes (0: 4).
+render's "buffers" ("depth", "body", "glass", "rgb", "radiance") are written beside the PNG as raw little-endian
+files, rows from the top, x fastest, named for out ("cut.depth.raw"; "cut.2.depth.raw" for the second view): depth,
+float32 mm along the camera's forward axis; body, int32, the index of the body hit ("bodies"), 0 for none; glass,
+uint8, 1 where the hit transmits; rgb, 3 float32, the colour tone-mapped in linear light (the PNG is its sRGB
+encoding); radiance, 3 float32, before tone mapping, 0 where glass. Where nothing is hit, each is 0. The response's
+"buffers" give each file's view, name, path, format, components and size.
 mesh's "region" defaults to the box the field fills (compile's --bbox auto), "subdivision" to 9 and "algorithm"
 to "mdc-repair" (or "mdc", "marching-cubes"); the response's "region" is the box that was meshed. "coatings" and "relief" mesh each
 surface moved by its materials' coatings and relief, as compile's --coatings and --relief; a region worked out for the
@@ -240,6 +255,24 @@ type request struct {
 	Condition         string                `json:"condition"`
 	Target            string                `json:"target"`
 	OutDir            string                `json:"outDir"`
+	Device            string                `json:"device"`
+	Camera            *camera               `json:"camera"`
+	Colors            [][3]float64          `json:"colors"`
+	NoMaterials       bool                  `json:"noMaterials"`
+	Environment       string                `json:"environment"`
+	EnvironmentTurn   float64               `json:"environmentTurn"`
+	GlassSamples      int                   `json:"glassSamples"`
+	Buffers           []string              `json:"buffers"`
+}
+
+// camera is render's explicit camera (eval.LitCamera), in world Z-up coordinates.
+type camera struct {
+	Pos    [3]float64 `json:"pos"`
+	Right  [3]float64 `json:"right"`
+	Up     [3]float64 `json:"up"`
+	Fwd    [3]float64 `json:"fwd"`
+	TanFov [2]float64 `json:"tanFov"`
+	Ortho  bool       `json:"ortho"`
 }
 
 // malformed is a request the command cannot read or that lacks what its op needs: exit 2, not a query that failed.
@@ -636,13 +669,30 @@ func render(ctx context.Context, e *eval.Evaluator, code string, req *request) (
 	if req.Out == "" {
 		return nil, malformedf("render names out, the PNG to write")
 	}
-	views := req.Views
-	if views == "" {
-		views = "iso"
+	if req.Camera != nil && req.Views != "" {
+		return nil, malformedf("render takes views or a camera, not both")
 	}
-	cameras, err := eval.ParseViews(views)
-	if err != nil {
-		return nil, malformedf("views: %v", err)
+	if req.Camera != nil && req.Extent <= 0 {
+		return nil, malformedf("a camera needs extent, the half-size in mm of the box about the origin it draws")
+	}
+	if req.GlassSamples < 0 {
+		return nil, malformedf("glassSamples %d: zero for the default, or more", req.GlassSamples)
+	}
+	if err := checkBuffers(req.Buffers); err != nil {
+		return nil, err
+	}
+	var cameras []eval.LitView
+	if req.Camera == nil {
+		views := req.Views
+		if views == "" {
+			views = "iso"
+		}
+		var err error
+		if cameras, err = eval.ParseViews(views); err != nil {
+			return nil, malformedf("views: %v", err)
+		}
+	} else {
+		cameras = []eval.LitView{{}}
 	}
 	width, height := req.Width, req.Height
 	if width == 0 {
@@ -657,10 +707,18 @@ func render(ctx context.Context, e *eval.Evaluator, code string, req *request) (
 	if err := nonNegative("extent", req.Extent); err != nil {
 		return nil, err
 	}
-	for i := range cameras {
-		cameras[i].Light = req.Light
+	panels := make([]eval.LitOptions, len(cameras))
+	for i, v := range cameras {
+		v.Light = req.Light
+		v.Environment, v.EnvironmentTurn, v.GlassSamples = req.Environment, req.EnvironmentTurn, req.GlassSamples
+		opts := v.Options(width, height, req.Extent, req.Time)
+		opts.Device, opts.Colors, opts.NoMaterials = req.Device, req.Colors, req.NoMaterials
+		if c := req.Camera; c != nil {
+			opts.Camera = &eval.LitCamera{Pos: c.Pos, Right: c.Right, Up: c.Up, Fwd: c.Fwd, TanFov: c.TanFov, Ortho: c.Ortho}
+		}
+		panels[i] = opts
 	}
-	data, err := e.RenderViews(ctx, nil, code, req.Defs, req.Expr, cameras, width, height, req.Extent, req.Time)
+	data, lins, err := e.RenderPanels(ctx, nil, code, req.Defs, req.Expr, panels, len(req.Buffers) > 0)
 	if err != nil {
 		return nil, err
 	}
@@ -675,7 +733,100 @@ func render(ctx context.Context, e *eval.Evaluator, code string, req *request) (
 		return nil, err
 	}
 	sheetWidth, sheetHeight := pngSize(data)
-	return map[string]any{"out": out, "width": sheetWidth, "height": sheetHeight, "bytes": len(data)}, nil
+	response := map[string]any{"out": out, "width": sheetWidth, "height": sheetHeight, "bytes": len(data)}
+	if len(req.Buffers) > 0 {
+		written, err := writeBuffers(out, req.Buffers, lins)
+		if err != nil {
+			return nil, err
+		}
+		exprs := []string{req.Expr}
+		if req.Expr == "" {
+			exprs = eval.TopLevelReturnExprs(code)
+		}
+		bodies := make([]map[string]any, len(exprs))
+		for i, x := range exprs {
+			bodies[i] = map[string]any{"name": x, "index": i + 1}
+		}
+		response["buffers"], response["bodies"] = written, bodies
+	}
+	return response, nil
+}
+
+// renderBuffer is one of LitLinear's images as render writes it: its element type and how many it has a pixel.
+type renderBuffer struct {
+	format     string
+	components int
+	write      func(lin *eval.LitLinear, w io.Writer) error
+}
+
+// renderBuffers are the linear images render can write, each pixel's elements little-endian, rows from the top,
+// x fastest. Where nothing is hit, every one is 0.
+var renderBuffers = map[string]renderBuffer{
+	// depth: the hit's distance along the camera's forward axis, in mm.
+	"depth": {"float32", 1, func(l *eval.LitLinear, w io.Writer) error { return binary.Write(w, binary.LittleEndian, l.Depth) }},
+	// body: the index, from 1, of the body hit (bodies), 0 for the background.
+	"body": {"int32", 1, func(l *eval.LitLinear, w io.Writer) error { return binary.Write(w, binary.LittleEndian, l.Shape) }},
+	// glass: 1 where the hit transmits and is shaded by its refracted ray.
+	"glass": {"uint8", 1, func(l *eval.LitLinear, w io.Writer) error {
+		b := make([]byte, len(l.Glass))
+		for i, g := range l.Glass {
+			if g {
+				b[i] = 1
+			}
+		}
+		_, err := w.Write(b)
+		return err
+	}},
+	// rgb: the colour tone-mapped, in linear light, before the sRGB encoding the PNG has.
+	"rgb": {"float32", 3, func(l *eval.LitLinear, w io.Writer) error { return binary.Write(w, binary.LittleEndian, l.RGB) }},
+	// radiance: the light reaching the camera before tone mapping; 0 where glass.
+	"radiance": {"float32", 3, func(l *eval.LitLinear, w io.Writer) error { return binary.Write(w, binary.LittleEndian, l.Radiance) }},
+}
+
+// checkBuffers refuses a buffer render cannot write, or one named twice.
+func checkBuffers(names []string) error {
+	seen := map[string]bool{}
+	for _, name := range names {
+		if _, ok := renderBuffers[name]; !ok {
+			known := make([]string, 0, len(renderBuffers))
+			for k := range renderBuffers {
+				known = append(known, k)
+			}
+			sort.Strings(known)
+			return malformedf("buffer %q: one of %s", name, strings.Join(known, ", "))
+		}
+		if seen[name] {
+			return malformedf("buffer %q is named twice", name)
+		}
+		seen[name] = true
+	}
+	return nil
+}
+
+// writeBuffers writes each named buffer of each panel beside the PNG at out: out's name without .png, then the
+// panel's number when there are several, the buffer's name and .raw ("cut.depth.raw", "cut.2.depth.raw").
+func writeBuffers(out string, names []string, lins []*eval.LitLinear) ([]map[string]any, error) {
+	stem := strings.TrimSuffix(out, filepath.Ext(out))
+	written := make([]map[string]any, 0, len(names)*len(lins))
+	for v, lin := range lins {
+		for _, name := range names {
+			b := renderBuffers[name]
+			path := stem + "." + name + ".raw"
+			if len(lins) > 1 {
+				path = fmt.Sprintf("%s.%d.%s.raw", stem, v+1, name)
+			}
+			var buf bytes.Buffer
+			if err := b.write(lin, &buf); err != nil {
+				return nil, err
+			}
+			if err := os.WriteFile(path, buf.Bytes(), 0o644); err != nil {
+				return nil, err
+			}
+			written = append(written, map[string]any{"view": v + 1, "name": name, "path": path, "format": b.format,
+				"components": b.components, "size": [2]int{lin.Width, lin.Height}})
+		}
+	}
+	return written, nil
 }
 
 // meshFile writes the document, with defs, as a .glb at req.Out, and answers with the box meshed and what each
