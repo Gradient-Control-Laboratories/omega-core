@@ -31,6 +31,12 @@ normalizeField(v) {
 /// Normalized curve: returns a pair, dist, the length of the normalized a + b
 /// and a - b together, and angle, atan of the normalized a - b over the
 /// normalized a + b.
+///
+/// These are polar coordinates about the edge where a and b meet: for planes,
+/// dist is the distance to the edge, whatever angle the faces meet at, and angle
+/// is measured from the bisector, 0 where a = b is positive. For fields whose
+/// faces meet at 90 degrees, the pencil of surfaces through the edge is
+/// a·cos(t) + b·sin(t), which is draft.horizontalCurve(a, b, t).
 ///   dist, angle = normalizeCurve(a, b);
 ///
 /// From the author's unit-gradient-field work: https://www.blakecourter.com/ugfs/.

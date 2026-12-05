@@ -19,6 +19,11 @@
 /// both have unit gradient, as a 2D distance and a height do, being
 /// perpendicular.
 ///
+/// For any two perpendicular unit-gradient fields a and b this is the pencil of
+/// surfaces through the curve where both are zero: a·cos(angle) + b·sin(angle).
+/// normalizeCurve(a, b) gives a point's polar coordinates about that curve, its
+/// angle measured from the bisector of a and b rather than from a.
+///
 /// Draft turns each face about its own hinge, so a sharp corner of the profile
 /// stays sharp: give a profile with sharp corners as the max or min of its
 /// sides' half-planes, whose offsets keep them, not as its Euclidean distance,
