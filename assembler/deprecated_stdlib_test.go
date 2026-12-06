@@ -58,6 +58,37 @@ func TestLibraryUseOfDeprecatedRotationsIsSilent(t *testing.T) {
 	assert.True(t, len(warnings) == 0, "unexpected warnings: %+v", warnings)
 }
 
+// The functions that carried only a "Deprecated" comment now say so at the
+// call: the sized matrix helpers, matrix.scale and lattice.bcc.
+func TestCommentDeprecatedFunctionsWarn(t *testing.T) {
+	cases := []struct{ src, want string }{
+		{"m = matrix.transpose3(matrix.identity(3));\nreturn sphere(1) + m[0][0] * 0;\n", "matrix.transpose3 is deprecated: use matrix.transpose(m)"},
+		{"m = matrix.identity4();\nreturn sphere(1) + m[0][0] * 0;\n", "matrix.identity4 is deprecated: use matrix.identity(4)"},
+		{"d = matrix.determinant2([[1, 0], [0, 1]]);\nreturn sphere(1) + d * 0;\n", "matrix.determinant2 is deprecated: use matrix.determinant(m)"},
+		{"m = matrix.inverse4(matrix.identity(4));\nreturn sphere(1) + m[0][0] * 0;\n", "matrix.inverse4 is deprecated: use matrix.inverse(m)"},
+		{"m = matrix.scale(2, matrix.identity(3));\nreturn sphere(1) + m[0][0] * 0;\n", "matrix.scale is deprecated: use matrix.multiplyScalar(s, m)"},
+		{"return lattice.bcc(10, 1);\n", "lattice.bcc is deprecated: use beam.bcc(cellSize) - beamRadius"},
+		{"return lattice.bcc(10, 1, unionSharp);\n", "lattice.bcc is deprecated: use beam.bcc(cellSize, combine) - beamRadius"},
+	}
+	for _, tc := range cases {
+		warnings := stdlibDeprecations(t, tc.src)
+		assert.True(t, len(warnings) == 1, "%q: expected one deprecation warning, got %+v", tc.src, warnings)
+		if len(warnings) == 1 {
+			assert.True(t, strings.HasPrefix(warnings[0].Message, tc.want), "%q: unexpected message %q", tc.src, warnings[0].Message)
+		}
+	}
+
+	// Their replacements are current, and use the sized forms only inside
+	// the library.
+	for _, src := range []string{
+		"m = matrix.inverse(matrix.transpose(matrix.identity(4)));\nreturn sphere(1) + matrix.determinant(m) * 0;\n",
+		"return beam.bcc(10) - 1;\n",
+	} {
+		warnings := stdlibDeprecations(t, src)
+		assert.True(t, len(warnings) == 0, "%q: unexpected warnings: %+v", src, warnings)
+	}
+}
+
 // The euler constructors of matrix warn, each overload with its own text, and
 // the constructors that replace them do not.
 func TestMatrixEulerConstructorsWarnDeprecated(t *testing.T) {

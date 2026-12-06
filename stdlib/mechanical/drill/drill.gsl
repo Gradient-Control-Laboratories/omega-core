@@ -1349,7 +1349,7 @@ slotChamfer(dia, centers, ang, leg) {
 ///   remap(drill.hole([drill.thru(6.6)], 0), drill.axisAt(faceCenter, faceNormal))
 ///
 /// THE IMPLEMENTATION IS domain.axisAt, which is where it belongs: aligning a
-/// datum to a direction is not a fact about holes, and map is where rotateAxis
+/// datum to a direction is not a fact about holes, and domain is where rotateAxis
 /// and the pattern remaps already live. This forwards so a hole can be placed
 /// without reaching outside the package it came from.
 axisAt(point, axis) {
