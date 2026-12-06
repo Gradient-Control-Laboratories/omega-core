@@ -63,6 +63,9 @@ type Result struct {
 	Scene         *program.Scene
 	Captions      []*program.Caption
 	Duration      *program.Duration
+	// UsesTime says whether the animation clock changes anything the
+	// document shows (see usesTime); set only with WithExtractUI.
+	UsesTime      bool
 	MeshPlan      *meshplan.MeshExportPlan
 	SdfSubtrees   []meshplan.SdfSubtree
 	PreviewBodies []meshplan.PreviewBody
@@ -161,6 +164,12 @@ func assembleWithOptions(primarySources []string, srcMgr source.Manager, o *opti
 	// Hoist anonymous closures to package level and convert higher-order function patterns
 	// to first-order representations, re-linking references afterwards.
 	report("Transforming closures", 2)
+	// A standard library part's declared box is applied first: the closure pass
+	// clones some library functions into the document's file, and a box left
+	// declared there would be applied as the document's own crop.
+	if err = property.ApplyLibraryBoxes(prog); err != nil {
+		return nil, err
+	}
 	if err = closure.Transform(prog); err != nil {
 		return nil, err
 	}
@@ -438,6 +447,7 @@ func assembleWithOptions(primarySources []string, srcMgr source.Manager, o *opti
 		result.Scene = prog.Scene()
 		result.Captions = prog.Primary.Captions // an imported package's captions never show
 		result.Duration = prog.Primary.Duration // nor does its duration apply
+		result.UsesTime = usesTime(prog, result)
 	}
 
 	return result, nil

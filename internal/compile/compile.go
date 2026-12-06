@@ -217,7 +217,7 @@ func Process(req Request, sourcePaths []string, progressFn ProgressFunc) *Respon
 		}
 	}
 
-	resp.UsesTime = usesTime(asmRes.Program, resp)
+	resp.UsesTime = asmRes.UsesTime
 	return resp
 }
 
