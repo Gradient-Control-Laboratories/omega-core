@@ -118,6 +118,11 @@ from `1.0.0` onward).
 
 ### Added
 
+- **`assembler.Result.UsesTime`**: with `ExtractUI`, the assembler says whether the animation clock
+  changes anything the document shows (it reads `time`, a slider has a period, or it has a
+  `@caption`, a `@duration` or audio), so a host that runs the assembler itself can hide the viewer's
+  Time panel as `gsl serve` does. The compile response's `usesTime` now comes from it; the rule is
+  unchanged.
 - **Embedded viewer options for articles**: on a `gsl export` page opened with `?embed`, `&play` starts
   the animation clock as the page opens and `&play=hover` when the pointer first comes over it, its
   sound playing at once if the reader has already clicked on the page and otherwise joining at
