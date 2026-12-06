@@ -26,7 +26,7 @@ waterMat, waterColor = glass.water();
 // the sum is divided by 1 + waveHeight to keep it a safe distance for the
 // march.
 drift = p - [waveVx, waveVy, waveVz] * time;
-waves = waveHeight * remap(noise.gradientBump4(waveSize, waveMorph), drift);
+waves = waveHeight * remap(noise.gradientTimeBump(waveSize, waveMorph), drift);
 water = (sphere(12) - waves) / (1 + waveHeight);
 // Clear water shows the dark background through it. Letting 60% through
 // leaves the rest to scatter the blue, and the colour tints what does pass

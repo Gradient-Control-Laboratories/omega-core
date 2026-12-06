@@ -533,6 +533,15 @@ from `1.0.0` onward).
   `repeatHexagonalXY`. `domain.checker` and `checkerXY`, which give a sign and not a coordinate, are
   `pattern.checker` and `pattern.checkerXY`. The old names keep working and warn at the call with the
   new one; the standard library and the examples use the new names.
+- **Four smaller naming fixes in the standard library**:
+  - The lattices call their joining operator `blend`, as `box`, `extrude` and the `...ChamferBlend`
+    booleans do (it was `combine`). A parameter name only.
+  - In `noise` a trailing digit counts octaves, so the three functions that used it for the time axis
+    are `gradientTime`, `gradientTimeBump` and `gradientTimeLipschitzBound` (were `gradient4`,
+    `gradientBump4`, `gradient4LipschitzBound`). The old names keep working and warn.
+  - `domain.remapCylindrical` is `domain.unrollCylinderZ`; the old name keeps working and warns.
+  - Thread and gear parameters `pitchVal` and `moduleVal` are `pitch` and `gearModule` (`module` is a
+    reserved word). Parameter names only.
 - **The viewer's library pages show only their own package**: every page under Help ▸ Libraries
   opened with the same preface (call the library's functions, how standard packages are
   auto-imported, how to import a custom library). It is now its own Overview page, first in the

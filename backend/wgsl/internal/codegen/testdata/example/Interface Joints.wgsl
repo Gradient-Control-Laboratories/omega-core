@@ -7,24 +7,24 @@ fn fastener_seatedAt__lift1(p: vec3<f32>, seatPoint: vec3<f32>, gsl_lift1: vec3<
   return domain_axisAt__lift1(p, seatPoint, gsl_lift1, gsl_lift2, gsl_lift3);
 }
 
-fn thread_helixPhase(p: vec3<f32>, pitchVal: f32) -> f32 {
-  let ang = 6.2831855 * p.z / max(pitchVal, 0.01);
+fn thread_helixPhase(p: vec3<f32>, pitch: f32) -> f32 {
+  let ang = 6.2831855 * p.z / max(pitch, 0.01);
   let radial = max(length(p.xy), 0.2);
   let along = cos(ang) * p.x / radial + sin(ang) * p.y / radial;
   return acos(clamp(along, -1.0, 1.0)) / 3.1415927;
 }
 
-fn thread_profileDepth__lift1(p: vec3<f32>, pitchVal: f32, gsl_lift1: f32) -> f32 {
-  let offset = thread_helixPhase(p, pitchVal) * pitchVal * 0.5;
-  return clamp((offset - pitchVal / 16.0) * 1.7320508, 0.0, gsl_lift1);
+fn thread_profileDepth__lift1(p: vec3<f32>, pitch: f32, gsl_lift1: f32) -> f32 {
+  let offset = thread_helixPhase(p, pitch) * pitch * 0.5;
+  return clamp((offset - pitch / 16.0) * 1.7320508, 0.0, gsl_lift1);
 }
 
 fn thread_runout(p: vec3<f32>, zTop: f32, zBottom: f32, outerR: f32) -> f32 {
   return max(0.0, 0.5 * min(min(zTop - p.z, p.z - zBottom), outerR - length(p.xy)));
 }
 
-fn thread_maleRelief__lift1(p: vec3<f32>, pitchVal: f32, zTop: f32, zBottom: f32, gsl_lift1: f32, gsl_lift2: f32, gsl_lift3: f32) -> f32 {
-  return -min(min(thread_profileDepth__lift1(p, pitchVal, gsl_lift1), thread_runout(p, zTop, zBottom, gsl_lift2)), max(0.0, length(p.xy) - gsl_lift3));
+fn thread_maleRelief__lift1(p: vec3<f32>, pitch: f32, zTop: f32, zBottom: f32, gsl_lift1: f32, gsl_lift2: f32, gsl_lift3: f32) -> f32 {
+  return -min(min(thread_profileDepth__lift1(p, pitch, gsl_lift1), thread_runout(p, zTop, zBottom, gsl_lift2)), max(0.0, length(p.xy) - gsl_lift3));
 }
 
 fn color_srgbToLinearChannel(s: f32) -> f32 {
@@ -92,15 +92,15 @@ fn material_withDisplacement(m: mat4x4<f32>, height: f32) -> mat4x4<f32> {
   return mat4x4<f32>(m[0], m[1], vec4<f32>(volume.x, volume.y, height, volume.w), m[3]);
 }
 
-fn thread_femaleRelief__lift1(p: vec3<f32>, major: f32, pitchVal: f32, boreDia: f32, zTop: f32, zBottom: f32, gsl_lift1: f32) -> f32 {
+fn thread_femaleRelief__lift1(p: vec3<f32>, major: f32, pitch: f32, boreDia: f32, zTop: f32, zBottom: f32, gsl_lift1: f32) -> f32 {
   let majorR = major / 2.0;
   let reach = majorR - boreDia / 2.0;
-  let cut = max(reach - thread_profileDepth__lift1(p, pitchVal, gsl_lift1), 0.0);
+  let cut = max(reach - thread_profileDepth__lift1(p, pitch, gsl_lift1), 0.0);
   return -min(cut, thread_runout(p, zTop, zBottom, majorR + 2.0 * reach));
 }
 
-fn thread_femaleRelief__lift2(p: vec3<f32>, major: f32, pitchVal: f32, zTop: f32, zBottom: f32, gsl_lift1: f32, gsl_lift2: f32) -> f32 {
-  return thread_femaleRelief__lift1(p, major, pitchVal, gsl_lift1, zTop, zBottom, gsl_lift2);
+fn thread_femaleRelief__lift2(p: vec3<f32>, major: f32, pitch: f32, zTop: f32, zBottom: f32, gsl_lift1: f32, gsl_lift2: f32) -> f32 {
+  return thread_femaleRelief__lift1(p, major, pitch, gsl_lift1, zTop, zBottom, gsl_lift2);
 }
 
 fn catalog_onRow(key: f32, rowKey: f32, tol: f32) -> f32 {

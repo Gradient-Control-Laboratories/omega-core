@@ -68,7 +68,7 @@ func TestCommentDeprecatedFunctionsWarn(t *testing.T) {
 		{"m = matrix.inverse4(matrix.identity(4));\nreturn sphere(1) + m[0][0] * 0;\n", "matrix.inverse4 is deprecated: use matrix.inverse(m)"},
 		{"m = matrix.scale(2, matrix.identity(3));\nreturn sphere(1) + m[0][0] * 0;\n", "matrix.scale is deprecated: use matrix.multiplyScalar(s, m)"},
 		{"return lattice.bcc(10, 1);\n", "lattice.bcc is deprecated: use beam.bcc(cellSize) - beamRadius"},
-		{"return lattice.bcc(10, 1, unionSharp);\n", "lattice.bcc is deprecated: use beam.bcc(cellSize, combine) - beamRadius"},
+		{"return lattice.bcc(10, 1, unionSharp);\n", "lattice.bcc is deprecated: use beam.bcc(cellSize, blend) - beamRadius"},
 	}
 	for _, tc := range cases {
 		warnings := stdlibDeprecations(t, tc.src)
@@ -166,5 +166,32 @@ func TestDomainCheckerWarnsDeprecated(t *testing.T) {
 	for _, name := range []string{"pattern.checker", "pattern.checkerXY"} {
 		warnings := stdlibDeprecations(t, "s = sphere(1);\ns.color = "+name+"(2) > 0 ? [1, 1, 1] : [0, 0, 0];\nreturn s;\n")
 		assert.True(t, len(warnings) == 0, "%s: unexpected warnings: %+v", name, warnings)
+	}
+}
+
+// A trailing digit in noise counts octaves; the three functions that used it
+// for the time axis are gradientTime*, and domain's cylinder map is named for
+// what it does. The old names forward and say so.
+func TestNoiseTimeAndCylinderNamesWarnDeprecated(t *testing.T) {
+	cases := []struct{ src, want string }{
+		{"return sphere(10) + noise.gradient4(5, 2) * 0;\n", "noise.gradient4 is deprecated: use noise.gradientTime(size, timeScale)"},
+		{"return sphere(10) + noise.gradientBump4(5, 2);\n", "noise.gradientBump4 is deprecated: use noise.gradientTimeBump(size, timeScale)"},
+		{"return sphere(10) + noise.gradient4LipschitzBound() * 0;\n", "noise.gradient4LipschitzBound is deprecated: use noise.gradientTimeLipschitzBound()"},
+		{"return remap(sphere(1), domain.remapCylindrical(40));\n", "domain.remapCylindrical is deprecated: use domain.unrollCylinderZ(circumference)"},
+	}
+	for _, tc := range cases {
+		warnings := stdlibDeprecations(t, tc.src)
+		assert.True(t, len(warnings) == 1, "%q: expected one deprecation warning, got %+v", tc.src, warnings)
+		if len(warnings) == 1 {
+			assert.True(t, warnings[0].Message == tc.want, "unexpected message %q", warnings[0].Message)
+		}
+	}
+	for _, src := range []string{
+		"return sphere(10) + noise.gradientTimeBump(5, 2) + noise.gradientTime(5, 2) * 0;\n",
+		"return remap(sphere(1), domain.unrollCylinderZ(40));\n",
+		"return sphere(10) + noise.fbmBump4(5, 0.5, 2);\n",
+	} {
+		warnings := stdlibDeprecations(t, src)
+		assert.True(t, len(warnings) == 0, "%q: unexpected warnings: %+v", src, warnings)
 	}
 }

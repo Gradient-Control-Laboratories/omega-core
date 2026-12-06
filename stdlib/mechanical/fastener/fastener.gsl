@@ -326,12 +326,12 @@ plainShank(dia, shankLength) {
   return plainShank(dia, shankLength, 0.0);
 }
 
-/// A shank threaded its whole length: the ISO 68-1 external form at `pitchVal`,
+/// A shank threaded its whole length: the ISO 68-1 external form at `pitch`,
 /// crest at `dia`, running up to `zTop`. DISPLAY ONLY — prove against
 /// plainShank, which is its envelope, or an interval proof subdivides to thread
 /// scale to tell you what the plain cylinder already did.
-threadedShank(dia, pitchVal, shankLength, zTop) {
-  form = max(thread.male(dia, pitchVal), -shankLength - p.z, p.z - zTop,
+threadedShank(dia, pitch, shankLength, zTop) {
+  form = max(thread.male(dia, pitch), -shankLength - p.z, p.z - zTop,
              ((length(p.xy) - dia / 2.0)
               + (-p.z - shankLength) + 0.15 * dia) * 0.7071);
   form.box = [[-dia / 2.0, -dia / 2.0, -shankLength], [dia / 2.0, dia / 2.0, zTop]];
@@ -339,15 +339,15 @@ threadedShank(dia, pitchVal, shankLength, zTop) {
 }
 
 /// A threaded shank whose top is the seating plane.
-threadedShank(dia, pitchVal, shankLength) {
-  return threadedShank(dia, pitchVal, shankLength, 0.0);
+threadedShank(dia, pitch, shankLength) {
+  return threadedShank(dia, pitch, shankLength, 0.0);
 }
 
 /// A shank threaded with a SINUSOID at the standard depth rather than the
 /// standard V: the right envelope, the wrong flanks, and no corners in the
 /// field. The cheap display form, running up to `zTop`.
-sinShank(dia, pitchVal, shankLength, zTop) {
-  form = max(thread.maleSin(dia, pitchVal), -shankLength - p.z, p.z - zTop,
+sinShank(dia, pitch, shankLength, zTop) {
+  form = max(thread.maleSin(dia, pitch), -shankLength - p.z, p.z - zTop,
              ((length(p.xy) - dia / 2.0)
               + (-p.z - shankLength) + 0.15 * dia) * 0.7071);
   form.box = [[-dia / 2.0, -dia / 2.0, -shankLength], [dia / 2.0, dia / 2.0, zTop]];
@@ -355,8 +355,8 @@ sinShank(dia, pitchVal, shankLength, zTop) {
 }
 
 /// A sinusoid shank whose top is the seating plane.
-sinShank(dia, pitchVal, shankLength) {
-  return sinShank(dia, pitchVal, shankLength, 0.0);
+sinShank(dia, pitch, shankLength) {
+  return sinShank(dia, pitch, shankLength, 0.0);
 }
 
 /// A PARTIALLY threaded shank: plain under the head, threaded for the last
@@ -365,12 +365,12 @@ sinShank(dia, pitchVal, shankLength) {
 ///
 /// The thread runs up into the plain run, by a quarter of the diameter or half
 /// the plain run, whichever is less, so the two do not meet on one plane.
-partialShank(dia, pitchVal, shankLength, threadLength, zTop) {
+partialShank(dia, pitch, shankLength, threadLength, zTop) {
   start = threadLength - shankLength;
   // No plain run at all when the thread is the longer, and then nothing to run into.
   into = max(0.0, min(0.25 * dia, -start / 2.0));
   plain = max(length(p.xy) - dia / 2.0, p.z - zTop, start - p.z);
-  cut = max(thread.male(dia, pitchVal), -shankLength - p.z, p.z - (start + into),
+  cut = max(thread.male(dia, pitch), -shankLength - p.z, p.z - (start + into),
             ((length(p.xy) - dia / 2.0)
              + (-p.z - shankLength) + 0.15 * dia) * 0.7071);
   form = min(plain, cut);
@@ -381,8 +381,8 @@ partialShank(dia, pitchVal, shankLength, threadLength, zTop) {
 }
 
 /// A partially threaded shank whose top is the seating plane.
-partialShank(dia, pitchVal, shankLength, threadLength) {
-  return partialShank(dia, pitchVal, shankLength, threadLength, 0.0);
+partialShank(dia, pitch, shankLength, threadLength) {
+  return partialShank(dia, pitch, shankLength, threadLength, 0.0);
 }
 
 /// NO shank at all — the mirror of noHead(), and the head on its own.
@@ -402,10 +402,10 @@ noShank() {
 ///
 /// The stud runs up into the shoulder by a quarter of its diameter or half the
 /// shoulder, whichever is less, so the two do not meet on one plane.
-shoulderShank(shoulderDia, shoulderLength, threadDia, pitchVal, threadLength, zTop) {
+shoulderShank(shoulderDia, shoulderLength, threadDia, pitch, threadLength, zTop) {
   into = min(0.25 * threadDia, shoulderLength / 2.0);
   shoulder = max(length(p.xy) - shoulderDia / 2.0, -shoulderLength - p.z, p.z - zTop);
-  stud = max(thread.male(threadDia, pitchVal),
+  stud = max(thread.male(threadDia, pitch),
              -(shoulderLength + threadLength) - p.z, p.z + shoulderLength - into,
              ((length(p.xy) - threadDia / 2.0)
               + (-p.z - shoulderLength - threadLength) + 0.15 * threadDia) * 0.7071);
@@ -416,8 +416,8 @@ shoulderShank(shoulderDia, shoulderLength, threadDia, pitchVal, threadLength, zT
 }
 
 /// A shoulder shank whose top is the seating plane.
-shoulderShank(shoulderDia, shoulderLength, threadDia, pitchVal, threadLength) {
-  return shoulderShank(shoulderDia, shoulderLength, threadDia, pitchVal, threadLength, 0.0);
+shoulderShank(shoulderDia, shoulderLength, threadDia, pitch, threadLength) {
+  return shoulderShank(shoulderDia, shoulderLength, threadDia, pitch, threadLength, 0.0);
 }
 
 // =========================================================
@@ -639,10 +639,10 @@ screw(head, shank) {
 // length, socket-side chamfer at z = 0, hex socket down the middle. Its end is
 // left open for the caller to finish.
 setScrewBody(nominalDia, screwLength, socketAf, socketDepth, endCut, endAdd) {
-  pitchVal = thread.metricPitch(nominalDia);
+  pitch = thread.metricPitch(nominalDia);
   brk = 0.08 * nominalDia;
   return screw(noHead(),
-               ended(threadedShank(nominalDia, pitchVal, screwLength),
+               ended(threadedShank(nominalDia, pitch, screwLength),
                      min(flatTop(nominalDia, 0.0, brk), endCut),
                      endAdd),
                drill.hexSocketAt(0.0, socketAf, socketDepth));
@@ -655,9 +655,9 @@ setScrewBody(nominalDia, screwLength, socketAf, socketDepth, endCut, endAdd) {
 /// bored into the end and that pocket cannot be wider than the thread root
 /// without cutting through the crests.
 setScrewSoftTip(nominalDia, screwLength, socketAf, socketDepth, tipLength) {
-  pitchVal = thread.metricPitch(nominalDia);
+  pitch = thread.metricPitch(nominalDia);
   zEnd = 0.0 - screwLength;
-  minor = thread.minorDia(nominalDia, pitchVal);
+  minor = thread.minorDia(nominalDia, pitch);
   body = setScrewBody(nominalDia, screwLength, socketAf, socketDepth,
                       flatEnd(nominalDia, zEnd, 0.08 * nominalDia), nothing);
   body.box = [[-nominalDia / 2.0, -nominalDia / 2.0, zEnd],
@@ -683,9 +683,9 @@ setScrewSoftPoint(nominalDia, screwLength, socketAf, socketDepth,
 /// than the body — it has to cut the hole the body then threads.
 setScrewDrillPoint(nominalDia, screwLength, socketAf, socketDepth,
                    pointLength, included, fluteWidth) {
-  pitchVal = thread.metricPitch(nominalDia);
+  pitch = thread.metricPitch(nominalDia);
   zEnd = 0.0 - screwLength;
-  minor = thread.minorDia(nominalDia, pitchVal);
+  minor = thread.minorDia(nominalDia, pitch);
   body = setScrewBody(nominalDia, screwLength, socketAf, socketDepth,
                       nothing, nothing);
   body.box = [[-nominalDia / 2.0, -nominalDia / 2.0, zEnd],
@@ -1363,13 +1363,13 @@ setScrew(nominalDia, screwLength, point) {
 /// screw's finish carries one, and its plain stand-in.
 setScrew(nominalDia, screwLength, point, finish, form) {
   s = setScrew(nominalDia, screwLength, point);
-  pitchVal = thread.metricPitch(nominalDia);
+  pitch = thread.metricPitch(nominalDia);
   threadEnd = (point > 2.5 && point < 3.5 ? setScrewDogLength(nominalDia, screwLength) : 0.0) - screwLength;
-  s.material = maleFinish(finish, nominalDia, pitchVal, 0.0, threadEnd, form);
-  s.color = maleColor(nominalDia, pitchVal, 0.0, threadEnd, form);
+  s.material = maleFinish(finish, nominalDia, pitch, 0.0, threadEnd, form);
+  s.color = maleColor(nominalDia, pitch, 0.0, threadEnd, form);
   stand = max(length(p.xy) - nominalDia / 2.0, -screwLength - p.z, p.z);
   stand.material = finish;
-  stand.color = maleStandColor(nominalDia, pitchVal, 0.0, threadEnd, form);
+  stand.color = maleStandColor(nominalDia, pitch, 0.0, threadEnd, form);
   s.simple = stand;
   return s;
 }
@@ -1418,57 +1418,57 @@ threadPaint = 3.0;
 /// thread between the planes z = `zTop` and z = `zBottom` as a displacement
 /// height on a shank at the `major` diameter, or `finish` itself when the
 /// thread is paint.
-maleFinish(finish, major, pitchVal, zTop, zBottom, form) {
+maleFinish(finish, major, pitch, zTop, zBottom, form) {
   return form > 2.5 ? finish
-                    : material.addDisplacement(finish, maleHeight(major, pitchVal, zTop, zBottom, form));
+                    : material.addDisplacement(finish, maleHeight(major, pitch, zTop, zBottom, form));
 }
 
 // maleHeight: the external thread of `form` as a displacement height, the ISO
 // one for paint.
-maleHeight(major, pitchVal, zTop, zBottom, form) {
-  return form > 1.5 && form < 2.5 ? thread.maleSinRelief(major, pitchVal, zTop, zBottom)
-                                  : thread.maleRelief(major, pitchVal, zTop, zBottom);
+maleHeight(major, pitch, zTop, zBottom, form) {
+  return form > 1.5 && form < 2.5 ? thread.maleSinRelief(major, pitch, zTop, zBottom)
+                                  : thread.maleRelief(major, pitch, zTop, zBottom);
 }
 
 /// The colour that paints maleFinish's thread on steel where it is not drawn,
 /// and everywhere when it is paint.
-maleColor(major, pitchVal, zTop, zBottom, form) {
+maleColor(major, pitch, zTop, zBottom, form) {
   steelMat, steelColor = metal.steel();
-  return form > 2.5 ? malePaint(major, pitchVal, zTop, zBottom, form)
-                    : thread.reliefColor(steelColor, maleHeight(major, pitchVal, zTop, zBottom, form), pitchVal);
+  return form > 2.5 ? malePaint(major, pitch, zTop, zBottom, form)
+                    : thread.reliefColor(steelColor, maleHeight(major, pitch, zTop, zBottom, form), pitch);
 }
 
 // malePaint: the external thread of `form` painted on steel at full strength.
-malePaint(major, pitchVal, zTop, zBottom, form) {
-  return thread.paint(plainSteel(), maleHeight(major, pitchVal, zTop, zBottom, form), pitchVal);
+malePaint(major, pitch, zTop, zBottom, form) {
+  return thread.paint(plainSteel(), maleHeight(major, pitch, zTop, zBottom, form), pitch);
 }
 
 /// The material that draws an INTERNAL thread of `form` on `finish`, on a bore
 /// at the basic minor diameter between the planes z = `zTop` and z = `zBottom`,
 /// or `finish` itself when the thread is paint.
-femaleFinish(finish, major, pitchVal, zTop, zBottom, form) {
+femaleFinish(finish, major, pitch, zTop, zBottom, form) {
   return form > 2.5 ? finish
-                    : material.addDisplacement(finish, femaleHeight(major, pitchVal, zTop, zBottom, form));
+                    : material.addDisplacement(finish, femaleHeight(major, pitch, zTop, zBottom, form));
 }
 
 // femaleHeight: the internal thread of `form` as a displacement height, the
 // ISO one for paint.
-femaleHeight(major, pitchVal, zTop, zBottom, form) {
-  return form > 1.5 && form < 2.5 ? thread.femaleSinRelief(major, pitchVal, zTop, zBottom)
-                                  : thread.femaleRelief(major, pitchVal, zTop, zBottom);
+femaleHeight(major, pitch, zTop, zBottom, form) {
+  return form > 1.5 && form < 2.5 ? thread.femaleSinRelief(major, pitch, zTop, zBottom)
+                                  : thread.femaleRelief(major, pitch, zTop, zBottom);
 }
 
 /// The colour that paints femaleFinish's thread on steel where it is not drawn,
 /// and everywhere when it is paint.
-femaleColor(major, pitchVal, zTop, zBottom, form) {
+femaleColor(major, pitch, zTop, zBottom, form) {
   steelMat, steelColor = metal.steel();
-  return form > 2.5 ? femalePaint(major, pitchVal, zTop, zBottom, form)
-                    : thread.reliefColor(steelColor, femaleHeight(major, pitchVal, zTop, zBottom, form), pitchVal);
+  return form > 2.5 ? femalePaint(major, pitch, zTop, zBottom, form)
+                    : thread.reliefColor(steelColor, femaleHeight(major, pitch, zTop, zBottom, form), pitch);
 }
 
 // femalePaint: the internal thread of `form` painted on steel at full strength.
-femalePaint(major, pitchVal, zTop, zBottom, form) {
-  return thread.paint(plainSteel(), femaleHeight(major, pitchVal, zTop, zBottom, form), pitchVal);
+femalePaint(major, pitch, zTop, zBottom, form) {
+  return thread.paint(plainSteel(), femaleHeight(major, pitch, zTop, zBottom, form), pitch);
 }
 
 // plainSteel: steel's colour, metal.steel()'s.
@@ -1663,14 +1663,14 @@ nutStand(nominalDia) {
 // maleStandColor: the colour of a finished screw's stand-in, its external
 // thread of `form` painted on, or plain steel when the thread was paint
 // already.
-maleStandColor(major, pitchVal, zTop, zBottom, form) {
-  return form > 2.5 ? plainSteel() : malePaint(major, pitchVal, zTop, zBottom, form);
+maleStandColor(major, pitch, zTop, zBottom, form) {
+  return form > 2.5 ? plainSteel() : malePaint(major, pitch, zTop, zBottom, form);
 }
 
 // femaleStandColor: the colour of a finished nut's stand-in, as
 // maleStandColor is a screw's.
-femaleStandColor(major, pitchVal, zTop, zBottom, form) {
-  return form > 2.5 ? plainSteel() : femalePaint(major, pitchVal, zTop, zBottom, form);
+femaleStandColor(major, pitch, zTop, zBottom, form) {
+  return form > 2.5 ? plainSteel() : femalePaint(major, pitch, zTop, zBottom, form);
 }
 
 // =========================================================
@@ -1754,8 +1754,8 @@ countersunkHole(nominalDia, fit) {
 /// drill's point and the tap's lead, not a standard's number. Display the
 /// thread on the part with thread.femaleRelief.
 tappedHole(nominalDia, shankLength) {
-  pitchVal = thread.metricPitch(nominalDia);
-  minor = thread.minorDia(nominalDia, pitchVal);
-  depth = shankLength + 3.0 * pitchVal;
+  pitch = thread.metricPitch(nominalDia);
+  minor = thread.minorDia(nominalDia, pitch);
+  depth = shankLength + 3.0 * pitch;
   return drill.hole(drill.blind(minor, depth), 0.0);
 }

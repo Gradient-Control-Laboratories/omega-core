@@ -628,7 +628,7 @@ spline(count, minor, major, width, from, to, bottomEnd, topEnd) {
   return seg;
 }
 
-/// An involute gear cut on the shaft: `numTeeth` teeth of module `moduleVal`
+/// An involute gear cut on the shaft: `numTeeth` teeth of module `gearModule`
 /// and pressure angle `pressureAngle`, the section gears.gearProfile draws
 /// (a quarter-module root clearance, a twentieth-module tip break), from
 /// z = `from` to z = `to`. A `helixAngle` other than 0 makes it helical,
@@ -636,12 +636,12 @@ spline(count, minor, major, width, from, to, bottomEnd, topEnd) {
 /// `from`. A bound: the involute section is not exact, and a helix's twist
 /// stretches the field, which is divided out so that it never overstates the
 /// distance.
-gear(numTeeth, moduleVal, pressureAngle, helixAngle, from, to) {
+gear(numTeeth, gearModule, pressureAngle, helixAngle, from, to) {
   seg(eDown, eUp, want) {
     return want > 11.5 && want < 12.5 ? q1(0.0) : want > 0.5 && want < 2.5 ? q1(want < 1.5 ? from : to)
-         : (want > 4.5 ? q1(want > 5.5 ? nothing : numTeeth * moduleVal / 2.0 + moduleVal)
-                      : (want > 3.5 ? prismQuad(length(p.xy) - (numTeeth * moduleVal / 2.0 + moduleVal), from, to)
-                                    : (want > 2.5 ? q1(nothing) : prismQuad(gearSection(numTeeth, moduleVal, pressureAngle, helixAngle, from), from, to))));
+         : (want > 4.5 ? q1(want > 5.5 ? nothing : numTeeth * gearModule / 2.0 + gearModule)
+                      : (want > 3.5 ? prismQuad(length(p.xy) - (numTeeth * gearModule / 2.0 + gearModule), from, to)
+                                    : (want > 2.5 ? q1(nothing) : prismQuad(gearSection(numTeeth, gearModule, pressureAngle, helixAngle, from), from, to))));
   }
   return seg;
 }
@@ -651,12 +651,12 @@ gear(numTeeth, moduleVal, pressureAngle, helixAngle, from, to) {
 /// shaft.chamferEnd(size).
 ///
 ///   shaft.gear(20.0, 2.0, radians(20.0), 0.0, 20.0, 50.0, shaft.planeEnd(), shaft.runout(80.0))
-gear(numTeeth, moduleVal, pressureAngle, helixAngle, from, to, bottomEnd, topEnd) {
+gear(numTeeth, gearModule, pressureAngle, helixAngle, from, to, bottomEnd, topEnd) {
   seg(eDown, eUp, want) {
     return want > 11.5 && want < 12.5 ? q1(0.0) : want > 0.5 && want < 2.5 ? q1(want < 1.5 ? from : to)
-         : (want > 4.5 ? q1(want > 5.5 ? nothing : numTeeth * moduleVal / 2.0 + moduleVal)
-         : (want > 3.5 ? prismQuad(length(p.xy) - (numTeeth * moduleVal / 2.0 + moduleVal), from, to) : (want > 2.5 && !(bottomEnd.x > 0.5 && bottomEnd.x < 1.5) && !(topEnd.x > 0.5 && topEnd.x < 1.5) ? q1(nothing) : machinedSegment(gearSection(numTeeth, moduleVal, pressureAngle, helixAngle, from),
-                           numTeeth * moduleVal / 2.0 + moduleVal, numTeeth * moduleVal / 2.0 - 1.25 * moduleVal,
+         : (want > 4.5 ? q1(want > 5.5 ? nothing : numTeeth * gearModule / 2.0 + gearModule)
+         : (want > 3.5 ? prismQuad(length(p.xy) - (numTeeth * gearModule / 2.0 + gearModule), from, to) : (want > 2.5 && !(bottomEnd.x > 0.5 && bottomEnd.x < 1.5) && !(topEnd.x > 0.5 && topEnd.x < 1.5) ? q1(nothing) : machinedSegment(gearSection(numTeeth, gearModule, pressureAngle, helixAngle, from),
+                           numTeeth * gearModule / 2.0 + gearModule, numTeeth * gearModule / 2.0 - 1.25 * gearModule,
                            from, to, want, bottomEnd, topEnd))));
   }
   return seg;
@@ -669,19 +669,19 @@ gear(numTeeth, moduleVal, pressureAngle, helixAngle, from, to, bottomEnd, topEnd
 /// by backlash / cos(pressureAngle).
 ///
 ///   shaft.gear(20.0, 2.0, radians(20.0), 0.0, 0.0, 20.0, shaft.planeEnd(), shaft.planeEnd(), 0.1)
-gear(numTeeth, moduleVal, pressureAngle, helixAngle, from, to, bottomEnd, topEnd, backlash) {
+gear(numTeeth, gearModule, pressureAngle, helixAngle, from, to, bottomEnd, topEnd, backlash) {
   seg(eDown, eUp, want) {
     return want > 11.5 && want < 12.5 ? q1(0.0) : want > 0.5 && want < 2.5 ? q1(want < 1.5 ? from : to)
-         : (want > 4.5 ? q1(want > 5.5 ? nothing : numTeeth * moduleVal / 2.0 + moduleVal)
-         : (want > 3.5 ? prismQuad(length(p.xy) - (numTeeth * moduleVal / 2.0 + moduleVal), from, to) : (want > 2.5 && !(bottomEnd.x > 0.5 && bottomEnd.x < 1.5) && !(topEnd.x > 0.5 && topEnd.x < 1.5) ? q1(nothing) : machinedSegment(gearSection(numTeeth, moduleVal, pressureAngle, helixAngle, from, backlash),
-                           numTeeth * moduleVal / 2.0 + moduleVal, numTeeth * moduleVal / 2.0 - 1.25 * moduleVal,
+         : (want > 4.5 ? q1(want > 5.5 ? nothing : numTeeth * gearModule / 2.0 + gearModule)
+         : (want > 3.5 ? prismQuad(length(p.xy) - (numTeeth * gearModule / 2.0 + gearModule), from, to) : (want > 2.5 && !(bottomEnd.x > 0.5 && bottomEnd.x < 1.5) && !(topEnd.x > 0.5 && topEnd.x < 1.5) ? q1(nothing) : machinedSegment(gearSection(numTeeth, gearModule, pressureAngle, helixAngle, from, backlash),
+                           numTeeth * gearModule / 2.0 + gearModule, numTeeth * gearModule / 2.0 - 1.25 * gearModule,
                            from, to, want, bottomEnd, topEnd))));
   }
   return seg;
 }
 
 /// A bevel gear: `numTeeth` teeth running against a mate of `mateTeeth` on
-/// shafts crossing at `shaftAngle`, of module `moduleVal` at the outer end and
+/// shafts crossing at `shaftAngle`, of module `gearModule` at the outer end and
 /// pressure angle `pressureAngle`, gears.bevelTeeth's tooth with shaft.gear's
 /// root clearance and tip break (a quarter and a twentieth of a module). The
 /// pitch cone follows from the two tooth counts and the shaft angle, as
@@ -705,34 +705,34 @@ gear(numTeeth, moduleVal, pressureAngle, helixAngle, from, to, bottomEnd, topEnd
 /// shaft's box holds them.
 ///
 ///   shaft.bevel(16.0, 24.0, 2.0, radians(20.0), pi / 2.0, 0.0, 9.0, 0.05, 50.0, 25.0, 33.0)
-bevel(numTeeth, mateTeeth, moduleVal, pressureAngle, shaftAngle, spiralAngle, faceWidth, backlash, apex, from, to) {
+bevel(numTeeth, mateTeeth, gearModule, pressureAngle, shaftAngle, spiralAngle, faceWidth, backlash, apex, from, to) {
   // The field and the envelope are asked with want 0 and a flag, as every
   // segment passes its envelope through as want 0: handed the raw want, a
   // helper that tells 4 from 0 itself leaves the shaft's box unbounded (the
   // box analysis loses the closure's answers to every question then).
   seg(eDown, eUp, want) {
     return want > 11.5 && want < 12.5 ? q1(0.0) : want > 0.5 && want < 2.5 ? q1(want < 1.5 ? from : to)
-         : (want > 4.5 ? q1(want > 9.5 || (want > 5.5 && want < 7.5) ? nothing : bevelBoxAnswer(numTeeth, mateTeeth, moduleVal, shaftAngle, faceWidth, apex, from, to, want))
+         : (want > 4.5 ? q1(want > 9.5 || (want > 5.5 && want < 7.5) ? nothing : bevelBoxAnswer(numTeeth, mateTeeth, gearModule, shaftAngle, faceWidth, apex, from, to, want))
                       : (want > 2.5 && want < 3.5 ? q1(nothing)
-                                                  : bevelSegment(bevelTeethField(numTeeth, mateTeeth, moduleVal, pressureAngle, shaftAngle, spiralAngle, backlash, apex, to),
-                                                                 numTeeth, mateTeeth, moduleVal, shaftAngle, faceWidth, apex, from, to,
+                                                  : bevelSegment(bevelTeethField(numTeeth, mateTeeth, gearModule, pressureAngle, shaftAngle, spiralAngle, backlash, apex, to),
+                                                                 numTeeth, mateTeeth, gearModule, shaftAngle, faceWidth, apex, from, to,
                                                                  want > 3.5 ? 1.0 : 0.0)));
   }
   return seg;
 }
 
-/// An external ISO 68-1 thread of `major` diameter and pitch `pitchVal`, cut
+/// An external ISO 68-1 thread of `major` diameter and pitch `pitch`, cut
 /// from z = `from` to z = `to`: thread.male, the exact basic profile, as a
 /// prism segment. Its helix is phased from z = 0, as drill.tap's is, so a stud
 /// and a hole tapped to the same size at the same height mesh flank to flank.
 ///
 ///   shaft.thread(6.0, 1.0, 0.0, 20.0)
-thread(major, pitchVal, from, to) {
+thread(major, pitch, from, to) {
   seg(eDown, eUp, want) {
     return want > 11.5 && want < 12.5 ? q1(0.0) : want > 0.5 && want < 2.5 ? q1(want < 1.5 ? from : to)
          : (want > 4.5 ? q1(want > 5.5 ? nothing : major / 2.0)
                       : (want > 3.5 ? prismQuad(length(p.xy) - major / 2.0, from, to)
-                                    : (want > 2.5 ? q1(nothing) : prismQuad(isoThread.male(major, pitchVal), from, to))));
+                                    : (want > 2.5 ? q1(nothing) : prismQuad(isoThread.male(major, pitch), from, to))));
   }
   return seg;
 }
@@ -743,22 +743,22 @@ thread(major, pitchVal, from, to) {
 /// shaft.runout(cutterDia).
 ///
 ///   shaft.thread(6.0, 1.0, 0.0, 20.0, shaft.chamferEnd(0.6), shaft.threadRunout(2.5))
-thread(major, pitchVal, from, to, bottomEnd, topEnd) {
+thread(major, pitch, from, to, bottomEnd, topEnd) {
   seg(eDown, eUp, want) {
     return want > 11.5 && want < 12.5 ? q1(0.0) : want > 0.5 && want < 2.5 ? q1(want < 1.5 ? from : to)
          : (want > 4.5 ? q1(want > 5.5 ? nothing : major / 2.0)
          : (want > 3.5 ? prismQuad(length(p.xy) - major / 2.0, from, to) : (want > 2.5 && !(bottomEnd.x > 0.5 && bottomEnd.x < 1.5) && !(bottomEnd.x > 2.5 && bottomEnd.x < 3.5)
                                      && !(topEnd.x > 0.5 && topEnd.x < 1.5) && !(topEnd.x > 2.5 && topEnd.x < 3.5)
-           ? q1(nothing) : threadedSegment(major, pitchVal, from, to, want, bottomEnd, topEnd))));
+           ? q1(nothing) : threadedSegment(major, pitch, from, to, want, bottomEnd, topEnd))));
   }
   return seg;
 }
 
 /// A knurl rolled on a round `dia` across, from z = `from` to z = `to`: ISO
-/// 13444's 90-degree teeth `pitchVal` apart (0.5, 0.6, 0.8, 1.0, 1.2 or 1.6)
-/// and pitchVal / 2 deep, in a `pattern`: shaft.knurlStraight,
+/// 13444's 90-degree teeth `pitch` apart (0.5, 0.6, 0.8, 1.0, 1.2 or 1.6)
+/// and pitch / 2 deep, in a `pattern`: shaft.knurlStraight,
 /// knurlLeft, knurlRight, knurlDiamond, knurlDiamondSunk or knurlAnnular. The
-/// count of teeth round it is whole, round(pi dia / pitchVal), so the pattern
+/// count of teeth round it is whole, round(pi dia / pitch), so the pattern
 /// closes on itself.
 ///
 /// A KNURL IS A FINISH, as a fastener's thread is: the geometry is the blank,
@@ -772,12 +772,12 @@ thread(major, pitchVal, from, to, bottomEnd, topEnd) {
 /// shows no pattern pressed into its face.
 ///
 ///   shaft.knurl(20.0, 1.0, shaft.knurlDiamond, 0.0, 15.0)
-knurl(dia, pitchVal, pattern, from, to) {
+knurl(dia, pitch, pattern, from, to) {
   seg(eDown, eUp, want) {
     return want > 11.5 && want < 12.5 ? q1(0.0) : want > 0.5 && want < 2.5 ? q1(want < 1.5 ? from : to)
          : (want > 9.5 ? q1(want > 11.5 ? nothing
-                                      : (want > 10.5 ? knurlHeight(dia, pitchVal, pattern, from, to) / (pitchVal / 2.0)
-                                                     : knurlHeight(dia, pitchVal, pattern, from, to)))
+                                      : (want > 10.5 ? knurlHeight(dia, pitch, pattern, from, to) / (pitch / 2.0)
+                                                     : knurlHeight(dia, pitch, pattern, from, to)))
          : (want > 4.5 ? q1(want > 5.5 ? nothing : dia / 2.0)
                       : (want > 2.5 && want < 3.5 ? q1(nothing) : prismQuad(length(p.xy) - dia / 2.0, from, to))));
   }
@@ -803,7 +803,7 @@ knurlDiamond = 4.0;
 /// diamonds pressed in.
 knurlDiamondSunk = 5.0;
 
-/// Annular knurl rings round the axis, `pitchVal` apart along it.
+/// Annular knurl rings round the axis, `pitch` apart along it.
 knurlAnnular = 6.0;
 
 // =========================================================
@@ -984,10 +984,10 @@ knurlTooth(u) {
 // under the root, rising toward it at the full rate. A root, where the
 // renderer reads the height a tooth depth inside the blank, is bound by
 // neither.
-knurlHeight(dia, pitchVal, pattern, from, to) {
-  teeth = floor(pi * dia / pitchVal + 0.5);
+knurlHeight(dia, pitch, pattern, from, to) {
+  teeth = floor(pi * dia / pitch + 0.5);
   around = atan(p.y, p.x) / (2.0 * pi) * teeth;
-  along = p.z / pitchVal;
+  along = p.z / pitch;
   left = knurlTooth(around + 0.57735026918962576 * along);
   right = knurlTooth(around - 0.57735026918962576 * along);
   tooth = pattern < 1.5 ? knurlTooth(around)
@@ -995,10 +995,10 @@ knurlHeight(dia, pitchVal, pattern, from, to) {
         : (pattern < 3.5 ? right
         : (pattern < 4.5 ? min(left, right)
         : (pattern < 5.5 ? max(left, right) : knurlTooth(along)))));
-  depth = pitchVal / 2.0;
+  depth = pitch / 2.0;
   r = length(p.xy);
   runout = max(0.0, 0.5 * min(to - p.z, p.z - from, dia / 2.0 + depth - r));
-  return -min(-tooth * pitchVal, runout, max(0.0, r - (dia / 2.0 - 2.0 * depth)));
+  return -min(-tooth * pitch, runout, max(0.0, r - (dia / 2.0 - 2.0 * depth)));
 }
 
 webSection(mainR, pinR, offset, angle) {
@@ -1108,14 +1108,14 @@ splineSection(count, minor, major, width) {
 // The gear's section at this height: gears.gearProfile turned by the helix's
 // twist since `from`, and divided by the most the twist can stretch it, at the
 // tip circle, so the field stays a bound.
-gearSection(numTeeth, moduleVal, pressureAngle, helixAngle, from) {
-  pitchRadius = numTeeth * moduleVal / 2.0;
-  tipRadius = pitchRadius + moduleVal;
+gearSection(numTeeth, gearModule, pressureAngle, helixAngle, from) {
+  pitchRadius = numTeeth * gearModule / 2.0;
+  tipRadius = pitchRadius + gearModule;
   twistRate = tan(helixAngle) / pitchRadius;
   twist = (p.z - from) * twistRate;
   cosT = cos(twist);
   sinT = sin(twist);
-  profile = remap(gears.gearProfile(numTeeth, moduleVal, pressureAngle, 0.0, 0.25, 0.05 * moduleVal),
+  profile = remap(gears.gearProfile(numTeeth, gearModule, pressureAngle, 0.0, 0.25, 0.05 * gearModule),
                   [p.x * cosT + p.y * sinT, p.y * cosT - p.x * sinT, p.z]);
   return profile / sqrt(1.0 + tipRadius * twistRate * tipRadius * twistRate);
 }
@@ -1123,14 +1123,14 @@ gearSection(numTeeth, moduleVal, pressureAngle, helixAngle, from) {
 // The same section with every tooth thinned by `backlash` across its flanks:
 // offset half of it inward in the transverse section, before the twist's
 // stretch is divided out.
-gearSection(numTeeth, moduleVal, pressureAngle, helixAngle, from, backlash) {
-  pitchRadius = numTeeth * moduleVal / 2.0;
-  tipRadius = pitchRadius + moduleVal;
+gearSection(numTeeth, gearModule, pressureAngle, helixAngle, from, backlash) {
+  pitchRadius = numTeeth * gearModule / 2.0;
+  tipRadius = pitchRadius + gearModule;
   twistRate = tan(helixAngle) / pitchRadius;
   twist = (p.z - from) * twistRate;
   cosT = cos(twist);
   sinT = sin(twist);
-  profile = remap(gears.gearProfile(numTeeth, moduleVal, pressureAngle, 0.0, 0.25, 0.05 * moduleVal),
+  profile = remap(gears.gearProfile(numTeeth, gearModule, pressureAngle, 0.0, 0.25, 0.05 * gearModule),
                   [p.x * cosT + p.y * sinT, p.y * cosT - p.x * sinT, p.z]);
   return (profile + backlash / 2.0) / sqrt(1.0 + tipRadius * twistRate * tipRadius * twistRate);
 }
@@ -1151,16 +1151,16 @@ bevelEnds(outerCone, innerCone, elementDist, lz, toeFace, heelFace) {
   return max(heelCap, toeCap);
 }
 
-bevelCap(teeth, tipCone, ends, moduleVal, envelope) {
-  return envelope > 0.5 ? max(tipCone, ends) : intersectChamfer(teeth, ends, 0.05 * moduleVal);
+bevelCap(teeth, tipCone, ends, gearModule, envelope) {
+  return envelope > 0.5 ? max(tipCone, ends) : intersectChamfer(teeth, ends, 0.05 * gearModule);
 }
 
-bevelSegment(teeth, numTeeth, mateTeeth, moduleVal, shaftAngle, faceWidth, apex, from, to, envelope) {
+bevelSegment(teeth, numTeeth, mateTeeth, gearModule, shaftAngle, faceWidth, apex, from, to, envelope) {
   t = teeth;
   pitchAngle = atan(sin(shaftAngle), mateTeeth / numTeeth + cos(shaftAngle));
   sinD = sin(pitchAngle);
   cosD = cos(pitchAngle);
-  outerCone = numTeeth * moduleVal / (2.0 * sinD);
+  outerCone = numTeeth * gearModule / (2.0 * sinD);
   innerCone = outerCone - faceWidth;
   lz = (apex > to ? -1.0 : 1.0) * (p.z - apex);
   baseToe = min(abs(from - apex), abs(to - apex));
@@ -1170,38 +1170,38 @@ bevelSegment(teeth, numTeeth, mateTeeth, moduleVal, shaftAngle, faceWidth, apex,
   extUpToe = apex > to ? 100000.0 : 0.0;
   extUpHeel = apex > to ? 0.0 : 100000.0;
   elementDist = length(p.xy) * sinD + lz * cosD;
-  tipAngle = pitchAngle + moduleVal / outerCone;
+  tipAngle = pitchAngle + gearModule / outerCone;
   tipCone = length([p.x, p.y, lz]) * sin(clamp(atan(length(p.xy), lz) - tipAngle, -pi / 2.0, pi / 2.0));
   ends00 = bevelEnds(outerCone, innerCone, elementDist, lz, baseToe, baseHeel);
   ends10 = bevelEnds(outerCone, innerCone, elementDist, lz, baseToe - extDownToe, baseHeel + extDownHeel);
   ends01 = bevelEnds(outerCone, innerCone, elementDist, lz, baseToe - extUpToe, baseHeel + extUpHeel);
   ends11 = bevelEnds(outerCone, innerCone, elementDist, lz, baseToe - 100000.0, baseHeel + 100000.0);
-  return [bevelCap(t, tipCone, ends00, moduleVal, envelope),
-          bevelCap(t, tipCone, ends10, moduleVal, envelope),
-          bevelCap(t, tipCone, ends01, moduleVal, envelope),
-          bevelCap(t, tipCone, ends11, moduleVal, envelope)];
+  return [bevelCap(t, tipCone, ends00, gearModule, envelope),
+          bevelCap(t, tipCone, ends10, gearModule, envelope),
+          bevelCap(t, tipCone, ends01, gearModule, envelope),
+          bevelCap(t, tipCone, ends11, gearModule, envelope)];
 }
 
 // What a bevel answers for the box. With the pitch angle d, the outer cone
-// distance R and the addendum angle a = moduleVal / R: its reach (want 5) is
+// distance R and the addendum angle a = gearModule / R: its reach (want 5) is
 // the crown, R sin(d + a) / cos(a) from the axis, as gears.bevelReach gives
 // it; its toe teeth reach the toe's tip corner, (R - faceWidth) cos(d + a) /
 // cos(a) from the apex, or the toe face where that is the nearer, the lowest
 // point (want 8) of a gear facing -Z or the highest (want 9, negated) of one
 // facing +Z.
-bevelBoxAnswer(numTeeth, mateTeeth, moduleVal, shaftAngle, faceWidth, apex, from, to, want) {
+bevelBoxAnswer(numTeeth, mateTeeth, gearModule, shaftAngle, faceWidth, apex, from, to, want) {
   pitchAngle = atan(sin(shaftAngle), mateTeeth / numTeeth + cos(shaftAngle));
-  outerCone = numTeeth * moduleVal / (2.0 * sin(pitchAngle));
-  addendumAngle = moduleVal / outerCone;
+  outerCone = numTeeth * gearModule / (2.0 * sin(pitchAngle));
+  addendumAngle = gearModule / outerCone;
   toeTeeth = min(min(abs(from - apex), abs(to - apex)), (outerCone - faceWidth) * cos(pitchAngle + addendumAngle) / cos(addendumAngle));
   return want < 5.5 ? outerCone * sin(pitchAngle + addendumAngle) / cos(addendumAngle)
        : (want < 8.5 ? (apex > to ? nothing : apex + toeTeeth) : (apex > to ? -(apex - toeTeeth) : nothing));
 }
 
 // The bevel's teeth, gears.bevelTeeth, in the frame bevelSegment describes.
-bevelTeethField(numTeeth, mateTeeth, moduleVal, pressureAngle, shaftAngle, spiralAngle, backlash, apex, to) {
+bevelTeethField(numTeeth, mateTeeth, gearModule, pressureAngle, shaftAngle, spiralAngle, backlash, apex, to) {
   facing = apex > to ? -1.0 : 1.0;
-  return remap(gears.bevelTeeth(numTeeth, moduleVal, pressureAngle, gears.bevelPitchAngle(numTeeth, mateTeeth, shaftAngle), spiralAngle, 0.0, backlash, 0.25, 0.05 * moduleVal),
+  return remap(gears.bevelTeeth(numTeeth, gearModule, pressureAngle, gears.bevelPitchAngle(numTeeth, mateTeeth, shaftAngle), spiralAngle, 0.0, backlash, 0.25, 0.05 * gearModule),
                [p.x, facing * p.y, facing * (p.z - apex)]);
 }
 
@@ -1242,10 +1242,10 @@ machinedSegment(sectionField, blankR, rootR, from, to, want, bottomEnd, topEnd) 
 // plane) to (major, the plane + length), and inside the major diameter. An
 // end is [kind, size], kind 3 a thread runout; the ternaries choose only
 // between constants.
-threadedSegment(major, pitchVal, from, to, want, bottomEnd, topEnd) {
-  section = isoThread.male(major, pitchVal);
+threadedSegment(major, pitch, from, to, want, bottomEnd, topEnd) {
+  section = isoThread.male(major, pitch);
   majorR = major / 2.0;
-  rootR = isoThread.minorDia(major, pitchVal) / 2.0;
+  rootR = isoThread.minorDia(major, pitch) / 2.0;
   machined = machinedSegment(section, majorR, rootR, from, to, want,
                              [bottomEnd.x > 2.5 ? 0.0 : bottomEnd.x, bottomEnd.y],
                              [topEnd.x > 2.5 ? 0.0 : topEnd.x, topEnd.y]);
@@ -1260,12 +1260,12 @@ threadedSegment(major, pitchVal, from, to, want, bottomEnd, topEnd) {
   // cut by the groove's flank, and the groove's floor and fillet added back
   // over it, overlapping the threaded part under its last teeth so no surface
   // lies inside between them.
-  flank = max(topEnd.x > 3.5 ? undercutFlank(major, pitchVal, topEnd.y, to, -1.0) : -nothing,
-              bottomEnd.x > 3.5 ? undercutFlank(major, pitchVal, bottomEnd.y, from, 1.0) : -nothing);
-  gTop0 = topEnd.x > 3.5 ? undercutGroove(major, pitchVal, topEnd.y, to, -1.0, 0.0) : nothing;
-  gTopE = topEnd.x > 3.5 ? undercutGroove(major, pitchVal, topEnd.y, to, -1.0, 100000.0) : nothing;
-  gBot0 = bottomEnd.x > 3.5 ? undercutGroove(major, pitchVal, bottomEnd.y, from, 1.0, 0.0) : nothing;
-  gBotE = bottomEnd.x > 3.5 ? undercutGroove(major, pitchVal, bottomEnd.y, from, 1.0, 100000.0) : nothing;
+  flank = max(topEnd.x > 3.5 ? undercutFlank(major, pitch, topEnd.y, to, -1.0) : -nothing,
+              bottomEnd.x > 3.5 ? undercutFlank(major, pitch, bottomEnd.y, from, 1.0) : -nothing);
+  gTop0 = topEnd.x > 3.5 ? undercutGroove(major, pitch, topEnd.y, to, -1.0, 0.0) : nothing;
+  gTopE = topEnd.x > 3.5 ? undercutGroove(major, pitch, topEnd.y, to, -1.0, 100000.0) : nothing;
+  gBot0 = bottomEnd.x > 3.5 ? undercutGroove(major, pitch, bottomEnd.y, from, 1.0, 0.0) : nothing;
+  gBotE = bottomEnd.x > 3.5 ? undercutGroove(major, pitch, bottomEnd.y, from, 1.0, 100000.0) : nothing;
   return want > 2.5 ? q1(min(machined.x, runoutCut))
                     : (topEnd.x > 3.5 || bottomEnd.x > 3.5
                        ? [min(max(machined.x, flank), min(gTop0, gBot0)),
@@ -1281,9 +1281,9 @@ threadedSegment(major, pitchVal, from, to, want, bottomEnd, topEnd) {
 // `inward` is the direction from that plane into the thread along z, -1 at a
 // top end and +1 at a bottom one, so w below is the distance in from the
 // plane. Only the threaded part is cut by it.
-undercutFlank(major, pitchVal, form, plane, inward) {
+undercutFlank(major, pitch, form, plane, inward) {
   w = inward * (p.z - plane);
-  return (1.7320508075688772 * (length(p.xy) - major / 2.0) + (isoThread.undercutLength(pitchVal, form) - w)) / 2.0;
+  return (1.7320508075688772 * (length(p.xy) - major / 2.0) + (isoThread.undercutLength(pitch, form) - w)) / 2.0;
 }
 
 // The undercut's floor and fillet, turned about the axis: in the half-section
@@ -1296,12 +1296,12 @@ undercutFlank(major, pitchVal, form, plane, inward) {
 // thread end whose kind a slider decides is a runtime choice, and both of its
 // branches are built, so what a thread without an undercut carries must cost
 // little.
-undercutGroove(major, pitchVal, form, plane, inward, ext) {
+undercutGroove(major, pitch, form, plane, inward, ext) {
   w = inward * (p.z - plane);
   r = length(p.xy);
-  floorR = isoThread.undercutDia(major, pitchVal) / 2.0;
-  rho = isoThread.undercutRadius(pitchVal, form);
-  g2 = isoThread.undercutLength(pitchVal, form);
+  floorR = isoThread.undercutDia(major, pitch) / 2.0;
+  rho = isoThread.undercutRadius(pitch, form);
+  g2 = isoThread.undercutLength(pitch, form);
   floorAxial = max(-ext - w, w - g2);
   floorBox = length([max(r - floorR, 0.0), max(floorAxial, 0.0)]) + min(max(r - floorR, floorAxial), 0.0);
   cornerAxial = max(-ext - w, w - rho);

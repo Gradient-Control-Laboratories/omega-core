@@ -62,12 +62,12 @@ involuteRadial(radius) {
 // Internal: tooth flanks are involute curves (involuteRadial); the
 // addendum and root circles come from circleXY; teeth and root are
 // blended with chamfer/round unions.
-gearProfile(numTeeth, moduleVal, pressureAngle, rotOffset, dedendumClearance, kSmall) {
-  pitchRadius = (numTeeth / 2.0) * moduleVal;
+gearProfile(numTeeth, gearModule, pressureAngle, rotOffset, dedendumClearance, kSmall) {
+  pitchRadius = (numTeeth / 2.0) * gearModule;
   baseRadius = pitchRadius * cos(pressureAngle);
-  addendumRadius = pitchRadius + moduleVal;
-  dedendumRadius = pitchRadius - (1 + dedendumClearance) * moduleVal;
-  roundK = dedendumClearance * moduleVal;
+  addendumRadius = pitchRadius + gearModule;
+  dedendumRadius = pitchRadius - (1 + dedendumClearance) * gearModule;
+  roundK = dedendumClearance * gearModule;
 
   pitchAngle = pi / numTeeth;
   halfPitchAngle = pitchAngle / 2;
@@ -127,10 +127,10 @@ gearProfile(numTeeth, moduleVal, pressureAngle, rotOffset, dedendumClearance, kS
   // Give way to the pitch circle when the teeth are too small to see (builtin
   // simplified): the circle that rolls on its mate's. Drawn, the field is the
   // profile's unchanged; the viewer switches to the pitch disc at four tooth
-  // thicknesses, 4 * pi * moduleVal / 2.0, so the teeth stay drawn until they
+  // thicknesses, 4 * pi * gearModule / 2.0, so the teeth stay drawn until they
   // are a quarter of the size the Detail slider calls too small to see.
   profile.simple = remap(circleXY([0, 0], pitchRadius), [opx, opy, p.z]);
-  profile.featureSize = 4.0 * pi * moduleVal / 2.0;
+  profile.featureSize = 4.0 * pi * gearModule / 2.0;
   return profile;
 }
 
@@ -138,8 +138,8 @@ gearProfile(numTeeth, moduleVal, pressureAngle, rotOffset, dedendumClearance, kS
 // or its standoff's chamfer where that is wider. A chamfer union adds material
 // only where both sides are within the chamfer of their surfaces, and the
 // standoff's side is never less than its cylinder's distance.
-gearReach(numTeeth, moduleVal, standoffDiameter, standoffChamfer) {
-  return max((numTeeth / 2.0 + 1.0) * moduleVal, standoffDiameter / 2 + standoffChamfer);
+gearReach(numTeeth, gearModule, standoffDiameter, standoffChamfer) {
+  return max((numTeeth / 2.0 + 1.0) * gearModule, standoffDiameter / 2 + standoffChamfer);
 }
 
 // gearTop: the top of a spur gear, its face or its standoff, or the chamfer
@@ -156,15 +156,15 @@ gearBottom(thickness, standoffChamfer) {
 /// 3D gear: extrudes gearProfile along Z with an optional helix, adds
 /// a cylindrical standoff on the +Z face, and drills a concentric
 /// through-bore.
-gear(numTeeth, moduleVal, pressureAngle, rotOffset, thickness, helixAngle, standoffDiameter, standoffHeight, standoffChamfer, boreDiameter, dedendumClearance, kSmall) {
-  pitchRadius = (numTeeth / 2.0) * moduleVal;
+gear(numTeeth, gearModule, pressureAngle, rotOffset, thickness, helixAngle, standoffDiameter, standoffHeight, standoffChamfer, boreDiameter, dedendumClearance, kSmall) {
+  pitchRadius = (numTeeth / 2.0) * gearModule;
   twistRate = tan(helixAngle) / pitchRadius;
   twistAngle = p.z * twistRate;
   cosTw = cos(twistAngle);
   sinTw = sin(twistAngle);
   tpx = p.x * cosTw + p.y * sinTw;
   tpy = -p.x * sinTw + p.y * cosTw;
-  profile = remap(gearProfile(numTeeth, moduleVal, pressureAngle, rotOffset, dedendumClearance, kSmall), [tpx, tpy, p.z]);
+  profile = remap(gearProfile(numTeeth, gearModule, pressureAngle, rotOffset, dedendumClearance, kSmall), [tpx, tpy, p.z]);
   slab = abs(p.z) - thickness / 2;
   gearBody = intersectChamfer(profile, slab, kSmall);
 
@@ -178,7 +178,7 @@ gear(numTeeth, moduleVal, pressureAngle, rotOffset, thickness, helixAngle, stand
   boreRadius = boreDiameter / 2;
   bore = cylinderZ(vector.zero, boreRadius);
 
-  reach = gearReach(numTeeth, moduleVal, standoffDiameter, standoffChamfer);
+  reach = gearReach(numTeeth, gearModule, standoffDiameter, standoffChamfer);
   form = differenceChamfer(withStandoff, bore, kSmall);
   form.box = [[-reach, -reach, gearBottom(thickness, standoffChamfer)],
               [reach, reach, gearTop(thickness, standoffHeight, standoffChamfer)]];
@@ -193,8 +193,8 @@ gear(numTeeth, moduleVal, pressureAngle, rotOffset, thickness, helixAngle, stand
 /// meshes with gearProfile of the same module and pressure angle. A rack
 /// tooth is four planes: two flanks at the pressure angle, the tip, and
 /// the root plane its bar hangs from. Teeth point +Y with the pitch line
-/// at y = 0 (tips at y = moduleVal, roots at
-/// y = -(1 + dedendumClearance) * moduleVal), and the body fills
+/// at y = 0 (tips at y = gearModule, roots at
+/// y = -(1 + dedendumClearance) * gearModule), and the body fills
 /// everything below the root line, so the caller bounds the bar — see
 /// rack. `shift` slides the rack along X with a tooth centered at
 /// x = shift; pass rackShift() to stay in step with a meshing gear.
@@ -208,18 +208,18 @@ gear(numTeeth, moduleVal, pressureAngle, rotOffset, thickness, helixAngle, stand
 // scaled by cos(a) to keep the field unit-gradient. The centered modulo
 // makes the nearest tooth always the one in the cell, so the repeat needs
 // no neighbor search.
-rackProfile(moduleVal, pressureAngle, shift, backlash, dedendumClearance, kSmall) {
-  circPitch = pi * moduleVal;
+rackProfile(gearModule, pressureAngle, shift, backlash, dedendumClearance, kSmall) {
+  circPitch = pi * gearModule;
   halfThickness = circPitch / 4 - backlash / 2;
-  dedendum = (1 + dedendumClearance) * moduleVal;
+  dedendum = (1 + dedendumClearance) * gearModule;
 
   sx = p.x - shift + circPitch / 2;
   xm = ((sx % circPitch) + circPitch) % circPitch - circPitch / 2;
 
   flanks = (abs(xm) - halfThickness) * cos(pressureAngle) + p.y * sin(pressureAngle);
-  tooth = intersectChamfer(flanks, p.y - moduleVal, kSmall);
+  tooth = intersectChamfer(flanks, p.y - gearModule, kSmall);
   body = p.y + dedendum;
-  return unionRound(tooth, body, dedendumClearance * moduleVal);
+  return unionRound(tooth, body, dedendumClearance * gearModule);
 }
 
 /// The rack `shift` that holds a rack in mesh with a gear of the given
@@ -229,21 +229,21 @@ rackProfile(moduleVal, pressureAngle, shift, backlash, dedendumClearance, kSmall
 /// that arc. Verified by measurement rather than by eye — see
 /// TestRackAndPinionMesh, which reads the mesh clearance across a full
 /// tooth pitch of travel.
-rackShift(numTeeth, moduleVal, travel) {
-  pitchRadius = (numTeeth / 2.0) * moduleVal;
+rackShift(numTeeth, gearModule, travel) {
+  pitchRadius = (numTeeth / 2.0) * gearModule;
   return travel + pitchRadius * pi / 2;
 }
 
 /// 3D rack: extrudes rackProfile along Z, bounded to a length along X, a
 /// depth below the pitch line, and a thickness in Z (centered on the
 /// origin except depth, which hangs below the pitch line y = 0).
-rack(moduleVal, pressureAngle, shift, backlash, length, depth, thickness, dedendumClearance, kSmall) {
-  profile = rackProfile(moduleVal, pressureAngle, shift, backlash, dedendumClearance, kSmall);
+rack(gearModule, pressureAngle, shift, backlash, length, depth, thickness, dedendumClearance, kSmall) {
+  profile = rackProfile(gearModule, pressureAngle, shift, backlash, dedendumClearance, kSmall);
   bounds = max(abs(p.x) - length / 2, -p.y - depth, abs(p.z) - thickness / 2);
   form = intersectChamfer(profile, bounds, kSmall);
   // The tooth tips are the top; the fillets at their roots stay below them.
   form.box = [[-length / 2, -depth, -thickness / 2],
-              [length / 2, moduleVal, thickness / 2]];
+              [length / 2, gearModule, thickness / 2]];
   return form;
 }
 
@@ -257,10 +257,10 @@ rack(moduleVal, pressureAngle, shift, backlash, length, depth, thickness, dedend
 /// about 2/sin(pressureAngle)^2 teeth (17 at 20 degrees) a pure-involute
 /// pinion and a full-depth rack foul near the root, exactly as real gears
 /// do — use more teeth, or relieve the rack tip.
-rackAndPinion(numTeeth, moduleVal, pressureAngle, travel, backlash, dedendumClearance, kSmall) {
-  pitchRadius = (numTeeth / 2.0) * moduleVal;
-  pinion = gearProfile(numTeeth, moduleVal, pressureAngle, travel / pitchRadius, dedendumClearance, kSmall);
-  rackAt = rackProfile(moduleVal, pressureAngle, rackShift(numTeeth, moduleVal, travel), backlash, dedendumClearance, kSmall);
+rackAndPinion(numTeeth, gearModule, pressureAngle, travel, backlash, dedendumClearance, kSmall) {
+  pitchRadius = (numTeeth / 2.0) * gearModule;
+  pinion = gearProfile(numTeeth, gearModule, pressureAngle, travel / pitchRadius, dedendumClearance, kSmall);
+  rackAt = rackProfile(gearModule, pressureAngle, rackShift(numTeeth, gearModule, travel), backlash, dedendumClearance, kSmall);
   return pinion, remap(rackAt, [p.x, p.y + pitchRadius, p.z]);
 }
 
@@ -269,9 +269,9 @@ rackAndPinion(numTeeth, moduleVal, pressureAngle, travel, backlash, dedendumClea
 /// gears in lock-step (gear 1 by pitchAng1 * phase * 2; gear 2 by
 /// pitchAng2 * phase * 2, in the opposite direction) — pass e.g.
 /// `time % 1` to animate.
-gearPair(numTeeth1, numTeeth2, moduleVal, pressureAngle, thickness, helixAngle, standoffDiam1, standoffDiam2, standoffHeight, standoffChamfer, boreDiam1, boreDiam2, dedendumClearance, kSmall, phase) {
-  pitchR1 = (numTeeth1 / 2.0) * moduleVal;
-  pitchR2 = (numTeeth2 / 2.0) * moduleVal;
+gearPair(numTeeth1, numTeeth2, gearModule, pressureAngle, thickness, helixAngle, standoffDiam1, standoffDiam2, standoffHeight, standoffChamfer, boreDiam1, boreDiam2, dedendumClearance, kSmall, phase) {
+  pitchR1 = (numTeeth1 / 2.0) * gearModule;
+  pitchR2 = (numTeeth2 / 2.0) * gearModule;
 
   pitchAng1 = pi / numTeeth1;
   pitchAng2 = pi / numTeeth2;
@@ -281,14 +281,14 @@ gearPair(numTeeth1, numTeeth2, moduleVal, pressureAngle, thickness, helixAngle, 
 
   // Each gear's own box, moved along x to where it sits; the second one's
   // mirror leaves its box as it is.
-  reach1 = gearReach(numTeeth1, moduleVal, standoffDiam1, standoffChamfer);
-  reach2 = gearReach(numTeeth2, moduleVal, standoffDiam2, standoffChamfer);
+  reach1 = gearReach(numTeeth1, gearModule, standoffDiam1, standoffChamfer);
+  reach2 = gearReach(numTeeth2, gearModule, standoffDiam2, standoffChamfer);
   bottom = gearBottom(thickness, standoffChamfer);
   top = gearTop(thickness, standoffHeight, standoffChamfer);
 
-  g1 = remap(gear(numTeeth1, moduleVal, pressureAngle, rot1, thickness, helixAngle, standoffDiam1, standoffHeight, standoffChamfer, boreDiam1, dedendumClearance, kSmall), [p.x + pitchR1, p.y, p.z]);
+  g1 = remap(gear(numTeeth1, gearModule, pressureAngle, rot1, thickness, helixAngle, standoffDiam1, standoffHeight, standoffChamfer, boreDiam1, dedendumClearance, kSmall), [p.x + pitchR1, p.y, p.z]);
   g1.box = [[-pitchR1 - reach1, -reach1, bottom], [reach1 - pitchR1, reach1, top]];
-  g2 = remap(gear(numTeeth2, moduleVal, pressureAngle, rot2, thickness, helixAngle, standoffDiam2, standoffHeight, standoffChamfer, boreDiam2, dedendumClearance, kSmall), [-p.x + pitchR2, p.y, p.z]);
+  g2 = remap(gear(numTeeth2, gearModule, pressureAngle, rot2, thickness, helixAngle, standoffDiam2, standoffHeight, standoffChamfer, boreDiam2, dedendumClearance, kSmall), [-p.x + pitchR2, p.y, p.z]);
   g2.box = [[pitchR2 - reach2, -reach2, bottom], [pitchR2 + reach2, reach2, top]];
 
   return g1, g2;
@@ -312,15 +312,15 @@ bevelPitchAngle(numTeeth, mateTeeth, shaftAngle) {
 /// the outer tooth-tip corner where the tip cone meets the back cone: the
 /// drawing dimension a bevel gear's faces are placed from. The gear is
 /// `numTeeth` teeth against a mate of `mateTeeth` at `shaftAngle`, module
-/// `moduleVal` at the outer end, as bevelGear and bevelTooth build it. Its toe's
+/// `gearModule` at the outer end, as bevelGear and bevelTooth build it. Its toe's
 /// tip corner lies at the same distance scaled by (outer cone distance - face
 /// width) / outer cone distance. A shade from the textbook R cos(delta) -
 /// m sin(delta), which takes the addendum angle as atan(m / R) where these
 /// teeth have m / R.
-bevelApexToCrown(numTeeth, mateTeeth, moduleVal, shaftAngle) {
+bevelApexToCrown(numTeeth, mateTeeth, gearModule, shaftAngle) {
   pitchAngle = bevelPitchAngle(numTeeth, mateTeeth, shaftAngle);
-  outerCone = numTeeth * moduleVal / (2 * sin(pitchAngle));
-  addendumAngle = moduleVal / outerCone;
+  outerCone = numTeeth * gearModule / (2 * sin(pitchAngle));
+  addendumAngle = gearModule / outerCone;
   return outerCone * cos(pitchAngle + addendumAngle) / cos(addendumAngle);
 }
 
@@ -328,8 +328,8 @@ bevelApexToCrown(numTeeth, mateTeeth, moduleVal, shaftAngle) {
 /// origin, axis +Z, teeth converging on the apex, and no ends — bevelGear
 /// faces it off, or bound it yourself. `pitchAngle` is the pitch cone
 /// half-angle (bevelPitchAngle gives the one that meshes a chosen mate) and
-/// `moduleVal` is the module at the OUTER end; together they fix the outer
-/// cone distance at numTeeth * moduleVal / (2 * sin(pitchAngle)), so a bevel
+/// `gearModule` is the module at the OUTER end; together they fix the outer
+/// cone distance at numTeeth * gearModule / (2 * sin(pitchAngle)), so a bevel
 /// gear's size is not a free parameter the way a spur gear's thickness is.
 /// `spiralAngle` is the angle the tooth trace makes with the cone element —
 /// 0 is a straight bevel, and it is the bevel analog of gear()'s helixAngle,
@@ -369,10 +369,10 @@ bevelApexToCrown(numTeeth, mateTeeth, moduleVal, shaftAngle) {
 // constant-angle tooth of the textbooks, and it is what keeps a pair
 // conjugate at every cone distance. The max() guard keeps ln finite when a
 // cell spans the apex, where interval evaluation would bound it at -inf.
-bevelTeeth(numTeeth, moduleVal, pressureAngle, pitchAngle, spiralAngle, rotOffset, backlash, dedendumClearance, kSmall) {
+bevelTeeth(numTeeth, gearModule, pressureAngle, pitchAngle, spiralAngle, rotOffset, backlash, dedendumClearance, kSmall) {
   sinD = sin(pitchAngle);
   cosD = cos(pitchAngle);
-  outerCone = numTeeth * moduleVal / (2 * sinD);
+  outerCone = numTeeth * gearModule / (2 * sinD);
   backCone = outerCone * sinD / cosD;
   virtualTeeth = numTeeth / cosD;
 
@@ -386,7 +386,7 @@ bevelTeeth(numTeeth, moduleVal, pressureAngle, pitchAngle, spiralAngle, rotOffse
   psi = phiWrapped * cosD;
 
   u = backCone + outerCone * (theta - pitchAngle);
-  dev = remap(gearProfile(virtualTeeth, moduleVal, pressureAngle, 0.0, dedendumClearance, kSmall), [u * cos(psi), u * sin(psi), 0.0]) + backlash / 2;
+  dev = remap(gearProfile(virtualTeeth, gearModule, pressureAngle, 0.0, dedendumClearance, kSmall), [u * cos(psi), u * sin(psi), 0.0]) + backlash / 2;
   return coneDist * sin(clamp(dev / outerCone, -pi / 2, pi / 2));
 }
 
@@ -397,23 +397,23 @@ bevelTeeth(numTeeth, moduleVal, pressureAngle, pitchAngle, spiralAngle, rotOffse
 // corner where the recess stands the face below it, and the top is the back
 // face under the standoff. A standoff flush with a face blends into it by up
 // to its chamfer, so that is allowed for at both ends.
-bevelReach(numTeeth, moduleVal, pitchAngle, standoffDiameter, standoffChamfer) {
-  outerCone = numTeeth * moduleVal / (2 * sin(pitchAngle));
-  addendumAngle = moduleVal / outerCone;
+bevelReach(numTeeth, gearModule, pitchAngle, standoffDiameter, standoffChamfer) {
+  outerCone = numTeeth * gearModule / (2 * sin(pitchAngle));
+  addendumAngle = gearModule / outerCone;
   return max(outerCone * sin(pitchAngle + addendumAngle) / cos(addendumAngle),
              standoffDiameter / 2 + standoffChamfer);
 }
 
-bevelLow(numTeeth, moduleVal, pitchAngle, faceWidth, recess, standoffChamfer) {
-  outerCone = numTeeth * moduleVal / (2 * sin(pitchAngle));
-  addendumAngle = moduleVal / outerCone;
+bevelLow(numTeeth, gearModule, pitchAngle, faceWidth, recess, standoffChamfer) {
+  outerCone = numTeeth * gearModule / (2 * sin(pitchAngle));
+  addendumAngle = gearModule / outerCone;
   toeCorner = (outerCone - faceWidth) * cos(pitchAngle + addendumAngle) / cos(addendumAngle);
   return min(toeCorner + recess - standoffChamfer, toeCorner);
 }
 
-bevelHigh(numTeeth, moduleVal, pitchAngle, crownToBack, standoffHeight, standoffChamfer) {
-  outerCone = numTeeth * moduleVal / (2 * sin(pitchAngle));
-  addendumAngle = moduleVal / outerCone;
+bevelHigh(numTeeth, gearModule, pitchAngle, crownToBack, standoffHeight, standoffChamfer) {
+  outerCone = numTeeth * gearModule / (2 * sin(pitchAngle));
+  addendumAngle = gearModule / outerCone;
   heelFace = outerCone * cos(pitchAngle + addendumAngle) / cos(addendumAngle) + crownToBack;
   return heelFace + max(standoffHeight, standoffChamfer);
 }
@@ -463,19 +463,19 @@ bevelHigh(numTeeth, moduleVal, pitchAngle, crownToBack, standoffHeight, standoff
 // the bore. So the heel cap intersects its cone with its plane, and the toe
 // cap unions them — which is what puts the cone on the tooth ends and the
 // plane across the middle at both ends, as the blank requires.
-bevelGear(numTeeth, moduleVal, pressureAngle, pitchAngle, spiralAngle, rotOffset, faceWidth, crownToBack, recess, backlash, standoffDiameter, standoffHeight, standoffChamfer, boreDiameter, dedendumClearance, kSmall) {
+bevelGear(numTeeth, gearModule, pressureAngle, pitchAngle, spiralAngle, rotOffset, faceWidth, crownToBack, recess, backlash, standoffDiameter, standoffHeight, standoffChamfer, boreDiameter, dedendumClearance, kSmall) {
   sinD = sin(pitchAngle);
   cosD = cos(pitchAngle);
-  outerCone = numTeeth * moduleVal / (2 * sinD);
+  outerCone = numTeeth * gearModule / (2 * sinD);
   innerCone = outerCone - faceWidth;
 
-  teeth = bevelTeeth(numTeeth, moduleVal, pressureAngle, pitchAngle, spiralAngle, rotOffset, backlash, dedendumClearance, kSmall);
+  teeth = bevelTeeth(numTeeth, gearModule, pressureAngle, pitchAngle, spiralAngle, rotOffset, backlash, dedendumClearance, kSmall);
 
   elementDist = length(p.xy) * sinD + p.z * cosD;
 
   // Where the tip cone crosses an end cone, per unit of that end's cone
   // distance — the outer tooth-tip corner the recesses are measured from.
-  addendumAngle = moduleVal / outerCone;
+  addendumAngle = gearModule / outerCone;
   tipCornerZ = cos(pitchAngle + addendumAngle) / cos(addendumAngle);
   heelFace = outerCone * tipCornerZ + crownToBack;
   toeFace = innerCone * tipCornerZ + recess;
@@ -495,10 +495,10 @@ bevelGear(numTeeth, moduleVal, pressureAngle, pitchAngle, spiralAngle, rotOffset
   boreRadius = boreDiameter / 2;
   bore = cylinderZ(vector.zero, boreRadius);
 
-  reach = bevelReach(numTeeth, moduleVal, pitchAngle, standoffDiameter, standoffChamfer);
+  reach = bevelReach(numTeeth, gearModule, pitchAngle, standoffDiameter, standoffChamfer);
   form = differenceChamfer(withStandoff, bore, kSmall);
-  form.box = [[-reach, -reach, bevelLow(numTeeth, moduleVal, pitchAngle, faceWidth, recess, standoffChamfer)],
-              [reach, reach, bevelHigh(numTeeth, moduleVal, pitchAngle, crownToBack, standoffHeight, standoffChamfer)]];
+  form.box = [[-reach, -reach, bevelLow(numTeeth, gearModule, pitchAngle, faceWidth, recess, standoffChamfer)],
+              [reach, reach, bevelHigh(numTeeth, gearModule, pitchAngle, crownToBack, standoffHeight, standoffChamfer)]];
   return form;
 }
 
@@ -517,10 +517,10 @@ bevelGear(numTeeth, moduleVal, pressureAngle, pitchAngle, spiralAngle, rotOffset
 ///   tooth = gears.bevelTooth(0.5, 0.35, shaftAngle, 0.5, faceWidth, 0.4, 0.4, 0.025, 1.2, 0.1, 0.25, 0.025);
 ///   pinion = tooth(16, 24,  1, rot1, 3.0, 1.5);
 ///   wheel  = tooth(24, 16, -1, rot2, 3.6, 2.0);
-bevelTooth(moduleVal, pressureAngle, shaftAngle, spiralAngle, faceWidth, crownToBack, recess, backlash, standoffHeight, standoffChamfer, dedendumClearance, kSmall) {
+bevelTooth(gearModule, pressureAngle, shaftAngle, spiralAngle, faceWidth, crownToBack, recess, backlash, standoffHeight, standoffChamfer, dedendumClearance, kSmall) {
   make(numTeeth, mateTeeth, spiralHand, rotOffset, standoffDiameter, boreDiameter) {
     pitchAngle = bevelPitchAngle(numTeeth, mateTeeth, shaftAngle);
-    return bevelGear(numTeeth, moduleVal, pressureAngle, pitchAngle, spiralHand * spiralAngle, rotOffset, faceWidth, crownToBack, recess, backlash, standoffDiameter, standoffHeight, standoffChamfer, boreDiameter, dedendumClearance, kSmall);
+    return bevelGear(numTeeth, gearModule, pressureAngle, pitchAngle, spiralHand * spiralAngle, rotOffset, faceWidth, crownToBack, recess, backlash, standoffDiameter, standoffHeight, standoffChamfer, boreDiameter, dedendumClearance, kSmall);
   }
   return make;
 }
@@ -548,24 +548,24 @@ bevelTooth(moduleVal, pressureAngle, shaftAngle, spiralAngle, faceWidth, crownTo
 // — see TestBevelPairMesh, which reads the mesh clearance across a full
 // tooth pitch of rotation and requires it to stay positive AND constant,
 // since rolling contact cannot make the gap depend on phase.
-bevelPair(numTeeth1, numTeeth2, moduleVal, pressureAngle, shaftAngle, spiralAngle, faceWidth, crownToBack, recess, backlash, standoffDiam1, standoffDiam2, standoffHeight, standoffChamfer, boreDiam1, boreDiam2, dedendumClearance, kSmall, phase) {
+bevelPair(numTeeth1, numTeeth2, gearModule, pressureAngle, shaftAngle, spiralAngle, faceWidth, crownToBack, recess, backlash, standoffDiam1, standoffDiam2, standoffHeight, standoffChamfer, boreDiam1, boreDiam2, dedendumClearance, kSmall, phase) {
   pitchAngle1 = bevelPitchAngle(numTeeth1, numTeeth2, shaftAngle);
   pitchAngle2 = shaftAngle - pitchAngle1;
 
   rot1 = 2 * pi * phase / numTeeth1;
   rot2 = pi * (numTeeth2 - 1) / numTeeth2 - 2 * pi * phase / numTeeth2;
 
-  g1 = bevelGear(numTeeth1, moduleVal, pressureAngle, pitchAngle1, spiralAngle, rot1, faceWidth, crownToBack, recess, backlash, standoffDiam1, standoffHeight, standoffChamfer, boreDiam1, dedendumClearance, kSmall);
-  g2 = bevelGear(numTeeth2, moduleVal, pressureAngle, pitchAngle2, -spiralAngle, rot2, faceWidth, crownToBack, recess, backlash, standoffDiam2, standoffHeight, standoffChamfer, boreDiam2, dedendumClearance, kSmall);
+  g1 = bevelGear(numTeeth1, gearModule, pressureAngle, pitchAngle1, spiralAngle, rot1, faceWidth, crownToBack, recess, backlash, standoffDiam1, standoffHeight, standoffChamfer, boreDiam1, dedendumClearance, kSmall);
+  g2 = bevelGear(numTeeth2, gearModule, pressureAngle, pitchAngle2, -spiralAngle, rot2, faceWidth, crownToBack, recess, backlash, standoffDiam2, standoffHeight, standoffChamfer, boreDiam2, dedendumClearance, kSmall);
 
   cosS = cos(shaftAngle);
   sinS = sin(shaftAngle);
 
   // Gear 2's box turned with it about y: the box around its turned corners,
   // x from cosS * x + sinS * z and z from cosS * z - sinS * x.
-  reach2 = bevelReach(numTeeth2, moduleVal, pitchAngle2, standoffDiam2, standoffChamfer);
-  low2 = bevelLow(numTeeth2, moduleVal, pitchAngle2, faceWidth, recess, standoffChamfer);
-  high2 = bevelHigh(numTeeth2, moduleVal, pitchAngle2, crownToBack, standoffHeight, standoffChamfer);
+  reach2 = bevelReach(numTeeth2, gearModule, pitchAngle2, standoffDiam2, standoffChamfer);
+  low2 = bevelLow(numTeeth2, gearModule, pitchAngle2, faceWidth, recess, standoffChamfer);
+  high2 = bevelHigh(numTeeth2, gearModule, pitchAngle2, crownToBack, standoffHeight, standoffChamfer);
   turned = remap(g2, [cosS * p.x - sinS * p.z, p.y, sinS * p.x + cosS * p.z]);
   turned.box = [[min(sinS * low2, sinS * high2) - abs(cosS) * reach2, -reach2,
                  min(cosS * low2, cosS * high2) - abs(sinS) * reach2],

@@ -1180,8 +1180,8 @@ tap(major, depth) {
   // cannot see the enclosing function's locals, and a parameter it captures
   // is lost as the argument of a call nested inside another call's arguments.
   cut(zTop) {
-    pitchVal = thread.metricPitch(major);
-    minorR = thread.minorDia(major, pitchVal) / 2.0;
+    pitch = thread.metricPitch(major);
+    minorR = thread.minorDia(major, pitch) / 2.0;
     return max(cylinderZ(vector.zero, minorR), (zTop - depth) - p.z);
   }
   return cut;
@@ -1189,9 +1189,9 @@ tap(major, depth) {
 
 /// tap() for any pitch — a FINE thread's minor diameter is larger than the
 /// coarse one of the same major, so the pitch is part of the bore.
-tap(major, pitchVal, depth) {
+tap(major, pitch, depth) {
   cut(zTop) {
-    return max(cylinderZ(vector.zero, thread.minorDia(major, pitchVal) / 2.0),
+    return max(cylinderZ(vector.zero, thread.minorDia(major, pitch) / 2.0),
                (zTop - depth) - p.z);
   }
   return cut;

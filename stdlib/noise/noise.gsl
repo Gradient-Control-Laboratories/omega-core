@@ -267,7 +267,7 @@ gradientBump(size) {
 //
 // gradient(size) is a rigid spatial pattern: animating it means moving the
 // sample point through it (remap(gradient(size), p + time * dir)), which
-// translates the pattern but never changes its shape. gradient4 adds time as
+// translates the pattern but never changes its shape. gradientTime adds time as
 // a genuine 4th lattice axis instead, so the texture actually morphs —
 // interpolating between two independently-random hypercube faces as time
 // crosses each integer boundary — rather than sliding.
@@ -284,7 +284,7 @@ gradientBump(size) {
 // The two 3D shears of a 4D integer cell, hashed independently.
 //
 // ONE tile lookup per shear (noiseHash3's octaves=1 form), not the two-lookup
-// cellHash3 fold: a gradient4 tap pays this 16 times, once per hypercube
+// cellHash3 fold: a gradientTime tap pays this 16 times, once per hypercube
 // corner, so the second lookup is the most expensive thing in the library — 64
 // texture fetches per tap where 32 do.
 //
@@ -343,14 +343,14 @@ gradientLattice4(q4) {
   }, gradientOffsets4());
 }
 
-/// gradient4(size, timeScale): true 4D gradient (Perlin) noise — gradient(size)
+/// gradientTime(size, timeScale): true 4D gradient (Perlin) noise — gradient(size)
 /// with time as a genuine 4th lattice axis, so the pattern morphs as time
 /// advances instead of sliding. `timeScale` is the cell size along the time
 /// axis, in seconds: smaller values morph faster. Zero at every 4D lattice
 /// vertex; unitless, typically within roughly [-1.5, 1.5]; NOT scaled by
 /// `size` (same frequency-only convention as gradient). For a version safe to
-/// add directly to a distance field, see gradientBump4(size, timeScale).
-gradient4(size, timeScale) {
+/// add directly to a distance field, see gradientTimeBump(size, timeScale).
+gradientTime(size, timeScale) {
   return gradientLattice4([p.x / size, p.y / size, p.z / size, time / timeScale]);
 }
 
@@ -365,19 +365,19 @@ gradient4(size, timeScale) {
 // ~3.09, since the 16-term quadrilinear blend gives interval arithmetic more
 // dependency-problem slack); 10.0 keeps ~35% margin for cells outside the
 // sample.
-gradient4LipschitzBound() {
+gradientTimeLipschitzBound() {
   return 10.0;
 }
 
-/// gradientBump4(size, timeScale): gradient4(size, timeScale), pre-scaled so
+/// gradientTimeBump(size, timeScale): gradientTime(size, timeScale), pre-scaled so
 /// it's safe to ADD directly to a distance field for raymarching, e.g.
-/// `sdf(p) + gradientBump4(size, timeScale)`. The scale keeps this term's OWN
+/// `sdf(p) + gradientTimeBump(size, timeScale)`. The scale keeps this term's OWN
 /// SPATIAL Lipschitz constant <= 1 in world units at every instant (certified
-/// — see gradient4LipschitzBound). As with gradientBump, a sum of two
+/// — see gradientTimeLipschitzBound). As with gradientBump, a sum of two
 /// 1-Lipschitz fields is 2-Lipschitz — sphere-trace with steps of
 /// `combined / 2`, never assume the sum is still Lipschitz-1.
-gradientBump4(size, timeScale) {
-  return gradientLattice4([p.x / size, p.y / size, p.z / size, time / timeScale]) * size / gradient4LipschitzBound();
+gradientTimeBump(size, timeScale) {
+  return gradientLattice4([p.x / size, p.y / size, p.z / size, time / timeScale]) * size / gradientTimeLipschitzBound();
 }
 
 // --- Fractal Brownian motion / turbulence ---
@@ -391,7 +391,7 @@ gradientBump4(size, timeScale) {
 // loop with a runtime bound, so a variable "octaves" would still evaluate
 // every capped tap regardless (no dead-code elimination across a would-be
 // runtime-zero weight) — so, like solidify(f,bias)/solidify(f,bias,thickness)
-// and bcc(...)/bcc(...,combine), octave count is named in the function
+// and bcc(...)/bcc(...,blend), octave count is named in the function
 // (fbm2/fbm3/fbm4), which also keeps the per-call cost visible at the call
 // site. gain in (0,1) and lacunarity > 1 is the standard convention these
 // formulas assume.
@@ -1036,3 +1036,26 @@ voronoiEdge(size, @range(0, 1) randomness) {
 //   Blender manual. Noise, Voronoi and Wave texture nodes: detail,
 //     roughness, lacunarity, distortion, smooth F1, distance metrics.
 //     https://docs.blender.org/manual/en/latest/render/shader_nodes/textures/
+
+// --- Deprecated names ---
+//
+// A trailing digit in this package counts octaves (fbm2, fbmBump4,
+// turbulence3). These three used it for the fourth, time, axis instead.
+
+/// Deprecated: use gradientTime(size, timeScale).
+@deprecated("use noise.gradientTime(size, timeScale)")
+gradient4(size, timeScale) {
+  return gradientTime(size, timeScale);
+}
+
+/// Deprecated: use gradientTimeBump(size, timeScale).
+@deprecated("use noise.gradientTimeBump(size, timeScale)")
+gradientBump4(size, timeScale) {
+  return gradientTimeBump(size, timeScale);
+}
+
+// Deprecated: use gradientTimeLipschitzBound().
+@deprecated("use noise.gradientTimeLipschitzBound()")
+gradient4LipschitzBound() {
+  return gradientTimeLipschitzBound();
+}

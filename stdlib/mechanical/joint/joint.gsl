@@ -113,9 +113,9 @@ insert(iface, head, clamped, threaded, grip) {
   nominalDia = diameter(iface);
   fitSeries = fit(iface);
   at =fastener.seatedAt(seatPoint, shankDir);
-  pitchVal = thread.metricPitch(nominalDia);
+  pitch = thread.metricPitch(nominalDia);
   len = head == flatHead ? countersunkLength(nominalDia, grip) : boltedLength(nominalDia, grip);
-  tapDepth = len + 3.0 * pitchVal;
+  tapDepth = len + 3.0 * pitch;
   // a flat head's thread starts below the head; a socket head's at the seat
   threadTop = head == flatHead ? 0.0 - (catalog.cskHeadDia(nominalDia) - nominalDia) / 2.0 : 0.0;
 
@@ -124,19 +124,19 @@ insert(iface, head, clamped, threaded, grip) {
   screw = remap(head == flatHead ? fastener.countersunk(nominalDia, len) : fastener.shcs(nominalDia, len), at);
   steelMat, steelColor = metal.steel();
   screw.material = material.withDisplacement(steelMat,
-                     remap(thread.maleRelief(nominalDia, pitchVal, threadTop, 0.0 - len), at));
+                     remap(thread.maleRelief(nominalDia, pitch, threadTop, 0.0 - len), at));
   screw.color = thread.reliefColor(steelColor,
-                  remap(thread.maleRelief(nominalDia, pitchVal, threadTop, 0.0 - len), at), pitchVal);
+                  remap(thread.maleRelief(nominalDia, pitch, threadTop, 0.0 - len), at), pitch);
 
   held = max(clamped, -remap(head == flatHead ? fastener.countersunkHole(nominalDia, fitSeries)
                                                  : fastener.shcsHole(nominalDia, fitSeries), at));
 
   tapped = max(threaded, -remap(fastener.tappedHole(nominalDia, len), at));
   tapped.material = material.withDisplacement(steelMat,
-                      remap(thread.femaleRelief(nominalDia, pitchVal, 0.0 - grip, 0.0 - tapDepth), at));
+                      remap(thread.femaleRelief(nominalDia, pitch, 0.0 - grip, 0.0 - tapDepth), at));
   tapped.color = thread.reliefColor(steelColor,
-                   remap(thread.femaleRelief(nominalDia, pitchVal, 0.0 - grip, 0.0 - tapDepth), at),
-                   pitchVal);
+                   remap(thread.femaleRelief(nominalDia, pitch, 0.0 - grip, 0.0 - tapDepth), at),
+                   pitch);
   return screw, held, tapped;
 }
 
@@ -227,27 +227,27 @@ boltedLength(nominalDia, grip) {
 /// next.
 bolted(clamped, threaded, seatPoint, shankDir, nominalDia, grip, fit) {
   at = fastener.seatedAt(seatPoint, shankDir);
-  pitchVal = thread.metricPitch(nominalDia);
+  pitch = thread.metricPitch(nominalDia);
   len = boltedLength(nominalDia, grip);
-  tapDepth = len + 3.0 * pitchVal;
+  tapDepth = len + 3.0 * pitch;
 
   // remap(shcs, at), not shcsSeated: shcsSeated's box is right only for a
   // shank along z, and a joint goes square to any face.
   screw = remap(fastener.shcs(nominalDia, len), at);
   steelMat, steelColor = metal.steel();
   screw.material = material.withDisplacement(steelMat,
-                     remap(thread.maleRelief(nominalDia, pitchVal, 0.0, 0.0 - len), at));
+                     remap(thread.maleRelief(nominalDia, pitch, 0.0, 0.0 - len), at));
   screw.color = thread.reliefColor(steelColor,
-                  remap(thread.maleRelief(nominalDia, pitchVal, 0.0, 0.0 - len), at), pitchVal);
+                  remap(thread.maleRelief(nominalDia, pitch, 0.0, 0.0 - len), at), pitch);
 
   held = max(clamped, -remap(fastener.shcsHole(nominalDia, fit), at));
 
   tapped = max(threaded, -remap(fastener.tappedHole(nominalDia, len), at));
   tapped.material = material.withDisplacement(steelMat,
-                      remap(thread.femaleRelief(nominalDia, pitchVal, 0.0 - grip, 0.0 - tapDepth), at));
+                      remap(thread.femaleRelief(nominalDia, pitch, 0.0 - grip, 0.0 - tapDepth), at));
   tapped.color = thread.reliefColor(steelColor,
-                   remap(thread.femaleRelief(nominalDia, pitchVal, 0.0 - grip, 0.0 - tapDepth), at),
-                   pitchVal);
+                   remap(thread.femaleRelief(nominalDia, pitch, 0.0 - grip, 0.0 - tapDepth), at),
+                   pitch);
   return screw, held, tapped;
 }
 
@@ -280,26 +280,26 @@ countersunkLength(nominalDia, grip) {
 /// its thread.
 countersunk(clamped, threaded, seatPoint, shankDir, nominalDia, grip, fit) {
   at = fastener.seatedAt(seatPoint, shankDir);
-  pitchVal = thread.metricPitch(nominalDia);
+  pitch = thread.metricPitch(nominalDia);
   len = countersunkLength(nominalDia, grip);
-  tapDepth = len + 3.0 * pitchVal;
+  tapDepth = len + 3.0 * pitch;
   headDepth = (catalog.cskHeadDia(nominalDia) - nominalDia) / 2.0;
 
   screw = remap(fastener.countersunk(nominalDia, len), at);
   steelMat, steelColor = metal.steel();
   screw.material = material.withDisplacement(steelMat,
-                     remap(thread.maleRelief(nominalDia, pitchVal, 0.0 - headDepth, 0.0 - len), at));
+                     remap(thread.maleRelief(nominalDia, pitch, 0.0 - headDepth, 0.0 - len), at));
   screw.color = thread.reliefColor(steelColor,
-                  remap(thread.maleRelief(nominalDia, pitchVal, 0.0 - headDepth, 0.0 - len), at), pitchVal);
+                  remap(thread.maleRelief(nominalDia, pitch, 0.0 - headDepth, 0.0 - len), at), pitch);
 
   held = max(clamped, -remap(fastener.countersunkHole(nominalDia, fit), at));
 
   tapped = max(threaded, -remap(fastener.tappedHole(nominalDia, len), at));
   tapped.material = material.withDisplacement(steelMat,
-                      remap(thread.femaleRelief(nominalDia, pitchVal, 0.0 - grip, 0.0 - tapDepth), at));
+                      remap(thread.femaleRelief(nominalDia, pitch, 0.0 - grip, 0.0 - tapDepth), at));
   tapped.color = thread.reliefColor(steelColor,
-                   remap(thread.femaleRelief(nominalDia, pitchVal, 0.0 - grip, 0.0 - tapDepth), at),
-                   pitchVal);
+                   remap(thread.femaleRelief(nominalDia, pitch, 0.0 - grip, 0.0 - tapDepth), at),
+                   pitch);
   return screw, held, tapped;
 }
 
@@ -400,11 +400,11 @@ boltedSeat(seatPoint, shankDir, nominalDia, fit) {
 /// so the wider band lets nothing through that a mismatch would have made.
 boltedEngaged(seatPoint, shankDir, nominalDia, grip) {
   at = fastener.seatedAt(seatPoint, shankDir);
-  pitchVal = thread.metricPitch(nominalDia);
+  pitch = thread.metricPitch(nominalDia);
   len = boltedLength(nominalDia, grip);
-  return thread.engaged(remap(thread.maleZone(nominalDia, pitchVal, 0.0, 0.0 - len), at),
-                        remap(thread.femaleZone(nominalDia, pitchVal, 0.0 - grip,
-                                                0.0 - (len + 3.0 * pitchVal)), at),
+  return thread.engaged(remap(thread.maleZone(nominalDia, pitch, 0.0, 0.0 - len), at),
+                        remap(thread.femaleZone(nominalDia, pitch, 0.0 - grip,
+                                                0.0 - (len + 3.0 * pitch)), at),
                         0.2);
 }
 
@@ -456,11 +456,11 @@ countersunkSeat(seatPoint, shankDir, nominalDia) {
 /// length this joint picks.
 countersunkEngaged(seatPoint, shankDir, nominalDia, grip) {
   at = fastener.seatedAt(seatPoint, shankDir);
-  pitchVal = thread.metricPitch(nominalDia);
+  pitch = thread.metricPitch(nominalDia);
   len = countersunkLength(nominalDia, grip);
-  return thread.engaged(remap(thread.maleZone(nominalDia, pitchVal, 0.0, 0.0 - len), at),
-                        remap(thread.femaleZone(nominalDia, pitchVal, 0.0 - grip,
-                                                0.0 - (len + 3.0 * pitchVal)), at),
+  return thread.engaged(remap(thread.maleZone(nominalDia, pitch, 0.0, 0.0 - len), at),
+                        remap(thread.femaleZone(nominalDia, pitch, 0.0 - grip,
+                                                0.0 - (len + 3.0 * pitch)), at),
                         0.2);
 }
 
