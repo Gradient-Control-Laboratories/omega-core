@@ -37,6 +37,7 @@ PROGRAMS = ("gsl", "compile")
 LICENSES = {
     "LICENSE": REPO / "LICENSE",
     "THIRD_PARTY_NOTICES.md": REPO / "THIRD_PARTY_NOTICES.md",
+    "STDLIB_NOTICES.md": REPO / "stdlib" / "NOTICES.md",
     "MPL-2.0.txt": REPO / "third_party/fidget/LICENSE",
 }
 

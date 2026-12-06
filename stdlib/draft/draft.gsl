@@ -3,6 +3,9 @@
 /// it meets the neutral plane until it leans `angle` from the pull, inward as it
 /// rises for a positive angle. Use qualified, e.g.
 /// draft.horizontalCurve(circleXY([0, 0], 10), p.z, radians(5)).
+///
+/// From the Draft chapter of the author's unit-gradient-field work:
+/// https://www.blakecourter.com/ugfs/.
 
 /// The draft of a horizontal curve: the surface through a curve in a plane
 /// normal to the pull that leans `angle` from the pull, inward as it rises for a
@@ -15,6 +18,11 @@
 /// profile offset inward by h·tan(angle). The field has unit gradient wherever
 /// both have unit gradient, as a 2D distance and a height do, being
 /// perpendicular.
+///
+/// For any two perpendicular unit-gradient fields a and b this is the pencil of
+/// surfaces through the curve where both are zero: a·cos(angle) + b·sin(angle).
+/// normalizeCurve(a, b) gives a point's polar coordinates about that curve, its
+/// angle measured from the bisector of a and b rather than from a.
 ///
 /// Draft turns each face about its own hinge, so a sharp corner of the profile
 /// stays sharp: give a profile with sharp corners as the max or min of its
