@@ -63,6 +63,9 @@ type Result struct {
 	Scene         *program.Scene
 	Captions      []*program.Caption
 	Duration      *program.Duration
+	// UsesTime says whether the animation clock changes anything the
+	// document shows (see usesTime); set only with WithExtractUI.
+	UsesTime      bool
 	MeshPlan      *meshplan.MeshExportPlan
 	SdfSubtrees   []meshplan.SdfSubtree
 	PreviewBodies []meshplan.PreviewBody
@@ -444,6 +447,7 @@ func assembleWithOptions(primarySources []string, srcMgr source.Manager, o *opti
 		result.Scene = prog.Scene()
 		result.Captions = prog.Primary.Captions // an imported package's captions never show
 		result.Duration = prog.Primary.Duration // nor does its duration apply
+		result.UsesTime = usesTime(prog, result)
 	}
 
 	return result, nil
