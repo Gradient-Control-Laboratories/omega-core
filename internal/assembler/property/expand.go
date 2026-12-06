@@ -808,6 +808,30 @@ var libraryPaths = func() map[string]bool {
 	return paths
 }()
 
+// ApplyLibraryBoxes applies the declared boxes of each standard library package
+// in prog, in place, as Expand would: name.box = [lo, hi] becomes
+// declaredBox(expression, lo, hi). The assembler runs it before the closure
+// pass, which clones a library function that takes a function (shaft.body,
+// given its segments) into the file of the document that calls it. A box still
+// declared in the clone would then be applied as the document's own, a crop
+// whose solid is left unbounded, and the part built from it would lose the
+// viewer's skip of a part far from its box. prog's packages must be its own, as
+// the assembler's are: it parses them for each assembly.
+func ApplyLibraryBoxes(prog *program.Program) error {
+	if prog == nil {
+		return nil
+	}
+	for _, dep := range prog.Dependencies {
+		if dep == nil || !libraryPaths[dep.Path] || !packageDeclaresBox(dep) {
+			continue
+		}
+		if err := applyDeclaredBoxes(dep); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
 // applyDeclaredBoxes rewrites every declaration that sets name.box = [lo, hi],
 // at the top level or inside a function, and drops the property. In a
 // document, or any package outside the standard library, it becomes
@@ -1192,7 +1216,8 @@ func resolveAutoCorner(corner *program.Operand, calcCorner *program.Operand) *pr
 // A package that declares a declaredBox of its own is left as it is.
 //
 // It changes prog in place. Only Expand writes a declaredBox, into the copy it
-// returns, so the program holding one is never a caller's own.
+// returns, and ApplyLibraryBoxes, into a program parsed for one assembly, so
+// the program holding one is never a caller's own.
 func DropDeclaredBoxes(prog *program.Program) {
 	if prog == nil {
 		return

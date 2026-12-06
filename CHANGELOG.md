@@ -671,6 +671,13 @@ from `1.0.0` onward).
 
 ### Fixed
 
+- **A shaft keeps its library box in the document that builds it**: `shaft.body` takes its
+  segments as functions, so assembly copies it into the calling document, and its box was then
+  applied as the document's own `.box`, a crop whose solid is left unbounded. A part built from a
+  shaft never got the viewer's skip of parts far from the ray, and paid for a crop it did not need.
+  Library boxes are now applied before that copy is made, so the box stays the library's proven
+  one. The field is unchanged; a 22-part gearbox draws about 1.3 times as fast in the viewer,
+  and eight shaft examples gain the skip.
 - **A variable named like a package no longer leaks `is property reference`**: with
   `pattern = max(a, b);` in a document, `pattern.fadeDetail(1.0)` failed at `1:1` with the linker's
   internal sentinel. The call now reports `"pattern" is a variable here, not the pattern package, so
