@@ -234,6 +234,14 @@ func extractLibraryEntries(src string) libraryEntries {
 			continue
 		}
 
+		// An annotation on a line of its own, above the declaration it marks
+		// (`@deprecated("use ...")`), is read past like an internal comment:
+		// the `///` block above it still belongs to the declaration below.
+		if isAnnotationLine(line) {
+			i++
+			continue
+		}
+
 		// Top-level declaration at column 0? An annotation in front of it is
 		// not part of the declaration, so read past it.
 		declLine := line
@@ -276,6 +284,17 @@ func extractLibraryEntries(src string) libraryEntries {
 	}
 
 	return out
+}
+
+// isAnnotationLine reports a top-level line that holds an annotation and
+// nothing else: it starts with '@' at column 0 and opens neither a function
+// body nor an assignment, as the declaration it marks is on the next line.
+func isAnnotationLine(line string) bool {
+	if !strings.HasPrefix(line, "@") {
+		return false
+	}
+	end := strings.TrimSpace(inlineCommentRE.ReplaceAllString(line, ""))
+	return !strings.HasSuffix(end, "{") && !strings.HasSuffix(end, ";")
 }
 
 // isCommentLine returns true for any `//`-prefixed line (including `///`

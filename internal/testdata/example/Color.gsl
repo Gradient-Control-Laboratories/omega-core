@@ -14,7 +14,7 @@ ball = sphere(5);
 ball.color = color.viridis(cellular * 1.2);
 
 ballSpike = ball + cellular * 0.2;
-ballRot = remap(ballSpike, domain.rotateZX(p, time * 0.5));
+ballRot = transform.rotateY(ballSpike, time * 0.5);
 ballTrans = remap(ballRot, p - height * vector.dirZ);
 
 ball2 = sphere([6, 0, 2], 2);
