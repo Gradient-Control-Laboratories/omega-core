@@ -239,7 +239,7 @@ func (f builtinFrames) valueOr(fc *program.FnCall, prop string, companion *progr
 //
 // The open sweeps, sweepOpen(section, points[, curvatures]) and
 // sweepOpenEdges(section, points, edges), have the same frame about the chain's
-// openProfileXY (or openProfileEdgesXY) on the same points: a body is not
+// profileOpenXY (or profileOpenEdgesXY) on the same points: a body is not
 // one remap (its caps read the section elsewhere), so its values are written
 // from sweep's coordinate with that profile as the path.
 type sweepFrame struct {
@@ -259,10 +259,10 @@ type openSweep struct {
 const (
 	sweepName         = "sweep"
 	sweepOpenName     = "sweepOpen"
-	openProfileXYName = "openProfileXY"
+	profileOpenXYName = "profileOpenXY"
 
 	sweepOpenEdgesName     = "sweepOpenEdges"
-	openProfileEdgesXYName = "openProfileEdgesXY"
+	profileOpenEdgesXYName = "profileOpenEdgesXY"
 )
 
 // findSweep finds builtin's two-parameter sweep among pkgs, or nil when it is
@@ -298,13 +298,13 @@ func findSweep(pkgs []*program.Package, paths []string) *sweepFrame {
 }
 
 // openSweeps are pkg's open sweep overloads: sweepOpen of two and three
-// parameters, read from openProfileXY, and sweepOpenEdges of three, read from
-// openProfileEdgesXY.
+// parameters, read from profileOpenXY, and sweepOpenEdges of three, read from
+// profileOpenEdgesXY.
 func openSweeps(pkg *program.Package) []openSweep {
 	forms := []openSweep{
-		{sweepOpenName, 2, openProfileXYName},
-		{sweepOpenName, 3, openProfileXYName},
-		{sweepOpenEdgesName, 3, openProfileEdgesXYName},
+		{sweepOpenName, 2, profileOpenXYName},
+		{sweepOpenName, 3, profileOpenXYName},
+		{sweepOpenEdgesName, 3, profileOpenEdgesXYName},
 	}
 	var out []openSweep
 	for _, f := range pkg.Files {

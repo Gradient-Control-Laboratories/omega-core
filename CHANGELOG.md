@@ -542,6 +542,10 @@ from `1.0.0` onward).
   - `domain.remapCylindrical` is `domain.unrollCylinderZ`; the old name keeps working and warns.
   - Thread and gear parameters `pitchVal` and `moduleVal` are `pitch` and `gearModule` (`module` is a
     reserved word). Parameter names only.
+- **`openProfileXY` and `openProfileEdgesXY` are `profileOpenXY` and `profileOpenEdgesXY`**, noun first as
+  `sweepOpen` and `cylinderCapped` are. The old names keep working and warn at the call with the new
+  one. The viewer's editor highlights the current builtin functions: its list had fallen behind and
+  named functions that no longer exist.
 - **The viewer's library pages show only their own package**: every page under Help ▸ Libraries
   opened with the same preface (call the library's functions, how standard packages are
   auto-imported, how to import a custom library). It is now its own Overview page, first in the
