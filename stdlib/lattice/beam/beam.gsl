@@ -11,9 +11,9 @@
 //
 // Translated from the Gradient Control Labs script-editor stdlib (GCL v1). The
 // cubic-symmetry lattices fold the cell into its positive octant and reflect a
-// representative set of struts (remap through domain.patternRepeatMirror, GCL
+// representative set of struts (remap through domain.repeatSymmetric, GCL
 // LineSegmentRepeatMirror); a few tile by plain translation
-// (domain.patternRepeat, GCL LineSegmentRepeat).
+// (domain.repeat, GCL LineSegmentRepeat).
 //
 // NOTE: the symmetry remap must wrap the struts inline (in the same scope) — a
 // list of struts passed through a helper is evaluated at the original point, and
@@ -41,7 +41,7 @@ octet(cellSize) {
     lineSegment(h, [0, 0, h.z]),
     lineSegment(h, [0, h.y, 0]),
     lineSegment(h, [h.x, 0, 0])
-  ]), domain.patternRepeatMirror(size));
+  ]), domain.repeatSymmetric(size));
 }
 
 /// Truncated-octahedral (Kelvin-adjacent) strut lattice. Not Kelvin's exact
@@ -62,7 +62,7 @@ truncatedOctahedral(cellSize) {
     lineSegment([-sixth.x, h.y, 0], [sixth.x, h.y, 0]),
     lineSegment([-sixth.x, sixth.y, h.z], [sixth.x, sixth.y, h.z]),
     lineSegment([sixth.x, -sixth.y, h.z], [sixth.x, sixth.y, h.z])
-  ]), domain.patternRepeatMirror(size));
+  ]), domain.repeatSymmetric(size));
 }
 
 /// Body-centered-cubic strut lattice: the cell-center-to-corner diagonal,
@@ -73,7 +73,7 @@ truncatedOctahedral(cellSize) {
 bcc(cellSize) {
   size = cellSize * [1, 1, 1];
   h = size * 0.5;
-  return remap(lineSegment(h, -h), domain.patternRepeatMirror(size));
+  return remap(lineSegment(h, -h), domain.repeatSymmetric(size));
 }
 
 /// Face-centered-cubic strut lattice: cell corner to the three near face
@@ -86,7 +86,7 @@ fcc(cellSize) {
     lineSegment(h, [0, 0, h.z]),
     lineSegment(h, [0, h.y, 0]),
     lineSegment(h, [h.x, 0, 0])
-  ]), domain.patternRepeatMirror(size));
+  ]), domain.repeatSymmetric(size));
 }
 
 /// Truncated-cubic strut lattice. `setback` in [0, 1] pulls the strut endpoints
@@ -102,7 +102,7 @@ truncatedCubic(cellSize, setback) {
     lineSegment([s * h.x, h.y, h.z], [0, h.y, h.z]),
     lineSegment([h.x, s * h.y, h.z], [h.x, 0, h.z]),
     lineSegment([h.x, h.y, s * h.z], [h.x, h.y, 0])
-  ]), domain.patternRepeatMirror(size));
+  ]), domain.repeatSymmetric(size));
 }
 
 /// Kelvin cell (tetrakaidecahedron) strut lattice. `setback` in [0, 1] sets the
@@ -120,7 +120,7 @@ kelvinCell(cellSize, setback) {
     lineSegment([h.x, 0, setback * h.z], [setback * h.x, 0, h.z]),
     lineSegment([h.x, setback * h.y, 0], [setback * h.x, h.y, 0]),
     lineSegment([h.x, setback * h.y, 0], [h.x, 0, setback * h.z])
-  ]), domain.patternRepeatMirror(size));
+  ]), domain.repeatSymmetric(size));
 }
 
 /// Fluorite (CaF2-type) strut lattice: each tetrahedral hole joined to its four
@@ -136,7 +136,7 @@ fluorite(cellSize) {
     lineSegment(q, [0, h.y, 0]),
     lineSegment([h.x, 0, 0], q),
     lineSegment(h, q)
-  ]), domain.patternRepeatMirror(size));
+  ]), domain.repeatSymmetric(size));
 }
 
 /// Isotruss: orthogonal axis struts (translational) plus corner-to-face
@@ -148,13 +148,13 @@ isotruss(cellSize, combine) {
     lineSegment([-h.x, 0, 0], [h.x, 0, 0]),
     lineSegment([0, -h.y, 0], [0, h.y, 0]),
     lineSegment([0, 0, -h.z], [0, 0, h.z])
-  ]), domain.patternRepeat(size));
+  ]), domain.repeat(size));
   diags = remap(unionSharp([
     lineSegment(h, [0, h.y, h.z]),
     lineSegment(h, [h.x, 0, h.z]),
     lineSegment(h, [h.x, h.y, 0]),
     lineSegment(h, [0, 0, 0])
-  ]), domain.patternRepeatMirror(size));
+  ]), domain.repeatSymmetric(size));
   return combine([axes, diags]);
 }
 
@@ -179,8 +179,8 @@ reentrant(cellSize, setback, combine) {
     lineSegment([h.x, h.y, recessedZ], [0, h.y, setbackZ]),
     lineSegment([h.x, h.y, recessedZ], [h.x, 0, setbackZ]),
     lineSegment([h.x, h.y, recessedZ], [h.x, h.y, 0])
-  ]), domain.patternRepeatMirror(size));
-  column = remap(lineSegment([0, 0, -recessedZ], [0, 0, recessedZ]), domain.patternRepeat(size));
+  ]), domain.repeatSymmetric(size));
+  column = remap(lineSegment([0, 0, -recessedZ], [0, 0, recessedZ]), domain.repeat(size));
   return combine([walls, column]);
 }
 
@@ -200,7 +200,7 @@ cubic(cellSize, combine) {
     lineSegment([-h.x, 0, 0], [h.x, 0, 0]),
     lineSegment([0, -h.y, 0], [0, h.y, 0]),
     lineSegment([0, 0, -h.z], [0, 0, h.z])
-  ]), domain.patternRepeat(size));
+  ]), domain.repeat(size));
 }
 
 /// Simple cubic lattice with the three struts joined sharply.
@@ -213,21 +213,21 @@ cubic(cellSize) {
 /// axis; lattice.solidify turns it into cylinders. z passes through, so the
 /// columns run the full height.
 columnRectangular(cellSize) {
-  o = domain.patternRepeatXY(cellSize);
+  o = domain.repeatXY(cellSize);
   return length(o.xy);
 }
 
 /// Infinite vertical columns on a triangular (6-neighbor close-packed) lattice
 /// with nearest-neighbor `cellSize`.
 columnTriangular(cellSize) {
-  o = domain.patternTriangularXY(cellSize);
+  o = domain.repeatTriangularXY(cellSize);
   return length(o.xy);
 }
 
 /// Infinite vertical columns on a hexagonal (honeycomb, 3-neighbor) lattice with
 /// bond length `cellSize`.
 columnHexagonal(cellSize) {
-  o = domain.patternHexagonalXY(cellSize);
+  o = domain.repeatHexagonalXY(cellSize);
   return length(o.xy);
 }
 
@@ -241,12 +241,12 @@ cubicDouble(cellSize) {
     lineSegment([-h.x, 0, 0], [h.x, 0, 0]),
     lineSegment([0, -h.y, 0], [0, h.y, 0]),
     lineSegment([0, 0, -h.z], [0, 0, h.z])
-  ]), domain.patternRepeat(size));
+  ]), domain.repeat(size));
   diags = remap(unionSharp([
     lineSegment(h, [0, h.y, h.z]),
     lineSegment(h, [h.x, 0, h.z]),
     lineSegment(h, [h.x, h.y, 0])
-  ]), domain.patternRepeatMirror(size));
+  ]), domain.repeatSymmetric(size));
   return min(axes, diags);
 }
 
@@ -276,7 +276,7 @@ mirrorNearest(f, h) {
 bcc(cellSize, combine) {
   size = cellSize * [1, 1, 1];
   h = size * 0.5;
-  f = domain.patternRepeatMirror(size);
+  f = domain.repeatSymmetric(size);
   m = mirrorNearest(f, h);
   return combine([
     remap(lineSegment([0, 0, 0], h), f),
@@ -296,7 +296,7 @@ bcc(cellSize, combine) {
 fcc(cellSize, combine) {
   size = cellSize * [1, 1, 1];
   h = size * 0.5;
-  f = domain.patternRepeatMirror(size);
+  f = domain.repeatSymmetric(size);
   m = mirrorNearest(f, h);
   return combine([
     remap(lineSegment(h, [0, 0, h.z]), f),
@@ -320,7 +320,7 @@ fcc(cellSize, combine) {
 octet(cellSize, combine) {
   size = cellSize * [1, 1, 1];
   h = size * 0.5;
-  f = domain.patternRepeatMirror(size);
+  f = domain.repeatSymmetric(size);
   m = mirrorNearest(f, h);
   return combine([
     remap(lineSegment([0, h.y, 0], [0, 0, h.z]), f),
@@ -360,7 +360,7 @@ truncatedOctahedral(cellSize, combine) {
   third = size * (1.0 / 3.0);
   sixth = size * (1.0 / 6.0);
   c = [third.x, third.y, q.z];
-  f = domain.patternRepeatMirror(size);
+  f = domain.repeatSymmetric(size);
   m = mirrorNearest(f, h);
   return combine([
     remap(lineSegment(c, [sixth.x, sixth.y, h.z]), f),
@@ -411,7 +411,7 @@ truncatedCubic(cellSize, setback, combine) {
   size = cellSize * [1, 1, 1];
   h = size * 0.5;
   s = 1 - setback;
-  f = domain.patternRepeatMirror(size);
+  f = domain.repeatSymmetric(size);
   m = mirrorNearest(f, h);
   return combine([
     remap(lineSegment([h.x, s * h.y, h.z], [s * h.x, h.y, h.z]), f),
@@ -441,7 +441,7 @@ truncatedCubic(cellSize, setback, combine) {
 kelvinCell(cellSize, setback, combine) {
   size = cellSize * [1, 1, 1];
   h = size * 0.5;
-  f = domain.patternRepeatMirror(size);
+  f = domain.repeatSymmetric(size);
   m = mirrorNearest(f, h);
   return combine([
     remap(lineSegment([0, h.y, setback * h.z], [0, setback * h.y, h.z]), f),
@@ -478,7 +478,7 @@ fluorite(cellSize, combine) {
   size = cellSize * [1, 1, 1];
   h = size * 0.5;
   q = size * 0.25;
-  f = domain.patternRepeatMirror(size);
+  f = domain.repeatSymmetric(size);
   m = mirrorNearest(f, h);
   return combine([
     remap(lineSegment(q, [0, 0, h.z]), f),
@@ -522,8 +522,8 @@ fluorite(cellSize, combine) {
 cubicDouble(cellSize, combine) {
   size = cellSize * [1, 1, 1];
   h = size * 0.5;
-  t = domain.patternRepeat(size);
-  f = domain.patternRepeatMirror(size);
+  t = domain.repeat(size);
+  f = domain.repeatSymmetric(size);
   m = mirrorNearest(f, h);
   return combine([
     remap(lineSegment([-h.x, 0, 0], [h.x, 0, 0]), t),

@@ -233,7 +233,7 @@ robertsonVoid(zTop, halfAF, depth, leg) {
 // diameter. Bigger fillets make narrower lobes.
 torxXY(major, minor, filletR) {
   bite = length([p.x - (minor / 2.0 + filletR), p.y]) - filletR;
-  bites = remap(bite, domain.patternPolarXY(6));
+  bites = remap(bite, domain.repeatPolarXY(6));
   return max(length(p.xy) - major / 2.0, -bites);
 }
 
@@ -502,12 +502,12 @@ phillipsVoid(zRef, m, core, facet, g, ridge, lean, root) {
 }
 
 // splineVoid: `count` straight-sided grooves out to `major`, each `width`
-// across, unbounded along z. patternPolarXY passes p.z through, so bounding
+// across, unbounded along z. repeatPolarXY passes p.z through, so bounding
 // z outside the remap is the same as bounding it inside and keeps the two
 // spline forms sharing one body.
 splineVoid(count, major, width) {
   slot = max(abs(p.y) - width / 2.0, length(p.xy) - major / 2.0);
-  return remap(slot, domain.patternPolarXY(count));
+  return remap(slot, domain.repeatPolarXY(count));
 }
 
 // keywayVoid: one slot on +x, `width` across, cut `depth` radially outward

@@ -81,7 +81,7 @@ cubicGrid(cellSize) {
 /// which hold beam.bcc's struts. Its dual is beam.kelvinCell(cellSize, 0.5).
 /// vec3 `cellSize` cell; `combine` joins the junctions.
 bcc(cellSize, combine) {
-  m = domain.patternRepeat(cellSize);
+  m = domain.repeat(cellSize);
   xy = remap(gridXYDiagonalCentered(cellSize, combine), m);
   yz = remap(gridXYDiagonalCentered([cellSize.y, cellSize.z, 0], combine), [m.y, m.z, m.x]);
   zx = remap(gridXYDiagonalCentered([cellSize.z, cellSize.x, 0], combine), [m.z, m.x, m.y]);
@@ -107,7 +107,7 @@ fcc(cellSize, combine) {
       abs(plane([0, 0, 0], [-1, -1, 1]))
     ]),
     abs(plane([0, h.y, h.z], [1, 1, 1]))
-  ]), domain.patternRepeatMirror(cellSize));
+  ]), domain.repeatSymmetric(cellSize));
 }
 
 /// Face-centered-cubic foam with the wall families joined sharply.

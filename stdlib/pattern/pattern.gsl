@@ -267,7 +267,7 @@ tiles(x, y, sizeU, sizeV, joint, bond) {
 /// the point, and the distance from the point to the cell's edge, positive
 /// inside.
 hexCells(x, y, across) {
-  cellP = remap(domain.patternTriangularXY(across), [x, y, 0]);
+  cellP = remap(domain.repeatTriangularXY(across), [x, y, 0]);
   q = [cellP.x, cellP.y];
   reach = max(abs(dot(q, [1, 0])), max(abs(dot(q, [0.5, 0.8660254])), abs(dot(q, [-0.5, 0.8660254]))));
   return cellP, 0.5 * across - reach;
@@ -306,4 +306,29 @@ herringbone(x, y, width, aspect, joint) {
   across = upRight > 0.5 ? ys - k : r - n - o;
   edge = min(min(along, n - along), min(across, 1 - across)) * width;
   return [s, upRight > 0.5 ? k : j, upRight], edge - 0.5 * joint, upRight, along * width, across * width;
+}
+
+// --- Checkers ---
+
+/// checker(cellSize): checkerboard parity on a 3D grid of cells `cellSize`
+/// across: +1 or -1 by whether the cell's (x + y + z) integer coordinates sum
+/// to an even or an odd number. Signed, so it reads directly as a GSL boolean
+/// (`pattern.checker(2) ? colorA : colorB`) by the "<= 0 is false" convention:
+/// a sharp two-way board needs no threshold or mask.
+checker(cellSize) {
+  ix = floor(p.x / cellSize);
+  iy = floor(p.y / cellSize);
+  iz = floor(p.z / cellSize);
+  s = ((ix + iy + iz) % 2 + 2) % 2;
+  return 1 - 2 * s;
+}
+
+/// checkerXY(cellSize): checkerboard parity in the XY plane only, the same
+/// along z: the planar sibling of checker, for a board that does not repeat
+/// along Z.
+checkerXY(cellSize) {
+  ix = floor(p.x / cellSize);
+  iy = floor(p.y / cellSize);
+  s = ((ix + iy) % 2 + 2) % 2;
+  return 1 - 2 * s;
 }
