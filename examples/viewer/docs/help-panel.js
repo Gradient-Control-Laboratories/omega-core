@@ -156,9 +156,10 @@ export function initHelpPanel(hooks = {}) {
     const librariesContent = panelHost.querySelector('#libraries-content');
     const btnLibrariesClose = panelHost.querySelector('#btn-libraries-close');
 
-    // intro is the generic preface (call these, importing forms, …); sections
-    // keeps the per-library markdown bodies, keyed by import path. Rendered
-    // HTML is memoized so switching libraries is instant.
+    // intro is the generic preface (call these, importing forms, …), shown once
+    // as the Overview page rather than on top of every library; sections keeps
+    // the per-library markdown bodies, keyed by import path. Rendered HTML is
+    // memoized so switching libraries is instant.
     const librariesPages = { intro: '', sections: new Map(), rendered: new Map() };
     let librariesIndexLoaded = false;
     let librariesPending = null;
@@ -189,6 +190,18 @@ export function initHelpPanel(hooks = {}) {
     // own (material/bulk, builtin) just holds its children.
     function populateLibrariesSubmenu() {
         helpLibrariesSubmenu.innerHTML = '';
+        if (librariesPages.intro.trim()) {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'omega-menu-item omega-menu-submenu-item';
+            btn.textContent = OVERVIEW_PAGE;
+            btn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                closeHelpMenu();
+                openLibrary(OVERVIEW_PAGE);
+            });
+            helpLibrariesSubmenu.appendChild(btn);
+        }
         const root = buildLibrariesTree(librariesPages.sections.keys());
         for (const node of root.children.values()) {
             helpLibrariesSubmenu.appendChild(libraryMenuNode(node, 1));
@@ -250,13 +263,18 @@ export function initHelpPanel(hooks = {}) {
     function renderLibraryPage(name) {
         const cached = librariesPages.rendered.get(name);
         if (cached) return cached;
+        if (name === OVERVIEW_PAGE) {
+            const html = renderMarkdown(overviewMarkdown(librariesPages.intro));
+            librariesPages.rendered.set(name, html);
+            return html;
+        }
         const sec = librariesPages.sections.get(name);
         if (!sec) {
             return `<div class="doc-error">Unknown library: ${escapeHtml(name)}</div>`;
         }
         // The library's own ### heading is shown in the panel header bar, so
         // drop it from the body to avoid duplication.
-        const html = renderMarkdown(librariesPages.intro + '\n' + sec.lines.join('\n'));
+        const html = renderMarkdown(sec.lines.join('\n'));
         librariesPages.rendered.set(name, html);
         return html;
     }
@@ -280,6 +298,22 @@ export function initHelpPanel(hooks = {}) {
     ensureLibrariesIndex();
 
     return { openLibrary, toggleLanguageGuide, closeHelpMenu };
+}
+
+// OVERVIEW_PAGE names the page that shows the intro, first in the Libraries
+// submenu. Library pages are keyed by import path, which is never this.
+const OVERVIEW_PAGE = 'Overview';
+
+// overviewMarkdown is the intro as its own page: the rules that frame it and
+// its `## Library Packages` title go, since the panel header names the page.
+export function overviewMarkdown(intro) {
+    const lines = intro.split('\n');
+    const isFrame = (l) => l.trim() === '' || l.trim() === '---';
+    while (lines.length && isFrame(lines[0])) lines.shift();
+    if (lines.length && /^##\s/.test(lines[0])) lines.shift();
+    while (lines.length && lines[0].trim() === '') lines.shift();
+    while (lines.length && isFrame(lines[lines.length - 1])) lines.pop();
+    return lines.join('\n');
 }
 
 // Split the docs into: everything before the first `### `name`` (intro) and one

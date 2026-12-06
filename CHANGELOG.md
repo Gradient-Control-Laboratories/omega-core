@@ -488,6 +488,10 @@ from `1.0.0` onward).
 
 ### Changed
 
+- **The viewer's library pages show only their own package**: every page under Help ▸ Libraries
+  opened with the same preface (call the library's functions, how standard packages are
+  auto-imported, how to import a custom library). It is now its own Overview page, first in the
+  Libraries menu.
 - **Assembly lifts out what a function computes from constants**: a function that reads `p` and
   is called more than once stays a function in the shader, so what it works out from its
   parameters alone (a catalog lookup, a thread's pitch, a cone's sine and cosine) ran at every
