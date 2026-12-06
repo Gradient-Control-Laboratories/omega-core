@@ -35,7 +35,7 @@ type BuilderScope interface {
 
 	AddAssignment(names []string, expr *program.Operand, start, end *program.Location, rng *program.Range) error
 	AddPropertyAssignment(varName, propName string, expr *program.Operand, start, end *program.Location) error
-	AddAnnotation(kind, symbol string, start, end *program.Location) error
+	AddAnnotation(ann *program.Annotation) error
 	AddImport(imp *program.Import) error
 	AddMeshImport(meshImport *program.MeshImport) error
 	AddStepImport(stepImport *program.StepImport) error

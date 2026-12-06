@@ -90,7 +90,8 @@ String             = StringLiteral
 
 The parser handles an annotation in one of three ways. It attaches slider metadata (`@range`). It lowers
 the annotated expression into a `ui*` built-in (`@point`, `@direction`, `@color`, `@transform`, `@spline`).
-Or it records declaration or parameter metadata on the AST (`@material`, `@finish`, `@surface`, `@frame`,
+Or it records declaration or parameter metadata on the AST (`@material`, `@finish`, `@surface`,
+`@deprecated`, `@frame`,
 and control annotations on function parameters, which are recorded and never lowered). No annotation
 changes what a program computes.
 
@@ -103,6 +104,12 @@ changes what a program computes.
   and shader generation strips them to their arguments.
 - `@material`, `@finish` and `@surface` go into `PackageFile.Annotations`. They mark a name, covering every
   overload of an annotated function, and never change what the declaration compiles to.
+- `@deprecated("use ...")` on a function declaration goes into `PackageFile.Annotations` too, with its
+  text as the annotation's `message`. Unlike the others it marks one overload, recorded as the
+  annotation's `paramCount`, so an overload can be retired while the rest of the name stays. The text is
+  required and must be a string literal. The linker reports a warning at each call of the marked
+  overload that a document makes into another package: `domain.rotateXY is deprecated: use ...`.
+  Calls inside libraries are not reported, and the function compiles as it would unannotated.
 
 ## Types
 

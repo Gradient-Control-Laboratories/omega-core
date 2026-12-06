@@ -163,6 +163,11 @@ func analyzePackage(pkg *program.Package, path string, prog *program.Program, pk
 			if ann == nil {
 				continue
 			}
+			// @deprecated promises nothing about what its function returns,
+			// so it brings no function into typing that a call would not.
+			if ann.Kind == "deprecated" {
+				continue
+			}
 			fnType := pa.env.fns[ann.Symbol]
 			if fnType == nil {
 				continue

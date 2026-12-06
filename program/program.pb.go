@@ -1168,7 +1168,15 @@ type Annotation struct {
 	// The location containing the '@'
 	Start *Location `protobuf:"bytes,3,opt,name=start,proto3" json:"start,omitempty"`
 	// The location one beyond the last character of the annotated symbol's name
-	End           *Location `protobuf:"bytes,4,opt,name=end,proto3" json:"end,omitempty"`
+	End *Location `protobuf:"bytes,4,opt,name=end,proto3" json:"end,omitempty"`
+	// The annotation's text, for the one kind that carries any: what to use
+	// instead, from @deprecated("use transform.rotateZ"). Empty for the others.
+	Message string `protobuf:"bytes,5,opt,name=message,proto3" json:"message,omitempty"`
+	// For @deprecated on a function, the number of parameters of the overload
+	// it marks. Deprecation is the one annotation that marks an arity rather
+	// than a name, so that one overload can be retired while the others stay.
+	// Zero for every other kind, which mark the name.
+	ParamCount    int32 `protobuf:"varint,6,opt,name=paramCount,proto3" json:"paramCount,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1229,6 +1237,20 @@ func (x *Annotation) GetEnd() *Location {
 		return x.End
 	}
 	return nil
+}
+
+func (x *Annotation) GetMessage() string {
+	if x != nil {
+		return x.Message
+	}
+	return ""
+}
+
+func (x *Annotation) GetParamCount() int32 {
+	if x != nil {
+		return x.ParamCount
+	}
+	return 0
 }
 
 // A function type contains one or more function groups all having the same name
@@ -2699,13 +2721,17 @@ const file_program_proto_rawDesc = "" +
 	"\x04name\x18\x03 \x01(\tR\x04name\x120\n" +
 	"\n" +
 	"expression\x18\x04 \x01(\v2\x10.program.OperandR\n" +
-	"expression\"\x86\x01\n" +
+	"expression\"\xc0\x01\n" +
 	"\n" +
 	"Annotation\x12\x12\n" +
 	"\x04kind\x18\x01 \x01(\tR\x04kind\x12\x16\n" +
 	"\x06symbol\x18\x02 \x01(\tR\x06symbol\x12'\n" +
 	"\x05start\x18\x03 \x01(\v2\x11.program.LocationR\x05start\x12#\n" +
-	"\x03end\x18\x04 \x01(\v2\x11.program.LocationR\x03end\"F\n" +
+	"\x03end\x18\x04 \x01(\v2\x11.program.LocationR\x03end\x12\x18\n" +
+	"\amessage\x18\x05 \x01(\tR\amessage\x12\x1e\n" +
+	"\n" +
+	"paramCount\x18\x06 \x01(\x05R\n" +
+	"paramCount\"F\n" +
 	"\x06FnType\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12(\n" +
 	"\x06groups\x18\x02 \x03(\v2\x10.program.FnGroupR\x06groups\"Z\n" +

@@ -33,6 +33,13 @@ const (
 	// only what a document supplies and baking the operator's other arguments
 	// (doc/material_composition.md, "Design: operators as presets").
 	Surface = "surface"
+
+	// Deprecated is recorded as well. It marks one overload of a function that
+	// is to be removed, and carries what to use instead:
+	// @deprecated("use transform.rotateZ"). A call to the overload from another
+	// package is reported as a warning; nothing about what it compiles to
+	// changes.
+	Deprecated = "deprecated"
 )
 
 // Target represents the syntactic element an annotation is attached to.
@@ -68,7 +75,7 @@ func (t Target) String() string {
 // IsSupported returns true if the given identifier is a recognized annotation.
 func IsSupported(name string) bool {
 	switch name {
-	case Range, Values, Point, Transform, Spline, Scene, Material, Finish, Color, Direction, Frame, Surface:
+	case Range, Values, Point, Transform, Spline, Scene, Material, Finish, Color, Direction, Frame, Surface, Deprecated:
 		return true
 	default:
 		return false

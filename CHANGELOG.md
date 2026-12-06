@@ -118,6 +118,12 @@ from `1.0.0` onward).
 
 ### Added
 
+- **`@deprecated("use ...")` on a function**: a library marks an overload it is going to remove, and
+  says what to use instead. A document that calls the marked overload compiles as before and gets a
+  warning at each call, with that text: `domain.rotateXY is deprecated: use transform.rotateZ(shape,
+  angle)`. The annotation marks one overload, not the name, so the other overloads of a function stay
+  current; the text is required. Calls made inside libraries are not reported. Nothing in the standard
+  library is marked yet.
 - **`assembler.Result.UsesTime`**: with `ExtractUI`, the assembler says whether the animation clock
   changes anything the document shows (it reads `time`, a slider has a period, or it has a
   `@caption`, a `@duration` or audio), so a host that runs the assembler itself can hide the viewer's
