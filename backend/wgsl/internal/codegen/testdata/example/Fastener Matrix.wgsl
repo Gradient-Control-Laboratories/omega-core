@@ -111,8 +111,8 @@ fn gsl_remap_23(p: vec3<f32>) -> f32 {
   return max(min(100000.0, fastener_ended(setBody, min(setTop, fastener_flatEnd(p, 6.0, -10.0, 0.4)), 1000.0)), -setSocket);
 }
 
-fn builtin_cone__lift1(p: vec3<f32>, origin: vec3<f32>, gsl_lift1: vec3<f32>, gsl_lift2: f32, gsl_lift3: f32) -> f32 {
-  let offset = p - origin;
+fn builtin_cone__lift1(p: vec3<f32>, vertex: vec3<f32>, gsl_lift1: vec3<f32>, gsl_lift2: f32, gsl_lift3: f32) -> f32 {
+  let offset = p - vertex;
   let along = dot(offset, gsl_lift1);
   let perp = length(offset - gsl_lift1 * along);
   return perp * gsl_lift2 - along * gsl_lift3;

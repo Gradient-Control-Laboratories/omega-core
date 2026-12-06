@@ -630,7 +630,7 @@ func (dd *boxDomain) Call(name string, args []Value) (Value, bool, error) {
 	return nil, false, nil
 }
 
-// revolved is the box of revolve(profile, axisPoint, axisDirection)
+// revolved is the box of revolve(profile, axisOrigin, axisDirection)
 // (sweep.gsl): the profile's box in x and y, turned about the line through
 // axisPoint along axisDirection in the sketch plane. revolve reads the profile
 // at (along, out), the distance along the line and the distance out from it

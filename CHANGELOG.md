@@ -518,6 +518,13 @@ from `1.0.0` onward).
   carry `@deprecated`, so a document that calls one is told at the call to use `matrix.transpose`,
   `determinant`, `inverse`, `identity(n)`, `multiplyScalar`, or `beam.bcc(cellSize) - beamRadius`.
   They keep working.
+- **Point parameters are named for what they locate**: a sphere or a box has a `center`, an axis or a
+  plane an `origin`, a cone a `vertex`. `axis`, `axisX/Y/Z`, `axisAngle`, `axisDistance`,
+  `axisCylindrical`, `cylinder` and `cylinderX/Y/Z` take `origin` (was `center`); `plane`, `joint.planar`,
+  `planarFace`, `prismatic`, `slide`, `domain.axisAt` and `drill.axisAt` take `origin` (was `point`);
+  `cone` and `draft.point` take `vertex` (were `origin` and `center`); `revolve` takes `axisOrigin` (was
+  `axisPoint`). Arguments are positional, so no call changes; signatures in the library pages and in
+  "did you mean" messages show the new names.
 - **The viewer's library pages show only their own package**: every page under Help ▸ Libraries
   opened with the same preface (call the library's functions, how standard packages are
   auto-imported, how to import a custom library). It is now its own Overview page, first in the

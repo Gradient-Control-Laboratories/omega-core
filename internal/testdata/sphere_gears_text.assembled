@@ -154,24 +154,24 @@ simplified(shape, proxy, min, max, size) {
    return shape;
 }
 
-cylinderZ__lift1(center, radius, gsl_lift1) {
-   return cylinder__lift1(center, radius, gsl_lift1);
+cylinderZ__lift1(origin, radius, gsl_lift1) {
+   return cylinder__lift1(origin, radius, gsl_lift1);
 }
 
 cylinderZ__lift1_k1() {
    return cylinder__lift1_k1(collect(0, 0, 1));
 }
 
-cylinder__lift1(center, radius, gsl_lift1) {
-   return (axis__lift1(center, gsl_lift1) - radius);
+cylinder__lift1(origin, radius, gsl_lift1) {
+   return (axis__lift1(origin, gsl_lift1) - radius);
 }
 
 cylinder__lift1_k1(direction) {
    return axis__lift1_k1(direction);
 }
 
-axis__lift1(center, gsl_lift1) {
-   offset = vector.subtractVector(p, center)
+axis__lift1(origin, gsl_lift1) {
+   offset = vector.subtractVector(p, origin)
    along = dot(offset, gsl_lift1)
    perp = vector.subtractVector(offset, vector.multiplyScalar(gsl_lift1, along))
 

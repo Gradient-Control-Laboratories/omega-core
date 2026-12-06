@@ -84,7 +84,7 @@ seat(iface) {
 
 /// A cylindrical interface's unit axis: the direction its shank runs from the
 /// seat.
-// Not axis(): builtin's axis(center, direction) is reached unqualified here.
+// Not axis(): builtin's axis(origin, direction) is reached unqualified here.
 direction(iface) {
   r = iface[1];
   return r.xyz;
@@ -140,16 +140,16 @@ insert(iface, head, clamped, threaded, grip) {
   return screw, held, tapped;
 }
 
-/// A PLANAR interface: the face through `point` with unit `normal`, where one
+/// A PLANAR interface: the face through `origin` with unit `normal`, where one
 /// part sits on another. joint.above and joint.below bound the two parts, as
 /// joint.planar's two returns do:
 ///
 ///   face = joint.planarFace([0.0, 0.0, -7.5], vector.dirZ);
 ///   plate = max(plateBlank, joint.above(face));
 ///   cover = max(coverBlank, joint.below(face));
-planarFace(point, normal) {
+planarFace(origin, normal) {
   u = normalize(normal);
-  return [[point.x, point.y, point.z, 0.0], [u.x, u.y, u.z, 0.0]];
+  return [[origin.x, origin.y, origin.z, 0.0], [u.x, u.y, u.z, 0.0]];
 }
 
 /// The half-space on a planar interface's normal side, negative there.
@@ -167,15 +167,15 @@ below(face) {
 }
 
 /// A PRISMATIC interface: joint.slide's channel as one value — along
-/// `axisDirection` through `point`, `width` by `height` in section with `upDir` up,
+/// `axisDirection` through `origin`, `width` by `height` in section with `upDir` up,
 /// at running `clearance`. joint.channel and joint.envelope are joint.slide's
 /// two returns:
 ///
 ///   guide = joint.prismatic([0.0, 17.5, -4.0], vector.dirX, vector.dirZ, 6.0, 5.0, 0.3);
 ///   plate = max(plateBlank, -joint.channel(guide));
 ///   rail = max(railBlank, joint.envelope(guide));
-prismatic(point, axisDirection, upDir, width, height, clearance) {
-  return [[point.x, point.y, point.z, width], [axisDirection.x, axisDirection.y, axisDirection.z, height],
+prismatic(origin, axisDirection, upDir, width, height, clearance) {
+  return [[origin.x, origin.y, origin.z, width], [axisDirection.x, axisDirection.y, axisDirection.z, height],
           [upDir.x, upDir.y, upDir.z, clearance]];
 }
 
@@ -313,7 +313,7 @@ countersunk(clamped, threaded, seatPoint, shankDir, nominalDia, grip, fit) {
 // the two parts cannot disagree about where they meet. They carry no claims of
 // their own; a gate or verifyMechanism grades what they make.
 
-/// A PLANAR interface: the face through `point` with unit `normal`, where one
+/// A PLANAR interface: the face through `origin` with unit `normal`, where one
 /// part sits on another. Returns the field bounding the part on the normal's
 /// side, then the one bounding the part behind it:
 ///
@@ -323,12 +323,12 @@ countersunk(clamped, threaded, seatPoint, shankDir, nominalDia, grip, fit) {
 ///
 /// Each is a half-space, negative on its own side, so a blank that reaches the
 /// face is cut flat on it and neither part can cross it.
-planar(point, normal) {
-  d = dot(p - point, normal);
+planar(origin, normal) {
+  d = dot(p - origin, normal);
   return -d, d;
 }
 
-/// A PRISMATIC interface: a straight channel along `axisDirection` through `point`,
+/// A PRISMATIC interface: a straight channel along `axisDirection` through `origin`,
 /// `width` across (along the cross of `upDir` and `axisDirection`) and `height` along
 /// `upDir`, for a part `width` by `height` in section to run in at `clearance`
 /// all round. Returns the channel to cut from the guide, then the envelope the
@@ -340,8 +340,8 @@ planar(point, normal) {
 ///
 /// The clearance is the running clearance the design declares — the play the
 /// part has in its guide — not an ISO 286 fit.
-slide(point, axisDirection, upDir, width, height, clearance) {
-  q = p - point;
+slide(origin, axisDirection, upDir, width, height, clearance) {
+  q = p - origin;
   across = normalize(cross(upDir, axisDirection));
   u = abs(dot(q, across));
   v = abs(dot(q, upDir));

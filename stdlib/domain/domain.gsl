@@ -256,7 +256,7 @@ bendXZ(v, curvature) {
   return [(2 * v.x - k * (v.x * v.x + v.z * v.z)) / (1 + length([across, along])), v.y, atan(along, across) / k];
 }
 
-/// The remap coordinate that puts a +Z-datum shape at `point` with its datum
+/// The remap coordinate that puts a +Z-datum shape at `origin` with its datum
 /// axis aligned to `axis` — for a hole, the direction the drill enters, which
 /// is the outward normal of the face it goes into. Pass it to remap:
 ///
@@ -271,7 +271,7 @@ bendXZ(v, curvature) {
 /// not continuous across the equator, which is invisible for a round hole and
 /// visible for a keyway, a D-flat or a slot: orient those by their own angle,
 /// or place them on faces whose normals stay on one side.
-axisAt(point, axis) {
+axisAt(origin, axis) {
   n = normalize(axis);
   // sign(n.z), counting 0 as +1, so s + n.z is never 0 and the basis below is
   // finite for every axis. Duff et al., "Building an Orthonormal Basis,
@@ -283,6 +283,6 @@ axisAt(point, axis) {
   b = n.x * n.y * a;
   t1 = [1.0 + s * n.x * n.x * a, s * b, -(s * n.x)];
   t2 = [b, s + n.y * n.y * a, -n.y];
-  d = p - point;
+  d = p - origin;
   return [dot(d, t1), dot(d, t2), dot(d, n)];
 }

@@ -59,17 +59,17 @@ spherePolar(center, pole) {
 
 // --- Axes (infinite lines) ---
 
-/// Distance to an infinite line through `center` along `direction`.
+/// Distance to an infinite line through `origin` along `direction`.
 /// `direction` does not need to be normalized. Its frame: .u the angle round
-/// the line in radians, .v the signed distance along it from `center` in mm.
-axis(center, direction) {
-  offset = p - center;
+/// the line in radians, .v the signed distance along it from `origin` in mm.
+axis(origin, direction) {
+  offset = p - origin;
   unitDirection = normalize(direction);
   along = dot(offset, unitDirection);
   perp = offset - unitDirection * along;
   form = length(perp);
-  form.u = axisAngle(center, direction);
-  form.v = axisDistance(center, direction);
+  form.u = axisAngle(origin, direction);
+  form.v = axisDistance(origin, direction);
   return form;
 }
 
@@ -94,92 +94,92 @@ axisBasis(direction) {
   return [1.0 + s * n.x * n.x * a, s * b, -(s * n.x)], [b, s + n.y * n.y * a, -n.y];
 }
 
-// The angle round the axis through `center` along `direction`, in radians.
+// The angle round the axis through `origin` along `direction`, in radians.
 // Its value wraps by 2 pi across one half-plane; its gradient does not, so a
 // lay read from .u.dp is smooth everywhere off the axis.
-axisAngle(center, direction) {
+axisAngle(origin, direction) {
   t1, t2 = axisBasis(direction);
-  d = p - center;
+  d = p - origin;
   return atan(dot(d, t2), dot(d, t1));
 }
 
-// The signed distance along the axis from `center`, in mm.
-axisDistance(center, direction) {
-  return dot(p - center, normalize(direction));
+// The signed distance along the axis from `origin`, in mm.
+axisDistance(origin, direction) {
+  return dot(p - origin, normalize(direction));
 }
 
-/// The cylindrical coordinate of p about the line through `center` along
+/// The cylindrical coordinate of p about the line through `origin` along
 /// `direction`: [distance, u, v], the axis's own distance and frame — the
 /// distance from the line in mm, the angle round it in radians, and the signed
-/// distance along it from `center` in mm. Pass it to remap to read a shape in
+/// distance along it from `origin` in mm. Pass it to remap to read a shape in
 /// that basis, its x as the distance out from the axis, its y as the angle
 /// and its z as the distance along; revolve reads a profile in the distance
 /// and v alone.
-axisCylindrical(center, direction) {
-  return [axis(center, direction), axisAngle(center, direction), axisDistance(center, direction)];
+axisCylindrical(origin, direction) {
+  return [axis(origin, direction), axisAngle(origin, direction), axisDistance(origin, direction)];
 }
 
-/// Distance to an infinite line through `center` parallel to the X axis.
-axisX(center) {
-  form = axis(center, vector.dirX);
-  form.u = axisAngle(center, vector.dirX);
-  form.v = axisDistance(center, vector.dirX);
+/// Distance to an infinite line through `origin` parallel to the X axis.
+axisX(origin) {
+  form = axis(origin, vector.dirX);
+  form.u = axisAngle(origin, vector.dirX);
+  form.v = axisDistance(origin, vector.dirX);
   return form;
 }
 
-/// Distance to an infinite line through `center` parallel to the Y axis.
-axisY(center) {
-  form = axis(center, vector.dirY);
-  form.u = axisAngle(center, vector.dirY);
-  form.v = axisDistance(center, vector.dirY);
+/// Distance to an infinite line through `origin` parallel to the Y axis.
+axisY(origin) {
+  form = axis(origin, vector.dirY);
+  form.u = axisAngle(origin, vector.dirY);
+  form.v = axisDistance(origin, vector.dirY);
   return form;
 }
 
-/// Distance to an infinite line through `center` parallel to the Z axis.
-axisZ(center) {
-  form = axis(center, vector.dirZ);
-  form.u = axisAngle(center, vector.dirZ);
-  form.v = axisDistance(center, vector.dirZ);
+/// Distance to an infinite line through `origin` parallel to the Z axis.
+axisZ(origin) {
+  form = axis(origin, vector.dirZ);
+  form.u = axisAngle(origin, vector.dirZ);
+  form.v = axisDistance(origin, vector.dirZ);
   return form;
 }
 
 // --- Cylinders ---
 
-/// Infinite cylinder along `direction` through `center`, with given
+/// Infinite cylinder along `direction` through `origin`, with given
 /// radius. `direction` does not need to be normalized. Its frame: .u the angle
-/// round the axis in radians, .v the signed distance along it from `center`
+/// round the axis in radians, .v the signed distance along it from `origin`
 /// in mm.
-cylinder(center, direction, radius) {
-  form = axis(center, direction) - radius;
-  form.u = axisAngle(center, direction);
-  form.v = axisDistance(center, direction);
+cylinder(origin, direction, radius) {
+  form = axis(origin, direction) - radius;
+  form.u = axisAngle(origin, direction);
+  form.v = axisDistance(origin, direction);
   return form;
 }
 
-/// Infinite cylinder along the X axis through `center`, with given
+/// Infinite cylinder along the X axis through `origin`, with given
 /// radius.
-cylinderX(center, radius) {
-  form = cylinder(center, vector.dirX, radius);
-  form.u = axisAngle(center, vector.dirX);
-  form.v = axisDistance(center, vector.dirX);
+cylinderX(origin, radius) {
+  form = cylinder(origin, vector.dirX, radius);
+  form.u = axisAngle(origin, vector.dirX);
+  form.v = axisDistance(origin, vector.dirX);
   return form;
 }
 
-/// Infinite cylinder along the Y axis through `center`, with given
+/// Infinite cylinder along the Y axis through `origin`, with given
 /// radius.
-cylinderY(center, radius) {
-  form = cylinder(center, vector.dirY, radius);
-  form.u = axisAngle(center, vector.dirY);
-  form.v = axisDistance(center, vector.dirY);
+cylinderY(origin, radius) {
+  form = cylinder(origin, vector.dirY, radius);
+  form.u = axisAngle(origin, vector.dirY);
+  form.v = axisDistance(origin, vector.dirY);
   return form;
 }
 
-/// Infinite cylinder along the Z axis through `center`, with given
+/// Infinite cylinder along the Z axis through `origin`, with given
 /// radius.
-cylinderZ(center, radius) {
-  form = cylinder(center, vector.dirZ, radius);
-  form.u = axisAngle(center, vector.dirZ);
-  form.v = axisDistance(center, vector.dirZ);
+cylinderZ(origin, radius) {
+  form = cylinder(origin, vector.dirZ, radius);
+  form.u = axisAngle(origin, vector.dirZ);
+  form.v = axisDistance(origin, vector.dirZ);
   return form;
 }
 
@@ -293,18 +293,18 @@ torus(center, majorRadius, minorRadius) {
 
 // --- Cones ---
 
-/// Infinite cone with apex at `origin`, opening along `direction`, with
+/// Infinite cone with apex at `vertex`, opening along `direction`, with
 /// given half-angle (in radians). Its frame: .u the angle round the axis in
 /// radians, .v the signed distance along it from the apex in mm.
-cone(origin, direction, angle) {
+cone(vertex, direction, angle) {
   unitDirection = normalize(direction);
-  offset = p - origin;
+  offset = p - vertex;
   along = dot(offset, unitDirection);
   perp = length(offset - unitDirection * along);
   // distance is distance from p to the cone surface
   form = perp * cos(angle) - along * sin(angle);
-  form.u = axisAngle(origin, direction);
-  form.v = axisDistance(origin, direction);
+  form.u = axisAngle(vertex, direction);
+  form.v = axisDistance(vertex, direction);
   return form;
 }
 
@@ -358,28 +358,28 @@ coneRounded(pointA, pointB, radiusA, radiusB) {
 
 // --- Planes and boxes ---
 
-/// Plane through `point` with `normal`. Returns signed distance:
+/// Plane through `origin` with `normal`. Returns signed distance:
 /// negative on the side the normal points away from. The normal does not need to be
-/// normalized. Its frame: .u and .v the signed distances from `point` along
+/// normalized. Its frame: .u and .v the signed distances from `origin` along
 /// two perpendicular directions in the plane, in mm, right-handed with the
 /// normal.
-plane(point, normal) {
-  form = dot(p - point, normalize(normal));
-  form.u = planeU(point, normal);
-  form.v = planeV(point, normal);
+plane(origin, normal) {
+  form = dot(p - origin, normalize(normal));
+  form.u = planeU(origin, normal);
+  form.v = planeV(origin, normal);
   return form;
 }
 
-// A plane's frame: the offset from `point` along each of the pair axisBasis
+// A plane's frame: the offset from `origin` along each of the pair axisBasis
 // takes perpendicular to the normal.
-planeU(point, normal) {
+planeU(origin, normal) {
   t1, t2 = axisBasis(normal);
-  return dot(p - point, t1);
+  return dot(p - origin, t1);
 }
 
-planeV(point, normal) {
+planeV(origin, normal) {
   t1, t2 = axisBasis(normal);
-  return dot(p - point, t2);
+  return dot(p - origin, t2);
 }
 
 /// Axis-aligned box centered at `center` (3D point) with given `size`

@@ -355,8 +355,8 @@ fn gsl_remap_41(p: vec3<f32>, noiseTex: texture_3d<f32>) -> vec4<f32> {
   return material_blend(knobTurnedMat, mat4x4<f32>(vec4<f32>(0.45, 1.0, 1.5, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)), runOut, noiseTex)[3];
 }
 
-fn builtin_axis__lift1(p: vec3<f32>, center: vec3<f32>, gsl_lift1: vec3<f32>, noiseTex: texture_3d<f32>) -> f32 {
-  let offset = p - center;
+fn builtin_axis__lift1(p: vec3<f32>, origin: vec3<f32>, gsl_lift1: vec3<f32>, noiseTex: texture_3d<f32>) -> f32 {
+  let offset = p - origin;
   let along = dot(offset, gsl_lift1);
   let perp = offset - gsl_lift1 * along;
   return length(perp);

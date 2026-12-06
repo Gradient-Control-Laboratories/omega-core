@@ -1,5 +1,5 @@
-fn builtin_plane(p: vec3<f32>, point: vec3<f32>, normal: vec3<f32>) -> f32 {
-  return dot(p - point, normalize(normal));
+fn builtin_plane(p: vec3<f32>, origin: vec3<f32>, normal: vec3<f32>) -> f32 {
+  return dot(p - origin, normalize(normal));
 }
 
 fn builtin_arcExtendedXY(p: vec3<f32>, halfAngleSinCos: vec2<f32>, radius: f32) -> f32 {
@@ -16,8 +16,8 @@ fn builtin_circleXY(p: vec3<f32>, center: vec2<f32>, radius: f32) -> f32 {
   return length(p.xy - center) - radius;
 }
 
-fn builtin_plane__lift1(p: vec3<f32>, point: vec3<f32>, gsl_lift1: vec3<f32>) -> f32 {
-  return dot(p - point, gsl_lift1);
+fn builtin_plane__lift1(p: vec3<f32>, origin: vec3<f32>, gsl_lift1: vec3<f32>) -> f32 {
+  return dot(p - origin, gsl_lift1);
 }
 
 fn gsl_remap(p: vec3<f32>, gsl_param_6_28: f32, gsl_param_7_28: f32, gsl_param_8_28: f32, gsl_param_9_28: f32, gsl_param_29_29: f32, vector_zero: vec3<f32>) -> f32 {
@@ -80,19 +80,19 @@ fn builtin_quadXY(p: vec3<f32>, corner0: vec2<f32>, corner1: vec2<f32>, corner2:
   return sqrt(dmin) * sign(smax);
 }
 
-fn builtin_axis__lift1(p: vec3<f32>, center: vec3<f32>, gsl_lift1: vec3<f32>) -> f32 {
-  let offset = p - center;
+fn builtin_axis__lift1(p: vec3<f32>, origin: vec3<f32>, gsl_lift1: vec3<f32>) -> f32 {
+  let offset = p - origin;
   let along = dot(offset, gsl_lift1);
   let perp = offset - gsl_lift1 * along;
   return length(perp);
 }
 
-fn builtin_cylinder__lift1(p: vec3<f32>, center: vec3<f32>, radius: f32, gsl_lift1: vec3<f32>) -> f32 {
-  return builtin_axis__lift1(p, center, gsl_lift1) - radius;
+fn builtin_cylinder__lift1(p: vec3<f32>, origin: vec3<f32>, radius: f32, gsl_lift1: vec3<f32>) -> f32 {
+  return builtin_axis__lift1(p, origin, gsl_lift1) - radius;
 }
 
-fn builtin_cylinderZ__lift1(p: vec3<f32>, center: vec3<f32>, radius: f32, gsl_lift1: vec3<f32>) -> f32 {
-  return builtin_cylinder__lift1(p, center, radius, gsl_lift1);
+fn builtin_cylinderZ__lift1(p: vec3<f32>, origin: vec3<f32>, radius: f32, gsl_lift1: vec3<f32>) -> f32 {
+  return builtin_cylinder__lift1(p, origin, radius, gsl_lift1);
 }
 
 fn domain_rotateAxis__lift1(v: vec3<f32>, axisOrigin: vec3<f32>, angle: f32, gsl_lift1: vec3<f32>) -> vec3<f32> {

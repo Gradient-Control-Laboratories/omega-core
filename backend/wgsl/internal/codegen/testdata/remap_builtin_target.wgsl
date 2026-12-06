@@ -6,8 +6,8 @@ fn gsl_remap_2(p: vec3<f32>) -> f32 {
   return dot(p - vec3<f32>(0.5, 0.0, 0.0), vec3<f32>(0.70710677, 0.0, 0.70710677));
 }
 
-fn builtin_plane__lift1(p: vec3<f32>, point: vec3<f32>, gsl_lift1: vec3<f32>) -> f32 {
-  return dot(p - point, gsl_lift1);
+fn builtin_plane__lift1(p: vec3<f32>, origin: vec3<f32>, gsl_lift1: vec3<f32>) -> f32 {
+  return dot(p - origin, gsl_lift1);
 }
 
 fn builtin_sphere(p: vec3<f32>, radius: f32) -> f32 {
