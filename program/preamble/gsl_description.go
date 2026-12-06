@@ -171,6 +171,9 @@ operator's other arguments: what the Materials panel wraps a surface with.
 In a library, ` + "`@material`" + ` marks a function that returns a
 ` + "`(material, color)`" + ` pair and ` + "`@finish`" + ` a colorless finish preset,
 a constant or a function; the Materials panel lists what they mark.
+` + "`@deprecated(\"use ...\")`" + ` on the line above a library function marks that
+overload as one to be removed: a document that calls it still compiles and is
+told, at the call, what to use instead.
 
 * **Shape Color (` + "`name.color`" + `):**
 A declaration property that gives a shape an RGB color:
