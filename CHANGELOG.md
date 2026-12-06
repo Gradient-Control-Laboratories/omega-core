@@ -695,7 +695,9 @@ from `1.0.0` onward).
 
 ### Deprecated
 
-Each of these keeps working and warns at the call, with what to use instead.
+Each of these keeps working and warns at the call, with what to use instead. Deprecated functions are
+left out of Help ▸ Libraries and of `gsl skill` listings and searches; `gsl skill <package>.<name>` still
+describes one by name.
 
 - **`domain.rotateXY`, `rotateYZ` and `rotateZX` are deprecated**: a document that calls one still
   compiles, with a warning at the call. To turn a shape use `transform.rotateZ` / `rotateX` /

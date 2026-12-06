@@ -180,6 +180,21 @@ var (
 )
 
 func extractLibraryEntries(src string) libraryEntries {
+	return extractEntries(src, false)
+}
+
+// extractAllLibraryEntries is extractLibraryEntries with the functions marked
+// @deprecated kept. The library pages leave them out, so that what a reader
+// finds there is what to use; a lookup of one by name still answers, since
+// that is how its replacement is found.
+func extractAllLibraryEntries(src string) libraryEntries {
+	return extractEntries(src, true)
+}
+
+func extractEntries(src string, withDeprecated bool) libraryEntries {
+	// deprecated is set by an @deprecated annotation on a line of its own and
+	// holds until the declaration below it has been read.
+	deprecated := false
 	var out libraryEntries
 	var current *sectionEntries
 	var docBuf []string
@@ -238,6 +253,9 @@ func extractLibraryEntries(src string) libraryEntries {
 		// (`@deprecated("use ...")`), is read past like an internal comment:
 		// the `///` block above it still belongs to the declaration below.
 		if isAnnotationLine(line) {
+			if strings.HasPrefix(line, "@deprecated") {
+				deprecated = true
+			}
 			i++
 			continue
 		}
@@ -253,6 +271,12 @@ func extractLibraryEntries(src string) libraryEntries {
 			kind := m[2]
 			doc := strings.Join(docBuf, " ")
 			docBuf = nil
+			retired := deprecated || strings.HasPrefix(line, "@deprecated")
+			deprecated = false
+			if retired && !withDeprecated {
+				i++
+				continue
+			}
 			switch kind {
 			case "=":
 				entry := declEntry{
@@ -279,6 +303,7 @@ func extractLibraryEntries(src string) libraryEntries {
 		} else {
 			// Function body, indented line, or something we don't model.
 			docBuf = nil
+			deprecated = false
 		}
 		i++
 	}
