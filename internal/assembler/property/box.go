@@ -603,7 +603,7 @@ func (dd *boxDomain) Call(name string, args []Value) (Value, bool, error) {
 		return swept(vs[0], vs[1]), true, nil
 	}
 	if name == "sweepOpen" && (len(vs) == 2 || len(vs) == 3) {
-		return sweptOpen(vs[0], vs[1:], "openProfileLowXY", "openProfileHighXY"), true, nil
+		return sweptOpen(vs[0], vs[1:], "profileOpenLowXY", "profileOpenHighXY"), true, nil
 	}
 	if name == "profileXY" && len(vs) >= 2 && len(vs) <= 4 {
 		if v, ok := profileBox(vs[:2], "profileArcLowXY", "profileArcHighXY"); ok {
@@ -616,7 +616,7 @@ func (dd *boxDomain) Call(name string, args []Value) (Value, bool, error) {
 		}
 	}
 	if name == "sweepOpenEdges" && len(vs) == 3 {
-		return sweptOpen(vs[0], vs[1:], "openProfileEdgesLowXY", "openProfileEdgesHighXY"), true, nil
+		return sweptOpen(vs[0], vs[1:], "profileOpenEdgesLowXY", "profileOpenEdgesHighXY"), true, nil
 	}
 	if name == "revolve" && (len(vs) == 3 || len(vs) == 4) {
 		return revolved(vs[0], vs[1], vs[2]), true, nil
@@ -701,8 +701,8 @@ func swept(section, path boxVal) boxVal {
 
 // sweptOpen is the box of sweepOpen(section, points[, curvatures]) and
 // sweepOpenEdges(section, points, edges) (sweep.gsl): the chain's own box,
-// without its rays, from builtin's low and high helpers (openProfileLowXY and
-// openProfileHighXY, or their Edges forms) called on the same arguments, grown
+// without its rays, from builtin's low and high helpers (profileOpenLowXY and
+// profileOpenHighXY, or their Edges forms) called on the same arguments, grown
 // as swept grows a closed path's. The caps stand square to the chain at its
 // ends, so no point of the solid is farther across from the chain itself
 // than the section reaches. A chain that depends on p, or a section without

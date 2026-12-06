@@ -38,7 +38,7 @@ fn gsl_remap(p: vec3<f32>) -> f32 {
   return gslCarry9;
 }
 
-fn builtin_cappedCylinderV__lift1(p: vec3<f32>, pointA: vec3<f32>, radius: f32, gsl_lift1: vec3<f32>, gsl_lift2: f32, gsl_lift3: f32, gsl_lift4: f32) -> f32 {
+fn builtin_cylinderCappedV__lift1(p: vec3<f32>, pointA: vec3<f32>, radius: f32, gsl_lift1: vec3<f32>, gsl_lift2: f32, gsl_lift3: f32, gsl_lift4: f32) -> f32 {
   let pa = p - pointA;
   let paba = dot(pa, gsl_lift1);
   let across = length(pa - gsl_lift1 * paba / gsl_lift2);

@@ -541,7 +541,7 @@ profileLengthXY(points, curvatures) {
 // neither way. Its last point starts no edge, so its step is shut by a gate
 // of its index, a constant. Those choices are made by constants, so they are
 // exact over any cell.
-openProfilePolygonPoolsXY(points) {
+profileOpenPolygonPoolsXY(points) {
   count = reduce([0, 0], (sum, point) { return sum + 1; }, points).x;
   chain = reduce([nothing, nothing, nothing], (pools, start, index) {
     inner = index > 0 ? 1 : 0;
@@ -556,11 +556,11 @@ openProfilePolygonPoolsXY(points) {
   return [min(chain.x, rays.x), min(chain.y, rays.y), chain.z, rays.z];
 }
 
-// openProfilePolygonPoolsXY for a chain whose edges may be arcs, one curvature
+// profileOpenPolygonPoolsXY for a chain whose edges may be arcs, one curvature
 // an edge, through profileArcStepXY. The first point's mirrored previous edge
 // is bent the other way, so its end tangent is the first edge's start tangent
 // and the turn between them nothing.
-openProfilePoolsXY(points, curvatures) {
+profileOpenPoolsXY(points, curvatures) {
   count = reduce([0, 0], (sum, point) { return sum + 1; }, points).x;
   chain = reduce([nothing, nothing, nothing], (pools, start, index) {
     inner = index > 0 ? 1 : 0;
@@ -615,25 +615,25 @@ profileRaySidedXY(at, tangent, outward) {
 /// stroke. Its frame: .u the distance along the chain, from its first point,
 /// to the point of the extended chain nearest p, in mm; negative along the
 /// first ray and more than the chain's length along the last.
-openProfileXY(points) {
-  pools = openProfilePolygonPoolsXY(points);
+profileOpenXY(points) {
+  pools = profileOpenPolygonPoolsXY(points);
   nearest = min(pools.z, pools.w);
   form = pools.x <= pools.y ? nearest : -nearest;
-  form.u = openProfileRunXY(points);
+  form.u = profileOpenRunXY(points);
   return form;
 }
 
 /// Open profile of lines and circular arcs in the XY plane: as
-/// openProfileXY(points), with each edge bent to a signed curvature.
+/// profileOpenXY(points), with each edge bent to a signed curvature.
 /// `curvatures` holds one per edge, one fewer than the points, in 1/mm, as
 /// profileXY(points, curvatures) reads them: 0 straight, positive curving to
 /// the left along the chain. The rays carry on along the tangents at the
 /// chain's two ends.
-openProfileXY(points, curvatures) {
-  pools = openProfilePoolsXY(points, curvatures);
+profileOpenXY(points, curvatures) {
+  pools = profileOpenPoolsXY(points, curvatures);
   nearest = min(pools.z, pools.w);
   form = pools.x <= pools.y ? nearest : -nearest;
-  form.u = openProfileArcRunXY(points, curvatures);
+  form.u = profileOpenArcRunXY(points, curvatures);
   return form;
 }
 
@@ -641,7 +641,7 @@ openProfileXY(points, curvatures) {
 // last point's wrap-round edge shut out, then the rays. Where a ray is
 // nearest, u is the distance back along the first ray, negated, or the
 // chain's length and the distance out along the last.
-openProfileRunXY(points) {
+profileOpenRunXY(points) {
   count = reduce([0, 0], (sum, point) { return sum + 1; }, points).x;
   nearest = reduce([nothing, 0], (best, start, index) {
     shut = index < count - 1 ? 0 : nothing;
@@ -656,12 +656,12 @@ openProfileRunXY(points) {
   }, points);
   first = normalize(points[1] - points[0]);
   last = normalize(points[count - 1] - points[count - 2]);
-  return openProfileRaysRun(points[0], first, points[count - 1], last, nearest, chain);
+  return profileOpenRaysRun(points[0], first, points[count - 1], last, nearest, chain);
 }
 
-// openProfileRunXY for a chain whose edges may be arcs, through
+// profileOpenRunXY for a chain whose edges may be arcs, through
 // profileArcEdgeRun.
-openProfileArcRunXY(points, curvatures) {
+profileOpenArcRunXY(points, curvatures) {
   count = reduce([0, 0], (sum, point) { return sum + 1; }, points).x;
   nearest = reduce([nothing, 0], (best, start, index) {
     shut = index < count - 1 ? 0 : nothing;
@@ -676,12 +676,12 @@ openProfileArcRunXY(points, curvatures) {
   }, points);
   first = profileEdgeTangentsXY(points[0], points[1], curvatures[0]);
   last = profileEdgeTangentsXY(points[count - 2], points[count - 1], curvatures[count - 2]);
-  return openProfileRaysRun(points[0], first.xy, points[count - 1], last.zw, nearest, chain);
+  return profileOpenRaysRun(points[0], first.xy, points[count - 1], last.zw, nearest, chain);
 }
 
 // The rays' part of an open profile's u. `chainNearest` is the distance to the
 // nearest point of the chain itself, and `chain` its pass's [u, length].
-openProfileRaysRun(first, firstTangent, last, lastTangent, chainNearest, chain) {
+profileOpenRaysRun(first, firstTangent, last, lastTangent, chainNearest, chain) {
   fromFirst = p.xy - first;
   back = max(0, -dot(fromFirst, firstTangent));
   firstReach = length(fromFirst + firstTangent * back);
@@ -695,22 +695,22 @@ openProfileRaysRun(first, firstTangent, last, lastTangent, chainNearest, chain) 
 // The low and high corners of an open chain's box in XY, without its rays,
 // for sweepOpen's box rule (property's sweptOpen): its points' box, and with
 // arcs that box grown by the most an edge can bulge, as a closed profile's.
-openProfileLowXY(points) {
+profileOpenLowXY(points) {
   low, high = profileBoundsXY(points);
   return low;
 }
 
-openProfileHighXY(points) {
+profileOpenHighXY(points) {
   low, high = profileBoundsXY(points);
   return high;
 }
 
-openProfileLowXY(points, curvatures) {
+profileOpenLowXY(points, curvatures) {
   low, high = profileArcBoundsXY(points, curvatures);
   return low;
 }
 
-openProfileHighXY(points, curvatures) {
+profileOpenHighXY(points, curvatures) {
   low, high = profileArcBoundsXY(points, curvatures);
   return high;
 }
@@ -719,7 +719,7 @@ openProfileHighXY(points, curvatures) {
 // PROFILES OF MIXED EDGES (XY plane)
 // =========================================================
 
-/// A straight edge, for profileEdgesXY and openProfileEdgesXY.
+/// A straight edge, for profileEdgesXY and profileOpenEdgesXY.
 edgeLine() {
   return [0, 0, 0];
 }
@@ -1078,8 +1078,8 @@ profileEdgesXY(points, edges) {
   return form;
 }
 
-// openProfilePoolsXY for a chain of mixed edges, one descriptor an edge.
-openProfileEdgesPoolsXY(points, edges) {
+// profileOpenPoolsXY for a chain of mixed edges, one descriptor an edge.
+profileOpenEdgesPoolsXY(points, edges) {
   count = reduce([0, 0], (sum, point) { return sum + 1; }, points).x;
   chain = reduce([nothing, nothing, nothing], (pools, start, index) {
     inner = index > 0 ? 1 : 0;
@@ -1103,8 +1103,8 @@ openProfileEdgesPoolsXY(points, edges) {
   return [min(chain.x, rays.x), min(chain.y, rays.y), chain.z, rays.z];
 }
 
-// A mixed chain's u, as openProfileArcRunXY.
-openProfileEdgesRunXY(points, edges) {
+// A mixed chain's u, as profileOpenArcRunXY.
+profileOpenEdgesRunXY(points, edges) {
   count = reduce([0, 0], (sum, point) { return sum + 1; }, points).x;
   nearest = reduce([nothing, 0], (best, start, index) {
     shut = index < count - 1 ? 0 : nothing;
@@ -1119,29 +1119,29 @@ openProfileEdgesRunXY(points, edges) {
   }, points);
   first = profileAnyEdgeTangentsXY(points[0], points[1], edges[0]);
   last = profileAnyEdgeTangentsXY(points[count - 2], points[count - 1], edges[count - 2]);
-  return openProfileRaysRun(points[0], first.xy, points[count - 1], last.zw, nearest, chain);
+  return profileOpenRaysRun(points[0], first.xy, points[count - 1], last.zw, nearest, chain);
 }
 
-/// Open profile of mixed edges in the XY plane: as openProfileXY(points), each
+/// Open profile of mixed edges in the XY plane: as profileOpenXY(points), each
 /// edge named by a descriptor in `edges`, one fewer than the points:
 /// edgeLine(), edgeArc(curvature) or edgeBezier(control). The rays carry on
 /// along the tangents at the chain's two ends, a Bezier's along its control
 /// polygon.
-openProfileEdgesXY(points, edges) {
-  pools = openProfileEdgesPoolsXY(points, edges);
+profileOpenEdgesXY(points, edges) {
+  pools = profileOpenEdgesPoolsXY(points, edges);
   nearest = min(pools.z, pools.w);
   form = pools.x <= pools.y ? nearest : -nearest;
-  form.u = openProfileEdgesRunXY(points, edges);
+  form.u = profileOpenEdgesRunXY(points, edges);
   return form;
 }
 
 // The low and high corners of a mixed chain's box, for sweepOpenEdges' box
 // rule (property's sweptOpen).
-openProfileEdgesLowXY(points, edges) {
+profileOpenEdgesLowXY(points, edges) {
   return profileEdgesBoundsXY(points, edges).xy;
 }
 
-openProfileEdgesHighXY(points, edges) {
+profileOpenEdgesHighXY(points, edges) {
   return profileEdgesBoundsXY(points, edges).zw;
 }
 
@@ -1509,4 +1509,28 @@ profileCornerPieceRun(previous, start, end, corner, trim, endTrim, curvature, bl
   edgeReach = max(edgeRun.x, edgeHasLength ? 0 : nothing);
   edgeLength = edgeHasLength ? edgeRun.z : 0;
   return [min(blendReach, edgeReach), blendReach <= edgeReach ? blendStation : blendLength + edgeRun.y, blendLength + edgeLength];
+}
+
+// =========================================================
+// DEPRECATED NAMES
+// =========================================================
+// The open profiles were named openProfile*, adjective first, where the open
+// sweep is sweepOpen and the capped cylinder cylinderCapped.
+
+/// Deprecated: use profileOpenXY(points).
+@deprecated("use profileOpenXY(points)")
+openProfileXY(points) {
+  return profileOpenXY(points);
+}
+
+/// Deprecated: use profileOpenXY(points, curvatures).
+@deprecated("use profileOpenXY(points, curvatures)")
+openProfileXY(points, curvatures) {
+  return profileOpenXY(points, curvatures);
+}
+
+/// Deprecated: use profileOpenEdgesXY(points, edges).
+@deprecated("use profileOpenEdgesXY(points, edges)")
+openProfileEdgesXY(points, edges) {
+  return profileOpenEdgesXY(points, edges);
 }

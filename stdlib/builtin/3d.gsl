@@ -206,7 +206,7 @@ cylinderCapped(pointA, pointB, radius, blend) {
   form = blend([radialDistance, axialDistance]);
   form.box = [min(pointA, pointB) - radius, max(pointA, pointB) + radius];
   form.u = axisAngle(pointA, ba);
-  form.v = cappedCylinderV(pointA, pointB, radius);
+  form.v = cylinderCappedV(pointA, pointB, radius);
   return form;
 }
 
@@ -214,7 +214,7 @@ cylinderCapped(pointA, pointB, radius, blend) {
 cylinderCapped(pointA, pointB, radius) {
   form = cylinderCapped(pointA, pointB, radius, intersectRound(0));
   form.u = axisAngle(pointA, pointB - pointA);
-  form.v = cappedCylinderV(pointA, pointB, radius);
+  form.v = cylinderCappedV(pointA, pointB, radius);
   return form;
 }
 
@@ -222,7 +222,7 @@ cylinderCapped(pointA, pointB, radius) {
 // is the larger, the signed distance along the axis from the middle; on a
 // cap, the distance from the axis. The same terms as the cylinder, so the
 // frame changes face exactly where the distance does.
-cappedCylinderV(pointA, pointB, radius) {
+cylinderCappedV(pointA, pointB, radius) {
   ba = pointB - pointA;
   pa = p - pointA;
   baba = dot(ba, ba);
