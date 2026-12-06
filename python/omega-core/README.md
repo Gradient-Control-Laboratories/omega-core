@@ -244,7 +244,7 @@ A question that fails raises `omega_core.EvalError` in the compiler's words.
 matches nothing gives `""`.
 
 `omega_core.executable()` is the path to the bundled `gsl`; it raises `FileNotFoundError` on a platform
-the wheel was not built for. `omega_core.version()` is the release, such as `"0.1.3"`.
+the wheel was not built for. `omega_core.version()` is the release, such as `"0.2.0"`.
 
 ## Conventions
 
