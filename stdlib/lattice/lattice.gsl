@@ -55,13 +55,13 @@ solidify(field, bias, thickness) {
 
 // --- deprecated ---
 
-/// Deprecated, and to be removed: use beam.bcc(cellSize, combine) - beamRadius,
+/// Deprecated, and to be removed: use beam.bcc(cellSize, blend) - beamRadius,
 /// the same lattice, which also blends the junctions at the cell corners;
 /// `gsl fix -stdlib` rewrites calls. Body-centered-cubic beam lattice: cubes of
 /// size `cellSize` with diagonal beams of the given radius connecting each cube
 /// center to its eight corners.
-@deprecated("use beam.bcc(cellSize, combine) - beamRadius")
-bcc(cellSize, beamRadius, combine) {
+@deprecated("use beam.bcc(cellSize, blend) - beamRadius")
+bcc(cellSize, beamRadius, blend) {
   half = cellSize * 0.5;
   q = [
     ((p.x + half) % cellSize + cellSize) % cellSize - half,
@@ -86,7 +86,7 @@ bcc(cellSize, beamRadius, combine) {
   b3 = length(q - d3 * t3) - beamRadius;
   b4 = length(q - d4 * t4) - beamRadius;
 
-  return combine([b1, b2, b3, b4]);
+  return blend([b1, b2, b3, b4]);
 }
 
 /// Deprecated, and to be removed: use beam.bcc(cellSize) - beamRadius;

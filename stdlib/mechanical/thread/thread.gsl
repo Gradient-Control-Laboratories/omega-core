@@ -140,21 +140,21 @@ unfPitch(nominalInch) {
 
 /// The basic minor diameter of an internal thread — the crest of the nut's
 /// own material, and the smallest thing a screw of this size passes.
-minorDia(major, pitchVal) {
-  return major - 2.0 * formDepth(pitchVal);
+minorDia(major, pitch) {
+  return major - 2.0 * formDepth(pitch);
 }
 
 /// The basic pitch diameter, where the flanks are half a pitch apart. The
 /// diameter a thread is actually toleranced on.
-pitchDia(major, pitchVal) {
-  return major - 0.6495 * pitchVal;
+pitchDia(major, pitch) {
+  return major - 0.6495 * pitch;
 }
 
 /// The drill to run before tapping: nominal minus pitch, the shop rule that
 /// lands near 75 percent thread engagement. thread.tapDrill(6.0, 1.0) is 5.0,
 /// the drill for an M6.
-tapDrill(major, pitchVal) {
-  return major - pitchVal;
+tapDrill(major, pitch) {
+  return major - pitch;
 }
 
 // =========================================================
@@ -194,26 +194,26 @@ din76A = 1.0;
 iso4755 = 2.0;
 
 /// The undercut diameter dg for an external thread of `major` diameter and
-/// pitch `pitchVal`: the groove's floor, a little under the minor diameter.
+/// pitch `pitch`: the groove's floor, a little under the minor diameter.
 /// Zero for a pitch the table does not list.
-undercutDia(major, pitchVal) {
-  k = pitchVal;
+undercutDia(major, pitch) {
+  k = pitch;
   return major - reduce((acc, v) { return acc + v; },
                         map((r) { return r[1] * catalog.onRow(k, r[0], 0.0001); }, undercutTable));
 }
 
 /// The undercut's width g2 at the major diameter, for `form` din76A or
 /// iso4755: the length of thread a shoulder takes from its end.
-undercutLength(pitchVal, form) {
-  k = pitchVal;
+undercutLength(pitch, form) {
+  k = pitch;
   din = reduce((acc, v) { return acc + v; },
                map((r) { return r[2] * catalog.onRow(k, r[0], 0.0001); }, undercutTable));
-  return form > 1.5 ? 3.0 * pitchVal : din;
+  return form > 1.5 ? 3.0 * pitch : din;
 }
 
 /// The undercut's radius r, where its floor meets the shoulder, for `form`.
-undercutRadius(pitchVal, form) {
-  k = pitchVal;
+undercutRadius(pitch, form) {
+  k = pitch;
   din = reduce((acc, v) { return acc + v; },
                map((r) { return r[3] * catalog.onRow(k, r[0], 0.0001); }, undercutTable));
   iso = reduce((acc, v) { return acc + v; },
@@ -226,17 +226,17 @@ undercutRadius(pitchVal, form) {
 // =========================================================
 
 // formDepth: (5/8)H, the radial depth of the truncated form, for H = (sqrt3/2)P.
-formDepth(pitchVal) {
-  return 0.5412659 * pitchVal;
+formDepth(pitch) {
+  return 0.5412659 * pitch;
 }
 
 // helixPhase: a triangle wave in the helical phase, 0 on the major-diameter
 // plane and 1 on the minor, one period per pitch. acos of the helical cosine
 // is that triangle directly; the cosine is expanded through x/r and y/r, so no
 // atan is needed and every branch is finite under intervals.
-helixPhase(pitchVal) {
+helixPhase(pitch) {
   radial = max(length(p.xy), 0.2);
-  ang = 2.0 * pi * p.z / max(pitchVal, 0.01);
+  ang = 2.0 * pi * p.z / max(pitch, 0.01);
   along = cos(ang) * (p.x / radial) + sin(ang) * (p.y / radial);
   return acos(clamp(along, -1.0, 1.0)) / pi;
 }
@@ -246,8 +246,8 @@ helixPhase(pitchVal) {
 // about that plane, which is what makes folding onto it exact rather than
 // merely close: a nearest point in the neighbouring turn reflects into this
 // one without ever moving further away.
-rootOffset(pitchVal) {
-  return (1.0 - helixPhase(pitchVal)) * pitchVal * 0.5;
+rootOffset(pitch) {
+  return (1.0 - helixPhase(pitch)) * pitch * 0.5;
 }
 
 // leadCos: the cosine of the lead angle — how much the fold stretches the
@@ -261,9 +261,9 @@ rootOffset(pitchVal) {
 // 0.866*(0.375P + d*tan30) = d, puts the crossover at d = 0.646P, so 0.65P
 // covers it for every size. Read at the minor diameter instead and the field
 // creeps to 1.0008 down in the core; read here and it never exceeds one.
-leadCos(major, pitchVal) {
-  reference = max(major / 2.0 - formDepth(pitchVal) - 0.65 * pitchVal, 0.01);
-  return reference / length([reference, pitchVal / (2.0 * pi)]);
+leadCos(major, pitch) {
+  reference = max(major / 2.0 - formDepth(pitch) - 0.65 * pitch, 0.01);
+  return reference / length([reference, pitch / (2.0 * pi)]);
 }
 
 // flankScale: what brings the flank half-plane's gradient back to one.
@@ -275,8 +275,8 @@ leadCos(major, pitchVal) {
 // is the point. A correction belongs on the one term that earns it, and the
 // cylinder the groove is cut from earns none at all — a cylinder has no lead,
 // so it keeps its exact distance.
-flankScale(major, pitchVal) {
-  axial = 0.8660254 / leadCos(major, pitchVal);
+flankScale(major, pitch) {
+  axial = 0.8660254 / leadCos(major, pitch);
   return 1.0 / length([axial, 0.5]);
 }
 
@@ -290,26 +290,26 @@ flankScale(major, pitchVal) {
 //
 // The other half of the V is unreachable: rootOffset is folded, so the axial
 // offset is never negative and the opposite flank can never be the nearer one.
-groove(major, pitchVal) {
-  minorR = major / 2.0 - formDepth(pitchVal);
+groove(major, pitch) {
+  minorR = major / 2.0 - formDepth(pitch);
   rad = length(p.xy);
-  flank = rootOffset(pitchVal) - pitchVal / 8.0 - (rad - minorR) * 0.57735027;
-  return max(minorR - rad, flank * 0.8660254 * flankScale(major, pitchVal));
+  flank = rootOffset(pitch) - pitch / 8.0 - (rad - minorR) * 0.57735027;
+  return max(minorR - rad, flank * 0.8660254 * flankScale(major, pitch));
 }
 
 // isoForm: the ISO 68-1 profile whole, the cylinder at the major diameter
 // less the groove. A boolean, start to finish: nothing here is a magnitude
 // multiplied by a sign.
-isoForm(major, pitchVal) {
-  return max(length(p.xy) - major / 2.0, -groove(major, pitchVal));
+isoForm(major, pitch) {
+  return max(length(p.xy) - major / 2.0, -groove(major, pitch));
 }
 
 // sinusoid: the sinusoidal envelope whole.
-sinusoid(major, pitchVal) {
+sinusoid(major, pitch) {
   radial = max(length(p.xy), 0.2);
-  ang = 2.0 * pi * p.z / max(pitchVal, 0.01);
+  ang = 2.0 * pi * p.z / max(pitch, 0.01);
   along = cos(ang) * (p.x / radial) + sin(ang) * (p.y / radial);
-  radiusAt = major / 2.0 - formDepth(pitchVal) * 0.5 * (1.0 - along);
+  radiusAt = major / 2.0 - formDepth(pitch) * 0.5 * (1.0 - along);
   return (length(p.xy) - radiusAt) * 0.7;
 }
 
@@ -322,10 +322,10 @@ sinusoid(major, pitchVal) {
 // so a screw, a tapped hole, or a shaft.thread reads as its pitch cylinder
 // when small on screen while keeping the exact isoForm field when drawn or
 // exported.
-basicForm(major, pitchVal) {
-  form = isoForm(major, pitchVal);
-  form.simple = length(p.xy) - pitchDia(major, pitchVal) / 2.0;
-  form.featureSize = 8.0 * pitchVal / 2.0;
+basicForm(major, pitch) {
+  form = isoForm(major, pitch);
+  form.simple = length(p.xy) - pitchDia(major, pitch) / 2.0;
+  form.featureSize = 8.0 * pitch / 2.0;
   return form;
 }
 
@@ -333,10 +333,10 @@ basicForm(major, pitchVal) {
 // function for both hands, so a sinusoidal screw meshes with a sinusoidal
 // tapped hole rather than clashing with it half a pitch out of step, with the
 // same pitch-cylinder stand-in as basicForm.
-sinForm(major, pitchVal) {
-  form = sinusoid(major, pitchVal);
-  form.simple = length(p.xy) - pitchDia(major, pitchVal) / 2.0;
-  form.featureSize = 8.0 * pitchVal / 2.0;
+sinForm(major, pitch) {
+  form = sinusoid(major, pitch);
+  form.simple = length(p.xy) - pitchDia(major, pitch) / 2.0;
+  form.featureSize = 8.0 * pitch / 2.0;
   return form;
 }
 
@@ -352,8 +352,8 @@ sinForm(major, pitchVal) {
 /// against the smooth cylinder at the major diameter all the same: a proof
 /// against the helix subdivides to thread scale for nothing the cylinder does
 /// not already give you.
-male(major, pitchVal) {
-  return basicForm(major, pitchVal);
+male(major, pitch) {
+  return basicForm(major, pitch);
 }
 
 /// The void an INTERNAL thread presents — a tapped hole, negative inside the
@@ -364,22 +364,22 @@ male(major, pitchVal) {
 /// for it meet flank to flank with nothing between them. What opens the fit in
 /// a real joint is the tolerance class and the tap drill — and the drill you
 /// list under a tap() already cuts the nut's crest back to itself.
-female(major, pitchVal) {
-  return basicForm(major, pitchVal);
+female(major, pitch) {
+  return basicForm(major, pitch);
 }
 
 /// An external thread as a SINUSOID rather than a truncated V. Not a standard
 /// form and no longer cheaper to bound, now that the real one is a distance;
 /// what it still buys is a field with no corners in it. Reach for it when the
 /// thread is scenery.
-maleSin(major, pitchVal) {
-  return sinForm(major, pitchVal);
+maleSin(major, pitch) {
+  return sinForm(major, pitch);
 }
 
 /// The sinusoidal internal form, the counterpart of maleSin — the same field,
 /// for the same reason female() is male().
-femaleSin(major, pitchVal) {
-  return sinForm(major, pitchVal);
+femaleSin(major, pitch) {
+  return sinForm(major, pitch);
 }
 
 /// A thread that costs no geometry: 0 on the major diameter and 1 on the
@@ -389,8 +389,8 @@ femaleSin(major, pitchVal) {
 ///
 ///   shank = fastener.shcs(6.0, 20.0);
 ///   shank.color = color.mixOklab(steel, dark, thread.stripe(6.0, 1.0));
-stripe(major, pitchVal) {
-  return helixPhase(pitchVal);
+stripe(major, pitch) {
+  return helixPhase(pitch);
 }
 
 // =========================================================
@@ -446,9 +446,9 @@ stripe(major, pitchVal) {
 // diameter at this point's helical phase — nothing across the crest flat, the
 // full form depth across the root flat, and the 60-degree flank between, whose
 // radius falls sqrt3 for every millimetre it runs along the axis.
-profileDepth(pitchVal) {
-  offset = helixPhase(pitchVal) * pitchVal * 0.5;
-  return clamp((offset - pitchVal / 16.0) * 1.7320508, 0.0, formDepth(pitchVal));
+profileDepth(pitch) {
+  offset = helixPhase(pitch) * pitch * 0.5;
+  return clamp((offset - pitch / 16.0) * 1.7320508, 0.0, formDepth(pitch));
 }
 
 // runout: the most a relief may take away here — zero on and beyond the planes
@@ -475,10 +475,10 @@ runout(zTop, zBottom, outerR) {
 /// `zBottom` is the tip. The thread runs out over about a pitch inside each,
 /// and nothing beyond a form depth outside the major diameter is touched, so
 /// the head keeps its own surface whichever material it wears.
-maleRelief(major, pitchVal, zTop, zBottom) {
-  outerR = major / 2.0 + formDepth(pitchVal);
-  innerR = major / 2.0 - 2.0 * formDepth(pitchVal);
-  return -min(profileDepth(pitchVal), runout(zTop, zBottom, outerR),
+maleRelief(major, pitch, zTop, zBottom) {
+  outerR = major / 2.0 + formDepth(pitch);
+  innerR = major / 2.0 - 2.0 * formDepth(pitch);
+  return -min(profileDepth(pitch), runout(zTop, zBottom, outerR),
                  max(0.0, length(p.xy) - innerR));
 }
 
@@ -491,10 +491,10 @@ maleRelief(major, pitchVal, zTop, zBottom) {
 /// so a hole drilled at thread.tapDrill comes out with its crests truncated to
 /// the drill, which is how a tapped hole is actually made. `boreDia` above the
 /// major diameter leaves no thread at all.
-femaleRelief(major, pitchVal, boreDia, zTop, zBottom) {
+femaleRelief(major, pitch, boreDia, zTop, zBottom) {
   majorR = major / 2.0;
   reach = majorR - boreDia / 2.0;
-  cut = max(reach - profileDepth(pitchVal), 0.0);
+  cut = max(reach - profileDepth(pitch), 0.0);
   return -min(cut, runout(zTop, zBottom, majorR + 2.0 * reach));
 }
 
@@ -502,18 +502,18 @@ femaleRelief(major, pitchVal, boreDia, zTop, zBottom) {
 /// maximum material condition of a tapped hole, and the smallest bore the
 /// thread's own profile allows. Drill the bore with thread.minorDia(major,
 /// pitch) to match.
-femaleRelief(major, pitchVal, zTop, zBottom) {
-  return femaleRelief(major, pitchVal, minorDia(major, pitchVal), zTop, zBottom);
+femaleRelief(major, pitch, zTop, zBottom) {
+  return femaleRelief(major, pitch, minorDia(major, pitch), zTop, zBottom);
 }
 
 // sinDepth: the radial depth of the SINUSOIDAL form below the major diameter
 // at this point's helical phase — sinForm's own depth, nothing on the crest and
 // the full form depth half a pitch along, with no corner anywhere between.
-sinDepth(pitchVal) {
+sinDepth(pitch) {
   radial = max(length(p.xy), 0.2);
-  ang = 2.0 * pi * p.z / max(pitchVal, 0.01);
+  ang = 2.0 * pi * p.z / max(pitch, 0.01);
   along = cos(ang) * (p.x / radial) + sin(ang) * (p.y / radial);
-  return formDepth(pitchVal) * 0.5 * (1.0 - clamp(along, -1.0, 1.0));
+  return formDepth(pitch) * 0.5 * (1.0 - clamp(along, -1.0, 1.0));
 }
 
 /// The external thread as a COSMETIC SINUSOID, for material.withDisplacement:
@@ -525,31 +525,31 @@ sinDepth(pitchVal) {
 ///   steelMat, steelColor = metal.steel();
 ///   screw.material = material.withDisplacement(steelMat,
 ///                        thread.maleSinRelief(6.0, 1.0, 0.0, -20.0));
-maleSinRelief(major, pitchVal, zTop, zBottom) {
-  outerR = major / 2.0 + formDepth(pitchVal);
-  innerR = major / 2.0 - 2.0 * formDepth(pitchVal);
-  return -min(sinDepth(pitchVal), runout(zTop, zBottom, outerR),
+maleSinRelief(major, pitch, zTop, zBottom) {
+  outerR = major / 2.0 + formDepth(pitch);
+  innerR = major / 2.0 - 2.0 * formDepth(pitch);
+  return -min(sinDepth(pitch), runout(zTop, zBottom, outerR),
                  max(0.0, length(p.xy) - innerR));
 }
 
 /// The internal thread as a cosmetic sinusoid: femaleRelief with femaleSin's
 /// profile, the same arguments and bounds, on a bore `boreDia` across. A
 /// sinusoidal screw in a sinusoidal hole meshes, as maleSin and femaleSin do.
-femaleSinRelief(major, pitchVal, boreDia, zTop, zBottom) {
+femaleSinRelief(major, pitch, boreDia, zTop, zBottom) {
   majorR = major / 2.0;
   reach = majorR - boreDia / 2.0;
-  cut = max(reach - sinDepth(pitchVal), 0.0);
+  cut = max(reach - sinDepth(pitch), 0.0);
   return -min(cut, runout(zTop, zBottom, majorR + 2.0 * reach));
 }
 
 /// The sinusoidal internal relief on a bore at the BASIC MINOR diameter.
-femaleSinRelief(major, pitchVal, zTop, zBottom) {
-  return femaleSinRelief(major, pitchVal, minorDia(major, pitchVal), zTop, zBottom);
+femaleSinRelief(major, pitch, zTop, zBottom) {
+  return femaleSinRelief(major, pitch, minorDia(major, pitch), zTop, zBottom);
 }
 
 /// The colour a relief stands in as wherever it is not drawn as geometry:
 /// `base` on the crest, darkening toward the root by the depth `height` (any
-/// relief above, at the same `pitchVal`) takes off there. It fades to plain
+/// relief above, at the same `pitch`) takes off there. It fades to plain
 /// `base` by displacementDrawn(), so where the renderer moves the surface the
 /// thread is shape alone, and where the Detail slider has taken the
 /// displacement from a part small on screen — or nothing displaces at all, as
@@ -560,8 +560,8 @@ femaleSinRelief(major, pitchVal, zTop, zBottom) {
 ///   steelMat, steelColor = metal.steel();
 ///   screw.material = material.withDisplacement(steelMat, h);
 ///   screw.color = thread.reliefColor(steelColor, h, 1.0);
-reliefColor(base, height, pitchVal) {
-  depth = clamp(-height / formDepth(pitchVal), 0.0, 1.0);
+reliefColor(base, height, pitch) {
+  depth = clamp(-height / formDepth(pitch), 0.0, 1.0);
   painted = color.mixOklab(base, base * 0.35, depth * (1.0 - displacementDrawn()));
   painted.simple = base;
   return painted;
@@ -578,8 +578,8 @@ reliefColor(base, height, pitchVal) {
 ///   h = thread.maleRelief(6.0, 1.0, 0.0, -20.0);
 ///   steelMat, steelColor = metal.steel();
 ///   screw.color = thread.paint(steelColor, h, 1.0);
-paint(base, height, pitchVal) {
-  depth = clamp(-height / formDepth(pitchVal), 0.0, 1.0);
+paint(base, height, pitch) {
+  depth = clamp(-height / formDepth(pitch), 0.0, 1.0);
   painted = color.mixOklab(base, base * 0.35, depth);
   painted.simple = base;
   return painted;
@@ -619,9 +619,9 @@ paint(base, height, pitchVal) {
 /// The ZONE an EXTERNAL thread's relief works in, as a distance field negative
 /// inside: the band a form depth deep under the `major` diameter, between the
 /// planes z = `zTop` and z = `zBottom`. Same arguments as maleRelief.
-maleZone(major, pitchVal, zTop, zBottom) {
+maleZone(major, pitch, zTop, zBottom) {
   majorR = major / 2.0;
-  return max(length(p.xy) - majorR, (majorR - formDepth(pitchVal)) - length(p.xy),
+  return max(length(p.xy) - majorR, (majorR - formDepth(pitch)) - length(p.xy),
              p.z - zTop, zBottom - p.z);
 }
 
@@ -629,15 +629,15 @@ maleZone(major, pitchVal, zTop, zBottom) {
 /// bore `boreDia` across out to the `major` diameter, between the planes
 /// z = `zTop` and z = `zBottom`. Same arguments as femaleRelief; the pitch
 /// changes nothing here and is taken so the two calls read alike.
-femaleZone(major, pitchVal, boreDia, zTop, zBottom) {
+femaleZone(major, pitch, boreDia, zTop, zBottom) {
   return max(length(p.xy) - major / 2.0, boreDia / 2.0 - length(p.xy),
              p.z - zTop, zBottom - p.z);
 }
 
 /// The internal thread's zone on a bore at the BASIC MINOR diameter — the one
 /// drill.tap and fastener.nut cut.
-femaleZone(major, pitchVal, zTop, zBottom) {
-  return femaleZone(major, pitchVal, minorDia(major, pitchVal), zTop, zBottom);
+femaleZone(major, pitch, zTop, zBottom) {
+  return femaleZone(major, pitch, minorDia(major, pitch), zTop, zBottom);
 }
 
 /// Where a threaded joint MAY overlap, as a field POSITIVE there: inside both
@@ -728,8 +728,8 @@ deviation965 = [[0.2,  0.017,  0.0,    0.0],
 /// The fundamental deviation es of an EXTERNAL thread in position e, in
 /// millimetres and at most zero — the loosest of the four, for threads that
 /// will be plated thick. ISO 965-1 Table 1; zero below P 0.5.
-deviationE(pitchVal) {
-  k = pitchVal;
+deviationE(pitch) {
+  k = pitch;
   return reduce((acc, v) { return acc + v; },
                 map((r) { return r[2] * catalog.onRow(k, r[0], 0.0001); },
                     deviation965));
@@ -737,8 +737,8 @@ deviationE(pitchVal) {
 
 /// The fundamental deviation es of an external thread in position f. ISO 965-1
 /// Table 1; zero below P 0.35.
-deviationF(pitchVal) {
-  k = pitchVal;
+deviationF(pitch) {
+  k = pitch;
   return reduce((acc, v) { return acc + v; },
                 map((r) { return r[3] * catalog.onRow(k, r[0], 0.0001); },
                     deviation965));
@@ -746,22 +746,22 @@ deviationF(pitchVal) {
 
 /// The fundamental deviation es of an external thread in position g — the one
 /// a 6g screw carries: thread.deviationG(1.0) is -0.026 for an M6.
-deviationG(pitchVal) {
-  k = pitchVal;
+deviationG(pitch) {
+  k = pitch;
   return -reduce((acc, v) { return acc + v; },
                  map((r) { return r[1] * catalog.onRow(k, r[0], 0.0001); },
                      deviation965));
 }
 
 /// Position h: no deviation, the external thread at basic.
-deviationH(pitchVal) {
+deviationH(pitch) {
   return 0.0;
 }
 
 /// The fundamental deviation EI of an INTERNAL thread in position G, in
 /// millimetres and at least zero: the hole opened up by it.
-internalDeviationG(pitchVal) {
-  k = pitchVal;
+internalDeviationG(pitch) {
+  k = pitch;
   return reduce((acc, v) { return acc + v; },
                 map((r) { return r[1] * catalog.onRow(k, r[0], 0.0001); },
                     deviation965));
@@ -769,6 +769,6 @@ internalDeviationG(pitchVal) {
 
 /// Position H: no deviation, the internal thread at basic — the everyday
 /// tapped hole.
-internalDeviationH(pitchVal) {
+internalDeviationH(pitch) {
   return 0.0;
 }

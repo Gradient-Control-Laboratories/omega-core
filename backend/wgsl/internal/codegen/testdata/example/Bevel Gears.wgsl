@@ -66,10 +66,10 @@ fn gears_involuteRadial(p: vec3<f32>, radius: f32) -> f32 {
   return result;
 }
 
-fn gsl_gears_gearProfile__lift1_remap(p: vec3<f32>, dedendumClearance: f32, gsl_lift1: f32, gsl_lift2: f32, kSmall: f32, moduleVal: f32, numTeeth: f32, pressureAngle: f32) -> f32 {
+fn gsl_gears_gearProfile__lift1_remap(p: vec3<f32>, dedendumClearance: f32, gearModule: f32, gsl_lift1: f32, gsl_lift2: f32, kSmall: f32, numTeeth: f32, pressureAngle: f32) -> f32 {
   let pitchAngle = 3.1415927 / numTeeth;
   let halfPitchAngle = pitchAngle / 2.0;
-  let pitchRadius = numTeeth / 2.0 * moduleVal;
+  let pitchRadius = numTeeth / 2.0 * gearModule;
   let baseRadius = pitchRadius * cos(pressureAngle);
   let prRatio = pitchRadius / baseRadius;
   let gammaP = sqrt(prRatio * prRatio - 1.0);
@@ -80,10 +80,10 @@ fn gsl_gears_gearProfile__lift1_remap(p: vec3<f32>, dedendumClearance: f32, gsl_
   return gears_involuteRadial(vec3<f32>(p.x * cosR + p.y * sinR, -p.x * sinR + p.y * cosR, p.z), baseRadius);
 }
 
-fn gsl_gears_gearProfile__lift1_remap_2(p: vec3<f32>, dedendumClearance: f32, gsl_lift1: f32, gsl_lift2: f32, kSmall: f32, moduleVal: f32, numTeeth: f32, pressureAngle: f32) -> f32 {
+fn gsl_gears_gearProfile__lift1_remap_2(p: vec3<f32>, dedendumClearance: f32, gearModule: f32, gsl_lift1: f32, gsl_lift2: f32, kSmall: f32, numTeeth: f32, pressureAngle: f32) -> f32 {
   let pitchAngle = 3.1415927 / numTeeth;
   let halfPitchAngle = pitchAngle / 2.0;
-  let pitchRadius = numTeeth / 2.0 * moduleVal;
+  let pitchRadius = numTeeth / 2.0 * gearModule;
   let baseRadius = pitchRadius * cos(pressureAngle);
   let prRatio = pitchRadius / baseRadius;
   let gammaP = sqrt(prRatio * prRatio - 1.0);
@@ -91,14 +91,14 @@ fn gsl_gears_gearProfile__lift1_remap_2(p: vec3<f32>, dedendumClearance: f32, gs
   let rotAngle = halfPitchAngle - contactAngle;
   let cosR = cos(rotAngle);
   let sinR = sin(rotAngle);
-  return min(gears_involuteRadial(vec3<f32>(p.x * cosR + p.y * sinR, -p.x * sinR + p.y * cosR, p.z), baseRadius), gsl_gears_gearProfile__lift1_remap(vec3<f32>(p.x, -p.y, p.z), dedendumClearance, gsl_lift1, gsl_lift2, kSmall, moduleVal, numTeeth, pressureAngle));
+  return min(gears_involuteRadial(vec3<f32>(p.x * cosR + p.y * sinR, -p.x * sinR + p.y * cosR, p.z), baseRadius), gsl_gears_gearProfile__lift1_remap(vec3<f32>(p.x, -p.y, p.z), dedendumClearance, gearModule, gsl_lift1, gsl_lift2, kSmall, numTeeth, pressureAngle));
 }
 
-fn gears_gearProfile__lift1(p: vec3<f32>, numTeeth: f32, moduleVal: f32, pressureAngle: f32, dedendumClearance: f32, kSmall: f32, gsl_lift1: f32, gsl_lift2: f32) -> f32 {
+fn gears_gearProfile__lift1(p: vec3<f32>, numTeeth: f32, gearModule: f32, pressureAngle: f32, dedendumClearance: f32, kSmall: f32, gsl_lift1: f32, gsl_lift2: f32) -> f32 {
   let opx = p.x * gsl_lift1 + p.y * gsl_lift2;
   let opy = -p.x * gsl_lift2 + p.y * gsl_lift1;
-  let pitchRadius = numTeeth / 2.0 * moduleVal;
-  let gsl_simpleWeight = gsl_simpleSized(12.566371 * moduleVal / 2.0);
+  let pitchRadius = numTeeth / 2.0 * gearModule;
+  let gsl_simpleWeight = gsl_simpleSized(12.566371 * gearModule / 2.0);
   var gsl_simplePart = 1e10;
   if (gsl_simpleWeight > 0.0) {
     let pRho = length(vec2<f32>(opx, opy));
@@ -110,16 +110,16 @@ fn gears_gearProfile__lift1(p: vec3<f32>, numTeeth: f32, moduleVal: f32, pressur
     let pAngleCentered = pAngleMod - pitchAngle;
     let rpx = pRho * cos(pAngleCentered);
     let rpy = pRho * sin(pAngleCentered);
-    let repeatedTooth = gsl_gears_gearProfile__lift1_remap_2(vec3<f32>(rpx, rpy, p.z), dedendumClearance, gsl_lift1, gsl_lift2, kSmall, moduleVal, numTeeth, pressureAngle);
-    let addendumRadius = pitchRadius + moduleVal;
+    let repeatedTooth = gsl_gears_gearProfile__lift1_remap_2(vec3<f32>(rpx, rpy, p.z), dedendumClearance, gearModule, gsl_lift1, gsl_lift2, kSmall, numTeeth, pressureAngle);
+    let addendumRadius = pitchRadius + gearModule;
     let addClip = builtin_circleXY(vec3<f32>(opx, opy, p.z), vec2<f32>(0.0, 0.0), addendumRadius);
     let baseRadius = pitchRadius * cos(pressureAngle);
     let tipRoll = sqrt(addendumRadius * addendumRadius - baseRadius * baseRadius) / baseRadius;
     let tipCorner = vec2<f32>(cos(tipRoll) + tipRoll * sin(tipRoll), sin(tipRoll) - tipRoll * cos(tipRoll));
     let toothProfile = builtin_intersectChamferNormalized(repeatedTooth, addClip, kSmall, vec2<f32>(sin(tipRoll), -cos(tipRoll)), tipCorner / length(tipCorner));
-    let dedendumRadius = pitchRadius - (1.0 + dedendumClearance) * moduleVal;
+    let dedendumRadius = pitchRadius - (1.0 + dedendumClearance) * gearModule;
     let dedBody = builtin_circleXY(vec3<f32>(opx, opy, p.z), vec2<f32>(0.0, 0.0), dedendumRadius);
-    let roundK = dedendumClearance * moduleVal;
+    let roundK = dedendumClearance * gearModule;
     gsl_simplePart = builtin_unionRound(toothProfile, dedBody, roundK);
   }
   if (gsl_simpleWeight < 1.0) {
@@ -129,10 +129,10 @@ fn gears_gearProfile__lift1(p: vec3<f32>, numTeeth: f32, moduleVal: f32, pressur
   return profile;
 }
 
-fn gears_bevelTeeth__lift1(p: vec3<f32>, numTeeth: f32, moduleVal: f32, pressureAngle: f32, pitchAngle: f32, spiralAngle: f32, rotOffset: f32, backlash: f32, dedendumClearance: f32, kSmall: f32, gsl_lift1: f32, gsl_lift2: f32) -> f32 {
+fn gears_bevelTeeth__lift1(p: vec3<f32>, numTeeth: f32, gearModule: f32, pressureAngle: f32, pitchAngle: f32, spiralAngle: f32, rotOffset: f32, backlash: f32, dedendumClearance: f32, kSmall: f32, gsl_lift1: f32, gsl_lift2: f32) -> f32 {
   let coneDist = length(p);
   let sinD = sin(pitchAngle);
-  let outerCone = numTeeth * moduleVal / (2.0 * sinD);
+  let outerCone = numTeeth * gearModule / (2.0 * sinD);
   let cosD = cos(pitchAngle);
   let backCone = outerCone * sinD / cosD;
   let theta = atan2(length(p.xy), p.z);
@@ -142,17 +142,17 @@ fn gears_bevelTeeth__lift1(p: vec3<f32>, numTeeth: f32, moduleVal: f32, pressure
   let phiWrapped = gsl_floored((gsl_floored((phi + 3.1415927), 6.2831855) + 6.2831855), 6.2831855) - 3.1415927;
   let psi = phiWrapped * cosD;
   let virtualTeeth = numTeeth / cosD;
-  let dev = gears_gearProfile__lift1(vec3<f32>(u * cos(psi), u * sin(psi), 0.0), virtualTeeth, moduleVal, pressureAngle, dedendumClearance, kSmall, gsl_lift1, gsl_lift2) + backlash / 2.0;
+  let dev = gears_gearProfile__lift1(vec3<f32>(u * cos(psi), u * sin(psi), 0.0), virtualTeeth, gearModule, pressureAngle, dedendumClearance, kSmall, gsl_lift1, gsl_lift2) + backlash / 2.0;
   return coneDist * sin(clamp(dev / outerCone, -1.5707964, 1.5707964));
 }
 
-fn gears_bevelGear__lift1__lift1(p: vec3<f32>, vector_zero: vec3<f32>, numTeeth: f32, moduleVal: f32, pressureAngle: f32, pitchAngle: f32, spiralAngle: f32, rotOffset: f32, faceWidth: f32, crownToBack: f32, recess: f32, backlash: f32, standoffDiameter: f32, standoffHeight: f32, standoffChamfer: f32, boreDiameter: f32, dedendumClearance: f32, kSmall: f32, gsl_lift1: vec3<f32>, gsl_lift2: f32, gsl_lift3: f32) -> f32 {
-  let teeth = gears_bevelTeeth__lift1(p, numTeeth, moduleVal, pressureAngle, pitchAngle, spiralAngle, rotOffset, backlash, dedendumClearance, kSmall, gsl_lift2, gsl_lift3);
+fn gears_bevelGear__lift1__lift1(p: vec3<f32>, vector_zero: vec3<f32>, numTeeth: f32, gearModule: f32, pressureAngle: f32, pitchAngle: f32, spiralAngle: f32, rotOffset: f32, faceWidth: f32, crownToBack: f32, recess: f32, backlash: f32, standoffDiameter: f32, standoffHeight: f32, standoffChamfer: f32, boreDiameter: f32, dedendumClearance: f32, kSmall: f32, gsl_lift1: vec3<f32>, gsl_lift2: f32, gsl_lift3: f32) -> f32 {
+  let teeth = gears_bevelTeeth__lift1(p, numTeeth, gearModule, pressureAngle, pitchAngle, spiralAngle, rotOffset, backlash, dedendumClearance, kSmall, gsl_lift2, gsl_lift3);
   let sinD = sin(pitchAngle);
   let cosD = cos(pitchAngle);
   let elementDist = length(p.xy) * sinD + p.z * cosD;
-  let outerCone = numTeeth * moduleVal / (2.0 * sinD);
-  let addendumAngle = moduleVal / outerCone;
+  let outerCone = numTeeth * gearModule / (2.0 * sinD);
+  let addendumAngle = gearModule / outerCone;
   let tipCornerZ = cos(pitchAngle + addendumAngle) / cos(addendumAngle);
   let heelFace = outerCone * tipCornerZ + crownToBack;
   let heelCap = max(elementDist - outerCone, p.z - heelFace);
@@ -171,21 +171,21 @@ fn gears_bevelGear__lift1__lift1(p: vec3<f32>, vector_zero: vec3<f32>, numTeeth:
   return form;
 }
 
-fn gsl_gears_bevelPair__lift1__lift1_remap(p: vec3<f32>, vector_zero: vec3<f32>, backlash: f32, boreDiam1: f32, boreDiam2: f32, crownToBack: f32, dedendumClearance: f32, faceWidth: f32, gsl_lift1: vec3<f32>, gsl_lift2: f32, gsl_lift3: f32, kSmall: f32, moduleVal: f32, numTeeth1: f32, numTeeth2: f32, phase: f32, pressureAngle: f32, recess: f32, shaftAngle: f32, spiralAngle: f32, standoffChamfer: f32, standoffDiam1: f32, standoffDiam2: f32, standoffHeight: f32) -> f32 {
+fn gsl_gears_bevelPair__lift1__lift1_remap(p: vec3<f32>, vector_zero: vec3<f32>, backlash: f32, boreDiam1: f32, boreDiam2: f32, crownToBack: f32, dedendumClearance: f32, faceWidth: f32, gearModule: f32, gsl_lift1: vec3<f32>, gsl_lift2: f32, gsl_lift3: f32, kSmall: f32, numTeeth1: f32, numTeeth2: f32, phase: f32, pressureAngle: f32, recess: f32, shaftAngle: f32, spiralAngle: f32, standoffChamfer: f32, standoffDiam1: f32, standoffDiam2: f32, standoffHeight: f32) -> f32 {
   let pitchAngle1 = gears_bevelPitchAngle(numTeeth1, numTeeth2, shaftAngle);
   let pitchAngle2 = shaftAngle - pitchAngle1;
   let rot2 = 3.1415927 * (numTeeth2 - 1.0) / numTeeth2 - 6.2831855 * phase / numTeeth2;
-  let g2 = gears_bevelGear__lift1__lift1(p, vector_zero, numTeeth2, moduleVal, pressureAngle, pitchAngle2, -spiralAngle, rot2, faceWidth, crownToBack, recess, backlash, standoffDiam2, standoffHeight, standoffChamfer, boreDiam2, dedendumClearance, kSmall, gsl_lift1, gsl_lift2, gsl_lift3);
+  let g2 = gears_bevelGear__lift1__lift1(p, vector_zero, numTeeth2, gearModule, pressureAngle, pitchAngle2, -spiralAngle, rot2, faceWidth, crownToBack, recess, backlash, standoffDiam2, standoffHeight, standoffChamfer, boreDiam2, dedendumClearance, kSmall, gsl_lift1, gsl_lift2, gsl_lift3);
   return g2;
 }
 
-fn gears_bevelPair__lift1__lift1(p: vec3<f32>, vector_zero: vec3<f32>, numTeeth1: f32, numTeeth2: f32, moduleVal: f32, pressureAngle: f32, shaftAngle: f32, spiralAngle: f32, faceWidth: f32, crownToBack: f32, recess: f32, backlash: f32, standoffDiam1: f32, standoffDiam2: f32, standoffHeight: f32, standoffChamfer: f32, boreDiam1: f32, boreDiam2: f32, dedendumClearance: f32, kSmall: f32, phase: f32, gsl_lift1: vec3<f32>, gsl_lift2: f32, gsl_lift3: f32) -> gsl_struct {
+fn gears_bevelPair__lift1__lift1(p: vec3<f32>, vector_zero: vec3<f32>, numTeeth1: f32, numTeeth2: f32, gearModule: f32, pressureAngle: f32, shaftAngle: f32, spiralAngle: f32, faceWidth: f32, crownToBack: f32, recess: f32, backlash: f32, standoffDiam1: f32, standoffDiam2: f32, standoffHeight: f32, standoffChamfer: f32, boreDiam1: f32, boreDiam2: f32, dedendumClearance: f32, kSmall: f32, phase: f32, gsl_lift1: vec3<f32>, gsl_lift2: f32, gsl_lift3: f32) -> gsl_struct {
   let pitchAngle1 = gears_bevelPitchAngle(numTeeth1, numTeeth2, shaftAngle);
   let rot1 = 6.2831855 * phase / numTeeth1;
-  let g1 = gears_bevelGear__lift1__lift1(p, vector_zero, numTeeth1, moduleVal, pressureAngle, pitchAngle1, spiralAngle, rot1, faceWidth, crownToBack, recess, backlash, standoffDiam1, standoffHeight, standoffChamfer, boreDiam1, dedendumClearance, kSmall, gsl_lift1, gsl_lift2, gsl_lift3);
+  let g1 = gears_bevelGear__lift1__lift1(p, vector_zero, numTeeth1, gearModule, pressureAngle, pitchAngle1, spiralAngle, rot1, faceWidth, crownToBack, recess, backlash, standoffDiam1, standoffHeight, standoffChamfer, boreDiam1, dedendumClearance, kSmall, gsl_lift1, gsl_lift2, gsl_lift3);
   let cosS = cos(shaftAngle);
   let sinS = sin(shaftAngle);
-  let turned = gsl_gears_bevelPair__lift1__lift1_remap(vec3<f32>(cosS * p.x - sinS * p.z, p.y, sinS * p.x + cosS * p.z), vector_zero, backlash, boreDiam1, boreDiam2, crownToBack, dedendumClearance, faceWidth, gsl_lift1, gsl_lift2, gsl_lift3, kSmall, moduleVal, numTeeth1, numTeeth2, phase, pressureAngle, recess, shaftAngle, spiralAngle, standoffChamfer, standoffDiam1, standoffDiam2, standoffHeight);
+  let turned = gsl_gears_bevelPair__lift1__lift1_remap(vec3<f32>(cosS * p.x - sinS * p.z, p.y, sinS * p.x + cosS * p.z), vector_zero, backlash, boreDiam1, boreDiam2, crownToBack, dedendumClearance, faceWidth, gearModule, gsl_lift1, gsl_lift2, gsl_lift3, kSmall, numTeeth1, numTeeth2, phase, pressureAngle, recess, shaftAngle, spiralAngle, standoffChamfer, standoffDiam1, standoffDiam2, standoffHeight);
   var gsl_result : gsl_struct;
   gsl_result.v_1 = g1;
   gsl_result.v_2 = turned;

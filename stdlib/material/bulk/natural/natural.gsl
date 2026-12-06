@@ -3,8 +3,8 @@
 
 // Natural Materials (material/bulk/natural)
 //
-// Water, lava, fog, and clouds — the animated set, built on gradient4/
-// gradientBump4 (time as a genuine 4th lattice axis, so ripples/flow/puffs
+// Water, lava, fog, and clouds — the animated set, built on gradientTime/
+// gradientTimeBump (time as a genuine 4th lattice axis, so ripples/flow/puffs
 // actually morph rather than slide). Fog and clouds are honest surface
 // approximations of volumetric phenomena draped over a caller-supplied shape
 // — this renderer has no true volumetric path, only surface hits plus a
@@ -27,7 +27,7 @@ import "pattern";
 import "material/bulk/stone";
 
 /// water(rippleScale, rippleTimeScale, rippleAmount): glass.water with an
-/// animated ripple, via a SINGLE noise.gradientBump4 tap. Water is
+/// animated ripple, via a SINGLE noise.gradientTimeBump tap. Water is
 /// transmissive, so it is already marched twice (the primary
 /// gradient-corrected march plus the secondary refraction march) — keep the
 /// ripple to one tap, not a multi-octave stack, or the double-march cost
@@ -40,7 +40,7 @@ water(@range(1, 50) rippleScale, rippleTimeScale, @range(0.02, 1) rippleAmount) 
   still, tint = glass.water();
   // Too small to resolve, the ripples fade flat and their slopes, 0.06
   // rippleAmount root mean square (measured), widen the lobe instead.
-  height = rippleAmount * noise.gradientBump4(rippleScale, rippleTimeScale) * pattern.fadeDetail(rippleScale);
+  height = rippleAmount * noise.gradientTimeBump(rippleScale, rippleTimeScale) * pattern.fadeDetail(rippleScale);
   calm = material.roughness(still);
   mat = material.withDisplacement(material.withRoughness(still, sqrt(texture.reliefRoughness(calm * calm, 0.06 * rippleAmount, rippleScale))), height);
   // Stand-in: the ripples too small to see, their slopes in the lobe.
@@ -53,13 +53,13 @@ water(@range(1, 50) rippleScale, rippleTimeScale, @range(0.02, 1) rippleAmount) 
 /// crack network) with glowing molten cracks (material.glowing) — primarily a
 /// material/color effect, no
 /// geometric relief by design. glowStrength is modulated by a slow
-/// noise.gradient4 time-morph so the glow seems to pulse and flow along the
+/// noise.gradientTime time-morph so the glow seems to pulse and flow along the
 /// crack network. For a lava lake whose plates drift and tear open, with
 /// seams that glow by a Planck fit, see animated.lavaLake. Returns material,
 /// color.
 lava(@range(2, 60) crackScale, @color crustColor, @color glowColor, glowStrength, flowTimeScale) {
   cracks = noise.cellularWalls(crackScale);
-  flow = noise.gradient4(crackScale * 2.0, flowTimeScale) * 0.5 + 0.5;
+  flow = noise.gradientTime(crackScale * 2.0, flowTimeScale) * 0.5 + 0.5;
   crustMat = material.make(0.9, 0, 1.5);
   glowMat = material.glowing(glowColor, glowStrength * flow);
   // The cracks as lines 0.06 of a cell wide, keeping their share of a pixel.
@@ -115,7 +115,7 @@ fogMaterial(@range(0, 1) density, @color tintColor) {
 }
 
 /// cloudMaterial(density, tintColor, puffScale, puffTimeScale, puffAmount):
-/// an opaque, matte surface with one cheap noise.gradientBump4 puff
+/// an opaque, matte surface with one cheap noise.gradientTimeBump puff
 /// displacement, puffs `puffScale` mm across reaching about ±0.06 puffAmount
 /// puffScale mm (±1.2 mm at 1 and 20 mm puffs, sampled), so it
 /// visibly billows over time; `density` in [0,1] is how
@@ -126,7 +126,7 @@ cloudMaterial(@range(0, 1) density, @color tintColor, @range(3, 60) puffScale, p
   matte = 0.7 + 0.3 * clamp(density, 0, 1);
   // Too small to resolve, the puffs fade flat and their slopes, 0.06
   // puffAmount root mean square (measured), widen the lobe instead.
-  height = puffAmount * noise.gradientBump4(puffScale, puffTimeScale) * pattern.fadeDetail(puffScale);
+  height = puffAmount * noise.gradientTimeBump(puffScale, puffTimeScale) * pattern.fadeDetail(puffScale);
   puffed = sqrt(texture.reliefRoughness(matte * matte, 0.06 * puffAmount, puffScale));
   mat = material.withDisplacement(material.make(puffed, 0, 1.35), height);
   // Stand-in: the puffs too small to see, their slopes in the lobe.

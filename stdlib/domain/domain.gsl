@@ -227,7 +227,7 @@ rotateAxis(v, axisOrigin, axisDirection, angle) {
 /// x' = radial distance from the Z axis, y' = arc length around Z scaled so a
 /// full turn spans `circumference`, z' = z. Use with remap() to bend a planar
 /// field onto a cylinder.
-remapCylindrical(circumference) {
+unrollCylinderZ(circumference) {
   radial = length(p.xy);
   theta = atan(p.y, p.x);
   return [radial, theta * circumference / tau, p.z];
@@ -337,4 +337,10 @@ patternRepeatXY(size) {
 @deprecated("use domain.repeatSymmetric(size)")
 patternRepeatMirror(size) {
   return repeatSymmetric(size);
+}
+
+/// Deprecated: use unrollCylinderZ(circumference).
+@deprecated("use domain.unrollCylinderZ(circumference)")
+remapCylindrical(circumference) {
+  return unrollCylinderZ(circumference);
 }

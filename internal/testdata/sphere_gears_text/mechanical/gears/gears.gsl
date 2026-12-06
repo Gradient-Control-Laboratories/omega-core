@@ -13,12 +13,12 @@ involuteRadial(radius) {
    return result;
 }
 
-gearProfile(numTeeth, moduleVal, pressureAngle, rotOffset, dedendumClearance, kSmall) {
-   pitchRadius = ((numTeeth / 2) * moduleVal)
+gearProfile(numTeeth, gearModule, pressureAngle, rotOffset, dedendumClearance, kSmall) {
+   pitchRadius = ((numTeeth / 2) * gearModule)
    baseRadius = (pitchRadius * cos(pressureAngle))
-   addendumRadius = (pitchRadius + moduleVal)
-   dedendumRadius = (pitchRadius - ((1 + dedendumClearance) * moduleVal))
-   roundK = (dedendumClearance * moduleVal)
+   addendumRadius = (pitchRadius + gearModule)
+   dedendumRadius = (pitchRadius - ((1 + dedendumClearance) * gearModule))
+   roundK = (dedendumClearance * gearModule)
    pitchAngle = (pi / numTeeth)
    halfPitchAngle = (pitchAngle / 2)
    prRatio = (pitchRadius / baseRadius)
@@ -47,7 +47,7 @@ gearProfile(numTeeth, moduleVal, pressureAngle, rotOffset, dedendumClearance, kS
    dedBody = remap(circleXY(collect(0, 0), dedendumRadius), collect(opx, opy, access(p, z)))
    profile = unionRound(toothProfile, dedBody, roundK)
    profile.simple = remap(circleXY(collect(0, 0), pitchRadius), collect(opx, opy, access(p, z)))
-   profile.featureSize = ((4 * pi * moduleVal) / 2)
+   profile.featureSize = ((4 * pi * gearModule) / 2)
 
    rotInv() {
       rx = ((access(p, x) * cosR) + (access(p, y) * sinR))
@@ -70,8 +70,8 @@ gearProfile(numTeeth, moduleVal, pressureAngle, rotOffset, dedendumClearance, kS
    return profile;
 }
 
-gearReach(numTeeth, moduleVal, standoffDiameter, standoffChamfer) {
-   return max((((numTeeth / 2) + 1) * moduleVal), ((standoffDiameter / 2) + standoffChamfer));
+gearReach(numTeeth, gearModule, standoffDiameter, standoffChamfer) {
+   return max((((numTeeth / 2) + 1) * gearModule), ((standoffDiameter / 2) + standoffChamfer));
 }
 
 gearTop(thickness, standoffHeight, standoffChamfer) {
@@ -82,15 +82,15 @@ gearBottom(thickness, standoffChamfer) {
    return neg(max((thickness / 2), standoffChamfer));
 }
 
-gear(numTeeth, moduleVal, pressureAngle, rotOffset, thickness, helixAngle, standoffDiameter, standoffHeight, standoffChamfer, boreDiameter, dedendumClearance, kSmall) {
-   pitchRadius = ((numTeeth / 2) * moduleVal)
+gear(numTeeth, gearModule, pressureAngle, rotOffset, thickness, helixAngle, standoffDiameter, standoffHeight, standoffChamfer, boreDiameter, dedendumClearance, kSmall) {
+   pitchRadius = ((numTeeth / 2) * gearModule)
    twistRate = (tan(helixAngle) / pitchRadius)
    twistAngle = (access(p, z) * twistRate)
    cosTw = cos(twistAngle)
    sinTw = sin(twistAngle)
    tpx = ((access(p, x) * cosTw) + (access(p, y) * sinTw))
    tpy = ((neg(access(p, x)) * sinTw) + (access(p, y) * cosTw))
-   profile = remap(gearProfile(numTeeth, moduleVal, pressureAngle, rotOffset, dedendumClearance, kSmall), collect(tpx, tpy, access(p, z)))
+   profile = remap(gearProfile(numTeeth, gearModule, pressureAngle, rotOffset, dedendumClearance, kSmall), collect(tpx, tpy, access(p, z)))
    slab = (abs(access(p, z)) - (thickness / 2))
    gearBody = intersectChamfer(profile, slab, kSmall)
    standoffRadius = (standoffDiameter / 2)
@@ -100,7 +100,7 @@ gear(numTeeth, moduleVal, pressureAngle, rotOffset, thickness, helixAngle, stand
    withStandoff = unionChamfer(gearBody, standoffSolid, standoffChamfer)
    boreRadius = (boreDiameter / 2)
    bore = cylinderZ(vector.zero, boreRadius)
-   reach = gearReach(numTeeth, moduleVal, standoffDiameter, standoffChamfer)
+   reach = gearReach(numTeeth, gearModule, standoffDiameter, standoffChamfer)
    form = differenceChamfer(withStandoff, bore, kSmall)
    form.box = collect(collect(neg(reach), neg(reach), gearBottom(thickness, standoffChamfer)), collect(reach, reach, gearTop(thickness, standoffHeight, standoffChamfer)))
 

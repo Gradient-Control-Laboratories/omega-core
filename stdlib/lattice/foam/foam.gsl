@@ -9,7 +9,7 @@
 // the wall skeleton; give the walls thickness with
 // `lattice.thicken(field, thickness)`, then intersect with a body to infill it.
 //
-// `combine` is the operator that joins the wall families where they meet —
+// `blend` is the operator that joins the wall families where they meet —
 // `unionRound(k)` for a Euclidean fillet of k, or any other operator over a
 // list of fields. Each lattice has a form without it that joins them sharply.
 // Translated from the Gradient Control Labs script-editor stdlib
@@ -26,8 +26,8 @@ import "domain";
 
 // Rounded union of the three orthogonal triangle-wave plane families spaced by
 // the vec3 `cellSize`. GCL GridXYZ (UnionEuclideanVec of TriangleWaveEvenPositive).
-gridXYZ(cellSize, combine) {
-  return combine([
+gridXYZ(cellSize, blend) {
+  return blend([
     domain.triangleWaveEvenPositive(p.x, cellSize.x),
     domain.triangleWaveEvenPositive(p.y, cellSize.y),
     domain.triangleWaveEvenPositive(p.z, cellSize.z)
@@ -35,10 +35,10 @@ gridXYZ(cellSize, combine) {
 }
 
 // The two in-plane diagonal wall families of a cell (normals along the XY
-// diagonals of `cellSize`), joined by `combine`. GCL GridXYDiagonalCentered.
+// diagonals of `cellSize`), joined by `blend`. GCL GridXYDiagonalCentered.
 // Remap through a repeat pattern to tile. Uses plane(center, normal).
-gridXYDiagonalCentered(cellSize, combine) {
-  return combine([
+gridXYDiagonalCentered(cellSize, blend) {
+  return blend([
     abs(plane([0, 0, 0], [cellSize.y, cellSize.x, 0])),
     abs(plane([0, 0, 0], [cellSize.y, -cellSize.x, 0]))
   ]);
@@ -47,10 +47,10 @@ gridXYDiagonalCentered(cellSize, combine) {
 // --- public lattices ---
 
 /// Cubic foam: the three orthogonal wall families of a vec3 `cellSize` cell, with
-/// junctions joined by `combine`. The walls lie on the planes at multiples of
+/// junctions joined by `blend`. The walls lie on the planes at multiples of
 /// `cellSize`; their cells' edges are beam.cubic's struts.
-cubic(cellSize, combine) {
-  return gridXYZ(cellSize, combine);
+cubic(cellSize, blend) {
+  return gridXYZ(cellSize, blend);
 }
 
 /// Cubic foam with the three wall families joined sharply.
@@ -61,13 +61,13 @@ cubic(cellSize) {
 /// Cubic foam, center-phased: the same three orthogonal wall families spaced by
 /// the vec3 `cellSize`, but with the walls on cell centers (the odd-phase sibling of
 /// cubic, via triangleWaveOddPositive): the planes halfway between multiples of
-/// `cellSize`. The dual of beam.cubic, each wall crossed by one strut. `combine`
+/// `cellSize`. The dual of beam.cubic, each wall crossed by one strut. `blend`
 /// joins the plane families.
-cubicGrid(cellSize, combine) {
+cubicGrid(cellSize, blend) {
   dx = domain.triangleWaveOddPositive(p.x, cellSize.x);
   dy = domain.triangleWaveOddPositive(p.y, cellSize.y);
   dz = domain.triangleWaveOddPositive(p.z, cellSize.z);
-  return combine([dx, dy, dz]);
+  return blend([dx, dy, dz]);
 }
 
 /// Center-phased cubic foam with the three wall families joined sharply.
@@ -79,13 +79,13 @@ cubicGrid(cellSize) {
 /// coordinate plane), each tiled by translation, then joined: the walls of the
 /// Delaunay tetrahedra of the body-centred points (cell corners and centres),
 /// which hold beam.bcc's struts. Its dual is beam.kelvinCell(cellSize, 0.5).
-/// vec3 `cellSize` cell; `combine` joins the junctions.
-bcc(cellSize, combine) {
+/// vec3 `cellSize` cell; `blend` joins the junctions.
+bcc(cellSize, blend) {
   m = domain.repeat(cellSize);
-  xy = remap(gridXYDiagonalCentered(cellSize, combine), m);
-  yz = remap(gridXYDiagonalCentered([cellSize.y, cellSize.z, 0], combine), [m.y, m.z, m.x]);
-  zx = remap(gridXYDiagonalCentered([cellSize.z, cellSize.x, 0], combine), [m.z, m.x, m.y]);
-  return combine([xy, yz, zx]);
+  xy = remap(gridXYDiagonalCentered(cellSize, blend), m);
+  yz = remap(gridXYDiagonalCentered([cellSize.y, cellSize.z, 0], blend), [m.y, m.z, m.x]);
+  zx = remap(gridXYDiagonalCentered([cellSize.z, cellSize.x, 0], blend), [m.z, m.x, m.y]);
+  return blend([xy, yz, zx]);
 }
 
 /// Body-centered-cubic foam with the wall families joined sharply.
@@ -97,11 +97,11 @@ bcc(cellSize) {
 /// planes plus the cell cap), mirror-folded into the cell: the walls of the
 /// Delaunay tetrahedra and octahedra of the face-centred points around the cell
 /// centres and edge midpoints (half a cell from beam.octet's). Its dual is
-/// beam.fluorite. vec3 `cellSize` cell; `combine` joins the junctions.
-fcc(cellSize, combine) {
+/// beam.fluorite. vec3 `cellSize` cell; `blend` joins the junctions.
+fcc(cellSize, blend) {
   h = cellSize * 0.5;
-  return remap(combine([
-    combine([
+  return remap(blend([
+    blend([
       abs(plane([0, 0, 0], [1, -1, -1])),
       abs(plane([0, 0, 0], [-1, 1, -1])),
       abs(plane([0, 0, 0], [-1, -1, 1]))
@@ -130,11 +130,11 @@ kelvinSide(q, h) {
   return min((dot(h, h) / 2 - dot(a, h)) / length(h), h.x - a.x, h.y - a.y, h.z - a.z);
 }
 
-// The same with every wall written out, joined by combine.
-kelvinSideWalls(q, h, combine) {
+// The same with every wall written out, joined by blend.
+kelvinSideWalls(q, h, blend) {
   n = length(h);
   c = dot(h, h) / 2;
-  return combine([
+  return blend([
     (c - dot(q, [h.x, h.y, h.z])) / n, (c - dot(q, [-h.x, h.y, h.z])) / n,
     (c - dot(q, [h.x, -h.y, h.z])) / n, (c - dot(q, [h.x, h.y, -h.z])) / n,
     (c - dot(q, [-h.x, -h.y, h.z])) / n, (c - dot(q, [-h.x, h.y, -h.z])) / n,
@@ -155,15 +155,15 @@ kelvin(cellSize) {
   return max(kelvinSide(p - centre, h), kelvinSide(p - corner, h));
 }
 
-/// Kelvin foam with the walls joined by `combine`, every wall written out so a
+/// Kelvin foam with the walls joined by `blend`, every wall written out so a
 /// blend reaches each junction. Slower than kelvin(cellSize); with `unionSharp`
 /// it is the same field.
-kelvin(cellSize, combine) {
+kelvin(cellSize, blend) {
   size = cellSize * [1, 1, 1];
   h = size * 0.5;
   centre = [round(p.x / size.x) * size.x, round(p.y / size.y) * size.y, round(p.z / size.z) * size.z];
   corner = [(floor(p.x / size.x) + 0.5) * size.x, (floor(p.y / size.y) + 0.5) * size.y, (floor(p.z / size.z) + 0.5) * size.z];
-  return max(kelvinSideWalls(p - centre, h, combine), kelvinSideWalls(p - corner, h, combine));
+  return max(kelvinSideWalls(p - centre, h, blend), kelvinSideWalls(p - corner, h, blend));
 }
 
 // One face-centred site's rhombic dodecahedron, folded by symmetry: the signed
@@ -179,15 +179,15 @@ rhombicSide(q, h) {
     (dot(n3, n3) / 2 - dot(a, n3)) / length(n3));
 }
 
-// The same with every wall written out, joined by combine.
-rhombicSideWalls(q, h, combine) {
+// The same with every wall written out, joined by blend.
+rhombicSideWalls(q, h, blend) {
   cxy = (h.x * h.x + h.y * h.y) / 2;
   cxz = (h.x * h.x + h.z * h.z) / 2;
   cyz = (h.y * h.y + h.z * h.z) / 2;
   nxy = length([h.x, h.y, 0]);
   nxz = length([h.x, 0, h.z]);
   nyz = length([0, h.y, h.z]);
-  return combine([
+  return blend([
     (cxy - h.x * q.x - h.y * q.y) / nxy, (cxy + h.x * q.x - h.y * q.y) / nxy,
     (cxy - h.x * q.x + h.y * q.y) / nxy, (cxy + h.x * q.x + h.y * q.y) / nxy,
     (cxz - h.x * q.x - h.z * q.z) / nxz, (cxz + h.x * q.x - h.z * q.z) / nxz,
@@ -221,15 +221,15 @@ rhombicDodecahedral(cellSize) {
     rhombicSide(p - fccSite([h.x, 0, 0], size), h));
 }
 
-/// Rhombic-dodecahedral foam with the walls joined by `combine`, every wall
+/// Rhombic-dodecahedral foam with the walls joined by `blend`, every wall
 /// written out so a blend reaches each junction. Slower than
 /// rhombicDodecahedral(cellSize); with `unionSharp` it is the same field.
-rhombicDodecahedral(cellSize, combine) {
+rhombicDodecahedral(cellSize, blend) {
   size = cellSize * [1, 1, 1];
   h = size * 0.5;
   return max(
-    rhombicSideWalls(p - fccSite(h, size), h, combine),
-    rhombicSideWalls(p - fccSite([0, 0, h.z], size), h, combine),
-    rhombicSideWalls(p - fccSite([0, h.y, 0], size), h, combine),
-    rhombicSideWalls(p - fccSite([h.x, 0, 0], size), h, combine));
+    rhombicSideWalls(p - fccSite(h, size), h, blend),
+    rhombicSideWalls(p - fccSite([0, 0, h.z], size), h, blend),
+    rhombicSideWalls(p - fccSite([0, h.y, 0], size), h, blend),
+    rhombicSideWalls(p - fccSite([h.x, 0, 0], size), h, blend));
 }

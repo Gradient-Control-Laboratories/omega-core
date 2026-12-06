@@ -5,7 +5,7 @@
 // most built from gradient and cellular noise painted onto a surface
 // (texture.paint, texture.paintMaterial). Wood carries real, visible
 // grain-ring relief (material.withDisplacement); water carries an animated
-// ripple (noise.gradientBump4, with time as a fourth lattice axis, so it
+// ripple (noise.gradientTimeBump, with time as a fourth lattice axis, so it
 // morphs rather than slides). Lava has an optional crustDepth displacement
 // tier. A preset that returns several values is taken apart with an explicit
 // destructure, a, b = pkg.preset(...).

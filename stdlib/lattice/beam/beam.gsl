@@ -141,7 +141,7 @@ fluorite(cellSize) {
 
 /// Isotruss: orthogonal axis struts (translational) plus corner-to-face
 /// diagonals (mirrored). scalar or vec3 `cellSize`.
-isotruss(cellSize, combine) {
+isotruss(cellSize, blend) {
   size = cellSize * [1, 1, 1];
   h = size * 0.5;
   axes = remap(unionSharp([
@@ -155,18 +155,18 @@ isotruss(cellSize, combine) {
     lineSegment(h, [h.x, h.y, 0]),
     lineSegment(h, [0, 0, 0])
   ]), domain.repeatSymmetric(size));
-  return combine([axes, diags]);
+  return blend([axes, diags]);
 }
 
 /// As isotruss, with its strut families unioned sharply. Pass a blend to
-/// `isotruss(cellSize, combine)` to fillet where they meet.
+/// `isotruss(cellSize, blend)` to fillet where they meet.
 isotruss(cellSize) {
   return isotruss(cellSize, unionSharp);
 }
 
 /// Re-entrant (auxetic) strut lattice — inward-folded cell walls plus a central
 /// Z column. `setback` in [0, 1] sets the fold depth. scalar or vec3 `cellSize`.
-reentrant(cellSize, setback, combine) {
+reentrant(cellSize, setback, blend) {
   size = cellSize * [1, 1, 1];
   h = size * 0.5;
   setbackZ = setback * h.z;
@@ -181,22 +181,22 @@ reentrant(cellSize, setback, combine) {
     lineSegment([h.x, h.y, recessedZ], [h.x, h.y, 0])
   ]), domain.repeatSymmetric(size));
   column = remap(lineSegment([0, 0, -recessedZ], [0, 0, recessedZ]), domain.repeat(size));
-  return combine([walls, column]);
+  return blend([walls, column]);
 }
 
 /// As reentrant, with its strut families unioned sharply. Pass a blend to
-/// `reentrant(cellSize, setback, combine)` to fillet where they meet.
+/// `reentrant(cellSize, setback, blend)` to fillet where they meet.
 reentrant(cellSize, setback) {
   return reentrant(cellSize, setback, unionSharp);
 }
 
 /// Simple cubic lattice: three orthogonal axis struts per cell, joined by
-/// `combine`, tiled across the scalar or vec3 `cellSize` grid. The struts are the
+/// `blend`, tiled across the scalar or vec3 `cellSize` grid. The struts are the
 /// edges of foam.cubic's cells; foam.cubicGrid is the dual.
-cubic(cellSize, combine) {
+cubic(cellSize, blend) {
   size = cellSize * [1, 1, 1];
   h = size * 0.5;
-  return remap(combine([
+  return remap(blend([
     lineSegment([-h.x, 0, 0], [h.x, 0, 0]),
     lineSegment([0, -h.y, 0], [0, h.y, 0]),
     lineSegment([0, 0, -h.z], [0, 0, h.z])
@@ -270,15 +270,15 @@ mirrorNearest(f, h) {
   ];
 }
 
-/// Body-centered-cubic strut lattice with its struts joined by `combine`, written out so a blend reaches every
+/// Body-centered-cubic strut lattice with its struts joined by `blend`, written out so a blend reaches every
 /// junction (a mirror fold joins a strut to its own images sharply). Slower
 /// than bcc(cellSize); with `unionSharp` it is the same field.
-bcc(cellSize, combine) {
+bcc(cellSize, blend) {
   size = cellSize * [1, 1, 1];
   h = size * 0.5;
   f = domain.repeatSymmetric(size);
   m = mirrorNearest(f, h);
-  return combine([
+  return blend([
     remap(lineSegment([0, 0, 0], h), f),
     remap(lineSegment([0, 0, 0], h), [m.x, f.y, f.z]),
     remap(lineSegment([0, 0, 0], h), [f.x, m.y, f.z]),
@@ -290,15 +290,15 @@ bcc(cellSize, combine) {
   ]);
 }
 
-/// Face-centered-cubic strut lattice with its struts joined by `combine`, written out so a blend reaches every
+/// Face-centered-cubic strut lattice with its struts joined by `blend`, written out so a blend reaches every
 /// junction (a mirror fold joins a strut to its own images sharply). Slower
 /// than fcc(cellSize); with `unionSharp` it is the same field.
-fcc(cellSize, combine) {
+fcc(cellSize, blend) {
   size = cellSize * [1, 1, 1];
   h = size * 0.5;
   f = domain.repeatSymmetric(size);
   m = mirrorNearest(f, h);
-  return combine([
+  return blend([
     remap(lineSegment(h, [0, 0, h.z]), f),
     remap(lineSegment(h, [0, 0, h.z]), [m.x, f.y, f.z]),
     remap(lineSegment(h, [0, 0, h.z]), [f.x, m.y, f.z]),
@@ -314,15 +314,15 @@ fcc(cellSize, combine) {
   ]);
 }
 
-/// Octet truss with its struts joined by `combine`, written out so a blend reaches every
+/// Octet truss with its struts joined by `blend`, written out so a blend reaches every
 /// junction (a mirror fold joins a strut to its own images sharply). Slower
 /// than octet(cellSize); with `unionSharp` it is the same field.
-octet(cellSize, combine) {
+octet(cellSize, blend) {
   size = cellSize * [1, 1, 1];
   h = size * 0.5;
   f = domain.repeatSymmetric(size);
   m = mirrorNearest(f, h);
-  return combine([
+  return blend([
     remap(lineSegment([0, h.y, 0], [0, 0, h.z]), f),
     remap(lineSegment([0, h.y, 0], [0, 0, h.z]), [f.x, m.y, f.z]),
     remap(lineSegment([0, h.y, 0], [0, 0, h.z]), [f.x, f.y, m.z]),
@@ -350,10 +350,10 @@ octet(cellSize, combine) {
   ]);
 }
 
-/// Truncated-octahedral strut lattice with its struts joined by `combine`, written out so a blend reaches every
+/// Truncated-octahedral strut lattice with its struts joined by `blend`, written out so a blend reaches every
 /// junction (a mirror fold joins a strut to its own images sharply). Slower
 /// than truncatedOctahedral(cellSize); with `unionSharp` it is the same field.
-truncatedOctahedral(cellSize, combine) {
+truncatedOctahedral(cellSize, blend) {
   size = cellSize * [1, 1, 1];
   h = size * 0.5;
   q = size * 0.25;
@@ -362,7 +362,7 @@ truncatedOctahedral(cellSize, combine) {
   c = [third.x, third.y, q.z];
   f = domain.repeatSymmetric(size);
   m = mirrorNearest(f, h);
-  return combine([
+  return blend([
     remap(lineSegment(c, [sixth.x, sixth.y, h.z]), f),
     remap(lineSegment(c, [sixth.x, sixth.y, h.z]), [m.x, f.y, f.z]),
     remap(lineSegment(c, [sixth.x, sixth.y, h.z]), [f.x, m.y, f.z]),
@@ -404,16 +404,16 @@ truncatedOctahedral(cellSize, combine) {
   ]);
 }
 
-/// Truncated-cubic strut lattice with its struts joined by `combine`, written out so a blend reaches every
+/// Truncated-cubic strut lattice with its struts joined by `blend`, written out so a blend reaches every
 /// junction (a mirror fold joins a strut to its own images sharply). Slower
 /// than truncatedCubic(cellSize, setback); with `unionSharp` it is the same field.
-truncatedCubic(cellSize, setback, combine) {
+truncatedCubic(cellSize, setback, blend) {
   size = cellSize * [1, 1, 1];
   h = size * 0.5;
   s = 1 - setback;
   f = domain.repeatSymmetric(size);
   m = mirrorNearest(f, h);
-  return combine([
+  return blend([
     remap(lineSegment([h.x, s * h.y, h.z], [s * h.x, h.y, h.z]), f),
     remap(lineSegment([h.x, s * h.y, h.z], [s * h.x, h.y, h.z]), [m.x, f.y, f.z]),
     remap(lineSegment([h.x, s * h.y, h.z], [s * h.x, h.y, h.z]), [f.x, m.y, f.z]),
@@ -435,15 +435,15 @@ truncatedCubic(cellSize, setback, combine) {
   ]);
 }
 
-/// Kelvin cell strut lattice with its struts joined by `combine`, written out so a blend reaches every
+/// Kelvin cell strut lattice with its struts joined by `blend`, written out so a blend reaches every
 /// junction (a mirror fold joins a strut to its own images sharply). Slower
 /// than kelvinCell(cellSize, setback); with `unionSharp` it is the same field.
-kelvinCell(cellSize, setback, combine) {
+kelvinCell(cellSize, setback, blend) {
   size = cellSize * [1, 1, 1];
   h = size * 0.5;
   f = domain.repeatSymmetric(size);
   m = mirrorNearest(f, h);
-  return combine([
+  return blend([
     remap(lineSegment([0, h.y, setback * h.z], [0, setback * h.y, h.z]), f),
     remap(lineSegment([0, h.y, setback * h.z], [0, setback * h.y, h.z]), [f.x, m.y, f.z]),
     remap(lineSegment([0, h.y, setback * h.z], [0, setback * h.y, h.z]), [f.x, f.y, m.z]),
@@ -471,16 +471,16 @@ kelvinCell(cellSize, setback, combine) {
   ]);
 }
 
-/// Fluorite strut lattice with its struts joined by `combine`, written out so a blend reaches every
+/// Fluorite strut lattice with its struts joined by `blend`, written out so a blend reaches every
 /// junction (a mirror fold joins a strut to its own images sharply). Slower
 /// than fluorite(cellSize); with `unionSharp` it is the same field.
-fluorite(cellSize, combine) {
+fluorite(cellSize, blend) {
   size = cellSize * [1, 1, 1];
   h = size * 0.5;
   q = size * 0.25;
   f = domain.repeatSymmetric(size);
   m = mirrorNearest(f, h);
-  return combine([
+  return blend([
     remap(lineSegment(q, [0, 0, h.z]), f),
     remap(lineSegment(q, [0, 0, h.z]), [m.x, f.y, f.z]),
     remap(lineSegment(q, [0, 0, h.z]), [f.x, m.y, f.z]),
@@ -516,16 +516,16 @@ fluorite(cellSize, combine) {
   ]);
 }
 
-/// Double cubic lattice with its struts joined by `combine`, written out so a
+/// Double cubic lattice with its struts joined by `blend`, written out so a
 /// blend reaches every junction. Slower than cubicDouble(cellSize); with
 /// `unionSharp` it is the same field.
-cubicDouble(cellSize, combine) {
+cubicDouble(cellSize, blend) {
   size = cellSize * [1, 1, 1];
   h = size * 0.5;
   t = domain.repeat(size);
   f = domain.repeatSymmetric(size);
   m = mirrorNearest(f, h);
-  return combine([
+  return blend([
     remap(lineSegment([-h.x, 0, 0], [h.x, 0, 0]), t),
     remap(lineSegment([0, -h.y, 0], [0, h.y, 0]), t),
     remap(lineSegment([0, 0, -h.z], [0, 0, h.z]), t),

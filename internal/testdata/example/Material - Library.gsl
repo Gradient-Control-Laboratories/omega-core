@@ -5,7 +5,7 @@
 // a .material and a .color, most built from noise/gradient/cellular noise
 // composed via texture.paint/paintMaterial. Wood carries real, visible
 // grain-ring relief (material.withDisplacement); water carries an animated
-// ripple (noise.gradientBump4 — time as a genuine 4th lattice axis, so it
+// ripple (noise.gradientTimeBump — time as a genuine 4th lattice axis, so it
 // morphs rather than slides). lava has an optional crustDepth displacement
 // tier; every multi-return preset is forwarded via an explicit destructure
 // (see material/coat/weathering/weathering.gsl's doc comment on the compiler

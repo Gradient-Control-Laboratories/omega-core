@@ -213,16 +213,16 @@ fn material_withDisplacement(m: mat4x4<f32>, height: f32) -> mat4x4<f32> {
   return mat4x4<f32>(m[0], m[1], vec4<f32>(volume.x, volume.y, height, volume.w), m[3]);
 }
 
-fn thread_helixPhase(p: vec3<f32>, pitchVal: f32) -> f32 {
-  let ang = 6.2831855 * p.z / max(pitchVal, 0.01);
+fn thread_helixPhase(p: vec3<f32>, pitch: f32) -> f32 {
+  let ang = 6.2831855 * p.z / max(pitch, 0.01);
   let radial = max(length(p.xy), 0.2);
   let along = cos(ang) * p.x / radial + sin(ang) * p.y / radial;
   return acos(clamp(along, -1.0, 1.0)) / 3.1415927;
 }
 
-fn thread_profileDepth__lift1(p: vec3<f32>, pitchVal: f32, gsl_lift1: f32) -> f32 {
-  let offset = thread_helixPhase(p, pitchVal) * pitchVal * 0.5;
-  return clamp((offset - pitchVal / 16.0) * 1.7320508, 0.0, gsl_lift1);
+fn thread_profileDepth__lift1(p: vec3<f32>, pitch: f32, gsl_lift1: f32) -> f32 {
+  let offset = thread_helixPhase(p, pitch) * pitch * 0.5;
+  return clamp((offset - pitch / 16.0) * 1.7320508, 0.0, gsl_lift1);
 }
 
 fn drill_hexXY(p: vec3<f32>, acrossFlats: f32) -> f32 {
