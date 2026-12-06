@@ -31,6 +31,25 @@ var renamedMembers = map[string]map[string]string{
 		"inverse3":     "inverse",
 		"inverse4":     "inverse",
 	},
+	"domain": {
+		"patternRepeat":        "repeat",
+		"patternRepeatXY":      "repeatXY",
+		"patternRepeatMirror":  "repeatSymmetric",
+		"patternRectangularXY": "repeatMirroredXY",
+		"patternPolarXY":       "repeatPolarXY",
+		"patternTriangularXY":  "repeatTriangularXY",
+		"patternHexagonalXY":   "repeatHexagonalXY",
+		"remapCylindrical":     "unrollCylinderZ",
+	},
+	"noise": {
+		"gradient4":               "gradientTime",
+		"gradientBump4":           "gradientTimeBump",
+		"gradient4LipschitzBound": "gradientTimeLipschitzBound",
+	},
+	"builtin": {
+		"openProfileXY":      "profileOpenXY",
+		"openProfileEdgesXY": "profileOpenEdgesXY",
+	},
 }
 
 // renamedCalls maps a standard library import path to the zero-argument calls
@@ -64,6 +83,11 @@ func renameMembers(src string) string {
 	for path := range renamedMembers {
 		seg := path[strings.LastIndex(path, "/")+1:]
 		prefixes[path] = map[string]bool{seg: true}
+		// builtin is dot-imported into every file without being named, so
+		// its members are reached bare.
+		if path == "builtin" {
+			prefixes[path][""] = true
+		}
 	}
 	for i, t := range toks {
 		if t.kind != tokString || !isImportPath(toks, i) {

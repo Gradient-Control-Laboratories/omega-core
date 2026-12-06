@@ -37,6 +37,21 @@ var stdlibFixer = Fixer{
        honeycomb.triangularHoneycomb       -> honeycomb.triangular
        honeycomb.octetHoneycomb            -> honeycomb.octet
        matrix.scale                        -> matrix.multiplyScalar
+       domain.patternRepeat                -> domain.repeat
+       domain.patternRepeatXY              -> domain.repeatXY
+       domain.patternRepeatMirror          -> domain.repeatSymmetric
+       domain.patternRectangularXY         -> domain.repeatMirroredXY
+       domain.patternPolarXY               -> domain.repeatPolarXY
+       domain.patternTriangularXY          -> domain.repeatTriangularXY
+       domain.patternHexagonalXY           -> domain.repeatHexagonalXY
+       domain.remapCylindrical             -> domain.unrollCylinderZ
+       noise.gradient4                     -> noise.gradientTime
+       noise.gradientBump4                 -> noise.gradientTimeBump
+       noise.gradient4LipschitzBound       -> noise.gradientTimeLipschitzBound
+       openProfileXY                       -> profileOpenXY
+       openProfileEdgesXY                  -> profileOpenEdgesXY
+     The sized matrix helpers (transpose2/3/4, determinant2/3/4, inverse2/3/4,
+     identity3/4) become transpose, determinant, inverse and identity(n).
    - Rewrites the deprecated lattice.bcc to beam.bcc less the beam radius:
        lattice.bcc(cell, radius, combine) -> (beam.bcc(cell, combine) - radius)
        lattice.bcc(cell, radius)          -> (beam.bcc(cell) - radius)

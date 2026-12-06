@@ -546,6 +546,12 @@ from `1.0.0` onward).
   `sweepOpen` and `cylinderCapped` are. The old names keep working and warn at the call with the new
   one. The viewer's editor highlights the current builtin functions: its list had fallen behind and
   named functions that no longer exist.
+- **`gsl fix -stdlib` rewrites the renamed functions**: `domain.pattern*` to `domain.repeat*`,
+  `domain.remapCylindrical` to `unrollCylinderZ`, `noise.gradient4`, `gradientBump4` and
+  `gradient4LipschitzBound` to `gradientTime*`, and `openProfileXY` / `openProfileEdgesXY` to
+  `profileOpenXY` / `profileOpenEdgesXY`. Not rewritten, and left to the warning at the call:
+  `domain.checker` / `checkerXY` (now in `pattern`), the deprecated rotations and the Euler-angle
+  functions, whose replacements depend on how they are used.
 - **The viewer's library pages show only their own package**: every page under Help ▸ Libraries
   opened with the same preface (call the library's functions, how standard packages are
   auto-imported, how to import a custom library). It is now its own Overview page, first in the
