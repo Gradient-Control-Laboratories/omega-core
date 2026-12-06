@@ -171,7 +171,7 @@ checkerXY(cellSize) {
 /// plane rotation), CLOCKWISE looking down the axis toward the origin: the
 /// opposite sense to rotateAxis, and the coordinate that turns a remapped
 /// shape counterclockwise. v.z passes through unchanged.
-@deprecated("use transform.rotateZ(shape, angle) to turn a shape, or domain.rotateAxis(v, vector.zero, vector.dirZ, -angle) to turn a vector")
+@deprecated("use transform.rotateZ(shape, angle) to turn a shape, or domain.rotateAxis(v, vector.zero, vector.dirZ, -angle) to turn a vector or a coordinate that several remaps share")
 rotateXY(v, angle) {
   ca = cos(angle);
   sa = sin(angle);
@@ -181,7 +181,7 @@ rotateXY(v, angle) {
 /// Deprecated. Rotate 3D vector v by `angle` radians around the X axis (YZ
 /// plane rotation), clockwise looking down the axis toward the origin, the
 /// same sense as rotateXY. v.x passes through unchanged.
-@deprecated("use transform.rotateX(shape, angle) to turn a shape, or domain.rotateAxis(v, vector.zero, vector.dirX, -angle) to turn a vector")
+@deprecated("use transform.rotateX(shape, angle) to turn a shape, or domain.rotateAxis(v, vector.zero, vector.dirX, -angle) to turn a vector or a coordinate that several remaps share")
 rotateYZ(v, angle) {
   ca = cos(angle);
   sa = sin(angle);
@@ -191,16 +191,18 @@ rotateYZ(v, angle) {
 /// Deprecated. Rotate 3D vector v by `angle` radians around the Y axis (ZX
 /// plane rotation), clockwise looking down the axis toward the origin, the
 /// same sense as rotateXY. v.y passes through unchanged.
-@deprecated("use transform.rotateY(shape, angle) to turn a shape, or domain.rotateAxis(v, vector.zero, vector.dirY, -angle) to turn a vector")
+@deprecated("use transform.rotateY(shape, angle) to turn a shape, or domain.rotateAxis(v, vector.zero, vector.dirY, -angle) to turn a vector or a coordinate that several remaps share")
 rotateZX(v, angle) {
   ca = cos(angle);
   sa = sin(angle);
   return [v.x * ca - v.z * sa, v.y, v.z * ca + v.x * sa];
 }
 
+/// Deprecated: the angles turn clockwise, the opposite sense to rotateAxis.
 /// Rotate 3D vector v by the Euler angles `angles`, applied in order:
 /// rotateYZ by angles.x, then rotateZX by angles.y, then rotateXY by angles.z.
 /// matrix.rotationEuler3 builds the same rotation as a matrix.
+@deprecated("use domain.rotateAxis(v, vector.zero, axis, -angle) about X, then Y, then Z; rotateAxis turns counterclockwise, the opposite sense to these euler angles")
 eulerAngles(v, angles) {
   return rotateXY(rotateZX(rotateYZ(v, angles.x), angles.y), angles.z);
 }
