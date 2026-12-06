@@ -60,6 +60,7 @@ solidify(field, bias, thickness) {
 /// `gsl fix -stdlib` rewrites calls. Body-centered-cubic beam lattice: cubes of
 /// size `cellSize` with diagonal beams of the given radius connecting each cube
 /// center to its eight corners.
+@deprecated("use beam.bcc(cellSize, combine) - beamRadius")
 bcc(cellSize, beamRadius, combine) {
   half = cellSize * 0.5;
   q = [
@@ -90,6 +91,7 @@ bcc(cellSize, beamRadius, combine) {
 
 /// Deprecated, and to be removed: use beam.bcc(cellSize) - beamRadius;
 /// `gsl fix -stdlib` rewrites calls. The four diagonal beams unioned sharply.
+@deprecated("use beam.bcc(cellSize) - beamRadius")
 bcc(cellSize, beamRadius) {
   return bcc(cellSize, beamRadius, unionSharp);
 }

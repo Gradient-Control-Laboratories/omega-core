@@ -14,7 +14,7 @@
 // friends applied to the coordinate.
 //
 // Each is one remap whose coordinate reads only p, its own parameters and
-// builtins, written out rather than calling map's rotations, so the shape's
+// builtins, written out rather than calling domain's rotations, so the shape's
 // colour and material move with it (property's unwrapRemaps): a call to
 // another package there would name an import its caller may not have.
 

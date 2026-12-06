@@ -262,7 +262,7 @@ tiles(x, y, sizeU, sizeV, joint, bond) {
 
 /// hexCells(x, y, across): a honeycomb of hexagonal cells `across` mm
 /// between opposite sides at plane coordinates (x, y): the cells are the
-/// Voronoi hexagons of map's triangular lattice with that spacing, a flat
+/// Voronoi hexagons of domain's triangular lattice with that spacing, a flat
 /// side facing each way along x. Returns two values: the offset from the cell's centre to
 /// the point, and the distance from the point to the cell's edge, positive
 /// inside.

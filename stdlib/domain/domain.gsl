@@ -8,7 +8,7 @@
 // Domain transforms — functions that map points and directions through space.
 // These pair with `remap`, GSL's domain-remapping primitive: to evaluate a
 // shape under a transform you sample it at the mapped point. Call qualified:
-// `domain.rotateXY(v, angle)`. The package was named `map` until it was
+// `domain.patternPolarXY(count)`. The package was named `map` until it was
 // renamed for sharing its name with the `map(fn, list)` primitive; `gsl fix`
 // rewrites the old references.
 //
@@ -209,7 +209,8 @@ eulerAngles(v, angles) {
 
 /// Rotate vector `v` by `angle` radians about the line through `axisOrigin` with
 /// direction `axisDirection` (Rodrigues' formula). `axisDirection` need not be normalized.
-/// The arbitrary-axis counterpart to rotateXY / rotateYZ / rotateZX.
+/// The vector turns counterclockwise looking down the axis toward `axisOrigin`,
+/// as transform.rotate turns a shape.
 rotateAxis(v, axisOrigin, axisDirection, angle) {
   kn = normalize(axisDirection);
   rel = v - axisOrigin;
