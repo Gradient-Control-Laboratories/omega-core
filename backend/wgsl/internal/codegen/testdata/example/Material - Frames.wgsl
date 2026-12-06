@@ -10,8 +10,8 @@ fn builtin_axisBasis(direction: vec3<f32>) -> gsl_struct {
   return gsl_result;
 }
 
-fn builtin_axisAngle(p: vec3<f32>, center: vec3<f32>, direction: vec3<f32>) -> f32 {
-  let d = p - center;
+fn builtin_axisAngle(p: vec3<f32>, origin: vec3<f32>, direction: vec3<f32>) -> f32 {
+  let d = p - origin;
   let gsl_result = builtin_axisBasis(direction);
   let t2 = gsl_result.v_2;
   let t1 = gsl_result.v_1;

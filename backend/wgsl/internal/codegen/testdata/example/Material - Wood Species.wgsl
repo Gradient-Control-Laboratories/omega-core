@@ -31,8 +31,8 @@ fn color_gammaEncode(c: vec3<f32>, noiseTex: texture_3d<f32>) -> vec3<f32> {
   return vec3<f32>(color_linearToSrgbChannel(c.x, noiseTex), color_linearToSrgbChannel(c.y, noiseTex), color_linearToSrgbChannel(c.z, noiseTex));
 }
 
-fn domain_axisAt__lift1(p: vec3<f32>, point: vec3<f32>, gsl_lift1: vec3<f32>, gsl_lift2: vec3<f32>, gsl_lift3: vec3<f32>, noiseTex: texture_3d<f32>) -> vec3<f32> {
-  let d = p - point;
+fn domain_axisAt__lift1(p: vec3<f32>, origin: vec3<f32>, gsl_lift1: vec3<f32>, gsl_lift2: vec3<f32>, gsl_lift3: vec3<f32>, noiseTex: texture_3d<f32>) -> vec3<f32> {
+  let d = p - origin;
   return vec3<f32>(dot(d, gsl_lift1), dot(d, gsl_lift2), dot(d, gsl_lift3));
 }
 

@@ -164,19 +164,19 @@ fn fastener_shcs__lift1(p: vec3<f32>, nominalDia: f32, shankLength: f32, gsl_lif
   return form;
 }
 
-fn builtin_axis__lift1(p: vec3<f32>, center: vec3<f32>, gsl_lift1: vec3<f32>) -> f32 {
-  let offset = p - center;
+fn builtin_axis__lift1(p: vec3<f32>, origin: vec3<f32>, gsl_lift1: vec3<f32>) -> f32 {
+  let offset = p - origin;
   let along = dot(offset, gsl_lift1);
   let perp = offset - gsl_lift1 * along;
   return length(perp);
 }
 
-fn builtin_cylinder__lift1(p: vec3<f32>, center: vec3<f32>, radius: f32, gsl_lift1: vec3<f32>) -> f32 {
-  return builtin_axis__lift1(p, center, gsl_lift1) - radius;
+fn builtin_cylinder__lift1(p: vec3<f32>, origin: vec3<f32>, radius: f32, gsl_lift1: vec3<f32>) -> f32 {
+  return builtin_axis__lift1(p, origin, gsl_lift1) - radius;
 }
 
-fn builtin_cylinderZ__lift1(p: vec3<f32>, center: vec3<f32>, radius: f32, gsl_lift1: vec3<f32>) -> f32 {
-  return builtin_cylinder__lift1(p, center, radius, gsl_lift1);
+fn builtin_cylinderZ__lift1(p: vec3<f32>, origin: vec3<f32>, radius: f32, gsl_lift1: vec3<f32>) -> f32 {
+  return builtin_cylinder__lift1(p, origin, radius, gsl_lift1);
 }
 
 fn drill_gcl_closure_bore__lift1(p: vec3<f32>, vector_zero: vec3<f32>, dia: f32, depth: f32, zTop: f32, gsl_lift1: vec3<f32>) -> f32 {
@@ -211,8 +211,8 @@ fn fastener_shcsHole__lift1(p: vec3<f32>, vector_zero: vec3<f32>, gsl_lift1: f32
   return fastener_gcl_closure_hole(p, vector_zero, gsl_lift1, gsl_lift2, 0.0);
 }
 
-fn builtin_cone__lift1__lift1(p: vec3<f32>, origin: vec3<f32>, gsl_lift1: vec3<f32>, gsl_lift2: f32, gsl_lift3: f32) -> f32 {
-  let offset = p - origin;
+fn builtin_cone__lift1__lift1(p: vec3<f32>, vertex: vec3<f32>, gsl_lift1: vec3<f32>, gsl_lift2: f32, gsl_lift3: f32) -> f32 {
+  let offset = p - vertex;
   let along = dot(offset, gsl_lift1);
   let perp = length(offset - gsl_lift1 * along);
   return perp * gsl_lift2 - along * gsl_lift3;
@@ -297,8 +297,8 @@ fn builtin_gcl_closure_boxCentered__lift1(p: vec3<f32>, center: vec3<f32>, gsl_l
   return solid;
 }
 
-fn domain_axisAt__lift1(p: vec3<f32>, point: vec3<f32>, gsl_lift1: vec3<f32>, gsl_lift2: vec3<f32>, gsl_lift3: vec3<f32>) -> vec3<f32> {
-  let d = p - point;
+fn domain_axisAt__lift1(p: vec3<f32>, origin: vec3<f32>, gsl_lift1: vec3<f32>, gsl_lift2: vec3<f32>, gsl_lift3: vec3<f32>) -> vec3<f32> {
+  let d = p - origin;
   return vec3<f32>(dot(d, gsl_lift1), dot(d, gsl_lift2), dot(d, gsl_lift3));
 }
 

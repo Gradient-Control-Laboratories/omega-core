@@ -1342,7 +1342,7 @@ slotChamfer(dia, centers, ang, leg) {
 // Placement
 // =========================================================
 
-/// The remap coordinate that puts a +Z-datum hole at `point` with its axis
+/// The remap coordinate that puts a +Z-datum hole at `origin` with its axis
 /// along `axis` — the direction the drill enters, which is the outward normal
 /// of the face it goes into. Pass it to remap:
 ///
@@ -1352,6 +1352,6 @@ slotChamfer(dia, centers, ang, leg) {
 /// datum to a direction is not a fact about holes, and domain is where rotateAxis
 /// and the pattern remaps already live. This forwards so a hole can be placed
 /// without reaching outside the package it came from.
-axisAt(point, axis) {
-  return domain.axisAt(point, axis);
+axisAt(origin, axis) {
+  return domain.axisAt(origin, axis);
 }

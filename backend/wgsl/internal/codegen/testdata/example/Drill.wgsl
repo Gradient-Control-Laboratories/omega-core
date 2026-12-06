@@ -2,19 +2,19 @@ fn gsl_floored(a: f32, n: f32) -> f32 {
   return a - n * floor(a / n);
 }
 
-fn builtin_cone__lift1(p: vec3<f32>, origin: vec3<f32>, gsl_lift1: vec3<f32>, gsl_lift2: f32, gsl_lift3: f32) -> f32 {
-  let offset = p - origin;
+fn builtin_cone__lift1(p: vec3<f32>, vertex: vec3<f32>, gsl_lift1: vec3<f32>, gsl_lift2: f32, gsl_lift3: f32) -> f32 {
+  let offset = p - vertex;
   let along = dot(offset, gsl_lift1);
   let perp = length(offset - gsl_lift1 * along);
   return perp * gsl_lift2 - along * gsl_lift3;
 }
 
-fn builtin_cylinder__lift1(p: vec3<f32>, center: vec3<f32>, radius: f32, gsl_lift1: vec3<f32>) -> f32 {
-  return builtin_axis__lift1(p, center, gsl_lift1) - radius;
+fn builtin_cylinder__lift1(p: vec3<f32>, origin: vec3<f32>, radius: f32, gsl_lift1: vec3<f32>) -> f32 {
+  return builtin_axis__lift1(p, origin, gsl_lift1) - radius;
 }
 
-fn builtin_cylinderZ__lift1(p: vec3<f32>, center: vec3<f32>, radius: f32, gsl_lift1: vec3<f32>) -> f32 {
-  return builtin_cylinder__lift1(p, center, radius, gsl_lift1);
+fn builtin_cylinderZ__lift1(p: vec3<f32>, origin: vec3<f32>, radius: f32, gsl_lift1: vec3<f32>) -> f32 {
+  return builtin_cylinder__lift1(p, origin, radius, gsl_lift1);
 }
 
 fn builtin_intersectSharp(fields: vec3<f32>) -> f32 {
@@ -194,8 +194,8 @@ fn gsl_remap_13(p: vec3<f32>, gsl_param_17_29: f32, vector_zero: vec3<f32>, mate
   return material_withDisplacement(material_standard, -min(max(0.6765824 - clamp((acos(clamp(cos(gsl_tmp_57) * p.x / gsl_tmp_56 + sin(gsl_tmp_57) * p.y / gsl_tmp_56, -1.0, 1.0)) / 3.1415927 * 0.625 - 0.078125) * 1.7320508, 0.0, 0.6765824), 0.0), max(0.0, 0.5 * min(min(0.0 - p.z, p.z - -10.0), 5.3531647 - length(p.xy)))))[2];
 }
 
-fn builtin_axis__lift1(p: vec3<f32>, center: vec3<f32>, gsl_lift1: vec3<f32>) -> f32 {
-  let offset = p - center;
+fn builtin_axis__lift1(p: vec3<f32>, origin: vec3<f32>, gsl_lift1: vec3<f32>) -> f32 {
+  let offset = p - origin;
   let along = dot(offset, gsl_lift1);
   let perp = offset - gsl_lift1 * along;
   return length(perp);

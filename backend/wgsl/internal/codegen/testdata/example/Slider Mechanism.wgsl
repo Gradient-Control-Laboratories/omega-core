@@ -11,8 +11,8 @@ fn builtin_sphere(p: vec3<f32>, radius: f32) -> f32 {
   return length(p) - radius;
 }
 
-fn builtin_axis__lift1(p: vec3<f32>, center: vec3<f32>, gsl_lift1: vec3<f32>) -> f32 {
-  let offset = p - center;
+fn builtin_axis__lift1(p: vec3<f32>, origin: vec3<f32>, gsl_lift1: vec3<f32>) -> f32 {
+  let offset = p - origin;
   let along = dot(offset, gsl_lift1);
   let perp = offset - gsl_lift1 * along;
   return length(perp);

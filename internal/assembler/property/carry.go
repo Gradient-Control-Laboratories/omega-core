@@ -362,7 +362,7 @@ func (sw *sweepFrame) valueOr(fc *program.FnCall, prop string, otherwise *progra
 		substituteParams(remapCoordinate(sw.fn, 2), params))
 }
 
-// REVOLVE'S FRAME. builtin's revolve(profile, axisPoint, axisDirection)
+// REVOLVE'S FRAME. builtin's revolve(profile, axisOrigin, axisDirection)
 // (sweep.gsl) is one remap of its profile, and its frame is the convention of
 // a surface of revolution, the one the cylinder, sphere and torus keep: u the
 // angle round the axis, v the coordinate along the curve that was turned,
@@ -380,7 +380,7 @@ func (sw *sweepFrame) valueOr(fc *program.FnCall, prop string, otherwise *progra
 // A function that returns a revolve does not carry this frame out: there is
 // no companion for its own to call.
 //
-// The partial revolve, revolve(profile, axisPoint, axisDirection, angle), has
+// The partial revolve, revolve(profile, axisOrigin, axisDirection, angle), has
 // the same frame and is not one remap (its caps read the profile elsewhere),
 // so it is carried here too, its values read from its first three arguments
 // and the full revolve's coordinate.
