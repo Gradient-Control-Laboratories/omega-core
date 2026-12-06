@@ -15,7 +15,7 @@
 //   - A blank line ends a doc block; a `//` line in the middle of one
 //     is ignored (doesn't break or appear).
 
-// The domain helpers (rotateAxis, patternPolarXY, ...) live in
+// The domain helpers (rotateAxis, repeatPolarXY, ...) live in
 // the `domain` package, and builtin does not import it: the one internal rotation
 // (in arcTwoPointTangentExtendedXY) is inlined below instead. The constant
 // vectors (zero, dirX, dirY, dirZ) live in the `vector` package, which 3d.gsl

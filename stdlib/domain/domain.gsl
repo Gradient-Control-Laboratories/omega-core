@@ -8,7 +8,7 @@
 // Domain transforms — functions that map points and directions through space.
 // These pair with `remap`, GSL's domain-remapping primitive: to evaluate a
 // shape under a transform you sample it at the mapped point. Call qualified:
-// `domain.patternPolarXY(count)`. The package was named `map` until it was
+// `domain.repeatPolarXY(count)`. The package was named `map` until it was
 // renamed for sharing its name with the `map(fn, list)` primitive; `gsl fix`
 // rewrites the old references.
 //
@@ -20,7 +20,7 @@
 /// Polar repeat in the XY plane: returns a remapped p so any shape
 /// evaluated against it is replicated `count` times around the Z axis.
 /// Use as the second argument to remap().
-patternPolarXY(count) {
+repeatPolarXY(count) {
   wedge = tau / count;
   halfWedge = wedge * 0.5;
   ang = atan(p.y, p.x);
@@ -57,7 +57,7 @@ repeatCentered(x, period) {
 /// a square). Built from triangleWave, so adjacent tiles are mirror images and
 /// the remapped field stays continuous (no modulo seam). z passes through. Use
 /// as the second argument to remap().
-patternRectangularXY(cell) {
+repeatMirroredXY(cell) {
   return [triangleWave(p.x, cell.x), triangleWave(p.y, cell.y), p.z];
 }
 
@@ -66,23 +66,23 @@ patternRectangularXY(cell) {
 /// repeatCentered per axis, so each cell is a translated duplicate with a seam at
 /// the boundary — fold a self-contained cell, not an asymmetric motif. Use as the
 /// second argument to remap().
-patternRepeat(size) {
+repeat(size) {
   return repeatCentered(p, size);
 }
 
-/// 3D mirror repeat: like patternRepeat but reflects each cell into its positive
+/// 3D mirror repeat: like repeat but reflects each cell into its positive
 /// octant (abs of the centered fold), so a motif defined in one octant is mirrored
 /// across the three cell-center planes. This is the symmetry behind the cubic beam
 /// lattices: one representative strut, mirrored, fills the cell. Use with remap().
-patternRepeatMirror(size) {
+repeatSymmetric(size) {
   return abs(repeatCentered(p, size));
 }
 
 /// 2D translational repeat in the XY plane: tiles by identical copies across a
 /// vec2-ish `size` grid (size.x, size.y), with z passing through unchanged. The
-/// modulo sibling of patternRectangularXY (which mirror-tiles). Use to grid a
+/// modulo sibling of repeatMirroredXY (which mirror-tiles). Use to grid a
 /// column or other z-extruded motif. Use with remap().
-patternRepeatXY(size) {
+repeatXY(size) {
   fold = repeatCentered(p.xy, size.xy);
   return [fold.x, fold.y, p.z];
 }
@@ -93,7 +93,7 @@ patternRepeatXY(size) {
 /// sublattices (cell [spacing, spacing*sqrt3]); z passes through. The resulting
 /// distance field is continuous across cell boundaries — use it with remap() for
 /// a radially-symmetric motif (e.g. a column) to tile it triangularly.
-patternTriangularXY(spacing) {
+repeatTriangularXY(spacing) {
   cell = [spacing, spacing * sqrt3];
   a = repeatCentered(p.xy, cell);
   b = repeatCentered(p.xy - cell * 0.5, cell);
@@ -106,7 +106,7 @@ patternTriangularXY(spacing) {
 /// length `spacing`. Built from the four-atom rectangular cell
 /// [spacing*sqrt3, spacing*3]; z passes through. Continuous across boundaries —
 /// use with remap() for a radially-symmetric motif to tile it hexagonally.
-patternHexagonalXY(spacing) {
+repeatHexagonalXY(spacing) {
   cell = [spacing * sqrt3, spacing * 3];
   half = cell * 0.5;
   o0 = repeatCentered(p.xy, cell);
@@ -144,11 +144,13 @@ triangleWaveOddPositive(x, period) {
   return triangleDistance(x - period * 0.5, period);
 }
 
+/// Deprecated: use pattern.checker(cellSize), the same field.
 /// Checkerboard parity on a 3D grid of cell size `cellSize`: +1 or -1 by
 /// whether the cell's (x+y+z) integer-coordinate sum is even or odd. Signed,
 /// so it works directly as a GSL boolean (`domain.checker(2) ? colorA : colorB`)
 /// per the "<=0 is false" convention — no threshold/mask needed for a sharp
 /// 2-way board.
+@deprecated("use pattern.checker(cellSize)")
 checker(cellSize) {
   ix = floor(p.x / cellSize);
   iy = floor(p.y / cellSize);
@@ -157,9 +159,11 @@ checker(cellSize) {
   return 1 - 2 * s;
 }
 
+/// Deprecated: use pattern.checkerXY(cellSize), the same field.
 /// Checkerboard parity in the XY plane only (z passes through unaffected) —
 /// the planar sibling of checker, for a board pattern that doesn't repeat
 /// along Z.
+@deprecated("use pattern.checkerXY(cellSize)")
 checkerXY(cellSize) {
   ix = floor(p.x / cellSize);
   iy = floor(p.y / cellSize);
@@ -285,4 +289,52 @@ axisAt(origin, axis) {
   t2 = [b, s + n.y * n.y * a, -n.y];
   d = p - origin;
   return [dot(d, t1), dot(d, t2), dot(d, n)];
+}
+
+// =========================================================
+// DEPRECATED NAMES
+// =========================================================
+// The repeats were named pattern*, which is the name of the package of
+// surface patterns. Each old name forwards to the repeat it was.
+
+/// Deprecated: use repeatHexagonalXY(spacing).
+@deprecated("use domain.repeatHexagonalXY(spacing)")
+patternHexagonalXY(spacing) {
+  return repeatHexagonalXY(spacing);
+}
+
+/// Deprecated: use repeatTriangularXY(spacing).
+@deprecated("use domain.repeatTriangularXY(spacing)")
+patternTriangularXY(spacing) {
+  return repeatTriangularXY(spacing);
+}
+
+/// Deprecated: use repeatPolarXY(count).
+@deprecated("use domain.repeatPolarXY(count)")
+patternPolarXY(count) {
+  return repeatPolarXY(count);
+}
+
+/// Deprecated: use repeatMirroredXY(cell).
+@deprecated("use domain.repeatMirroredXY(cell)")
+patternRectangularXY(cell) {
+  return repeatMirroredXY(cell);
+}
+
+/// Deprecated: use repeat(size).
+@deprecated("use domain.repeat(size)")
+patternRepeat(size) {
+  return repeat(size);
+}
+
+/// Deprecated: use repeatXY(size).
+@deprecated("use domain.repeatXY(size)")
+patternRepeatXY(size) {
+  return repeatXY(size);
+}
+
+/// Deprecated: use repeatSymmetric(size).
+@deprecated("use domain.repeatSymmetric(size)")
+patternRepeatMirror(size) {
+  return repeatSymmetric(size);
 }

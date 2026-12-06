@@ -525,6 +525,14 @@ from `1.0.0` onward).
   `cone` and `draft.point` take `vertex` (were `origin` and `center`); `revolve` takes `axisOrigin` (was
   `axisPoint`). Arguments are positional, so no call changes; signatures in the library pages and in
   "did you mean" messages show the new names.
+- **`domain`'s repeats are named `repeat*`, and the checkers move to `pattern`**: the repeats carried
+  the name of the package of surface patterns. `domain.patternRepeat` is `repeat`, `patternRepeatXY`
+  `repeatXY`, `patternRepeatMirror` `repeatSymmetric` (each cell folded into its positive octant),
+  `patternRectangularXY` `repeatMirroredXY` (alternate cells mirror images), `patternPolarXY`
+  `repeatPolarXY`, `patternTriangularXY` `repeatTriangularXY` and `patternHexagonalXY`
+  `repeatHexagonalXY`. `domain.checker` and `checkerXY`, which give a sign and not a coordinate, are
+  `pattern.checker` and `pattern.checkerXY`. The old names keep working and warn at the call with the
+  new one; the standard library and the examples use the new names.
 - **The viewer's library pages show only their own package**: every page under Help ▸ Libraries
   opened with the same preface (call the library's functions, how standard packages are
   auto-imported, how to import a custom library). It is now its own Overview page, first in the

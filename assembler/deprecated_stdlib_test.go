@@ -114,3 +114,57 @@ func TestMatrixEulerConstructorsWarnDeprecated(t *testing.T) {
 	warnings = stdlibDeprecations(t, "m = matrix.rotationEuler3([0.1, 0.2, 0.3]);\nreturn sphere(1) + m[0][0] * 0;\n")
 	assert.True(t, len(warnings) == 1, "rotationEuler3: expected one deprecation warning, got %+v", warnings)
 }
+
+// The repeats of domain were named pattern*, the name of the package of
+// surface patterns. The old names still work and say what they are now; the
+// new names, and the lattice libraries built on them, are quiet.
+func TestDomainPatternNamesWarnDeprecated(t *testing.T) {
+	cases := []struct{ call, want string }{
+		{"domain.patternRepeat([4, 4, 4])", "domain.patternRepeat is deprecated: use domain.repeat(size)"},
+		{"domain.patternRepeatXY([4, 4])", "domain.patternRepeatXY is deprecated: use domain.repeatXY(size)"},
+		{"domain.patternRepeatMirror([4, 4, 4])", "domain.patternRepeatMirror is deprecated: use domain.repeatSymmetric(size)"},
+		{"domain.patternRectangularXY([4, 4])", "domain.patternRectangularXY is deprecated: use domain.repeatMirroredXY(cell)"},
+		{"domain.patternPolarXY(6)", "domain.patternPolarXY is deprecated: use domain.repeatPolarXY(count)"},
+		{"domain.patternTriangularXY(4)", "domain.patternTriangularXY is deprecated: use domain.repeatTriangularXY(spacing)"},
+		{"domain.patternHexagonalXY(4)", "domain.patternHexagonalXY is deprecated: use domain.repeatHexagonalXY(spacing)"},
+	}
+	for _, tc := range cases {
+		warnings := stdlibDeprecations(t, "return remap(sphere(1), "+tc.call+");\n")
+		assert.True(t, len(warnings) == 1, "%s: expected one deprecation warning, got %+v", tc.call, warnings)
+		if len(warnings) == 1 {
+			assert.True(t, warnings[0].Message == tc.want, "%s: unexpected message %q", tc.call, warnings[0].Message)
+		}
+	}
+	for _, src := range []string{
+		"return remap(sphere(1), domain.repeat([4, 4, 4]));\n",
+		"return remap(sphere(1), domain.repeatSymmetric([4, 4, 4]));\n",
+		"return remap(sphere(1), domain.repeatMirroredXY([4, 4]));\n",
+		"return remap(sphere(1), domain.repeatPolarXY(6));\n",
+		"return remap(sphere(1), domain.repeatTriangularXY(4));\n",
+		"return remap(sphere(1), domain.repeatHexagonalXY(4));\n",
+		"return remap(sphere(1), domain.repeatXY([4, 4]));\n",
+		"return beam.octet(10) - 1;\n",
+	} {
+		warnings := stdlibDeprecations(t, src)
+		assert.True(t, len(warnings) == 0, "%q: unexpected warnings: %+v", src, warnings)
+	}
+}
+
+// The checkers are a pattern, not a domain map, and live in pattern now.
+func TestDomainCheckerWarnsDeprecated(t *testing.T) {
+	cases := []struct{ src, want string }{
+		{"s = sphere(1);\ns.color = domain.checker(2) > 0 ? [1, 1, 1] : [0, 0, 0];\nreturn s;\n", "domain.checker is deprecated: use pattern.checker(cellSize)"},
+		{"s = sphere(1);\ns.color = domain.checkerXY(2) > 0 ? [1, 1, 1] : [0, 0, 0];\nreturn s;\n", "domain.checkerXY is deprecated: use pattern.checkerXY(cellSize)"},
+	}
+	for _, tc := range cases {
+		warnings := stdlibDeprecations(t, tc.src)
+		assert.True(t, len(warnings) == 1, "%q: expected one deprecation warning, got %+v", tc.src, warnings)
+		if len(warnings) == 1 {
+			assert.True(t, warnings[0].Message == tc.want, "unexpected message %q", warnings[0].Message)
+		}
+	}
+	for _, name := range []string{"pattern.checker", "pattern.checkerXY"} {
+		warnings := stdlibDeprecations(t, "s = sphere(1);\ns.color = "+name+"(2) > 0 ? [1, 1, 1] : [0, 0, 0];\nreturn s;\n")
+		assert.True(t, len(warnings) == 0, "%s: unexpected warnings: %+v", name, warnings)
+	}
+}
