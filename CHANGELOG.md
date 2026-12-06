@@ -118,6 +118,12 @@ from `1.0.0` onward).
 
 ### Added
 
+- **`@deprecated("use ...")` on a function**: a library marks an overload it is going to remove, and
+  says what to use instead. A document that calls the marked overload compiles as before and gets a
+  warning at each call, with that text: `domain.rotateXY is deprecated: use transform.rotateZ(shape,
+  angle)`. The annotation marks one overload, not the name, so the other overloads of a function stay
+  current; the text is required. Calls made inside libraries are not reported. Nothing in the standard
+  library is marked yet.
 - **Embedded viewer options for articles**: on a `gsl export` page opened with `?embed`, `&play` starts
   the animation clock as the page opens and `&play=hover` when the pointer first comes over it, its
   sound playing at once if the reader has already clicked on the page and otherwise joining at

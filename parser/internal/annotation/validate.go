@@ -73,6 +73,13 @@ func ValidateTarget(name string, target Target) error {
 		}
 		return fmt.Errorf("@%s annotation can only be applied to function declarations", name)
 
+	case Deprecated:
+		// What is retired is an overload, which only a function has.
+		if target == TargetFunction {
+			return nil
+		}
+		return fmt.Errorf("@%s annotation can only be applied to function declarations", name)
+
 	case Scene:
 		return fmt.Errorf("@scene is a top-level package directive, not an element annotation")
 
@@ -96,6 +103,12 @@ func ValidateArgCount(name string, count int) error {
 		// on a parameter the sibling parameter that anchors it.
 		if count > 1 {
 			return fmt.Errorf("@direction annotation takes at most one argument: @direction(anchor)")
+		}
+		return nil
+
+	case Deprecated:
+		if count != 1 {
+			return fmt.Errorf("@deprecated annotation requires one argument, what to use instead: @deprecated(\"use ...\")")
 		}
 		return nil
 

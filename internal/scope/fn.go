@@ -218,8 +218,8 @@ func (f *FnScope) AddPropertyAssignment(varName, propName string, expr *program.
 	return nil
 }
 
-func (f *FnScope) AddAnnotation(kind, symbol string, start, end *program.Location) error {
-	return fmt.Errorf("@%s can only annotate a top-level declaration", kind)
+func (f *FnScope) AddAnnotation(ann *program.Annotation) error {
+	return fmt.Errorf("@%s can only annotate a top-level declaration", ann.Kind)
 }
 
 func (f *FnScope) AddImport(imp *program.Import) error {

@@ -212,16 +212,17 @@ func (p *PkgFileScope) AddPropertyAssignment(varName, propName string, expr *pro
 // AddAnnotation records a declaration-level annotation on the file. The
 // annotated declaration itself is built separately and unchanged, so the only
 // thing this adds is the note that the symbol carries the annotation.
-func (p *PkgFileScope) AddAnnotation(kind, symbol string, start, end *program.Location) error {
+//
+// An annotation marks a name, so a second one of the same kind on the same
+// name is refused. @deprecated marks an overload instead (its ParamCount), so
+// each overload of a name may carry its own.
+func (p *PkgFileScope) AddAnnotation(ann *program.Annotation) error {
 	for _, existing := range p.File.Annotations {
-		if existing.Kind == kind && existing.Symbol == symbol {
-			return fmt.Errorf("%q is already annotated @%s", symbol, kind)
+		if existing.Kind == ann.Kind && existing.Symbol == ann.Symbol && existing.ParamCount == ann.ParamCount {
+			return fmt.Errorf("%q is already annotated @%s", ann.Symbol, ann.Kind)
 		}
 	}
-	p.File.Annotations = append(p.File.Annotations, &program.Annotation{
-		Kind: kind, Symbol: symbol,
-		Start: start, End: end,
-	})
+	p.File.Annotations = append(p.File.Annotations, ann)
 	return nil
 }
 

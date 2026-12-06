@@ -85,7 +85,7 @@ type AnnotationArg struct {
 
 type AnnotationDirective struct {
 	Pos    lexer.Position
-	Name   string           `parser:"'@' @( 'range' | 'values' | 'point' | 'transform' | 'spline' | 'material' | 'finish' | 'color' | 'direction' | 'frame' | 'surface' )"`
+	Name   string           `parser:"'@' @( 'range' | 'values' | 'point' | 'transform' | 'spline' | 'material' | 'finish' | 'color' | 'direction' | 'frame' | 'surface' | 'deprecated' )"`
 	Args   []*AnnotationArg `parser:"[ '(' ( @@ ( ',' @@ )* ','? )? ')' ]"`
 	EndPos lexer.Position
 }

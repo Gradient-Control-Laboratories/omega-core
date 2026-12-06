@@ -583,10 +583,56 @@ func (v *linkVisitor) VisitFnCall(op *program.Operand, fc *program.FnCall) (any,
 		return nil, nil
 	}
 
+	v.l.warnDeprecatedCall(op, fc, elem, v.currScope)
+
 	pkgPath, refPath := scope.ResolvePaths(v.currScope, elem)
 	fc.Reference.PkgPath = pkgPath
 	fc.Reference.RefPath = refPath
 	return nil, nil
+}
+
+// deprecatedKind is the annotation the parser records for
+// @deprecated("use ...") on a function overload.
+const deprecatedKind = "deprecated"
+
+// warnDeprecatedCall reports a call from the document to a function overload
+// its package has marked @deprecated, with the annotation's own text, which
+// says what to use instead.
+//
+// Only the document's calls into another package are reported. A library that
+// still calls its own retired function, or another library's, is the
+// library's business, and the document's author can do nothing about it; and
+// a package's calls to its own functions are not what a deprecation is
+// addressed to.
+func (l *linker) warnDeprecatedCall(op *program.Operand, fc *program.FnCall, elem scope.NamedElem, currScope scope.Scope) {
+	fnType, ok := elem.(*scope.FnTypeScope)
+	if !ok {
+		return
+	}
+	callerPkg := currScope.PkgScope()
+	calleePkg := fnType.PkgScope()
+	if callerPkg != l.progScope.Primary || calleePkg == nil || calleePkg == callerPkg {
+		return
+	}
+	paramCount := int32(len(fc.Arguments))
+	for _, file := range calleePkg.Files {
+		for _, ann := range file.File.Annotations {
+			if ann == nil || ann.Kind != deprecatedKind || ann.Symbol != fc.Reference.Name || ann.ParamCount != paramCount {
+				continue
+			}
+			name := fc.Reference.Name
+			if fc.Reference.Prefix != "" {
+				name = fc.Reference.Prefix + "." + name
+			}
+			filePath := ""
+			if fileScope := currScope.PkgFileScope(); fileScope != nil {
+				filePath = fileScope.File.Path
+			}
+			l.sink.addWarning(op.Start, l.prog.Primary.Path, filePath,
+				fmt.Sprintf("%s is deprecated: %s", name, ann.Message))
+			return
+		}
+	}
 }
 
 func (v *linkVisitor) VisitPropRef(op *program.Operand, pr *program.PropertyRef) (any, error) {

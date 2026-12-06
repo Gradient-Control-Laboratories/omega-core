@@ -2,6 +2,8 @@ package parser2
 
 import (
 	"fmt"
+	"strconv"
+	"strings"
 
 	"github.com/Gradient-Control-Laboratories/omega-core/internal/scope"
 	"github.com/Gradient-Control-Laboratories/omega-core/parser/internal/annotation"
@@ -18,7 +20,8 @@ func buildAnnotatedDeclaration(buildScope scope.BuilderScope, decl *AnnotatedDec
 	// can mark a function declaration and so cannot pass the assignment
 	// assertion below. Nothing is lowered for them: they are noted on the file
 	// and the declaration is built exactly as it would be unannotated.
-	if annotName == annotation.Material || annotName == annotation.Finish || annotName == annotation.Surface {
+	if annotName == annotation.Material || annotName == annotation.Finish || annotName == annotation.Surface ||
+		annotName == annotation.Deprecated {
 		return buildRecordedAnnotation(buildScope, annotName, decl)
 	}
 
@@ -296,10 +299,56 @@ func buildRecordedAnnotation(buildScope scope.BuilderScope, kind string, decl *A
 	end := posToLocation(symbolPos)
 	end.Column += int32(len(symbol))
 	end.Offset += int32(len(symbol))
-	if err := buildScope.AddAnnotation(kind, symbol, posToLocation(decl.Pos), end); err != nil {
+	ann := &program.Annotation{Kind: kind, Symbol: symbol, Start: posToLocation(decl.Pos), End: end}
+	if kind == annotation.Deprecated {
+		message, err := deprecationMessage(decl.Annotation)
+		if err != nil {
+			return err
+		}
+		ann.Message = message
+		// ValidateTarget has held the declaration to a function.
+		ann.ParamCount = int32(len(decl.Declaration.(*NamedFunction).Parameters.Params))
+	}
+	if err := buildScope.AddAnnotation(ann); err != nil {
 		return &participle.ParseError{Pos: decl.Pos, Msg: err.Error()}
 	}
 	return buildDeclaration(buildScope, decl.Declaration)
+}
+
+// deprecationMessage is the text of a @deprecated annotation: its one
+// argument, which must be a string literal that says what to use instead.
+func deprecationMessage(a *AnnotationDirective) (string, error) {
+	bad := &participle.ParseError{
+		Pos: a.Pos,
+		Msg: "@deprecated takes a string saying what to use instead: @deprecated(\"use ...\")",
+	}
+	if len(a.Args) != 1 {
+		return "", bad
+	}
+	expr := a.Args[0].Expr
+	if expr == nil || expr.Value == nil || expr.Value.Left == nil || len(expr.Value.Right) > 0 {
+		return "", bad
+	}
+	logicAnd := expr.Value.Left
+	if len(logicAnd.Right) > 0 || logicAnd.Left == nil || logicAnd.Left.Right != nil ||
+		logicAnd.Left.Left == nil || logicAnd.Left.Left.Right != nil ||
+		logicAnd.Left.Left.Left == nil || len(logicAnd.Left.Left.Left.Right) > 0 ||
+		logicAnd.Left.Left.Left.Left == nil || len(logicAnd.Left.Left.Left.Left.Right) > 0 {
+		return "", bad
+	}
+	factor := logicAnd.Left.Left.Left.Left.Left
+	if factor == nil || factor.Not || factor.Negative || len(factor.Modifiers) > 0 {
+		return "", bad
+	}
+	str, ok := factor.Value.(*String)
+	if !ok || str == nil {
+		return "", bad
+	}
+	message, err := strconv.Unquote(str.Value)
+	if err != nil || strings.TrimSpace(message) == "" {
+		return "", bad
+	}
+	return message, nil
 }
 
 // annotatedSymbol is the name a recorded annotation marks, where that name
