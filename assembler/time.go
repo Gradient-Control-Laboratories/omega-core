@@ -1,4 +1,4 @@
-package compile
+package assembler
 
 import "github.com/Gradient-Control-Laboratories/omega-core/program"
 
@@ -6,12 +6,12 @@ import "github.com/Gradient-Control-Laboratories/omega-core/program"
 // document shows: the program reads time, a slider animates (its @range
 // period runs on the clock), a caption comes and goes, the document sets a
 // @duration, or it plays audio. Without any of them the viewer hides its Time
-// slider and transport.
-func usesTime(prog *program.Program, resp *Response) bool {
-	if resp.Audio != nil || resp.Duration != nil || len(resp.Captions) > 0 {
+// slider and transport. res carries the extracted UI and the audio returns.
+func usesTime(prog *program.Program, res *Result) bool {
+	if len(res.AudioReturns) > 0 || res.Duration != nil || len(res.Captions) > 0 {
 		return true
 	}
-	for _, s := range resp.Sliders {
+	for _, s := range res.Sliders {
 		if s.Period > 0 {
 			return true
 		}
