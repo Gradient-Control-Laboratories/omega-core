@@ -513,6 +513,11 @@ from `1.0.0` onward).
   folds for `mesh(index, M)` to the same sixteen values. The examples `color/color_test.gsl`,
   `assemblies/aerospace_bracket.gsl`, `material/terrain_bracket.gsl` and `blends/blend_separation.gsl` no
   longer call the deprecated rotations.
+- **Functions that were deprecated in a comment now warn**: `matrix.transpose2/3/4`,
+  `determinant2/3/4`, `inverse2/3/4`, `identity3/4`, `matrix.scale` and both `lattice.bcc` overloads
+  carry `@deprecated`, so a document that calls one is told at the call to use `matrix.transpose`,
+  `determinant`, `inverse`, `identity(n)`, `multiplyScalar`, or `beam.bcc(cellSize) - beamRadius`.
+  They keep working.
 - **The viewer's library pages show only their own package**: every page under Help ▸ Libraries
   opened with the same preface (call the library's functions, how standard packages are
   auto-imported, how to import a custom library). It is now its own Overview page, first in the

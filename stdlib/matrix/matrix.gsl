@@ -55,6 +55,7 @@
 // Deprecated: use transpose, which this matches; kept for a release, and
 // `gsl fix -stdlib` rewrites calls. Its closed form stays for the stdlib's own use.
 // transpose2(m) returns the transpose of a 2×2 matrix.
+@deprecated("use matrix.transpose(m)")
 transpose2(m) {
   c0 = m[0];
   c1 = m[1];
@@ -65,6 +66,7 @@ transpose2(m) {
 // Deprecated: use transpose, which this matches; kept for a release, and
 // `gsl fix -stdlib` rewrites calls. Its closed form stays for the stdlib's own use.
 // transpose3(m) returns the transpose of a 3×3 matrix.
+@deprecated("use matrix.transpose(m)")
 transpose3(m) {
   c0 = m[0];
   c1 = m[1];
@@ -77,6 +79,7 @@ transpose3(m) {
 // Deprecated: use transpose, which this matches; kept for a release, and
 // `gsl fix -stdlib` rewrites calls. Its closed form stays for the stdlib's own use.
 // transpose4(m) returns the transpose of a 4×4 matrix.
+@deprecated("use matrix.transpose(m)")
 transpose4(m) {
   c0 = m[0];
   c1 = m[1];
@@ -126,6 +129,7 @@ multiplyScalar(s, m) {
 
 // Deprecated alias of multiplyScalar, kept for a release; gsl fix -stdlib
 // rewrites calls.
+@deprecated("use matrix.multiplyScalar(s, m)")
 scale(s, m) {
   return multiplyScalar(s, m);
 }
@@ -155,6 +159,7 @@ minus(a, b) {
 // Deprecated: use identity(3), which this matches; kept for a release, and
 // `gsl fix -stdlib` rewrites calls. Its closed form stays for the stdlib's own use.
 // identity3() is the 3×3 identity matrix.
+@deprecated("use matrix.identity(3)")
 identity3() {
   return [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
 }
@@ -162,6 +167,7 @@ identity3() {
 // Deprecated: use identity(4), which this matches; kept for a release, and
 // `gsl fix -stdlib` rewrites calls. Its closed form stays for the stdlib's own use.
 // identity4() is the 4×4 identity matrix.
+@deprecated("use matrix.identity(4)")
 identity4() {
   return [[1, 0, 0, 0], [0, 1, 0, 0], [0, 0, 1, 0], [0, 0, 0, 1]];
 }
@@ -186,7 +192,7 @@ rotation3(axisDirection, angle) {
 /// rotation(axisOrigin, axisDirection, angle) is the 4×4 affine transform
 /// that rotates by `angle` radians about the line through `axisOrigin` with
 /// direction `axisDirection`. Points on that line are fixed. Apply it to
-/// points with vector.transformPoint.
+/// points with vector.multiplyPoint.
 rotation(axisOrigin, axisDirection, angle) {
   r = rotation3(axisDirection, angle);
   rc0 = r[0];
@@ -365,6 +371,7 @@ compose(position, euler, scale) {
 // Deprecated: use determinant, which this matches; kept for a release, and
 // `gsl fix -stdlib` rewrites calls. Its closed form stays for the stdlib's own use.
 // determinant2(m) is the determinant of a 2×2 matrix.
+@deprecated("use matrix.determinant(m)")
 determinant2(m) {
   c0 = m[0];
   c1 = m[1];
@@ -375,6 +382,7 @@ determinant2(m) {
 // `gsl fix -stdlib` rewrites calls. Its closed form stays for the stdlib's own use.
 // determinant3(m) is the determinant of a 3×3 matrix (the scalar triple
 // product of its columns).
+@deprecated("use matrix.determinant(m)")
 determinant3(m) {
   return dot(m[0], cross(m[1], m[2]));
 }
@@ -383,6 +391,7 @@ determinant3(m) {
 // `gsl fix -stdlib` rewrites calls. Its closed form stays for the stdlib's own use.
 // determinant4(m) is the determinant of a 4×4 matrix, by cofactor expansion
 // along the first column over the four 3×3 minors.
+@deprecated("use matrix.determinant(m)")
 determinant4(m) {
   c0 = m[0];
   c1 = m[1];
@@ -405,6 +414,7 @@ determinant4(m) {
 // `gsl fix -stdlib` rewrites calls. Its closed form stays for the stdlib's own use.
 // inverse2(m) is the inverse of a 2×2 (linear) matrix. Undefined (divides by
 // zero) when determinant2(m) is 0.
+@deprecated("use matrix.inverse(m)")
 inverse2(m) {
   c0 = m[0];
   c1 = m[1];
@@ -418,6 +428,7 @@ inverse2(m) {
 // inverse3(m) is the inverse of a 3×3 (linear) matrix, built from the cross
 // products of its columns (adjugate over determinant). Undefined when
 // determinant3(m) is 0.
+@deprecated("use matrix.inverse(m)")
 inverse3(m) {
   inv = 1 / determinant3(m);
   // Cross products of the columns are the rows of the adjugate; scale by
@@ -438,6 +449,7 @@ inverse3(m) {
 // projective matrices. Undefined when the determinant is 0. For a 4×4 you
 // know to be a homogeneous affine transform, prefer `inverse` below — it is
 // much cheaper.
+@deprecated("use matrix.inverse(m), or matrix.inverseAffine(m) for an affine transform")
 inverse4(m) {
   c0 = m[0];
   c1 = m[1];
