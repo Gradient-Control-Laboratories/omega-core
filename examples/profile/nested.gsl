@@ -31,7 +31,7 @@
 @range(3, 12) voidRadius = 9.0;
 
 // A circle of four quarter arcs about center: counterclockwise, solid inside.
-circleXY(center, radius) {
+arcCircleXY(center, radius) {
   k = 1 / radius;
   return profileXY(
     [[center.x + radius, center.y], [center.x, center.y + radius],
@@ -70,7 +70,7 @@ flangeProfile() {
     circleHoleXY([cx, cy], boltRadius), circleHoleXY([-cx, cy], boltRadius),
     circleHoleXY([-cx, -cy], boltRadius), circleHoleXY([cx, -cy], boltRadius),
     circleHoleXY([0, 0], boreRadius),
-    circleXY([0, 0], hubRadius),
+    arcCircleXY([0, 0], hubRadius),
     circleHoleXY([0, 0], hubHoleRadius)]);
 }
 

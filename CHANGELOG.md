@@ -499,25 +499,6 @@ from `1.0.0` onward).
 
 ### Changed
 
-- **`domain.rotateXY`, `rotateYZ` and `rotateZX` are deprecated**: a document that calls one still
-  compiles, with a warning at the call. To turn a shape use `transform.rotateZ` / `rotateX` /
-  `rotateY(shape, angle)`, which also keep its box; to turn a vector use `domain.rotateAxis(v,
-  vector.zero, vector.dirZ, -angle)`. The three turn a vector clockwise for a positive angle, the
-  opposite sense to `rotateAxis`, hence the `-angle`; their documentation now says so. Nothing is
-  rewritten by `gsl fix`.
-- **The Euler-angle functions are deprecated**: `domain.eulerAngles`, `matrix.rotationEuler3`,
-  `matrix.rotationEuler`, both `matrix.compose` overloads and `matrix.rotation(spin, orient)` warn at the
-  call and keep working. Their angles turn clockwise, the opposite sense to `matrix.rotation(axisOrigin,
-  axisDirection, angle)`, which stays. Build a placement as `matrix.multiply(matrix.translation(position),
-  R)`, with `R` a `matrix.multiply` of `matrix.rotation(vector.zero, axis, -angle)` about Z, Y and X; it
-  folds for `mesh(index, M)` to the same sixteen values. The examples `color/color_test.gsl`,
-  `assemblies/aerospace_bracket.gsl`, `material/terrain_bracket.gsl` and `blends/blend_separation.gsl` no
-  longer call the deprecated rotations.
-- **Functions that were deprecated in a comment now warn**: `matrix.transpose2/3/4`,
-  `determinant2/3/4`, `inverse2/3/4`, `identity3/4`, `matrix.scale` and both `lattice.bcc` overloads
-  carry `@deprecated`, so a document that calls one is told at the call to use `matrix.transpose`,
-  `determinant`, `inverse`, `identity(n)`, `multiplyScalar`, or `beam.bcc(cellSize) - beamRadius`.
-  They keep working.
 - **Point parameters are named for what they locate**: a sphere or a box has a `center`, an axis or a
   plane an `origin`, a cone a `vertex`. `axis`, `axisX/Y/Z`, `axisAngle`, `axisDistance`,
   `axisCylindrical`, `cylinder` and `cylinderX/Y/Z` take `origin` (was `center`); `plane`, `joint.planar`,
@@ -525,27 +506,6 @@ from `1.0.0` onward).
   `cone` and `draft.point` take `vertex` (were `origin` and `center`); `revolve` takes `axisOrigin` (was
   `axisPoint`). Arguments are positional, so no call changes; signatures in the library pages and in
   "did you mean" messages show the new names.
-- **`domain`'s repeats are named `repeat*`, and the checkers move to `pattern`**: the repeats carried
-  the name of the package of surface patterns. `domain.patternRepeat` is `repeat`, `patternRepeatXY`
-  `repeatXY`, `patternRepeatMirror` `repeatSymmetric` (each cell folded into its positive octant),
-  `patternRectangularXY` `repeatMirroredXY` (alternate cells mirror images), `patternPolarXY`
-  `repeatPolarXY`, `patternTriangularXY` `repeatTriangularXY` and `patternHexagonalXY`
-  `repeatHexagonalXY`. `domain.checker` and `checkerXY`, which give a sign and not a coordinate, are
-  `pattern.checker` and `pattern.checkerXY`. The old names keep working and warn at the call with the
-  new one; the standard library and the examples use the new names.
-- **Four smaller naming fixes in the standard library**:
-  - The lattices call their joining operator `blend`, as `box`, `extrude` and the `...ChamferBlend`
-    booleans do (it was `combine`). A parameter name only.
-  - In `noise` a trailing digit counts octaves, so the three functions that used it for the time axis
-    are `gradientTime`, `gradientTimeBump` and `gradientTimeLipschitzBound` (were `gradient4`,
-    `gradientBump4`, `gradient4LipschitzBound`). The old names keep working and warn.
-  - `domain.remapCylindrical` is `domain.unrollCylinderZ`; the old name keeps working and warns.
-  - Thread and gear parameters `pitchVal` and `moduleVal` are `pitch` and `gearModule` (`module` is a
-    reserved word). Parameter names only.
-- **`openProfileXY` and `openProfileEdgesXY` are `profileOpenXY` and `profileOpenEdgesXY`**, noun first as
-  `sweepOpen` and `cylinderCapped` are. The old names keep working and warn at the call with the new
-  one. The viewer's editor highlights the current builtin functions: its list had fallen behind and
-  named functions that no longer exist.
 - **`gsl fix -stdlib` rewrites the renamed functions**: `domain.pattern*` to `domain.repeat*`,
   `domain.remapCylindrical` to `unrollCylinderZ`, `noise.gradient4`, `gradientBump4` and
   `gradient4LipschitzBound` to `gradientTime*`, and `openProfileXY` / `openProfileEdgesXY` to
@@ -732,6 +692,53 @@ from `1.0.0` onward).
   the Normalized and Setbacks chamfers, `nested`, `remapEdges`, Rvachev). The `gsl skill` text and
   `/docs/gsl_libraries.md` are unchanged. Bold around a code span holding `*`, and each library's
   introduction, now render.
+
+### Deprecated
+
+Each of these keeps working and warns at the call, with what to use instead. Deprecated functions are
+left out of Help ▸ Libraries and of `gsl skill` listings and searches; `gsl skill <package>.<name>` still
+describes one by name.
+
+- **`domain.rotateXY`, `rotateYZ` and `rotateZX` are deprecated**: a document that calls one still
+  compiles, with a warning at the call. To turn a shape use `transform.rotateZ` / `rotateX` /
+  `rotateY(shape, angle)`, which also keep its box; to turn a vector use `domain.rotateAxis(v,
+  vector.zero, vector.dirZ, -angle)`. The three turn a vector clockwise for a positive angle, the
+  opposite sense to `rotateAxis`, hence the `-angle`; their documentation now says so. Nothing is
+  rewritten by `gsl fix`.
+- **The Euler-angle functions are deprecated**: `domain.eulerAngles`, `matrix.rotationEuler3`,
+  `matrix.rotationEuler`, both `matrix.compose` overloads and `matrix.rotation(spin, orient)` warn at the
+  call and keep working. Their angles turn clockwise, the opposite sense to `matrix.rotation(axisOrigin,
+  axisDirection, angle)`, which stays. Build a placement as `matrix.multiply(matrix.translation(position),
+  R)`, with `R` a `matrix.multiply` of `matrix.rotation(vector.zero, axis, -angle)` about Z, Y and X; it
+  folds for `mesh(index, M)` to the same sixteen values. The examples `color/color_test.gsl`,
+  `assemblies/aerospace_bracket.gsl`, `material/terrain_bracket.gsl` and `blends/blend_separation.gsl` no
+  longer call the deprecated rotations.
+- **Functions that were deprecated in a comment now warn**: `matrix.transpose2/3/4`,
+  `determinant2/3/4`, `inverse2/3/4`, `identity3/4`, `matrix.scale` and both `lattice.bcc` overloads
+  carry `@deprecated`, so a document that calls one is told at the call to use `matrix.transpose`,
+  `determinant`, `inverse`, `identity(n)`, `multiplyScalar`, or `beam.bcc(cellSize) - beamRadius`.
+  They keep working.
+- **`domain`'s repeats are named `repeat*`, and the checkers move to `pattern`**: the repeats carried
+  the name of the package of surface patterns. `domain.patternRepeat` is `repeat`, `patternRepeatXY`
+  `repeatXY`, `patternRepeatMirror` `repeatSymmetric` (each cell folded into its positive octant),
+  `patternRectangularXY` `repeatMirroredXY` (alternate cells mirror images), `patternPolarXY`
+  `repeatPolarXY`, `patternTriangularXY` `repeatTriangularXY` and `patternHexagonalXY`
+  `repeatHexagonalXY`. `domain.checker` and `checkerXY`, which give a sign and not a coordinate, are
+  `pattern.checker` and `pattern.checkerXY`. The old names keep working and warn at the call with the
+  new one; the standard library and the examples use the new names.
+- **Four smaller naming fixes in the standard library**:
+  - The lattices call their joining operator `blend`, as `box`, `extrude` and the `...ChamferBlend`
+    booleans do (it was `combine`). A parameter name only.
+  - In `noise` a trailing digit counts octaves, so the three functions that used it for the time axis
+    are `gradientTime`, `gradientTimeBump` and `gradientTimeLipschitzBound` (were `gradient4`,
+    `gradientBump4`, `gradient4LipschitzBound`). The old names keep working and warn.
+  - `domain.remapCylindrical` is `domain.unrollCylinderZ`; the old name keeps working and warns.
+  - Thread and gear parameters `pitchVal` and `moduleVal` are `pitch` and `gearModule` (`module` is a
+    reserved word). Parameter names only.
+- **`openProfileXY` and `openProfileEdgesXY` are `profileOpenXY` and `profileOpenEdgesXY`**, noun first as
+  `sweepOpen` and `cylinderCapped` are. The old names keep working and warn at the call with the new
+  one. The viewer's editor highlights the current builtin functions: its list had fallen behind and
+  named functions that no longer exist.
 
 ### Fixed
 

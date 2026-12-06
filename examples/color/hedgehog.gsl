@@ -26,7 +26,7 @@ edgeHeight = 0.1;
 bellyTop = 0.2;
 bellyBottom = -0.5;
 
-ellipsoid(center, radii) {
+scaledSphere(center, radii) {
   return (length((p - center) / radii) - 1) * min(radii.x, radii.y, radii.z);
 }
 
@@ -108,12 +108,12 @@ spines.color = color.mixOklab(bandColor, bellyCream, spineBelly);
 
 // ---------- Skin: torso, snout, ears, feet ----------
 sideSign = abs(p.y) > 0 ? sign(p.y) : 1;
-torso = ellipsoid(bodyCenter, bodyRadii);
+torso = scaledSphere(bodyCenter, bodyRadii);
 headCone = coneRounded([2.0, 0, -0.25], [3.9, 0, -0.8], 1.3, 0.3);
 
 // Cupped ears: a flattened ellipsoid with its forward face scooped out.
-earOuter = ellipsoid([2.45, 0.95 * sideSign, 0.8], [0.2, 0.34, 0.38]);
-earCup = ellipsoid([2.6, 0.97 * sideSign, 0.83], [0.14, 0.25, 0.29]);
+earOuter = scaledSphere([2.45, 0.95 * sideSign, 0.8], [0.2, 0.34, 0.38]);
+earCup = scaledSphere([2.6, 0.97 * sideSign, 0.83], [0.14, 0.25, 0.29]);
 earPair = max(earOuter, -earCup);
 earPink = ramp(abs(earCup), 0.025, 0.06, 1, 0) * ramp(earOuter, 0.0, -0.03, 0, 1);
 

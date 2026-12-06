@@ -76,7 +76,8 @@ func builtinText(name string) (string, bool) {
 // memberText documents every form of one member of lib, under the library's
 // heading, or reports that lib has no documented member of that name.
 func memberText(lib gsllibs.PkgInfo, name string) (string, bool) {
-	e := extractLibraryEntries(strings.Join(lib.Sources, "\n"))
+	// A deprecated member is left out of the pages but still answers by name.
+	e := extractAllLibraryEntries(strings.Join(lib.Sources, "\n"))
 	var found libraryEntries
 	for _, c := range e.constants {
 		if c.signature == name {

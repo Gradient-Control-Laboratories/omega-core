@@ -37,8 +37,12 @@ For spatial evaluation, bounds, extrema, interval certification, and surface pro
   `vector.multiplyPoint(m, p)` transforms a point (w = 1); `vector.multiplyVector(m, d)` transforms
   a direction (w = 0, translation ignored). Place a shape under transform `T` with
   `remap(shape, vector.multiplyPoint(matrix.inverse(T), p))`.
-- Rotation constructors: `matrix.rotationEuler` (4x4), `matrix.rotationEuler3` (3x3),
-  `matrix.rotation(...)`. Do not invent constructors that are not in `bin/gsl skill matrix`.
+- To turn a shape, `transform.rotateX` / `rotateY` / `rotateZ(shape, angle)` or
+  `transform.rotate(shape, axisOrigin, axisDirection, angle)`: counterclockwise looking down the
+  axis toward the origin. Rotation matrices: `matrix.rotation(axisOrigin, axisDirection, angle)`
+  (4x4) and `matrix.rotation3(axisDirection, angle)` (3x3), the same sense. The Euler-angle
+  constructors (`matrix.rotationEuler`, `rotationEuler3`, `compose`) are deprecated and turn the
+  other way. Do not invent constructors that are not in `bin/gsl skill matrix`.
 - Prefer vector math (`repeatCentered(p.xy, cell)`, `dot(v, v)`, `length(v)`) over per-component
   scalar code.
 
