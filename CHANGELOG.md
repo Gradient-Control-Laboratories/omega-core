@@ -494,6 +494,12 @@ from `1.0.0` onward).
 
 ### Changed
 
+- **`domain.rotateXY`, `rotateYZ` and `rotateZX` are deprecated**: a document that calls one still
+  compiles, with a warning at the call. To turn a shape use `transform.rotateZ` / `rotateX` /
+  `rotateY(shape, angle)`, which also keep its box; to turn a vector use `domain.rotateAxis(v,
+  vector.zero, vector.dirZ, -angle)`. The three turn a vector clockwise for a positive angle, the
+  opposite sense to `rotateAxis`, hence the `-angle`; their documentation now says so. Nothing is
+  rewritten by `gsl fix`.
 - **The viewer's library pages show only their own package**: every page under Help ▸ Libraries
   opened with the same preface (call the library's functions, how standard packages are
   auto-imported, how to import a custom library). It is now its own Overview page, first in the

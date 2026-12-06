@@ -167,24 +167,31 @@ checkerXY(cellSize) {
   return 1 - 2 * s;
 }
 
-/// Rotate 3D vector v by `angle` radians around the Z axis (XY plane
-/// rotation). v.z passes through unchanged.
+/// Deprecated. Rotate 3D vector v by `angle` radians around the Z axis (XY
+/// plane rotation), CLOCKWISE looking down the axis toward the origin: the
+/// opposite sense to rotateAxis, and the coordinate that turns a remapped
+/// shape counterclockwise. v.z passes through unchanged.
+@deprecated("use transform.rotateZ(shape, angle) to turn a shape, or domain.rotateAxis(v, vector.zero, vector.dirZ, -angle) to turn a vector")
 rotateXY(v, angle) {
   ca = cos(angle);
   sa = sin(angle);
   return [v.x * ca + v.y * sa, -v.x * sa + v.y * ca, v.z];
 }
 
-/// Rotate 3D vector v by `angle` radians around the X axis (YZ plane
-/// rotation), in the same sense as rotateXY. v.x passes through unchanged.
+/// Deprecated. Rotate 3D vector v by `angle` radians around the X axis (YZ
+/// plane rotation), clockwise looking down the axis toward the origin, the
+/// same sense as rotateXY. v.x passes through unchanged.
+@deprecated("use transform.rotateX(shape, angle) to turn a shape, or domain.rotateAxis(v, vector.zero, vector.dirX, -angle) to turn a vector")
 rotateYZ(v, angle) {
   ca = cos(angle);
   sa = sin(angle);
   return [v.x, v.y * ca + v.z * sa, -v.y * sa + v.z * ca];
 }
 
-/// Rotate 3D vector v by `angle` radians around the Y axis (ZX plane
-/// rotation), in the same sense as rotateXY. v.y passes through unchanged.
+/// Deprecated. Rotate 3D vector v by `angle` radians around the Y axis (ZX
+/// plane rotation), clockwise looking down the axis toward the origin, the
+/// same sense as rotateXY. v.y passes through unchanged.
+@deprecated("use transform.rotateY(shape, angle) to turn a shape, or domain.rotateAxis(v, vector.zero, vector.dirY, -angle) to turn a vector")
 rotateZX(v, angle) {
   ca = cos(angle);
   sa = sin(angle);
