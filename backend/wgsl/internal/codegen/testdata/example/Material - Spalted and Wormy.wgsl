@@ -23,8 +23,8 @@ fn builtin_gcl_closure_boxCentered(p: vec3<f32>, center: vec3<f32>, size: vec3<f
   return solid;
 }
 
-fn domain_axisAt(p: vec3<f32>, point: vec3<f32>, axis: vec3<f32>, noiseTex: texture_3d<f32>) -> vec3<f32> {
-  let d = p - point;
+fn domain_axisAt(p: vec3<f32>, origin: vec3<f32>, axis: vec3<f32>, noiseTex: texture_3d<f32>) -> vec3<f32> {
+  let d = p - origin;
   let n = normalize(axis);
   let sz = sign(n.z);
   let s = sz + 1.0 - abs(sz);

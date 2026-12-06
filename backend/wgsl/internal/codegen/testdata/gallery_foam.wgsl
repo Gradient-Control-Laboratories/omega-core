@@ -66,8 +66,8 @@ fn domain_repeatCentered__lift1(x: vec3<f32>, period: vec3<f32>, gsl_lift1: vec3
   return gsl_floored_vec3((gsl_floored_vec3((x + gsl_lift1), period) + period), period) - gsl_lift1;
 }
 
-fn builtin_plane__lift1(p: vec3<f32>, point: vec3<f32>, gsl_lift1: vec3<f32>) -> f32 {
-  return dot(p - point, gsl_lift1);
+fn builtin_plane__lift1(p: vec3<f32>, origin: vec3<f32>, gsl_lift1: vec3<f32>) -> f32 {
+  return dot(p - origin, gsl_lift1);
 }
 
 fn builtin_intersectSharp_2(fields: vec2<f32>) -> f32 {

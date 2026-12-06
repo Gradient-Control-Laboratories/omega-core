@@ -22,7 +22,7 @@ func TestUndefinedNameSuggestsWithSignatureAndDoc(t *testing.T) {
 	msg := assembleErr(t, "return cylindrZ(vector.zero, 1);")
 	for _, want := range []string{
 		"undefined identifier: cylindrZ; did you mean:",
-		"cylinderZ(center, radius) — ",
+		"cylinderZ(origin, radius) — ",
 	} {
 		if !strings.Contains(msg, want) {
 			t.Errorf("missing %q in:\n%s", want, msg)

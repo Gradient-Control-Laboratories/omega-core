@@ -1,5 +1,5 @@
-fn builtin_plane(p: vec3<f32>, point: vec3<f32>, normal: vec3<f32>) -> f32 {
-  return dot(p - point, normalize(normal));
+fn builtin_plane(p: vec3<f32>, origin: vec3<f32>, normal: vec3<f32>) -> f32 {
+  return dot(p - origin, normalize(normal));
 }
 
 fn builtin_intersectRound(a: f32, b: f32, radius: f32) -> f32 {

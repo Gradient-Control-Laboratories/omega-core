@@ -28,19 +28,19 @@ fn builtin_intersectChamfer(a: f32, b: f32, offset: f32) -> f32 {
   return max(face, edge);
 }
 
-fn builtin_axis__lift1(p: vec3<f32>, center: vec3<f32>, gsl_lift1: vec3<f32>) -> f32 {
-  let offset = p - center;
+fn builtin_axis__lift1(p: vec3<f32>, origin: vec3<f32>, gsl_lift1: vec3<f32>) -> f32 {
+  let offset = p - origin;
   let along = dot(offset, gsl_lift1);
   let perp = offset - gsl_lift1 * along;
   return length(perp);
 }
 
-fn builtin_cylinder__lift1(p: vec3<f32>, center: vec3<f32>, radius: f32, gsl_lift1: vec3<f32>) -> f32 {
-  return builtin_axis__lift1(p, center, gsl_lift1) - radius;
+fn builtin_cylinder__lift1(p: vec3<f32>, origin: vec3<f32>, radius: f32, gsl_lift1: vec3<f32>) -> f32 {
+  return builtin_axis__lift1(p, origin, gsl_lift1) - radius;
 }
 
-fn builtin_cylinderZ__lift1(p: vec3<f32>, center: vec3<f32>, radius: f32, gsl_lift1: vec3<f32>) -> f32 {
-  return builtin_cylinder__lift1(p, center, radius, gsl_lift1);
+fn builtin_cylinderZ__lift1(p: vec3<f32>, origin: vec3<f32>, radius: f32, gsl_lift1: vec3<f32>) -> f32 {
+  return builtin_cylinder__lift1(p, origin, radius, gsl_lift1);
 }
 
 fn builtin_unionChamfer(a: f32, b: f32, offset: f32) -> f32 {
