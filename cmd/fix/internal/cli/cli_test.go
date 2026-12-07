@@ -10,6 +10,7 @@ import (
 	"github.com/Gradient-Control-Laboratories/omega-core/cmd/fix/internal/cli"
 	"github.com/Gradient-Control-Laboratories/omega-core/internal/test/assert"
 	"github.com/Gradient-Control-Laboratories/omega-core/internal/test/require"
+	"github.com/Gradient-Control-Laboratories/omega-core/internal/version"
 )
 
 func TestCLI_ModesAndDiff(t *testing.T) {
@@ -51,4 +52,13 @@ func TestCLI_ModesAndDiff(t *testing.T) {
 	b, err := os.ReadFile(f)
 	require.NoError(t, err)
 	assert.Equal(t, "// Header\n@scene(30)\nreturn sphere(1);\n", string(b))
+}
+
+// The wheel's build refuses a program whose --version is not "<name> <version>".
+func TestCLI_Version(t *testing.T) {
+	for _, flag := range []string{"-version", "--version"} {
+		var stdout bytes.Buffer
+		require.NoError(t, cli.Run([]string{flag}, &stdout))
+		assert.Equal(t, "fix "+version.Version+"\n", stdout.String())
+	}
 }

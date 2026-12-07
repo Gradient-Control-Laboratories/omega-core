@@ -43,10 +43,11 @@ All lengths are millimetres.
 | `gsl skill`, `gsl skill NAME...`, `gsl skill --grep TEXT`, `gsl skill --all` | the GSL reference for a model to read (below) |
 | `gsl viewer [part.gsl]` | open a model, or the examples, in the interactive WebGPU viewer (below) |
 | `gsl export part.gsl... -o dir` | write the viewer and the models as a folder of static web pages, for any web server |
+| `gsl fix [-diff] path...` | rewrite GSL files to current syntax; `gsl help fix` lists the fixers |
 | `gsl --version`, `gsl help [command]` | the release; a command's help |
 
 `python -m omega_core` runs `gsl` too. The wheel does not include `gsl serve` (the viewer's development server,
-which `gsl viewer` replaces here) or `gsl fix`.
+which `gsl viewer` replaces here).
 
 ### `gsl viewer`
 
@@ -272,9 +273,9 @@ the wheel was not built for. `omega_core.version()` is the release, such as `"0.
 
 ## Platforms
 
-Each wheel holds `gsl` and `compile` for one platform: macOS 11+ (arm64, x86_64) and Linux with glibc
-2.28+ (x86_64, aarch64). `compile` links omega's render library statically, so neither program loads
-anything but the system's libraries.
+Each wheel holds `gsl`, `compile` and `fix` (what `gsl fix` runs) for one platform: macOS 11+ (arm64,
+x86_64) and Linux with glibc 2.28+ (x86_64, aarch64). `compile` links omega's render library statically,
+so no program loads anything but the system's libraries.
 
 ## Building
 

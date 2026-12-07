@@ -3,7 +3,7 @@ set -euo pipefail
 
 #
 # usage: tool/build-wheel.sh [--programs-only]
-#   build the omega-core wheel for this machine: gsl and compile into target/static/bin, compile linked
+#   build the omega-core wheel for this machine: gsl, compile and fix into target/static/bin, compile linked
 #   with the render library as a static library (the omega_static tag), so it loads only the system's
 #   libraries; check that it does; write the licences of everything they link
 #   (tool/third_party_licenses.py); then package them (python/omega-core) into dist/.
@@ -46,11 +46,13 @@ cargo rustc -p manifold_glue --release --crate-type staticlib --target-dir "${RO
 
 mkdir -p "${OUT}"
 "${SCRIPT_DIR}/build-stdlib.sh"
-echo "==> compile (omega_static) and gsl"
+echo "==> compile (omega_static), gsl and fix"
 # netgo: Go's own name resolver, not the C library's, which on Linux would load libresolv; compile serves
 # `gsl viewer` on a local address and never needs DNS.
 go build -tags "omega_static netgo" -trimpath -ldflags "-s -w" -o "${OUT}/compile" ./cmd/compile
 CGO_ENABLED=0 go build -trimpath -ldflags "-s -w" -o "${OUT}/gsl" ./cmd/gsl
+# fix is what `gsl fix` runs; gsl finds it beside itself.
+CGO_ENABLED=0 go build -trimpath -ldflags "-s -w" -o "${OUT}/fix" ./cmd/fix
 
 echo "==> what compile loads"
 case "$(uname -s)" in
@@ -79,6 +81,7 @@ case "$(uname -s)" in
 esac
 "${OUT}/gsl" --version
 "${OUT}/compile" --version
+"${OUT}/fix" --version
 
 echo "==> the licences of everything they link"
 python3 "${SCRIPT_DIR}/third_party_licenses.py" "${OUT}/THIRD_PARTY_LICENSES.txt"

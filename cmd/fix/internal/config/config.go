@@ -21,6 +21,8 @@ const (
 	ModeFixerHelp
 	// ModeRun executes the active fixers on the specified target paths.
 	ModeRun
+	// ModeVersion prints the toolchain's version and exits.
+	ModeVersion
 )
 
 // Config holds parsed CLI flags, execution mode, and selected fixers for cmd/fix.
@@ -60,6 +62,8 @@ func ParseFlags(args []string) (*Config, error) {
 
 	var diff bool
 	fs.BoolVar(&diff, "diff", false, "with -fix, don't update the files, but print a unified diff")
+	var showVersion bool
+	fs.BoolVar(&showVersion, "version", false, "print the version and exit")
 
 	allFixers := fix.All()
 	fixerFlags := make(map[string]*bool, len(allFixers))
@@ -74,6 +78,9 @@ func ParseFlags(args []string) (*Config, error) {
 			return &Config{Mode: ModeHelp}, nil
 		}
 		return nil, err
+	}
+	if showVersion {
+		return &Config{Mode: ModeVersion}, nil
 	}
 
 	explicitlySet := make(map[string]bool)
