@@ -11,6 +11,7 @@ import (
 
 	"github.com/Gradient-Control-Laboratories/omega-core/cmd/fix/internal/config"
 	"github.com/Gradient-Control-Laboratories/omega-core/cmd/fix/internal/fix"
+	"github.com/Gradient-Control-Laboratories/omega-core/internal/version"
 )
 
 // ErrDiffFound is returned in -diff mode when one or more files have pending fixes.
@@ -44,6 +45,8 @@ Core flags:
   -diff
     	instead of applying each fix, print the patch as a unified diff;
     	exit with a non-zero status if the diff is not empty
+  -version
+    	print the version and exit
 `)
 	for _, f := range fix.All() {
 		fmt.Fprintf(w, "  -%s\n    \tenable %s fixer\n", f.Name, f.Name)
@@ -65,6 +68,10 @@ func Run(args []string, stdout io.Writer) error {
 
 	case config.ModeHelp:
 		PrintHelp(stdout)
+		return nil
+
+	case config.ModeVersion:
+		fmt.Fprintf(stdout, "fix %s\n", version.Version)
 		return nil
 
 	case config.ModeFixerHelp:

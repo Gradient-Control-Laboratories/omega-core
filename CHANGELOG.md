@@ -10,6 +10,13 @@ from `1.0.0` onward).
 
 ## [Unreleased]
 
+### Added
+
+- **`gsl fix` works from the wheel**: the omega-core wheel ships `fix` beside `gsl` and `compile`, so
+  `gsl fix` (and `python -m omega_core fix`) runs instead of reporting a missing tool binary;
+  `omega_core.executable("fix")` is its path. `fix` takes `-version` / `--version`, printing `fix <version>`
+  like the other programs.
+
 ## [0.2.0] - 2026-12-06
 
 ### Breaking

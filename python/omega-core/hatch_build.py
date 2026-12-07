@@ -1,8 +1,8 @@
-"""Put one platform's ``gsl`` and ``compile`` into the omega-core wheel, and tag the wheel for that platform.
+"""Put one platform's ``gsl``, ``compile`` and ``fix`` into the omega-core wheel, and tag the wheel for that platform.
 
 The programs are built first, by ``tool/build-wheel.sh`` (``compile`` with the ``omega_static`` tag, so it loads only
 the system's libraries); this hook only packages them. It reads them from ``OMEGA_CORE_BIN`` (default: the build
-script's ``target/static/bin``), refuses to build a wheel when either is missing or reports another version than the
+script's ``target/static/bin``), refuses to build a wheel when any is missing or reports another version than the
 package's, and copies them into ``omega_core/_bin`` with a ``manifest.json`` naming the version, the platform tag and
 the omega-core commit they were built from. The licence texts go to ``omega_core/licenses``: omega-core's, and
 ``THIRD_PARTY_LICENSES.txt``, which the build script writes beside the programs (``tool/third_party_licenses.py``)
@@ -33,7 +33,7 @@ from hatchling.builders.hooks.plugin.interface import BuildHookInterface
 
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parent.parent
-PROGRAMS = ("gsl", "compile")
+PROGRAMS = ("gsl", "compile", "fix")
 LICENSES = {
     "LICENSE": REPO / "LICENSE",
     "THIRD_PARTY_NOTICES.md": REPO / "THIRD_PARTY_NOTICES.md",
@@ -126,7 +126,7 @@ class CustomBuildHook(BuildHookInterface):
         build_data["force_include"].update(viewer_files())
         build_data["tag"] = f"py3-none-{tag}"
         build_data["pure_python"] = False
-        self.app.display_info(f"omega-core {self.metadata.version}: gsl and compile from {source}, tagged {tag}")
+        self.app.display_info(f"omega-core {self.metadata.version}: {', '.join(PROGRAMS)} from {source}, tagged {tag}")
 
     def finalize(self, version: str, build_data: dict, artifact_path: str) -> None:
         if self.target_name == "wheel":

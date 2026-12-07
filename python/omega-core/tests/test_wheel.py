@@ -28,7 +28,7 @@ def run(*args: str, cwd: Path | None = None) -> str:
     return done.stdout.strip()
 
 
-@pytest.mark.parametrize("name", ["gsl", "compile"])
+@pytest.mark.parametrize("name", ["gsl", "compile", "fix"])
 def test_each_program_is_there_and_reports_the_package_version(name: str) -> None:
     path = omega_core.executable(name)
     assert path.is_file()

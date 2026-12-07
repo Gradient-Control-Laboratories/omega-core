@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Write the licence texts of everything linked into the omega-core programs (gsl and compile).
+"""Write the licence texts of everything linked into the omega-core programs (gsl, compile and fix).
 
 THIRD_PARTY_NOTICES.md says what a binary distribution of omega's render library must carry: the MPL-2.0 terms,
 and the MIT, BSD and ISC notices of what it links. This collects them from the sources the programs were built
 from, never from a list kept by hand, so a dependency added or bumped is in the next wheel's file:
 
-- Go: the standard library (GOROOT's LICENSE) and every module ``go list -deps`` says the two programs link.
+- Go: the standard library (GOROOT's LICENSE) and every module ``go list -deps`` says the programs link.
 - Rust: the standard library, and every crate ``cargo metadata`` resolves as a normal (linked) dependency of
   ``render`` for this machine's target -- each crate's own LICENSE / COPYING / NOTICE files, a ``LICENSES/``
   folder's, and epaint's font licences (``fonts/*.txt``). Build and dev dependencies are not linked and are left out.
@@ -31,7 +31,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-PROGRAMS = ("./cmd/compile", "./cmd/gsl")
+PROGRAMS = ("./cmd/compile", "./cmd/gsl", "./cmd/fix")
 NATIVE = ("openvdb", "tbb", "imath", "blosc", "zlib")  # what render's build.rs bundles into render.a
 LICENSE_FILE = re.compile(r"^(LICEN[SC]E|COPYING|NOTICE|UNLICENSE|COPYRIGHT|third-party-programs)", re.IGNORECASE)
 CHOICES = ("Apache-2.0", "MIT", "MPL-2.0")  # in order of preference, for a crate that ships no licence file
@@ -69,8 +69,8 @@ class Texts:
 
     def write(self, out: Path) -> None:
         number = {digest: i + 1 for i, digest in enumerate(self.texts)}
-        lines = ["Third-party licences of the omega-core programs (gsl and compile)", "",
-                 "Everything below is linked into the two programs this wheel ships. Each component names the",
+        lines = ["Third-party licences of the omega-core programs (gsl, compile and fix)", "",
+                 "Everything below is linked into the programs this wheel ships. Each component names the",
                  "texts that are its terms; each text follows once, with the components it covers. Written by",
                  "omega-core's tool/third_party_licenses.py from the sources the programs were built from. The",
                  "MPL-2.0 components' source is omega-core's repository (third_party/fidget) and crates.io.", ""]

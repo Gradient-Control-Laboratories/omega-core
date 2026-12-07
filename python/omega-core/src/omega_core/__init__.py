@@ -31,14 +31,14 @@ from omega_core._eval import Camera, Document, EvalError, Session
 __all__ = ["Camera", "Document", "EvalError", "Session", "executable", "skill", "version"]
 
 _BIN = Path(__file__).resolve().parent / "_bin"
-_PROGRAMS = ("gsl", "compile")
+_PROGRAMS = ("gsl", "compile", "fix")
 
 
 def executable(name: str = "gsl") -> Path:
-    """The bundled program ``name`` (``gsl`` or ``compile``). ``FileNotFoundError`` for an install that has none (a
-    source checkout, or a wheel for another platform)."""
+    """The bundled program ``name`` (``gsl``, ``compile`` or ``fix``). ``FileNotFoundError`` for an install that has
+    none (a source checkout, or a wheel for another platform)."""
     if name not in _PROGRAMS:
-        raise ValueError(f"omega-core ships {' and '.join(_PROGRAMS)}, not {name!r}")
+        raise ValueError(f"omega-core ships {', '.join(_PROGRAMS[:-1])} and {_PROGRAMS[-1]}, not {name!r}")
     path = _BIN / (name + ".exe" if sys.platform == "win32" else name)
     if not path.is_file():
         raise FileNotFoundError(f"this install of the omega-core package has no {name} program at {path}: install a "

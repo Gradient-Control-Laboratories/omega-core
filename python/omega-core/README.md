@@ -272,9 +272,9 @@ the wheel was not built for. `omega_core.version()` is the release, such as `"0.
 
 ## Platforms
 
-Each wheel holds `gsl` and `compile` for one platform: macOS 11+ (arm64, x86_64) and Linux with glibc
-2.28+ (x86_64, aarch64). `compile` links omega's render library statically, so neither program loads
-anything but the system's libraries.
+Each wheel holds `gsl`, `compile` and `fix` (what `gsl fix` runs) for one platform: macOS 11+ (arm64,
+x86_64) and Linux with glibc 2.28+ (x86_64, aarch64). `compile` links omega's render library statically,
+so no program loads anything but the system's libraries.
 
 ## Building
 
