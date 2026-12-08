@@ -230,7 +230,7 @@ steps:
       - -ceu
       - ./tool/check.sh --shard eval-sub --skip-stdlib
 
-  # Wave 3 (eval-heavy solo so libboxtest + 8 boxsweep shards get full 8 vCPUs and 8 GB RAM)
+  # Wave 3 (eval-heavy solo with GOFLAGS=-p=2 so libboxtest + boxsweep run 2 packages at a time across 8 vCPUs / 8 GB RAM)
   - id: test-eval-heavy
     name: us-central1-docker.pkg.dev/gcl-test-475901/ci/omega-core-ci:1.26.4-aa94f709
     entrypoint: bash
@@ -241,6 +241,7 @@ steps:
     env:
       - GOMODCACHE=/ci-cache/go-mod
       - GOCACHE=/ci-cache/go-build
+      - GOFLAGS=-p=2
     args:
       - -ceu
       - ./tool/check.sh --shard eval-heavy --skip-stdlib

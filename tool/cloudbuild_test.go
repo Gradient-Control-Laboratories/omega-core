@@ -235,7 +235,7 @@ func TestCloudBuildConfig(t *testing.T) {
 		{shard: "eval-1", waitFor: []string{"lint", "build-native"}, wantEnv: "GOMAXPROCS=4"},
 		{shard: "eval-2", waitFor: []string{"test-eval-0", "test-eval-1"}, wantEnv: "GOMAXPROCS=4"},
 		{shard: "eval-sub", waitFor: []string{"test-eval-0", "test-eval-1"}, wantEnv: "GOMAXPROCS=4"},
-		{shard: "eval-heavy", waitFor: []string{"test-eval-2", "test-eval-sub"}, wantEnv: "GOCACHE=/ci-cache/go-build"},
+		{shard: "eval-heavy", waitFor: []string{"test-eval-2", "test-eval-sub"}, wantEnv: "GOFLAGS=-p=2"},
 		{shard: "other", waitFor: []string{"test-eval-heavy"}, wantEnv: "GOMAXPROCS=4"},
 		{shard: "other-gpu", waitFor: []string{"test-eval-heavy"}, wantEnv: "XDG_RUNTIME_DIR=/tmp"},
 		{shard: "other-swatch", waitFor: []string{"test-other"}, wantEnv: "GOMAXPROCS=4"},
