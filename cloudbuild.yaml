@@ -9,6 +9,7 @@ substitutions:
   _ARTIFACTS_BUCKET: gcl-test-475901-omega-core-ci-artifacts
   _CACHE_WRITE: "false"
   _PUBLISH_ARTIFACTS: "false"
+  _PR_NUMBER: ""
 
 steps:
   - id: cancel-previous
@@ -29,8 +30,8 @@ steps:
           echo "Warning: unable to query createTime for $BUILD_ID; skipping cancel-previous." >&2
           exit 0
         fi
-        if [ -n "$PR_NUMBER" ]; then
-          FILTER="status=(QUEUED,WORKING) AND id!=$BUILD_ID AND createTime<$${CREATE_TIME} AND substitutions.TRIGGER_NAME=$TRIGGER_NAME AND substitutions.PR_NUMBER=$PR_NUMBER"
+        if [ -n "${_PR_NUMBER}" ]; then
+          FILTER="status=(QUEUED,WORKING) AND id!=$BUILD_ID AND createTime<$${CREATE_TIME} AND substitutions.TRIGGER_NAME=$TRIGGER_NAME AND substitutions._PR_NUMBER=${_PR_NUMBER}"
         elif [ -n "$BRANCH_NAME" ]; then
           FILTER="status=(QUEUED,WORKING) AND id!=$BUILD_ID AND createTime<$${CREATE_TIME} AND substitutions.TRIGGER_NAME=$TRIGGER_NAME AND substitutions.BRANCH_NAME=$BRANCH_NAME"
         else

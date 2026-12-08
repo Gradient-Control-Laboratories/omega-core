@@ -176,6 +176,7 @@ func TestCloudBuildConfig(t *testing.T) {
 		"_ARTIFACTS_BUCKET":  "gcl-test-475901-omega-core-ci-artifacts",
 		"_CACHE_WRITE":       "false",
 		"_PUBLISH_ARTIFACTS": "false",
+		"_PR_NUMBER":         "",
 	}
 	for k, want := range wantSubs {
 		if got := cfg.Substitutions[k]; got != want {
@@ -199,8 +200,12 @@ func TestCloudBuildConfig(t *testing.T) {
 	if !slices.Equal(cancelStep.WaitFor, []string{"-"}) {
 		t.Errorf("cancel-previous waitFor = %v, want ['-']", cancelStep.WaitFor)
 	}
-	if joined := strings.Join(cancelStep.Args, " "); !strings.Contains(joined, "TAG_NAME") {
+	cancelArgs := strings.Join(cancelStep.Args, " ")
+	if !strings.Contains(cancelArgs, "TAG_NAME") {
 		t.Errorf("cancel-previous must skip cancellation when TAG_NAME is set")
+	}
+	if !strings.Contains(cancelArgs, "${_PR_NUMBER}") || strings.Contains(cancelArgs, "$PR_NUMBER") {
+		t.Errorf("cancel-previous must use ${_PR_NUMBER} (not invalid built-in $PR_NUMBER)")
 	}
 
 	// Verify 4-way split zstd caches in restore-cache and save-cache.
