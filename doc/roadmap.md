@@ -10,8 +10,8 @@ For the full, chronological record of shipped features, breaking changes, and fi
 - [Future GSL Language Specification](gsl_lang_spec_future.md) — target GSL v2 design
 - [GSL Compiler Notes](gsl_lang_spec_current.md) — how the compiler parses, types and lowers GSL
 - [Changelog](../CHANGELOG.md) — completed releases and unreleased changes on `main`
-- [Master Backlog Spec](../conductor/tracks/backlog_20261110/spec.md) — detailed engineering backlog
-  (`L1`–`L10`, `M1`–`M18`, `S1`–`S24`)
+- [Master Backlog](../conductor/backlog.md) — detailed engineering backlog
+  (`L1`–`L12`, `M1`–`M31`, `S1`–`S40`)
 
 ## Phased Language Evolution Lifecycle
 
@@ -92,7 +92,7 @@ Items bridging [gsl_lang_spec_current.md](gsl_lang_spec_current.md) to
 
 ### 2. Compiler, Evaluator, Backend, & Runtime Roadmap
 
-Items tracked in [backlog_20261110](../conductor/tracks/backlog_20261110/spec.md) and active
+Items tracked in [conductor/backlog.md](../conductor/backlog.md) and active
 Conductor tracks:
 
 - **Compilation Cancellation API (`L3`):** Plumb `context.Context` through `assembler`, `eval`,

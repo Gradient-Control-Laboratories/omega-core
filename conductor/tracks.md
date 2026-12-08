@@ -47,8 +47,8 @@
   *Link: [index.md](./tracks/align_non_go_layout_20261201/index.md)*
 
 ---
-- [ ] **Track: Backlog**
-  *Link: [index.md](./tracks/backlog_20261110/index.md)*
+- [ ] **Backlog** *(Living registry)*
+  *Link: [backlog.md](./backlog.md)*
 
 ---
 - [x] **Track: Remove Legacy Functional Operator Primitives**
