@@ -11,7 +11,7 @@ swept. GSL can now say that directly, and say it with an **exact** signed distan
 `gsl eval` pilots already reach for it: the bracket in [eval_fixes_20261115](../eval_fixes_20261115/spec.md)
 was an extruded `profileXY`.
 
-The backlog ([backlog_20261110](../backlog_20261110/spec.md)) holds no modeling work beyond one lattice
+The backlog ([conductor/backlog.md](../../backlog.md)) holds no modeling work beyond one lattice
 (`M12`). This track is the modeling thread: what a profile is, what it can become, and what each step
 guarantees about its distance.
 
