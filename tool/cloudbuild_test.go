@@ -225,22 +225,34 @@ func TestCloudBuildConfig(t *testing.T) {
 		}
 	}
 
-	// Verify all 8 parallel test shards wait on lint + build-native and pass --skip-stdlib.
-	testShards := []string{
-		"eval-0", "eval-1", "eval-2", "eval-sub", "eval-heavy",
-		"other-gpu", "other-swatch", "other",
+	// Verify all 8 test shards run in bounded waves with GOMAXPROCS=4 and pass --skip-stdlib.
+	testShards := []struct {
+		shard   string
+		waitFor []string
+	}{
+		{shard: "eval-0", waitFor: []string{"lint", "build-native"}},
+		{shard: "eval-1", waitFor: []string{"lint", "build-native"}},
+		{shard: "eval-2", waitFor: []string{"test-eval-0", "test-eval-1"}},
+		{shard: "eval-heavy", waitFor: []string{"test-eval-0", "test-eval-1"}},
+		{shard: "eval-sub", waitFor: []string{"test-eval-2", "test-eval-heavy"}},
+		{shard: "other-gpu", waitFor: []string{"test-eval-2", "test-eval-heavy"}},
+		{shard: "other-swatch", waitFor: []string{"test-eval-sub", "test-other-gpu"}},
+		{shard: "other", waitFor: []string{"test-eval-sub", "test-other-gpu"}},
 	}
-	for _, shard := range testShards {
-		stepID := "test-" + shard
+	for _, tc := range testShards {
+		stepID := "test-" + tc.shard
 		step, ok := stepsByID[stepID]
 		if !ok {
 			t.Fatalf("missing test shard step %q", stepID)
 		}
-		if !slices.Equal(step.WaitFor, []string{"lint", "build-native"}) {
-			t.Errorf("step %q waitFor = %v, want [lint build-native]", stepID, step.WaitFor)
+		if !slices.Equal(step.WaitFor, tc.waitFor) {
+			t.Errorf("step %q waitFor = %v, want %v", stepID, step.WaitFor, tc.waitFor)
+		}
+		if !slices.Contains(step.Env, "GOMAXPROCS=4") {
+			t.Errorf("step %q env %v missing GOMAXPROCS=4", stepID, step.Env)
 		}
 		joined := strings.Join(step.Args, " ")
-		wantCmd := "./tool/check.sh --shard " + shard + " --skip-stdlib"
+		wantCmd := "./tool/check.sh --shard " + tc.shard + " --skip-stdlib"
 		if !strings.Contains(joined, wantCmd) {
 			t.Errorf("step %q args do not invoke %q", stepID, wantCmd)
 		}
