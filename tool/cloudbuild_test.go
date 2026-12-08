@@ -137,7 +137,7 @@ func TestCIDockerfileToolchains(t *testing.T) {
 		t.Errorf("tool/ci/Dockerfile missing %q (must match internal/rust/wgpu-web/Cargo.lock)%s", wantWB, imageRebuildHint(goVersion, wbVersion, shortHash))
 	}
 
-	for _, pkg := range []string{"mesa-vulkan-drivers", "libvulkan1", "nodejs", "zstd", "cmake", "google-cloud-cli"} {
+	for _, pkg := range []string{"nodejs", "zstd", "cmake", "google-cloud-cli"} {
 		if !strings.Contains(content, pkg) {
 			t.Errorf("tool/ci/Dockerfile missing required package %q", pkg)
 		}

@@ -44,8 +44,9 @@ in a follow-up PR once PR, docs, `main`, and tag triggers are proven end-to-end.
   **toolchains only** (never compiled `omega-core` outputs):
   * `golang:1.26.4-bookworm` (includes `gcc`/CGO)
   * `build-essential`, `g++`, `cmake`, `pkg-config`, `git`, `curl`, `python3`, `zstd`,
-    `google-cloud-cli`, `mesa-vulkan-drivers`, `libvulkan1`, `nodejs` (for `other-gpu`
-    software-Vulkan `gpu-eval` and viewer shader `image_test.go` parity)
+    `google-cloud-cli`, `nodejs` (Node.js 22 LTS for `other-gpu` viewer shader `image_test.go`
+    checks; omits software Vulkan Lavapipe to match `ubuntu-latest`, where `gpu-eval` skips
+    cleanly without a hardware GPU instead of hitting 60s `wgpu` poll timeouts)
   * Pinned `protoc` `35.0` (`linux-x86_64`) verified by SHA-256
     (`a45cda0989c17dd950db55f6fbe1e5814c50fda08e87aa422980ac1f89dddbbc`)
   * Rust toolchain (`rustup` minimal profile + `wasm32-unknown-unknown` target)

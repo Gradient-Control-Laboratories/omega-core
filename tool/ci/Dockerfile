@@ -21,8 +21,6 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
       g++ \
       git \
       gnupg \
-      libvulkan1 \
-      mesa-vulkan-drivers \
       pkg-config \
       python3 \
       unzip \

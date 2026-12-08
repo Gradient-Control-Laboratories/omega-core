@@ -12,7 +12,7 @@ cutover from `.github/workflows/check.yml`.
 | :------------------------------- | :---------------------------------------------------------------------------- | :-------------------------------------------------------------------------------- |
 | **Cloud Build Pipeline**         | [cloudbuild.yaml](../cloudbuild.yaml)                                         | `E2_HIGHCPU_8` pipeline (`cancel-previous`, 4-way cache, 8 shards, GCS publish)   |
 | **Docs Cloud Build Pipeline**    | [cloudbuild-docs.yaml](../cloudbuild-docs.yaml)                               | Fast markdown relative-path check on `go-ci:1.26.4` for `*.md` PRs                |
-| **Pre-Baked CI Image**           | [tool/ci/Dockerfile](../tool/ci/Dockerfile)                                   | `omega-core-ci:1.26.4-99c4ffb5` (Go, Rust, WASM, CMake, `protoc`, Lavapipe, Node) |
+| **Pre-Baked CI Image**           | [tool/ci/Dockerfile](../tool/ci/Dockerfile)                                   | `omega-core-ci:1.26.4-aa94f709` (Go, Rust, WASM, CMake, `protoc`, Node.js 22 LTS) |
 | **Pipeline & Drift Test**        | [tool/cloudbuild_test.go](../tool/cloudbuild_test.go)                         | Enforces `go.mod`, `Cargo.lock` `wasm-bindgen`, and Dockerfile hash parity        |
 | **Markdown Path Checker**        | [tool/mdpath/main.go](../tool/mdpath/main.go)                                 | Enforces relative paths in `*.md` files (`./tool/check.sh --shard docs`)          |
 | **Unified Quality Gate**         | [tool/check.sh](../tool/check.sh)                                             | Local and CI entrypoint (`--shard all|lint|docs|eval-*|other-*`, `--skip-stdlib`) |
