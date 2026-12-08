@@ -13,7 +13,7 @@ substitutions:
 
 steps:
   - id: cancel-previous
-    name: us-central1-docker.pkg.dev/gcl-test-475901/ci/omega-core-ci:1.26.4-71df0d66
+    name: us-central1-docker.pkg.dev/gcl-test-475901/ci/omega-core-ci:1.26.4-99c4ffb5
     entrypoint: bash
     waitFor: ["-"]
     args:
@@ -48,7 +48,7 @@ steps:
         done
 
   - id: restore-cache
-    name: us-central1-docker.pkg.dev/gcl-test-475901/ci/omega-core-ci:1.26.4-71df0d66
+    name: us-central1-docker.pkg.dev/gcl-test-475901/ci/omega-core-ci:1.26.4-99c4ffb5
     entrypoint: bash
     waitFor: ["-"]
     volumes:
@@ -135,7 +135,7 @@ steps:
         fi
 
   - id: lint
-    name: us-central1-docker.pkg.dev/gcl-test-475901/ci/omega-core-ci:1.26.4-71df0d66
+    name: us-central1-docker.pkg.dev/gcl-test-475901/ci/omega-core-ci:1.26.4-99c4ffb5
     entrypoint: bash
     waitFor: ["restore-cache"]
     volumes:
@@ -149,7 +149,7 @@ steps:
       - ./tool/check.sh --shard lint
 
   - id: build-native
-    name: us-central1-docker.pkg.dev/gcl-test-475901/ci/omega-core-ci:1.26.4-71df0d66
+    name: us-central1-docker.pkg.dev/gcl-test-475901/ci/omega-core-ci:1.26.4-99c4ffb5
     entrypoint: bash
     waitFor: ["restore-cache"]
     volumes:
@@ -170,7 +170,7 @@ steps:
 
   # Wave 1 (2 shards x GOMAXPROCS=4 = 8 vCPU, staying within E2_HIGHCPU_8's 8 GB RAM)
   - id: test-eval-0
-    name: us-central1-docker.pkg.dev/gcl-test-475901/ci/omega-core-ci:1.26.4-71df0d66
+    name: us-central1-docker.pkg.dev/gcl-test-475901/ci/omega-core-ci:1.26.4-99c4ffb5
     entrypoint: bash
     waitFor: ["lint", "build-native"]
     volumes:
@@ -185,7 +185,7 @@ steps:
       - ./tool/check.sh --shard eval-0 --skip-stdlib
 
   - id: test-eval-1
-    name: us-central1-docker.pkg.dev/gcl-test-475901/ci/omega-core-ci:1.26.4-71df0d66
+    name: us-central1-docker.pkg.dev/gcl-test-475901/ci/omega-core-ci:1.26.4-99c4ffb5
     entrypoint: bash
     waitFor: ["lint", "build-native"]
     volumes:
@@ -201,7 +201,7 @@ steps:
 
   # Wave 2
   - id: test-eval-2
-    name: us-central1-docker.pkg.dev/gcl-test-475901/ci/omega-core-ci:1.26.4-71df0d66
+    name: us-central1-docker.pkg.dev/gcl-test-475901/ci/omega-core-ci:1.26.4-99c4ffb5
     entrypoint: bash
     waitFor: ["test-eval-0", "test-eval-1"]
     volumes:
@@ -216,7 +216,7 @@ steps:
       - ./tool/check.sh --shard eval-2 --skip-stdlib
 
   - id: test-eval-heavy
-    name: us-central1-docker.pkg.dev/gcl-test-475901/ci/omega-core-ci:1.26.4-71df0d66
+    name: us-central1-docker.pkg.dev/gcl-test-475901/ci/omega-core-ci:1.26.4-99c4ffb5
     entrypoint: bash
     waitFor: ["test-eval-0", "test-eval-1"]
     volumes:
@@ -230,9 +230,9 @@ steps:
       - -ceu
       - ./tool/check.sh --shard eval-heavy --skip-stdlib
 
-  # Wave 3
+  # Wave 3 (eval-sub alongside other -> other-swatch; max 2 concurrent shards)
   - id: test-eval-sub
-    name: us-central1-docker.pkg.dev/gcl-test-475901/ci/omega-core-ci:1.26.4-71df0d66
+    name: us-central1-docker.pkg.dev/gcl-test-475901/ci/omega-core-ci:1.26.4-99c4ffb5
     entrypoint: bash
     waitFor: ["test-eval-2", "test-eval-heavy"]
     volumes:
@@ -246,8 +246,8 @@ steps:
       - -ceu
       - ./tool/check.sh --shard eval-sub --skip-stdlib
 
-  - id: test-other-gpu
-    name: us-central1-docker.pkg.dev/gcl-test-475901/ci/omega-core-ci:1.26.4-71df0d66
+  - id: test-other
+    name: us-central1-docker.pkg.dev/gcl-test-475901/ci/omega-core-ci:1.26.4-99c4ffb5
     entrypoint: bash
     waitFor: ["test-eval-2", "test-eval-heavy"]
     volumes:
@@ -259,13 +259,12 @@ steps:
       - GOMAXPROCS=4
     args:
       - -ceu
-      - ./tool/check.sh --shard other-gpu --skip-stdlib
+      - ./tool/check.sh --shard other --skip-stdlib
 
-  # Wave 4
   - id: test-other-swatch
-    name: us-central1-docker.pkg.dev/gcl-test-475901/ci/omega-core-ci:1.26.4-71df0d66
+    name: us-central1-docker.pkg.dev/gcl-test-475901/ci/omega-core-ci:1.26.4-99c4ffb5
     entrypoint: bash
-    waitFor: ["test-eval-sub", "test-other-gpu"]
+    waitFor: ["test-other"]
     volumes:
       - name: ci-cache
         path: /ci-cache
@@ -277,23 +276,24 @@ steps:
       - -ceu
       - ./tool/check.sh --shard other-swatch --skip-stdlib
 
-  - id: test-other
-    name: us-central1-docker.pkg.dev/gcl-test-475901/ci/omega-core-ci:1.26.4-71df0d66
+  # Wave 4 (other-gpu solo so Lavapipe software Vulkan gets all 8 vCPUs and avoids 60s wgpu poll timeouts)
+  - id: test-other-gpu
+    name: us-central1-docker.pkg.dev/gcl-test-475901/ci/omega-core-ci:1.26.4-99c4ffb5
     entrypoint: bash
-    waitFor: ["test-eval-sub", "test-other-gpu"]
+    waitFor: ["test-eval-sub", "test-other-swatch"]
     volumes:
       - name: ci-cache
         path: /ci-cache
     env:
       - GOMODCACHE=/ci-cache/go-mod
       - GOCACHE=/ci-cache/go-build
-      - GOMAXPROCS=4
+      - XDG_RUNTIME_DIR=/tmp
     args:
       - -ceu
-      - ./tool/check.sh --shard other --skip-stdlib
+      - ./tool/check.sh --shard other-gpu --skip-stdlib
 
   - id: save-cache
-    name: us-central1-docker.pkg.dev/gcl-test-475901/ci/omega-core-ci:1.26.4-71df0d66
+    name: us-central1-docker.pkg.dev/gcl-test-475901/ci/omega-core-ci:1.26.4-99c4ffb5
     entrypoint: bash
     waitFor:
       - test-eval-0
@@ -387,7 +387,7 @@ steps:
         rm -f /tmp/rust-target.tar.zst
 
   - id: publish-artifacts
-    name: us-central1-docker.pkg.dev/gcl-test-475901/ci/omega-core-ci:1.26.4-71df0d66
+    name: us-central1-docker.pkg.dev/gcl-test-475901/ci/omega-core-ci:1.26.4-99c4ffb5
     entrypoint: bash
     waitFor:
       - test-eval-0

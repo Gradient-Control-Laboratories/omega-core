@@ -225,19 +225,20 @@ func TestCloudBuildConfig(t *testing.T) {
 		}
 	}
 
-	// Verify all 8 test shards run in bounded waves with GOMAXPROCS=4 and pass --skip-stdlib.
+	// Verify all 8 test shards run in bounded waves and pass --skip-stdlib.
 	testShards := []struct {
 		shard   string
 		waitFor []string
+		wantEnv string
 	}{
-		{shard: "eval-0", waitFor: []string{"lint", "build-native"}},
-		{shard: "eval-1", waitFor: []string{"lint", "build-native"}},
-		{shard: "eval-2", waitFor: []string{"test-eval-0", "test-eval-1"}},
-		{shard: "eval-heavy", waitFor: []string{"test-eval-0", "test-eval-1"}},
-		{shard: "eval-sub", waitFor: []string{"test-eval-2", "test-eval-heavy"}},
-		{shard: "other-gpu", waitFor: []string{"test-eval-2", "test-eval-heavy"}},
-		{shard: "other-swatch", waitFor: []string{"test-eval-sub", "test-other-gpu"}},
-		{shard: "other", waitFor: []string{"test-eval-sub", "test-other-gpu"}},
+		{shard: "eval-0", waitFor: []string{"lint", "build-native"}, wantEnv: "GOMAXPROCS=4"},
+		{shard: "eval-1", waitFor: []string{"lint", "build-native"}, wantEnv: "GOMAXPROCS=4"},
+		{shard: "eval-2", waitFor: []string{"test-eval-0", "test-eval-1"}, wantEnv: "GOMAXPROCS=4"},
+		{shard: "eval-heavy", waitFor: []string{"test-eval-0", "test-eval-1"}, wantEnv: "GOMAXPROCS=4"},
+		{shard: "eval-sub", waitFor: []string{"test-eval-2", "test-eval-heavy"}, wantEnv: "GOMAXPROCS=4"},
+		{shard: "other", waitFor: []string{"test-eval-2", "test-eval-heavy"}, wantEnv: "GOMAXPROCS=4"},
+		{shard: "other-swatch", waitFor: []string{"test-other"}, wantEnv: "GOMAXPROCS=4"},
+		{shard: "other-gpu", waitFor: []string{"test-eval-sub", "test-other-swatch"}, wantEnv: "XDG_RUNTIME_DIR=/tmp"},
 	}
 	for _, tc := range testShards {
 		stepID := "test-" + tc.shard
@@ -248,8 +249,8 @@ func TestCloudBuildConfig(t *testing.T) {
 		if !slices.Equal(step.WaitFor, tc.waitFor) {
 			t.Errorf("step %q waitFor = %v, want %v", stepID, step.WaitFor, tc.waitFor)
 		}
-		if !slices.Contains(step.Env, "GOMAXPROCS=4") {
-			t.Errorf("step %q env %v missing GOMAXPROCS=4", stepID, step.Env)
+		if !slices.Contains(step.Env, tc.wantEnv) {
+			t.Errorf("step %q env %v missing %q", stepID, step.Env, tc.wantEnv)
 		}
 		joined := strings.Join(step.Args, " ")
 		wantCmd := "./tool/check.sh --shard " + tc.shard + " --skip-stdlib"

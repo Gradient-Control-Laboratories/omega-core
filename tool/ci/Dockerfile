@@ -23,7 +23,6 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
       gnupg \
       libvulkan1 \
       mesa-vulkan-drivers \
-      nodejs \
       pkg-config \
       python3 \
       unzip \
@@ -32,8 +31,12 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
       | gpg --dearmor -o /usr/share/keyrings/cloud.google.gpg \
     && echo "deb [signed-by=/usr/share/keyrings/cloud.google.gpg] https://packages.cloud.google.com/apt cloud-sdk main" \
       > /etc/apt/sources.list.d/google-cloud-sdk.list \
+    && curl -fsSL https://deb.nodesource.com/gpgkey/nodesource-repo.gpg.key \
+      | gpg --dearmor -o /usr/share/keyrings/nodesource.gpg \
+    && echo "deb [signed-by=/usr/share/keyrings/nodesource.gpg] https://deb.nodesource.com/node_22.x nodistro main" \
+      > /etc/apt/sources.list.d/nodesource.list \
     && apt-get update \
-    && apt-get install -y --no-install-recommends google-cloud-cli \
+    && apt-get install -y --no-install-recommends google-cloud-cli nodejs \
     && rm -rf /var/lib/apt/lists/*
 
 RUN curl -fsSL -o /tmp/protoc.zip \
