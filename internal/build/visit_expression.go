@@ -312,6 +312,7 @@ func (b *Builder) visitMap(op *program.Operand, expr *program.Expression) (Expre
 		name = ref.Name
 	}
 	var elements []Expression
+	scalar := false
 	if len(expr.Operands) > 2 {
 		for _, arg := range expr.Operands[1:] {
 			el, err := program.VisitOperand(arg, b)
@@ -322,7 +323,7 @@ func (b *Builder) visitMap(op *program.Operand, expr *program.Expression) (Expre
 		}
 	} else {
 		var err error
-		elements, err = b.multiValue(expr.Operands[1])
+		elements, scalar, err = b.multiValue(expr.Operands[1])
 		if err != nil {
 			return nil, err
 		}
@@ -353,6 +354,14 @@ func (b *Builder) visitMap(op *program.Operand, expr *program.Expression) (Expre
 			return nil, err
 		}
 		results[i] = callExpr
+	}
+	// map over one number gives one number, as the type analysis has it
+	// (types.inferOperandType) and lower.lowerMap writes it. A collect of one
+	// here was a one-element array on the GPU, where arithmetic on it does not
+	// type: a function whose operators lowering routed through the vector
+	// library for its vector callers handed its scalar callers that array.
+	if scalar {
+		return results[0], nil
 	}
 
 	ops := make([]*program.Operand, len(results))
@@ -403,7 +412,7 @@ func (b *Builder) visitReduce(op *program.Operand, expr *program.Expression) (Ex
 
 	var elements []Expression
 	for _, c := range collOps {
-		els, err := b.multiValue(c)
+		els, _, err := b.multiValue(c)
 		if err != nil {
 			return nil, err
 		}
@@ -543,17 +552,20 @@ func (b *Builder) buildFunctionCallExpr(op *program.Operand, fnDecl *program.FnT
 	return b.delegate.BuildFuncCall(op, fnCall, fnInfo, args)
 }
 
-func (b *Builder) multiValue(op *program.Operand) ([]Expression, error) {
+// multiValue builds op and returns its elements. scalar reports that op, as
+// built here, is one number rather than a collection: its only element is
+// itself.
+func (b *Builder) multiValue(op *program.Operand) (elements []Expression, scalar bool, err error) {
 	if op == nil {
-		return nil, nil
+		return nil, false, nil
 	}
 	expr, err := program.VisitOperand(op, b)
 	if err != nil {
-		return nil, err
+		return nil, false, err
 	}
 
 	if col, ok := expr.(CollectExpression); ok && len(col.Elements()) > 0 {
-		return col.Elements(), nil
+		return col.Elements(), false, nil
 	}
 
 	typ := expr.Type()
@@ -572,25 +584,25 @@ func (b *Builder) multiValue(op *program.Operand) ([]Expression, error) {
 				val := constValues[min(i, len(constValues)-1)]
 				element, err := b.delegate.BuildValue(op, val)
 				if err != nil {
-					return nil, err
+					return nil, false, err
 				}
 				elements[i] = element
 			}
-			return elements, nil
+			return elements, false, nil
 		}
 
 		elements := make([]Expression, vecLen)
 		for i := range elements {
 			element, err := b.delegate.BuildIndexAccess(op, op.GetExpression(), op, op, expr, i)
 			if err != nil {
-				return nil, err
+				return nil, false, err
 			}
 			elements[i] = element
 		}
-		return elements, nil
+		return elements, false, nil
 	}
 
-	return []Expression{expr}, nil
+	return []Expression{expr}, true, nil
 }
 
 func (b *Builder) isFnOperand(op *program.Operand) bool {
