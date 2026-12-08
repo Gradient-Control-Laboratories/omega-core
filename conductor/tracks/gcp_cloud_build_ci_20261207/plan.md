@@ -119,34 +119,34 @@ phases:
 
 ## Phase 3: GCP Infrastructure as Code (`tool/terraform/ci/`)
 
-- [ ] Task: Scaffold Terraform configuration under `tool/terraform/ci/`
-  - [ ] Create `tool/terraform/ci/variables.tf` with defaults `project_id = "gcl-test-475901"`,
+- [x] Task: Scaffold Terraform configuration under `tool/terraform/ci/`
+  - [x] Create `tool/terraform/ci/variables.tf` with defaults `project_id = "gcl-test-475901"`,
     `region = "us-central1"`, `sa_account_id = "omega-core-ci-runner"`,
     `cache_bucket_name = "gcl-test-475901-omega-core-ci-cache"`,
     `artifacts_bucket_name = "gcl-test-475901-omega-core-ci-artifacts"`,
     `artifact_viewer_members = []`, and required `github_connection_name`
-  - [ ] Create `tool/terraform/ci/main.tf` with `gcs` backend
+  - [x] Create `tool/terraform/ci/main.tf` with `gcs` backend
     (`bucket = "gcl-test-475901-ci-terraform-state"`, `prefix = "omega-core/ci"`)
-  - [ ] Reference existing `us-central1` 2nd-gen GitHub connection and `us-central1/ci` Artifact
+  - [x] Reference existing `us-central1` 2nd-gen GitHub connection and `us-central1/ci` Artifact
     Registry repository via `data` sources (do not recreate them)
-  - [ ] Provision `omega-core-ci-runner` SA, custom project role `omega_core_ci_canceller`
+  - [x] Provision `omega-core-ci-runner` SA, custom project role `omega_core_ci_canceller`
     (`cloudbuild.builds.get`, `cloudbuild.builds.list`, `cloudbuild.builds.update`), project-level
     `roles/logging.logWriter`, repo-scoped `roles/artifactregistry.reader` on `ci`, and
     bucket-scoped `roles/storage.objectAdmin` on both CI buckets
-  - [ ] Provision `gcl-test-475901-omega-core-ci-cache` (30-day deletion lifecycle) and
+  - [x] Provision `gcl-test-475901-omega-core-ci-cache` (30-day deletion lifecycle) and
     `gcl-test-475901-omega-core-ci-artifacts` (`matches_prefix = ["omega-core/sha/"]` 180-day
     deletion lifecycle, indefinite `omega-core/tag/` retention, plus `for_each` bucket-level
     `roles/storage.objectViewer` for `var.artifact_viewer_members`)
-  - [ ] Provision `google_cloudbuildv2_repository.omega_core` and 4 triggers:
+  - [x] Provision `google_cloudbuildv2_repository.omega_core` and 4 triggers:
     `omega-core-pr-check`, `omega-core-main-check`, `omega-core-tag-publish`, and
     `omega-core-docs-check`
-  - [ ] Create `tool/terraform/ci/outputs.tf` and `tool/terraform/ci/terraform.tfvars.example`
-- [ ] Task: Update `.gitignore` and validate Terraform configuration
-  - [ ] Confirm `terraform version` is available locally
-  - [ ] Add `.terraform/`, `*.tfstate*`, and `terraform.tfvars` to root `.gitignore`
-  - [ ] Run `terraform fmt -check -recursive tool/terraform/ci`
-  - [ ] Run `terraform init -backend=false` and `terraform validate` in `tool/terraform/ci`
-- [ ] Task: Phase Verification & Checkpoint (Refer to `workflow.md`)
+  - [x] Create `tool/terraform/ci/outputs.tf` and `tool/terraform/ci/terraform.tfvars.example`
+- [x] Task: Update `.gitignore` and validate Terraform configuration
+  - [x] Confirm `terraform version` is available locally
+  - [x] Add `.terraform/`, `*.tfstate*`, and `terraform.tfvars` to root `.gitignore`
+  - [x] Run `terraform fmt -check -recursive tool/terraform/ci`
+  - [x] Run `terraform init -backend=false` and `terraform validate` in `tool/terraform/ci`
+- [x] Task: Phase Verification & Checkpoint (Refer to `workflow.md`)
 
 ---
 
