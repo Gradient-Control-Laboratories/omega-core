@@ -32,15 +32,17 @@ and compiler/library backlog items have been completed.
 Recurring sources audited to populate this backlog. Re-run incremental sweeps from the recorded
 `Last Pulled` date and cursor to capture new items without duplicating earlier entries.
 
-| Source                            | Scope / Query                                         | Last Pulled | Cursor / Notes                         |
-| :-------------------------------- | :---------------------------------------------------- | :---------- | :------------------------------------- |
-| `omega-core` GitHub Issues        | Open issues                                           | 2026-12-08  | Through `#244`                         |
-| `omega-core` GitHub PRs           | PR comments, reviews, and follow-up sections          | 2026-12-08  | Through PR `#243`                      |
-| `omega-core` Code `TODO`/`FIXME`  | Repo-wide `git grep` (excluding generated/testdata)   | 2026-12-08  | All 15 active `TODO`s tracked          |
-| `omega` GitHub Issues             | Open `omega-core`/GSL-related issues                  | 2026-12-08  | Audited 17 open issues                 |
-| `omega` GitHub PRs                | PR comments, reviews, and follow-ups (`>=2026-06-08`) | 2026-12-08  | 393 PRs (`2026-06-08` to `2026-12-08`) |
-| `omega` Conductor Tracks          | `omega/conductor/tracks.md` open GSL tracks           | 2026-12-08  | All GSL tracks mirrored                |
-| `omega-release` GitHub Issues/PRs | Open issues, PR comments, reviews, and code `TODO`s   | 2026-12-08  | 0 open issues; through PR `#24`        |
+| Source                           | Scope / Query                                         | Last Pulled | Cursor / Notes                         |
+| :------------------------------- | :---------------------------------------------------- | :---------- | :------------------------------------- |
+| `omega-core` GitHub Issues       | Open issues                                           | 2026-12-08  | Through `#244`                         |
+| `omega-core` GitHub PRs          | PR comments, reviews, and follow-up sections          | 2026-12-08  | Through PR `#243`                      |
+| `omega-core` Code `TODO`/`FIXME` | Repo-wide `git grep` (excluding generated/testdata)   | 2026-12-08  | All 15 active `TODO`s tracked          |
+| `omega` GitHub Issues            | Open `omega-core`/GSL-related issues                  | 2026-12-08  | Audited 17 open issues                 |
+| `omega` GitHub PRs               | PR comments, reviews, and follow-ups (`>=2026-06-08`) | 2026-12-08  | 393 PRs (`2026-06-08` to `2026-12-08`) |
+| `omega` Conductor Tracks         | `omega/conductor/tracks.md` open GSL tracks           | 2026-12-08  | All GSL tracks mirrored                |
+| `omega-release` GitHub Issues    | Open `omega-core`/GSL-related issues                  | 2026-12-08  | 0 open issues                          |
+| `omega-release` GitHub PRs       | PR comments, reviews, and follow-up sections          | 2026-12-08  | Through PR `#24`                       |
+| `omega-release` Conductor Tracks | `omega-release/conductor/tracks.md` open tracks       | 2026-12-08  | Audited 2 tracks (no core items)       |
 
 ## 3. Core Engineering Principles
 
