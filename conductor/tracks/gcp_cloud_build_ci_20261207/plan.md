@@ -66,8 +66,8 @@ phases:
 
 ## Phase 2: Pre-Baked CI Image (`tool/ci/Dockerfile`), `cloudbuild.yaml`, & Drift Tests
 
-- [ ] Task: Write failing Go pipeline & toolchain drift test (`tool/cloudbuild_test.go`) (Red Phase)
-  - [ ] Add `tool/cloudbuild_test.go` (using existing `gopkg.in/yaml.v3`) asserting:
+- [x] Task: Write failing Go pipeline & toolchain drift test (`tool/cloudbuild_test.go`) (Red Phase)
+  - [x] Add `tool/cloudbuild_test.go` (using existing `gopkg.in/yaml.v3`) asserting:
     - `cloudbuild.yaml` and `cloudbuild-docs.yaml` parse cleanly, use `CLOUD_LOGGING_ONLY`, and
       set safe defaults (`_CACHE_WRITE: "false"`, `_PUBLISH_ARTIFACTS: "false"`)
     - `cloudbuild.yaml` sets `machineType: E2_HIGHCPU_32`, includes `cancel-previous` with
@@ -82,38 +82,38 @@ phases:
       `us-central1-docker.pkg.dev/gcl-test-475901/ci/omega-core-ci:<go-ver>-<8-char-dockerfile-sha256>`
       and `cloudbuild-docs.yaml` pins `go-ci:<go-ver>`, printing a copy-pasteable rebuild
       command on mismatch
-  - [ ] Run `go test ./tool/...` and confirm the test fails before `tool/ci/Dockerfile` and
+  - [x] Run `go test ./tool/...` and confirm the test fails before `tool/ci/Dockerfile` and
     `cloudbuild*.yaml` exist
-- [ ] Task: Author `tool/ci/Dockerfile` (toolchains only)
-  - [ ] Base on `golang:1.26.4-bookworm` and install `build-essential`, `g++`, `cmake`,
+- [x] Task: Author `tool/ci/Dockerfile` (toolchains only)
+  - [x] Base on `golang:1.26.4-bookworm` and install `build-essential`, `g++`, `cmake`,
     `pkg-config`, `git`, `curl`, `python3`, `zstd`, `google-cloud-cli`, `mesa-vulkan-drivers`,
     `libvulkan1`, and `nodejs`
-  - [ ] Install pinned `protoc 35.0` (`linux-x86_64`) with SHA-256 verification
-  - [ ] Install Rust minimal profile + `wasm32-unknown-unknown` target + `wasm-bindgen-cli`
+  - [x] Install pinned `protoc 35.0` (`linux-x86_64`) with SHA-256 verification
+  - [x] Install Rust minimal profile + `wasm32-unknown-unknown` target + `wasm-bindgen-cli`
     pinned to `ARG WASM_BINDGEN_VERSION=0.2.129`
-- [ ] Task: Author root `cloudbuild.yaml` and `cloudbuild-docs.yaml` (Green Phase)
-  - [ ] Configure `cloudbuild.yaml` (`machineType: E2_HIGHCPU_32`, `CLOUD_LOGGING_ONLY`,
+- [x] Task: Author root `cloudbuild.yaml` and `cloudbuild-docs.yaml` (Green Phase)
+  - [x] Configure `cloudbuild.yaml` (`machineType: E2_HIGHCPU_32`, `CLOUD_LOGGING_ONLY`,
     `timeout: 2400s`, safe default substitutions, named volume `/ci-cache`)
-  - [ ] Implement `cancel-previous` (`waitFor: ['-']`, skips manual submits and `v*` tags,
+  - [x] Implement `cancel-previous` (`waitFor: ['-']`, skips manual submits and `v*` tags,
     cancels older `QUEUED`/`WORKING` builds for the same trigger + PR/branch, warn-and-continue)
-  - [ ] Implement `restore-cache` (`waitFor: ['-']`, `[ -d .git ]` guarded hashes, 4-way split
+  - [x] Implement `restore-cache` (`waitFor: ['-']`, `[ -d .git ]` guarded hashes, 4-way split
     `zstd` restore into `/ci-cache/{go-mod,go-build,cargo-home}` and `/workspace/target`)
-  - [ ] Implement parallel `lint` and `build-native` (`[ -d .git ]` submodule init,
+  - [x] Implement parallel `lint` and `build-native` (`[ -d .git ]` submodule init,
     `./tool/build-fidget.sh --no-prompt --wasm-out /workspace/.wasm-out`, and
     `./tool/build-stdlib.sh`)
-  - [ ] Implement 8 parallel Go test shard steps (`eval-0`, `eval-1`, `eval-2`, `eval-sub`,
+  - [x] Implement 8 parallel Go test shard steps (`eval-0`, `eval-1`, `eval-2`, `eval-sub`,
     `eval-heavy`, `other-gpu`, `other-swatch`, `other`) waiting on `['lint', 'build-native']` and
     passing `--skip-stdlib`
-  - [ ] Implement parallel `save-cache` (gated by `_CACHE_WRITE == "true"`, warn-and-continue,
+  - [x] Implement parallel `save-cache` (gated by `_CACHE_WRITE == "true"`, warn-and-continue,
     skipping unchanged `go-mod` and `cargo-home`) and `publish-artifacts` (gated by
     `_PUBLISH_ARTIFACTS == "true"`, fail-fast, uploading `.tar.zst` + `.sha256` for Linux `.so`
     and browser WASM under `omega-core/sha/<12-char-sha>/` and `omega-core/tag/<TAG_NAME>/`)
-  - [ ] Author root `cloudbuild-docs.yaml` (`go-ci:1.26.4`, `CLOUD_LOGGING_ONLY`, `timeout: 300s`,
+  - [x] Author root `cloudbuild-docs.yaml` (`go-ci:1.26.4`, `CLOUD_LOGGING_ONLY`, `timeout: 300s`,
     running `./tool/check.sh --shard docs`)
-- [ ] Task: Verify `tool/cloudbuild_test.go` and local quality checks
-  - [ ] Run `go test -v ./tool/...` and confirm all drift tests pass
-  - [ ] Run `./tool/check.sh --shard lint` and `./tool/check.sh --shard docs`
-- [ ] Task: Phase Verification & Checkpoint (Refer to `workflow.md`)
+- [x] Task: Verify `tool/cloudbuild_test.go` and local quality checks
+  - [x] Run `go test -v ./tool/...` and confirm all drift tests pass
+  - [x] Run `./tool/check.sh --shard lint` and `./tool/check.sh --shard docs`
+- [x] Task: Phase Verification & Checkpoint (Refer to `workflow.md`)
 
 ---
 

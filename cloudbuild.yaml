@@ -1,0 +1,440 @@
+timeout: 2400s
+
+options:
+  logging: CLOUD_LOGGING_ONLY
+  machineType: E2_HIGHCPU_32
+
+substitutions:
+  _CACHE_BUCKET: gcl-test-475901-omega-core-ci-cache
+  _ARTIFACTS_BUCKET: gcl-test-475901-omega-core-ci-artifacts
+  _CACHE_WRITE: "false"
+  _PUBLISH_ARTIFACTS: "false"
+
+steps:
+  - id: cancel-previous
+    name: us-central1-docker.pkg.dev/gcl-test-475901/ci/omega-core-ci:1.26.4-71df0d66
+    entrypoint: bash
+    waitFor: ["-"]
+    args:
+      - -ceu
+      - |
+        if [ -z "$TRIGGER_NAME" ] || [ -n "$TAG_NAME" ]; then
+          echo "Skipping cancel-previous (TRIGGER_NAME='$TRIGGER_NAME', TAG_NAME='$TAG_NAME')."
+          exit 0
+        fi
+        CREATE_TIME=$$(gcloud builds describe "$BUILD_ID" \
+          --region="$LOCATION" --project="$PROJECT_ID" \
+          --format="value(createTime)" 2>/dev/null || true)
+        if [ -z "$${CREATE_TIME}" ]; then
+          echo "Warning: unable to query createTime for $BUILD_ID; skipping cancel-previous." >&2
+          exit 0
+        fi
+        if [ -n "$PR_NUMBER" ]; then
+          FILTER="status=(QUEUED,WORKING) AND id!=$BUILD_ID AND createTime<$${CREATE_TIME} AND substitutions.TRIGGER_NAME=$TRIGGER_NAME AND substitutions.PR_NUMBER=$PR_NUMBER"
+        elif [ -n "$BRANCH_NAME" ]; then
+          FILTER="status=(QUEUED,WORKING) AND id!=$BUILD_ID AND createTime<$${CREATE_TIME} AND substitutions.TRIGGER_NAME=$TRIGGER_NAME AND substitutions.BRANCH_NAME=$BRANCH_NAME"
+        else
+          exit 0
+        fi
+        OLD_BUILDS=$$(gcloud builds list \
+          --region="$LOCATION" --project="$PROJECT_ID" \
+          --filter="$${FILTER}" \
+          --format="value(id)" 2>/dev/null || true)
+        for OLD_ID in $${OLD_BUILDS}; do
+          echo "Cancelling superseded build $${OLD_ID}..."
+          gcloud builds cancel "$${OLD_ID}" --region="$LOCATION" --project="$PROJECT_ID" || \
+            echo "Warning: failed to cancel $${OLD_ID}; continuing." >&2
+        done
+
+  - id: restore-cache
+    name: us-central1-docker.pkg.dev/gcl-test-475901/ci/omega-core-ci:1.26.4-71df0d66
+    entrypoint: bash
+    waitFor: ["-"]
+    volumes:
+      - name: ci-cache
+        path: /ci-cache
+    args:
+      - -ceu
+      - |
+        mkdir -p /ci-cache/go-mod /ci-cache/go-build /ci-cache/cargo-home /workspace/target
+        GO_HASH=$$(sha256sum go.sum | awk '{print $$1}')
+        CARGO_HASH=$$(find . -name Cargo.lock -not -path './target/*' -not -path './third_party/*' | sort | xargs sha256sum | sha256sum | awk '{print $$1}')
+        if [ -d .git ]; then
+          SUBMOD_HASH=$$(git ls-tree -r HEAD | awk '$$2 == "commit"' | sha256sum | awk '{print $$1}')
+        else
+          SUBMOD_HASH=$$(sha256sum .gitmodules | awk '{print $$1}')
+        fi
+        RUST_HASH=$$(printf '%s-%s' "$${CARGO_HASH}" "$${SUBMOD_HASH}" | sha256sum | awk '{print $$1}')
+
+        # 1. Go module cache
+        MOD_KEY_URI="gs://${_CACHE_BUCKET}/omega-core/go-mod-$${GO_HASH}.tar.zst"
+        MOD_LATEST_URI="gs://${_CACHE_BUCKET}/omega-core/go-mod-latest.tar.zst"
+        if gcloud storage cp "$${MOD_KEY_URI}" /tmp/go-mod.tar.zst 2>/dev/null; then
+          echo "Restoring Go module cache (exact hit: $${MOD_KEY_URI})"
+        elif gcloud storage cp "$${MOD_LATEST_URI}" /tmp/go-mod.tar.zst 2>/dev/null; then
+          echo "Restoring Go module cache (fallback hit: $${MOD_LATEST_URI})"
+        else
+          echo "No Go module cache found; proceeding with cold GOMODCACHE."
+        fi
+        if [ -f /tmp/go-mod.tar.zst ]; then
+          if ! tar --zstd -xf /tmp/go-mod.tar.zst -C /ci-cache; then
+            echo "Warning: failed to extract Go module cache; continuing cold." >&2
+            rm -rf /ci-cache/go-mod && mkdir -p /ci-cache/go-mod
+          fi
+          rm -f /tmp/go-mod.tar.zst
+        fi
+
+        # 2. Go build cache
+        BUILD_LATEST_URI="gs://${_CACHE_BUCKET}/omega-core/go-build-latest.tar.zst"
+        if gcloud storage cp "$${BUILD_LATEST_URI}" /tmp/go-build.tar.zst 2>/dev/null; then
+          echo "Restoring Go build cache ($${BUILD_LATEST_URI})"
+          if ! tar --zstd -xf /tmp/go-build.tar.zst -C /ci-cache; then
+            echo "Warning: failed to extract Go build cache; continuing cold." >&2
+            rm -rf /ci-cache/go-build && mkdir -p /ci-cache/go-build
+          fi
+          rm -f /tmp/go-build.tar.zst
+        else
+          echo "No Go build cache found; proceeding with cold GOCACHE."
+        fi
+
+        # 3. Cargo home cache (registry + git)
+        CARGO_KEY_URI="gs://${_CACHE_BUCKET}/omega-core/cargo-home-$${CARGO_HASH}.tar.zst"
+        CARGO_LATEST_URI="gs://${_CACHE_BUCKET}/omega-core/cargo-home-latest.tar.zst"
+        if gcloud storage cp "$${CARGO_KEY_URI}" /tmp/cargo-home.tar.zst 2>/dev/null; then
+          echo "Restoring Cargo home cache (exact hit: $${CARGO_KEY_URI})"
+        elif gcloud storage cp "$${CARGO_LATEST_URI}" /tmp/cargo-home.tar.zst 2>/dev/null; then
+          echo "Restoring Cargo home cache (fallback hit: $${CARGO_LATEST_URI})"
+        else
+          echo "No Cargo home cache found; proceeding with cold CARGO_HOME."
+        fi
+        if [ -f /tmp/cargo-home.tar.zst ]; then
+          if ! tar --zstd -xf /tmp/cargo-home.tar.zst -C /ci-cache; then
+            echo "Warning: failed to extract Cargo home cache; continuing cold." >&2
+            rm -rf /ci-cache/cargo-home && mkdir -p /ci-cache/cargo-home
+          fi
+          rm -f /tmp/cargo-home.tar.zst
+        fi
+
+        # 4. Rust/CMake target cache (restored directly into /workspace/target)
+        TARGET_KEY_URI="gs://${_CACHE_BUCKET}/omega-core/rust-target-$${RUST_HASH}.tar.zst"
+        TARGET_LATEST_URI="gs://${_CACHE_BUCKET}/omega-core/rust-target-latest.tar.zst"
+        if gcloud storage cp "$${TARGET_KEY_URI}" /tmp/rust-target.tar.zst 2>/dev/null; then
+          echo "Restoring Rust target cache (exact hit: $${TARGET_KEY_URI})"
+        elif gcloud storage cp "$${TARGET_LATEST_URI}" /tmp/rust-target.tar.zst 2>/dev/null; then
+          echo "Restoring Rust target cache (fallback hit: $${TARGET_LATEST_URI})"
+        else
+          echo "No Rust target cache found; proceeding with cold target/."
+        fi
+        if [ -f /tmp/rust-target.tar.zst ]; then
+          if ! tar --zstd -xf /tmp/rust-target.tar.zst -C /workspace; then
+            echo "Warning: failed to extract Rust target cache; continuing cold." >&2
+            rm -rf /workspace/target && mkdir -p /workspace/target
+          fi
+          rm -f /tmp/rust-target.tar.zst
+        fi
+
+  - id: lint
+    name: us-central1-docker.pkg.dev/gcl-test-475901/ci/omega-core-ci:1.26.4-71df0d66
+    entrypoint: bash
+    waitFor: ["restore-cache"]
+    volumes:
+      - name: ci-cache
+        path: /ci-cache
+    env:
+      - GOMODCACHE=/ci-cache/go-mod
+      - GOCACHE=/ci-cache/go-build
+    args:
+      - -ceu
+      - ./tool/check.sh --shard lint
+
+  - id: build-native
+    name: us-central1-docker.pkg.dev/gcl-test-475901/ci/omega-core-ci:1.26.4-71df0d66
+    entrypoint: bash
+    waitFor: ["restore-cache"]
+    volumes:
+      - name: ci-cache
+        path: /ci-cache
+    env:
+      - GOMODCACHE=/ci-cache/go-mod
+      - GOCACHE=/ci-cache/go-build
+      - CARGO_HOME=/ci-cache/cargo-home
+    args:
+      - -ceu
+      - |
+        if [ -d .git ] && [ ! -f third_party/cpp/manifold/CMakeLists.txt ]; then
+          git submodule update --init --recursive --depth=1
+        fi
+        ./tool/build-fidget.sh --no-prompt --wasm-out /workspace/.wasm-out
+        ./tool/build-stdlib.sh
+
+  - id: test-eval-0
+    name: us-central1-docker.pkg.dev/gcl-test-475901/ci/omega-core-ci:1.26.4-71df0d66
+    entrypoint: bash
+    waitFor: ["lint", "build-native"]
+    volumes:
+      - name: ci-cache
+        path: /ci-cache
+    env:
+      - GOMODCACHE=/ci-cache/go-mod
+      - GOCACHE=/ci-cache/go-build
+    args:
+      - -ceu
+      - ./tool/check.sh --shard eval-0 --skip-stdlib
+
+  - id: test-eval-1
+    name: us-central1-docker.pkg.dev/gcl-test-475901/ci/omega-core-ci:1.26.4-71df0d66
+    entrypoint: bash
+    waitFor: ["lint", "build-native"]
+    volumes:
+      - name: ci-cache
+        path: /ci-cache
+    env:
+      - GOMODCACHE=/ci-cache/go-mod
+      - GOCACHE=/ci-cache/go-build
+    args:
+      - -ceu
+      - ./tool/check.sh --shard eval-1 --skip-stdlib
+
+  - id: test-eval-2
+    name: us-central1-docker.pkg.dev/gcl-test-475901/ci/omega-core-ci:1.26.4-71df0d66
+    entrypoint: bash
+    waitFor: ["lint", "build-native"]
+    volumes:
+      - name: ci-cache
+        path: /ci-cache
+    env:
+      - GOMODCACHE=/ci-cache/go-mod
+      - GOCACHE=/ci-cache/go-build
+    args:
+      - -ceu
+      - ./tool/check.sh --shard eval-2 --skip-stdlib
+
+  - id: test-eval-sub
+    name: us-central1-docker.pkg.dev/gcl-test-475901/ci/omega-core-ci:1.26.4-71df0d66
+    entrypoint: bash
+    waitFor: ["lint", "build-native"]
+    volumes:
+      - name: ci-cache
+        path: /ci-cache
+    env:
+      - GOMODCACHE=/ci-cache/go-mod
+      - GOCACHE=/ci-cache/go-build
+    args:
+      - -ceu
+      - ./tool/check.sh --shard eval-sub --skip-stdlib
+
+  - id: test-eval-heavy
+    name: us-central1-docker.pkg.dev/gcl-test-475901/ci/omega-core-ci:1.26.4-71df0d66
+    entrypoint: bash
+    waitFor: ["lint", "build-native"]
+    volumes:
+      - name: ci-cache
+        path: /ci-cache
+    env:
+      - GOMODCACHE=/ci-cache/go-mod
+      - GOCACHE=/ci-cache/go-build
+    args:
+      - -ceu
+      - ./tool/check.sh --shard eval-heavy --skip-stdlib
+
+  - id: test-other-gpu
+    name: us-central1-docker.pkg.dev/gcl-test-475901/ci/omega-core-ci:1.26.4-71df0d66
+    entrypoint: bash
+    waitFor: ["lint", "build-native"]
+    volumes:
+      - name: ci-cache
+        path: /ci-cache
+    env:
+      - GOMODCACHE=/ci-cache/go-mod
+      - GOCACHE=/ci-cache/go-build
+    args:
+      - -ceu
+      - ./tool/check.sh --shard other-gpu --skip-stdlib
+
+  - id: test-other-swatch
+    name: us-central1-docker.pkg.dev/gcl-test-475901/ci/omega-core-ci:1.26.4-71df0d66
+    entrypoint: bash
+    waitFor: ["lint", "build-native"]
+    volumes:
+      - name: ci-cache
+        path: /ci-cache
+    env:
+      - GOMODCACHE=/ci-cache/go-mod
+      - GOCACHE=/ci-cache/go-build
+    args:
+      - -ceu
+      - ./tool/check.sh --shard other-swatch --skip-stdlib
+
+  - id: test-other
+    name: us-central1-docker.pkg.dev/gcl-test-475901/ci/omega-core-ci:1.26.4-71df0d66
+    entrypoint: bash
+    waitFor: ["lint", "build-native"]
+    volumes:
+      - name: ci-cache
+        path: /ci-cache
+    env:
+      - GOMODCACHE=/ci-cache/go-mod
+      - GOCACHE=/ci-cache/go-build
+    args:
+      - -ceu
+      - ./tool/check.sh --shard other --skip-stdlib
+
+  - id: save-cache
+    name: us-central1-docker.pkg.dev/gcl-test-475901/ci/omega-core-ci:1.26.4-71df0d66
+    entrypoint: bash
+    waitFor:
+      - test-eval-0
+      - test-eval-1
+      - test-eval-2
+      - test-eval-sub
+      - test-eval-heavy
+      - test-other-gpu
+      - test-other-swatch
+      - test-other
+    volumes:
+      - name: ci-cache
+        path: /ci-cache
+    args:
+      - -ceu
+      - |
+        if [ "${_CACHE_WRITE}" != "true" ]; then
+          echo "Skipping cache save (_CACHE_WRITE=${_CACHE_WRITE})."
+          exit 0
+        fi
+        GO_HASH=$$(sha256sum go.sum | awk '{print $$1}')
+        CARGO_HASH=$$(find . -name Cargo.lock -not -path './target/*' -not -path './third_party/*' | sort | xargs sha256sum | sha256sum | awk '{print $$1}')
+        if [ -d .git ]; then
+          SUBMOD_HASH=$$(git ls-tree -r HEAD | awk '$$2 == "commit"' | sha256sum | awk '{print $$1}')
+        else
+          SUBMOD_HASH=$$(sha256sum .gitmodules | awk '{print $$1}')
+        fi
+        RUST_HASH=$$(printf '%s-%s' "$${CARGO_HASH}" "$${SUBMOD_HASH}" | sha256sum | awk '{print $$1}')
+
+        # 1. Go module cache (skip upload if hash already exists)
+        MOD_KEY_URI="gs://${_CACHE_BUCKET}/omega-core/go-mod-$${GO_HASH}.tar.zst"
+        MOD_LATEST_URI="gs://${_CACHE_BUCKET}/omega-core/go-mod-latest.tar.zst"
+        if gcloud storage ls "$${MOD_KEY_URI}" >/dev/null 2>&1; then
+          echo "Go module cache $${MOD_KEY_URI} already exists; skipping upload."
+        else
+          if tar --zstd -cf /tmp/go-mod.tar.zst -C /ci-cache go-mod; then
+            if gcloud storage cp /tmp/go-mod.tar.zst "$${MOD_KEY_URI}"; then
+              gcloud storage cp "$${MOD_KEY_URI}" "$${MOD_LATEST_URI}" || \
+                echo "Warning: failed to update $${MOD_LATEST_URI}; continuing." >&2
+            else
+              echo "Warning: failed to upload $${MOD_KEY_URI}; continuing." >&2
+            fi
+          else
+            echo "Warning: failed to archive go-mod; continuing." >&2
+          fi
+          rm -f /tmp/go-mod.tar.zst
+        fi
+
+        # 2. Go build cache
+        BUILD_LATEST_URI="gs://${_CACHE_BUCKET}/omega-core/go-build-latest.tar.zst"
+        if tar --zstd -cf /tmp/go-build.tar.zst -C /ci-cache go-build; then
+          gcloud storage cp /tmp/go-build.tar.zst "$${BUILD_LATEST_URI}" || \
+            echo "Warning: failed to upload $${BUILD_LATEST_URI}; continuing." >&2
+        else
+          echo "Warning: failed to archive go-build; continuing." >&2
+        fi
+        rm -f /tmp/go-build.tar.zst
+
+        # 3. Cargo home cache (skip upload if hash already exists)
+        CARGO_KEY_URI="gs://${_CACHE_BUCKET}/omega-core/cargo-home-$${CARGO_HASH}.tar.zst"
+        CARGO_LATEST_URI="gs://${_CACHE_BUCKET}/omega-core/cargo-home-latest.tar.zst"
+        if gcloud storage ls "$${CARGO_KEY_URI}" >/dev/null 2>&1; then
+          echo "Cargo home cache $${CARGO_KEY_URI} already exists; skipping upload."
+        else
+          if tar --zstd -cf /tmp/cargo-home.tar.zst -C /ci-cache cargo-home; then
+            if gcloud storage cp /tmp/cargo-home.tar.zst "$${CARGO_KEY_URI}"; then
+              gcloud storage cp "$${CARGO_KEY_URI}" "$${CARGO_LATEST_URI}" || \
+                echo "Warning: failed to update $${CARGO_LATEST_URI}; continuing." >&2
+            else
+              echo "Warning: failed to upload $${CARGO_KEY_URI}; continuing." >&2
+            fi
+          else
+            echo "Warning: failed to archive cargo-home; continuing." >&2
+          fi
+          rm -f /tmp/cargo-home.tar.zst
+        fi
+
+        # 4. Rust/CMake target cache
+        TARGET_KEY_URI="gs://${_CACHE_BUCKET}/omega-core/rust-target-$${RUST_HASH}.tar.zst"
+        TARGET_LATEST_URI="gs://${_CACHE_BUCKET}/omega-core/rust-target-latest.tar.zst"
+        if tar --zstd -cf /tmp/rust-target.tar.zst -C /workspace target/release target/wasm32-unknown-unknown/release; then
+          if gcloud storage cp /tmp/rust-target.tar.zst "$${TARGET_KEY_URI}"; then
+            gcloud storage cp "$${TARGET_KEY_URI}" "$${TARGET_LATEST_URI}" || \
+              echo "Warning: failed to update $${TARGET_LATEST_URI}; continuing." >&2
+          else
+            echo "Warning: failed to upload $${TARGET_KEY_URI}; continuing." >&2
+          fi
+        else
+          echo "Warning: failed to archive rust-target; continuing." >&2
+        fi
+        rm -f /tmp/rust-target.tar.zst
+
+  - id: publish-artifacts
+    name: us-central1-docker.pkg.dev/gcl-test-475901/ci/omega-core-ci:1.26.4-71df0d66
+    entrypoint: bash
+    waitFor:
+      - test-eval-0
+      - test-eval-1
+      - test-eval-2
+      - test-eval-sub
+      - test-eval-heavy
+      - test-other-gpu
+      - test-other-swatch
+      - test-other
+    args:
+      - -ceu
+      - |
+        if [ "${_PUBLISH_ARTIFACTS}" != "true" ]; then
+          echo "Skipping artifact publish (_PUBLISH_ARTIFACTS=${_PUBLISH_ARTIFACTS})."
+          exit 0
+        fi
+        SHA="$COMMIT_SHA"
+        if [ -z "$${SHA}" ] && [ -d .git ]; then
+          SHA=$$(git rev-parse HEAD)
+        fi
+        if [ -z "$${SHA}" ]; then
+          echo "Error: COMMIT_SHA is empty; cannot publish artifacts." >&2
+          exit 1
+        fi
+        SHORT_SHA="$${SHA:0:12}"
+
+        PUB_DIR=/tmp/omega-core-publish
+        rm -rf "$${PUB_DIR}"
+        mkdir -p "$${PUB_DIR}"
+
+        NATIVE_SHA_TAR="omega-core-native-$${SHORT_SHA}-linux-amd64.tar.zst"
+        WASM_SHA_TAR="omega-core-wasm-$${SHORT_SHA}.tar.zst"
+
+        tar --zstd -cf "$${PUB_DIR}/$${NATIVE_SHA_TAR}" -C /workspace/target/release librender.so libmanifold_glue.so
+        tar --zstd -cf "$${PUB_DIR}/$${WASM_SHA_TAR}" -C /workspace/.wasm-out fidget-wasm fidget-wgpu
+
+        (cd "$${PUB_DIR}" && sha256sum "$${NATIVE_SHA_TAR}" > "$${NATIVE_SHA_TAR}.sha256")
+        (cd "$${PUB_DIR}" && sha256sum "$${WASM_SHA_TAR}" > "$${WASM_SHA_TAR}.sha256")
+
+        SHA_PREFIX="gs://${_ARTIFACTS_BUCKET}/omega-core/sha/$${SHORT_SHA}"
+        gcloud storage cp \
+          "$${PUB_DIR}/$${NATIVE_SHA_TAR}" \
+          "$${PUB_DIR}/$${NATIVE_SHA_TAR}.sha256" \
+          "$${PUB_DIR}/$${WASM_SHA_TAR}" \
+          "$${PUB_DIR}/$${WASM_SHA_TAR}.sha256" \
+          "$${SHA_PREFIX}/"
+
+        if [[ "$TAG_NAME" =~ ^v ]]; then
+          NATIVE_TAG_TAR="omega-core-native-$TAG_NAME-linux-amd64.tar.zst"
+          WASM_TAG_TAR="omega-core-wasm-$TAG_NAME.tar.zst"
+          NATIVE_SUM=$$(awk '{print $$1}' "$${PUB_DIR}/$${NATIVE_SHA_TAR}.sha256")
+          WASM_SUM=$$(awk '{print $$1}' "$${PUB_DIR}/$${WASM_SHA_TAR}.sha256")
+          printf '%s  %s\n' "$${NATIVE_SUM}" "$${NATIVE_TAG_TAR}" > "$${PUB_DIR}/$${NATIVE_TAG_TAR}.sha256"
+          printf '%s  %s\n' "$${WASM_SUM}" "$${WASM_TAG_TAR}" > "$${PUB_DIR}/$${WASM_TAG_TAR}.sha256"
+
+          TAG_PREFIX="gs://${_ARTIFACTS_BUCKET}/omega-core/tag/$TAG_NAME"
+          gcloud storage cp "$${SHA_PREFIX}/$${NATIVE_SHA_TAR}" "$${TAG_PREFIX}/$${NATIVE_TAG_TAR}"
+          gcloud storage cp "$${PUB_DIR}/$${NATIVE_TAG_TAR}.sha256" "$${TAG_PREFIX}/$${NATIVE_TAG_TAR}.sha256"
+          gcloud storage cp "$${SHA_PREFIX}/$${WASM_SHA_TAR}" "$${TAG_PREFIX}/$${WASM_TAG_TAR}"
+          gcloud storage cp "$${PUB_DIR}/$${WASM_TAG_TAR}.sha256" "$${TAG_PREFIX}/$${WASM_TAG_TAR}.sha256"
+        fi
+        rm -rf "$${PUB_DIR}"
