@@ -10,7 +10,7 @@ cutover from `.github/workflows/check.yml`.
 
 | Resource                         | Path                                                                          | Purpose                                                                           |
 | :------------------------------- | :---------------------------------------------------------------------------- | :-------------------------------------------------------------------------------- |
-| **Cloud Build Pipeline**         | [cloudbuild.yaml](../cloudbuild.yaml)                                         | `E2_HIGHCPU_32` pipeline (`cancel-previous`, 4-way cache, 8 shards, GCS publish)  |
+| **Cloud Build Pipeline**         | [cloudbuild.yaml](../cloudbuild.yaml)                                         | `E2_HIGHCPU_8` pipeline (`cancel-previous`, 4-way cache, 8 shards, GCS publish)   |
 | **Docs Cloud Build Pipeline**    | [cloudbuild-docs.yaml](../cloudbuild-docs.yaml)                               | Fast markdown relative-path check on `go-ci:1.26.4` for `*.md` PRs                |
 | **Pre-Baked CI Image**           | [tool/ci/Dockerfile](../tool/ci/Dockerfile)                                   | `omega-core-ci:1.26.4-71df0d66` (Go, Rust, WASM, CMake, `protoc`, Lavapipe, Node) |
 | **Pipeline & Drift Test**        | [tool/cloudbuild_test.go](../tool/cloudbuild_test.go)                         | Enforces `go.mod`, `Cargo.lock` `wasm-bindgen`, and Dockerfile hash parity        |

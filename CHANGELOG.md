@@ -120,7 +120,7 @@ from `1.0.0` onward).
 
 - **GCP Cloud Build CI pilot & downstream GCS artifact publishing (`cloudbuild.yaml`,
   `cloudbuild-docs.yaml`, `tool/ci/Dockerfile`, `tool/terraform/ci/`, `doc/gcp_ci.md`)**: adds
-  `E2_HIGHCPU_32` Cloud Build pipelines with `cancel-previous`, 4-way split `zstd` caches, 8
+  `E2_HIGHCPU_8` Cloud Build pipelines with `cancel-previous`, 4-way split `zstd` caches, 8
   parallel Go test shards (`--skip-stdlib` in `tool/check.sh`), `tool/mdpath` markdown path checks
   (`--shard docs`), `tool/cloudbuild_test.go` toolchain drift tests, declarative Terraform IaC
   (using `gcl-test-475901-ci-terraform-state`), and SHA256-verified Linux `.so` and browser WASM

@@ -164,11 +164,11 @@ func TestCloudBuildConfig(t *testing.T) {
 	if cfg.Options.Logging != "CLOUD_LOGGING_ONLY" {
 		t.Errorf("options.logging = %q, want %q", cfg.Options.Logging, "CLOUD_LOGGING_ONLY")
 	}
-	if cfg.Options.MachineType != "E2_HIGHCPU_32" {
-		t.Errorf("options.machineType = %q, want %q", cfg.Options.MachineType, "E2_HIGHCPU_32")
+	if cfg.Options.MachineType != "E2_HIGHCPU_8" {
+		t.Errorf("options.machineType = %q, want %q", cfg.Options.MachineType, "E2_HIGHCPU_8")
 	}
-	if cfg.Timeout != "2400s" {
-		t.Errorf("timeout = %q, want %q", cfg.Timeout, "2400s")
+	if cfg.Timeout != "3600s" {
+		t.Errorf("timeout = %q, want %q", cfg.Timeout, "3600s")
 	}
 
 	wantSubs := map[string]string{
