@@ -229,8 +229,7 @@ func (p *PkgFileScope) AddAnnotation(ann *program.Annotation) error {
 func (p *PkgFileScope) AddImport(imp *program.Import) error {
 	for _, existing := range p.File.Imports {
 		if imp.Path == existing.Path {
-			// Legacy omega compatibility gives vector both dot and named prefixes.
-			if (imp.Path == "builtin" || imp.Path == "vector") && imp.PrefixOrSimpleName() != existing.PrefixOrSimpleName() {
+			if imp.Path == "builtin" && imp.PrefixOrSimpleName() != existing.PrefixOrSimpleName() {
 				continue
 			}
 			return fmt.Errorf("Cannot import the same package more than once: %s", imp.Path)
@@ -239,8 +238,8 @@ func (p *PkgFileScope) AddImport(imp *program.Import) error {
 
 	prefix := imp.PrefixOrSimpleName()
 	if prefix != "." {
-		if _, isImported := p.Imports[prefix]; isImported && (imp.Path == "builtin" || imp.Path == "vector") {
-			// Already registered import prefix for legacy builtin/vector compatibility.
+		if _, isImported := p.Imports[prefix]; isImported && imp.Path == "builtin" {
+			// Already registered explicit builtin import prefix.
 		} else if err := p.verifyUndefinedLocally(prefix); err != nil {
 			return err
 		}

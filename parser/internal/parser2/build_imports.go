@@ -12,12 +12,11 @@ import (
 	"github.com/alecthomas/participle/v2"
 )
 
-func buildImports(pkgFileScope scope.BuilderScope, source string, imports []*Import) ([]program.Diagnostic, error) {
-	var diags []program.Diagnostic
+func buildImports(pkgFileScope scope.BuilderScope, imports []*Import) error {
 	for _, imp := range imports {
 		path, err := verifyImportPath(imp.Path)
 		if err != nil {
-			return diags, &participle.ParseError{
+			return &participle.ParseError{
 				Pos: imp.Pos,
 				Msg: err.Error(),
 			}
@@ -27,24 +26,9 @@ func buildImports(pkgFileScope scope.BuilderScope, source string, imports []*Imp
 			continue
 		}
 
-		var prefix string
-		isOmegaDot := path == "omega" && imp.Prefix == "."
-		if isOmegaDot {
-			// Legacy omega dot imports still expose vector constants.
-			path = "vector"
-			prefix = "."
-		} else if path == "omega" {
-			path = "builtin"
-			if imp.Prefix == "" {
-				prefix = "omega"
-			} else {
-				prefix, err = verifyImportPrefix(imp.Prefix, path)
-			}
-		} else {
-			prefix, err = verifyImportPrefix(imp.Prefix, path)
-		}
+		prefix, err := verifyImportPrefix(imp.Prefix, path)
 		if err != nil {
-			return diags, &participle.ParseError{
+			return &participle.ParseError{
 				Pos: imp.Pos,
 				Msg: err.Error(),
 			}
@@ -56,38 +40,14 @@ func buildImports(pkgFileScope scope.BuilderScope, source string, imports []*Imp
 
 		err = pkgFileScope.AddImport(newImp)
 		if err != nil {
-			return diags, &participle.ParseError{
+			return &participle.ParseError{
 				Pos: imp.Pos,
 				Msg: err.Error(),
 			}
 		}
-		if isOmegaDot {
-			diags = append(diags, omegaDotImportDiagnostic(source, imp))
-		}
 	}
 
-	return diags, nil
-}
-
-func omegaDotImportDiagnostic(source string, imp *Import) program.Diagnostic {
-	startOffset := imp.Pos.Offset
-	lineStart := strings.LastIndexByte(source[:startOffset], '\n') + 1
-	lineEnd := len(source)
-	if rel := strings.IndexByte(source[startOffset:], '\n'); rel >= 0 {
-		lineEnd = startOffset + rel
-	}
-	line := strings.TrimRight(source[lineStart:lineEnd], "\r")
-	col := startOffset - lineStart + 1
-	endOffset := min(imp.EndPos.Offset, lineStart+len(line))
-	length := max(endOffset-startOffset, 1)
-	return program.Diagnostic{
-		Severity: program.SeverityWarning,
-		Line:     line,
-		LineNum:  imp.Pos.Line,
-		Column:   col,
-		Length:   length,
-		Message:  "unnecessary `import . \"omega\"`; `builtin` is implicitly imported (remove it or run `gsl fix`)",
-	}
+	return nil
 }
 
 func verifyImportPath(path string) (string, error) {

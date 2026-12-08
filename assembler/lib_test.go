@@ -29,16 +29,6 @@ func TestAssembleSingle(t *testing.T) {
 	}
 }
 
-func TestAssembleLegacyOmegaVectorConstants(t *testing.T) {
-	pkgMgr := source.NewLocalManager("../stdlib")
-	_, err := Assemble([]string{`import . "omega";
-import "vector";
-return length(zero + dirX + dirY + dirZ + vector.zero);`}, SourceManager(pkgMgr))
-	if err != nil {
-		t.Fatalf("legacy omega constants: %v", err)
-	}
-}
-
 func TestAssemblePropertyExpand(t *testing.T) {
 	pkgMgr := &source.MockManager{}
 	res, err := Assemble([]string{"dummy = 1.0; return time.dtime;"}, SourceManager(pkgMgr))
@@ -1099,7 +1089,7 @@ func TestAssemble_AudioReturnPartition_Invalid(t *testing.T) {
 	}{
 		{
 			name:        "non_final_return_element",
-			sources:     []string{"import . \"omega\"; return audio(sin(time)), sphere(1);"},
+			sources:     []string{"return audio(sin(time)), sphere(1);"},
 			errContains: "audio(...) must be the last element in the return statement",
 		},
 		{
@@ -1109,32 +1099,32 @@ func TestAssemble_AudioReturnPartition_Invalid(t *testing.T) {
 		},
 		{
 			name:        "zero_arguments",
-			sources:     []string{"import . \"omega\"; return sphere(1), audio();"},
+			sources:     []string{"return sphere(1), audio();"},
 			errContains: "audio(...) requires 1 (mono) or 2 (stereo) arguments",
 		},
 		{
 			name:        "three_arguments",
-			sources:     []string{"import . \"omega\"; return sphere(1), audio(1.0, 2.0, 3.0);"},
+			sources:     []string{"return sphere(1), audio(1.0, 2.0, 3.0);"},
 			errContains: "audio(...) requires 1 (mono) or 2 (stereo) arguments",
 		},
 		{
 			name:        "non_scalar_vector_first_argument",
-			sources:     []string{"import . \"omega\"; return sphere(1), audio([1.0, 2.0, 3.0]);"},
+			sources:     []string{"return sphere(1), audio([1.0, 2.0, 3.0]);"},
 			errContains: "must be a scalar number",
 		},
 		{
 			name:        "non_scalar_vector_second_argument",
-			sources:     []string{"import . \"omega\"; return sphere(1), audio(1.0, [1.0, 2.0]);"},
+			sources:     []string{"return sphere(1), audio(1.0, [1.0, 2.0]);"},
 			errContains: "must be a scalar number",
 		},
 		{
 			name:        "audio_in_assignment",
-			sources:     []string{"import . \"omega\"; x = audio(1.0); return sphere(x);"},
+			sources:     []string{"x = audio(1.0); return sphere(x);"},
 			errContains: "audio(...) can only be used as the final top-level return expression",
 		},
 		{
 			name:        "audio_in_nested_return_expression",
-			sources:     []string{"import . \"omega\"; return sphere(audio(1.0));"},
+			sources:     []string{"return sphere(audio(1.0));"},
 			errContains: "audio(...) can only be used as the final top-level return expression",
 		},
 		{
@@ -1144,12 +1134,12 @@ func TestAssemble_AudioReturnPartition_Invalid(t *testing.T) {
 		},
 		{
 			name:        "audio_in_function_body",
-			sources:     []string{"import . \"omega\"; f() { return audio(1.0); } return sphere(f());"},
+			sources:     []string{"f() { return audio(1.0); } return sphere(f());"},
 			errContains: "audio(...) can only be used as the final top-level return expression",
 		},
 		{
 			name:        "audio_in_non_final_file",
-			sources:     []string{"x = audio(1.0);", "import . \"omega\"; return sphere(1.0);"},
+			sources:     []string{"x = audio(1.0);", "return sphere(1.0);"},
 			errContains: "audio(...) can only be used as the final top-level return expression",
 		},
 		{
@@ -1176,8 +1166,7 @@ func TestAssemble_AudioReturnPartition_MonoStereoAndAudioOnly(t *testing.T) {
 	pkgMgr := source.NewLocalManager("../stdlib")
 
 	t.Run("mono_with_geometry_and_deadcode_isolation", func(t *testing.T) {
-		src := `import . "omega";
-@range(1, 20)
+		src := `@range(1, 20)
 r = 10.0;
 @range(100, 1000)
 freq = 440.0;
@@ -1228,8 +1217,7 @@ return s, audio(audioTone);
 	})
 
 	t.Run("stereo_with_color_and_material_returns", func(t *testing.T) {
-		src := `import . "omega";
-import "material";
+		src := `import "material";
 @range(100, 1000)
 freq = 440.0;
 s = sphere(10.0);
@@ -1275,8 +1263,7 @@ return s, audio(sin(freq * time), cos(freq * time));
 	})
 
 	t.Run("audio_only_document", func(t *testing.T) {
-		src := `import . "omega";
-freq = 440.0; // [100:1000]
+		src := `freq = 440.0; // [100:1000]
 return audio(sin(freq * time.dtime + freq * time));
 `
 		res, err := Assemble([]string{src}, SourceManager(pkgMgr), ExtractUI(), ExtractMeshPlan("leaf-"))
@@ -1310,8 +1297,7 @@ func TestAssemble_WithVariants(t *testing.T) {
 	pkgMgr := source.NewLocalManager("../stdlib")
 
 	t.Run("branch_and_part_variants_with_deadcode_isolation", func(t *testing.T) {
-		src := `import . "omega";
-gates = sphere([0, 0, -10], 5);
+		src := `gates = sphere([0, 0, -10], 5);
 unusedVar = 999.0;
 mainPart() {
   helper = sphere(10);
@@ -1372,8 +1358,7 @@ return s, audio(sin(time));
 	})
 
 	t.Run("library_module_with_zero_primary_returns", func(t *testing.T) {
-		src := `import . "omega";
-mainPart() {
+		src := `mainPart() {
   return sphere(10);
 }
 `
@@ -1397,8 +1382,7 @@ mainPart() {
 	})
 
 	t.Run("canonical_mesh_and_constant_gate_variants", func(t *testing.T) {
-		src := `import . "omega";
-importId = importStep "part.step";
+		src := `importId = importStep "part.step";
 partXf = [[1, 0, 0, 0], [0, 1, 0, 0], [0, 0, 1, 0], [0, 0, 0, 1]];
 gates = 1e6;
 return mesh(importId, partXf);
@@ -1427,8 +1411,7 @@ return mesh(importId, partXf);
 	})
 
 	t.Run("per_variant_errors_isolated", func(t *testing.T) {
-		src := `import . "omega";
-mainParts = sphere(10);
+		src := `mainParts = sphere(10);
 solidOutside = sphere(12);
 return mainParts, solidOutside;
 `
@@ -1579,8 +1562,7 @@ func (r *mockTopoResolver) GetAnnotatedMesh(slot int) (topofold.AnnotatedMesh, b
 
 func TestAssemble_TopoFoldWithPreFoldedConstants(t *testing.T) {
 	pkgMgr := source.NewLocalManager("../stdlib")
-	src := `import . "omega";
-partId = importStep "bracket.step";
+	src := `partId = importStep "bracket.step";
 xf = [[1, 0, 0, 0], [0, 1, 0, 0], [0, 0, 1, 0], [10, 20, 30, 1]];
 bracket = mesh(partId, xf);
 uv = [0.25 + 0.25, 0.25];
@@ -1608,8 +1590,7 @@ return vol + pt.x + n.z;
 
 func TestAssemble_TopoFoldWithSlotFoldingDisabled(t *testing.T) {
 	pkgMgr := source.NewLocalManager("../stdlib")
-	src := `import . "omega";
-importStep 0 "bracket.step";
+	src := `importStep 0 "bracket.step";
 u = 0.25 + 0.5;
 pt = facePoint(0, 1, [u, 0.25]);
 vol = meshVolume(0);
@@ -1635,8 +1616,7 @@ return vol + pt.x;
 
 func TestAssemble_TopoFoldWithUITransformDerivedMatrix(t *testing.T) {
 	pkgMgr := source.NewLocalManager("../stdlib")
-	src := `import . "omega";
-partId = importStep "bracket.step";
+	src := `partId = importStep "bracket.step";
 partXf = uiTransform([[1, 0, 0, 0], [0, 1, 0, 0], [0, 0, 1, 0], [45, 0, -30, 1]]);
 partScale = 2.0;
 partXfScaled = [partXf[0] * partScale, partXf[1] * partScale, partXf[2] * partScale, partXf[3]];
@@ -1668,8 +1648,7 @@ return branch(), mesh(partId, partXfScaled);
 
 func TestAssemble_TopoFoldScaledUiTransform(t *testing.T) {
 	pkgMgr := source.NewLocalManager("../stdlib")
-	src := `import . "omega";
-partId = importStep "bracket.step";
+	src := `partId = importStep "bracket.step";
 partXf = uiTransform([[1, 0, 0, 0], [0, 1, 0, 0], [0, 0, 1, 0], [10, 20, 30, 1]]);
 partScale = 2.0;
 partXfScaled = [partXf[0] * partScale, partXf[1] * partScale, partXf[2] * partScale, partXf[3]];
@@ -1705,8 +1684,7 @@ func TestAssemble_TopoFoldUiDerivedArithmeticAndErrors(t *testing.T) {
 	}
 
 	// Covers scalar ADD, SUB, MUL, DIV, NEG, vector.multiplyScalar, and 2D indexing on UI-derived constants.
-	src := `import . "omega";
-partId = importStep "bracket.step";
+	src := `partId = importStep "bracket.step";
 uvBase = uiPoint([2.0, 4.0, 6.0]);
 u = (uvBase[0] + 2.0 - 1.0) / 2.0;
 v = (uvBase[1] * 1.5 - 3.0) / 2.0;
@@ -1735,8 +1713,7 @@ return pt.x + pt.y;
 	}{
 		{
 			name: "ui_derived_div_by_zero",
-			src: `import . "omega";
-partId = importStep "bracket.step";
+			src: `partId = importStep "bracket.step";
 uvBase = uiPoint([1.0, 2.0, 3.0]);
 badUv = [uvBase[0] / 0.0, 0.0];
 pt = facePoint(partId, 1, badUv);
@@ -1746,8 +1723,7 @@ return pt.x;
 		},
 		{
 			name: "ui_derived_negative_index",
-			src: `import . "omega";
-partId = importStep "bracket.step";
+			src: `partId = importStep "bracket.step";
 uvBase = uiPoint([1.0, 2.0, 3.0]);
 idx = uiPoint([-1.0, 0.0, 0.0])[0];
 badUv = [uvBase[idx], 0.0];
@@ -1758,8 +1734,7 @@ return pt.x;
 		},
 		{
 			name: "ui_derived_out_of_bounds_index",
-			src: `import . "omega";
-partId = importStep "bracket.step";
+			src: `partId = importStep "bracket.step";
 uvBase = uiPoint([1.0, 2.0, 3.0]);
 idx = uiPoint([9.0, 0.0, 0.0])[0];
 badUv = [uvBase[idx], 0.0];

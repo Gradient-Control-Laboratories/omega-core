@@ -2,39 +2,32 @@ package parser2
 
 import (
 	"github.com/Gradient-Control-Laboratories/omega-core/internal/scope"
-	"github.com/Gradient-Control-Laboratories/omega-core/program"
 )
 
-func buildPkgFile(pkgFileScope scope.BuilderScope, source string, topLevel *TopLevel) ([]program.Diagnostic, error) {
-	diags, err := buildImports(pkgFileScope, source, topLevel.Imports)
-	if err != nil {
-		return diags, err
+func buildPkgFile(pkgFileScope scope.BuilderScope, topLevel *TopLevel) error {
+	if err := buildImports(pkgFileScope, topLevel.Imports); err != nil {
+		return err
 	}
 
-	err = buildMeshImports(pkgFileScope, topLevel.MeshImports)
-	if err != nil {
-		return diags, err
+	if err := buildMeshImports(pkgFileScope, topLevel.MeshImports); err != nil {
+		return err
 	}
 
-	err = buildStepImports(pkgFileScope, topLevel.StepImports)
-	if err != nil {
-		return diags, err
+	if err := buildStepImports(pkgFileScope, topLevel.StepImports); err != nil {
+		return err
 	}
 
-	err = buildWarpImports(pkgFileScope, topLevel.WarpImports)
-	if err != nil {
-		return diags, err
+	if err := buildWarpImports(pkgFileScope, topLevel.WarpImports); err != nil {
+		return err
 	}
 
-	err = buildDeclarations(pkgFileScope, topLevel.Declarations)
-	if err != nil {
-		return diags, err
+	if err := buildDeclarations(pkgFileScope, topLevel.Declarations); err != nil {
+		return err
 	}
 
-	err = buildReturnExpressions(pkgFileScope, topLevel.Return)
-	if err != nil {
-		return diags, err
+	if err := buildReturnExpressions(pkgFileScope, topLevel.Return); err != nil {
+		return err
 	}
 
-	return diags, nil
+	return nil
 }

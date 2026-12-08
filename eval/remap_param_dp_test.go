@@ -23,7 +23,7 @@ func TestRemapOfAParameterDifferentiatesThroughTheRemap(t *testing.T) {
 	}
 	xs, ys, zs := []float32{0.5, -1, 2}, []float32{0, 0.7, -0.3}, []float32{0.9, 2, -1}
 	for name, body := range sources {
-		src := "import . \"omega\";\n" + body + "return u, u.dp.x, u.dp.y, u.dp.z;\n"
+		src := body + "return u, u.dp.x, u.dp.y, u.dp.z;\n"
 		res, err := assembler.Assemble([]string{src}, assembler.SourceManager(source.NewLocalManager("../stdlib")))
 		if err != nil {
 			t.Fatalf("%s: %v\n%s", name, err, src)

@@ -1,4 +1,4 @@
-import "omega";
+import "builtin";
 import "domain";
 
 // The motivating list-of-vectors user story: map each angle to a rotated
@@ -8,7 +8,7 @@ partPlacementShift = 1.5;
 dirX = [1.0, 0.0, 0.0];
 
 angles = map((value, index) {
-  return index * omega.tau / 4.0;
+  return index * builtin.tau / 4.0;
 }, [0.0, 0.0, 0.0, 0.0]);
 
 // Each result is a vector, so radials is a list of vectors.

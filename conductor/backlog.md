@@ -593,13 +593,6 @@ defined in [README.md](../README.md):
     fixtures, emit compiler deprecation warnings in `parser/internal/parser2/legacy_scene.go` when
     legacy comments are parsed, and subsequently delete `legacy_scene.go`.
 
-- [ ] **S4. Retire Legacy Prelude Import Alias Shims in Parser & Auto-Import**
-  - Update legacy test fixtures across `assembler/`, `parser/`, `internal/eval/`, `eval/`,
-    `internal/fidget/convert/testdata/`, and `backend/wgsl/internal/codegen/testdata/` that still
-    import the legacy prelude package alias, add a `cmd/fix` cleanup rule, and remove the silent
-    `vector`/`builtin` import rewrite shims in `parser/internal/parser2/build_imports.go`,
-    `internal/scope/pkg_file.go`, and `program/auto_import.go`.
-
 - [ ] **S7. Make `program.Program` Self-Contained & Remove `program.GetImportFunc` / Global Fallback**
   - Ensure `internal/collect`, `internal/link`, and lowering passes populate `prog.Dependencies`
     with every referenced standard library package (updating synthetic `Program` structs in unit
@@ -727,10 +720,6 @@ defined in [README.md](../README.md):
       guards — `internal/assembler/inline/inline.go` and `substitute.go`, `internal/eval/const.go`,
       and `backend/wgsl/render.go`), document upstream non-nil AST invariants, and update unit test
       AST fixtures to satisfy them.
-
-- [ ] **S23. Error on `import . "omega"` & Remove Internal Support**
-  - Promote the `import . "omega"` warning from `S22` to a compile-time error.
-  - Remove internal support and shims for `import . "omega"` in the parser and assembler.
 
 - [ ] **S24. Add Viewer `Fix` Button for `gsl fix` Warnings & Document Registered Fixers**
   - Promote `cmd/fix/internal/fix` to `internal/fix` (`layer 0`) so `cmd/fix`, `internal/compile`,
@@ -960,6 +949,13 @@ item IDs and historical measurements.
     from `program/primitive.go`, reserved `"mod"`, wired parse-error replacement hints with
     `gsl fix`, and added `cmd/fix` `-operators` alongside `-logical`.
 
+- [x] **S4. Retire Legacy Prelude Import Alias Shims in Parser & Auto-Import**
+  - Updated legacy test fixtures across `assembler/`, `parser/`, `eval/`,
+    `internal/fidget/convert/testdata/`, `internal/testdata/`, and
+    `backend/wgsl/internal/codegen/testdata/`, and removed the silent `vector`/`builtin` `"omega"`
+    import rewrite shims in `parser/internal/parser2/build_imports.go`,
+    `internal/scope/pkg_file.go`, and `program/auto_import.go`.
+
 - [x] **S5. Migrate `cmd/serve` Off `audio.ExtractAudio` & Delete String-Based Audio Splitter**
   - Refactor `cmd/serve/internal/compiler/compiler.go` (and `backend/audio` tests) to run a single
     `assembler.Assemble(..., assembler.WithVariants())` pass with `assembler/variation.Program`
@@ -1058,3 +1054,7 @@ item IDs and historical measurements.
   - Emit a `program.SeverityWarning` diagnostic when `import . "omega"` is encountered, advising
     that it is unnecessary because `builtin` is implicitly imported.
   - Update `gsl fix` (`cmd/fix`) to automatically remove `import . "omega"` from GSL sources.
+
+- [x] **S23. Error on `import . "omega"` & Remove Internal Support**
+  - Promote the `import . "omega"` warning from `S22` to a compile-time error.
+  - Remove internal support and shims for `import . "omega"` in the parser and assembler.

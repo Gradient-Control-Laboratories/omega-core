@@ -10,6 +10,15 @@ from `1.0.0` onward).
 
 ## [Unreleased]
 
+### Breaking
+
+- **Removed legacy `"omega"` import support**: `import . "omega";`, `import "omega";`, and aliased
+  `import o "omega";` now produce a compile-time error on the cold package-load path advising users
+  to remove them or run `gsl fix` (since `builtin` is implicitly imported). Removed the legacy
+  `"omega"` -> `"vector"` / `"builtin"` compatibility rewrite shims from `parser/internal/parser2`,
+  `internal/scope`, and `program/auto_import.go`. Run `gsl fix` (`-omegaimport`) to migrate existing
+  documents automatically.
+
 ### Added
 
 - **`gsl fix` works from the wheel**: the omega-core wheel ships `fix` beside `gsl` and `compile`, so

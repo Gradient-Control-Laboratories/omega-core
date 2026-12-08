@@ -133,7 +133,6 @@ func threeFieldCases() []threeFieldCase {
 
 func threeFieldSource(c threeFieldCase, form string) string {
 	var b strings.Builder
-	b.WriteString("import . \"omega\";\n")
 	for i, s := range c.sets {
 		fmt.Fprintf(&b, "f%d = %s;\n", i+1, s.gsl)
 	}
@@ -233,7 +232,6 @@ func octahedronPlanes() []convexSet {
 
 func listSource(sets []convexSet, form string) string {
 	var b strings.Builder
-	b.WriteString("import . \"omega\";\n")
 	var names []string
 	for i, s := range sets {
 		fmt.Fprintf(&b, "f%d = %s;\n", i+1, s.gsl)
@@ -285,7 +283,7 @@ func TestIntersectDistanceList_FoldedOctahedron(t *testing.T) {
 	rng := rand.New(rand.NewPCG(19, 20))
 	r := 2.0
 	face := fmt.Sprintf("(p.x + p.y + p.z - %.17g) / sqrt(3)", 10-r*math.Sqrt(3))
-	src := fmt.Sprintf("import . \"omega\";\nresult = remap(%[1]s <= 0 ? %[1]s : intersectDistance([%[1]s, -p.x, -p.y, -p.z], 4), abs(p)) - %.17[2]g;\nreturn result;\n", face, r)
+	src := fmt.Sprintf("result = remap(%[1]s <= 0 ? %[1]s : intersectDistance([%[1]s, -p.x, -p.y, -p.z], 4), abs(p)) - %.17[2]g;\nreturn result;\n", face, r)
 	for _, c := range []threeFieldCase{
 		{name: "near a corner", sets: octahedronPlanes(), r: r, center: [3]float64{9, 0, 0}, reach: 4, tol: 2e-5},
 		{name: "whole", sets: octahedronPlanes(), r: r, center: [3]float64{0, 0, 0}, reach: 12, tol: 2e-5},
@@ -324,7 +322,7 @@ func TestIntersectRoundExactPartialFormTakesABoxsThreeSlabs(t *testing.T) {
 			want = append(want, math.Sqrt(out)-r)
 		}
 	}
-	got := evalRound(t, assembleRound(t, "import . \"omega\";\nbox = boxCentered(vector.zero, [16, 22, 33], intersectRoundExact(5));\nreturn box;\n"), xs, ys, zs)
+	got := evalRound(t, assembleRound(t, "box = boxCentered(vector.zero, [16, 22, 33], intersectRoundExact(5));\nreturn box;\n"), xs, ys, zs)
 	if worst := maxAbsError(got, want); worst > 2e-5 {
 		t.Errorf("boxCentered with intersectRoundExact(5): worst error %.2e", worst)
 	}

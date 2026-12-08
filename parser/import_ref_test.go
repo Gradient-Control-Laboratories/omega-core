@@ -9,8 +9,7 @@ import (
 // FunctionCall named importStep/importMesh carrying the path as a rune list,
 // which the slot-assignment pass later resolves to a compiler-assigned id.
 func TestImportRefExpressionLowers(t *testing.T) {
-	src := "import . \"omega\";\n" +
-		"partId = importStep \"part.stp\";\n" +
+	src := "partId = importStep \"part.stp\";\n" +
 		"meshId = importMesh \"m.stl\";\n" +
 		"return partId, meshId;\n"
 
@@ -42,7 +41,7 @@ func TestImportRefExpressionLowers(t *testing.T) {
 	}
 
 	// The legacy numbered statement form must still parse alongside it.
-	legacy := "import . \"omega\";\nimportStep 0 \"upload.stp\";\nreturn mesh(0);\n"
+	legacy := "importStep 0 \"upload.stp\";\nreturn mesh(0);\n"
 	res2, err := ParsePackage([]string{legacy})
 	if err != nil {
 		t.Fatalf("legacy numbered form regressed: err=%v", err)

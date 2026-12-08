@@ -17,8 +17,7 @@ import (
 func TestSecondClosest(t *testing.T) {
 	srcMgr := source.NewLocalManager("../stdlib")
 
-	base := `import . "omega";
-a = sphere([-2,0,0], 1);
+	base := `a = sphere([-2,0,0], 1);
 b = sphere([0,0,0], 1);
 c = sphere([3,0,0], 1);
 balls = unionRound([a, b], 0.5);
@@ -116,8 +115,7 @@ balls = unionRound([a, b], 0.5);
 // boundary) is strictly nearer — the gap first-to-second being the fillet fill.
 func TestSecondClosestRoundFillet(t *testing.T) {
 	srcMgr := source.NewLocalManager("../stdlib")
-	src := `import . "omega";
-a = sphere([-1,0,0], 1);
+	src := `a = sphere([-1,0,0], 1);
 b = sphere([1,0,0], 1);
 return unionRound([a,b], 0.6).second, unionSharp([a,b]), unionRound([a,b], 0.6);
 `

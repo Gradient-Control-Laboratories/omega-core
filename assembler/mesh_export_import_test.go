@@ -12,8 +12,7 @@ import (
 // import, so the extracted placement must fold to concrete radians instead of
 // the whole declaration being dropped with an eval error.
 func TestExtractMeshDeclsImportedConst(t *testing.T) {
-	src := `import . "omega";
-
+	src := `
 return mesh(0, [pi, pi / 2, 1]);
 `
 	res, err := assembler.Assemble([]string{src}, assembler.ExtractMeshPlan("leaf-"))
@@ -154,8 +153,7 @@ func matMul3(a, b [3][3]float64) [3][3]float64 {
 //	radials = map((ang) { return rotateXY(dirX * shift, ang); }, angles);
 //	mesh(0, radials[0], ...);
 func TestExtractMeshDeclsMapIndexPlacement(t *testing.T) {
-	src := `import . "omega";
-import domain "domain";
+	src := `import domain "domain";
 
 partPlacementShift = 4;
 angles = [-pi / 3, -tau / 3, pi / 3, tau / 3];
@@ -198,8 +196,7 @@ return mesh(0, radials[0]);
 // The map unrolls to one placement per radials element for both the preview
 // decls and the export plan.
 func TestMapMeshUnionPlacements(t *testing.T) {
-	src := `import . "omega";
-import domain "domain";
+	src := `import domain "domain";
 import matrix "matrix";
 
 partPlacementShift = 4;
