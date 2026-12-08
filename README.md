@@ -255,6 +255,9 @@ bin/gsl fix examples
 - [Changelog](CHANGELOG.md) — full release history and unreleased changes on `main`
 - [Compiler Architecture & Execution Pipeline](doc/compiler-arch.md) — AST, linking, lowering,
   constant folding, and backend emission overview
+- [GCP Cloud Build CI Runbook](doc/gcp_ci.md) — Cloud Build pipelines ([cloudbuild.yaml](cloudbuild.yaml),
+  [cloudbuild-docs.yaml](cloudbuild-docs.yaml)), Terraform IaC, and downstream GCS `.so`/WASM
+  artifact publishing
 
 ## License
 

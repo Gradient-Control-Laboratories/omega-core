@@ -118,6 +118,13 @@ from `1.0.0` onward).
 
 ### Added
 
+- **GCP Cloud Build CI pilot & downstream GCS artifact publishing (`cloudbuild.yaml`,
+  `cloudbuild-docs.yaml`, `tool/ci/Dockerfile`, `tool/terraform/ci/`, `doc/gcp_ci.md`)**: adds
+  `E2_HIGHCPU_32` Cloud Build pipelines with `cancel-previous`, 4-way split `zstd` caches, 8
+  parallel Go test shards (`--skip-stdlib` in `tool/check.sh`), `tool/mdpath` markdown path checks
+  (`--shard docs`), `tool/cloudbuild_test.go` toolchain drift tests, declarative Terraform IaC
+  (using `gcl-test-475901-ci-terraform-state`), and SHA256-verified Linux `.so` and browser WASM
+  tarball publishing to `gs://gcl-test-475901-omega-core-ci-artifacts` for downstream repos.
 - **`@deprecated("use ...")` on a function**: a library marks an overload it is going to remove, and
   says what to use instead. A document that calls the marked overload compiles as before and gets a
   warning at each call, with that text: `domain.rotateXY is deprecated: use transform.rotateZ(shape,

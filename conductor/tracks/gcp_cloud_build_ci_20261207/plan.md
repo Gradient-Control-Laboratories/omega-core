@@ -152,25 +152,25 @@ phases:
 
 ## Phase 4: Operator Runbook & Project Documentation
 
-- [ ] Task: Author `doc/gcp_ci.md`
-  - [ ] Document Terraform provisioning (`tool/terraform/ci/` against
+- [x] Task: Author `doc/gcp_ci.md`
+  - [x] Document Terraform provisioning (`tool/terraform/ci/` against
     `gcl-test-475901-ci-terraform-state`), building/pushing `omega-core-ci:<go>-<hash>`, and
     least-privilege IAM verification commands
-  - [ ] Document ad-hoc testing via `gcloud beta builds submit` (with `--service-account` and
+  - [x] Document ad-hoc testing via `gcloud beta builds submit` (with `--service-account` and
     `--gcs-source-staging-dir=gs://gcl-test-475901-omega-core-ci-cache/source`)
-  - [ ] Document toolchain version-bump touchpoints (`go.mod`, `Cargo.lock` `wasm-bindgen`,
+  - [x] Document toolchain version-bump touchpoints (`go.mod`, `Cargo.lock` `wasm-bindgen`,
     `tool/ci/Dockerfile`, `cloudbuild*.yaml`, enforced by `tool/cloudbuild_test.go`)
-  - [ ] Document downstream GCS artifact consumption contract (`omega-core/sha/<12-char-sha>/` and
+  - [x] Document downstream GCS artifact consumption contract (`omega-core/sha/<12-char-sha>/` and
     `omega-core/tag/<tag>/`, `.sha256` verification, and granting `artifact_viewer_members` in
     Terraform for `omega-release` and `dm_omega`), plus a warning not to push dummy `v*` tags to
     test `omega-core-tag-publish` (as `wheels.yml` triggers PyPI publishing on `v*` tags)
-  - [ ] Document the Phase 2 cutover checklist (requiring `omega-core-pr-check` on `main` and
+  - [x] Document the Phase 2 cutover checklist (requiring `omega-core-pr-check` on `main` and
     retiring `.github/workflows/check.yml`, while keeping `build-native-libs.yml` until
     `omega-release` migrates and keeping `wheels.yml` permanently)
-- [ ] Task: Update project documentation
-  - [ ] Update `README.md`, `conductor/tech-stack.md`, and `CHANGELOG.md` (`## [Unreleased]`)
-  - [ ] Verify all modified markdown files pass `./tool/check.sh --shard docs`
-- [ ] Task: Phase Verification & Checkpoint (Refer to `workflow.md`)
+- [x] Task: Update project documentation
+  - [x] Update `README.md`, `conductor/tech-stack.md`, and `CHANGELOG.md` (`## [Unreleased]`)
+  - [x] Verify all modified markdown files pass `./tool/check.sh --shard docs`
+- [x] Task: Phase Verification & Checkpoint (Refer to `workflow.md`)
 
 ---
 
