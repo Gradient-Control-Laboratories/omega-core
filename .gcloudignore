@@ -1,0 +1,9 @@
+# Exclude local build artifacts and git metadata from ad-hoc `gcloud beta builds submit` uploads
+# while retaining `third_party/cpp/` (submodules checked out locally).
+.git/
+target/
+bin/
+dist/
+tool/terraform/ci/.terraform/
+tool/terraform/ci/*.tfstate*
+tool/terraform/ci/terraform.tfvars

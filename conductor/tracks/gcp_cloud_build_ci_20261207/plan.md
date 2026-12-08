@@ -28,8 +28,8 @@ phases:
 
 | Metric             | Elapsed Time |
 | :----------------- | :----------- |
-| **Spec Creation**  | `TBD`        |
-| **Plan Creation**  | `TBD`        |
+| **Spec Creation**  | `~132 mins`  |
+| **Plan Creation**  | `~46 mins`   |
 | **Implementation** | `TBD`        |
 | **Code Review**    | `TBD`        |
 | **Effort**         | `TBD tokens` |
@@ -38,29 +38,29 @@ phases:
 
 ## Phase 1: Kickoff Metrics, `tool/mdpath`, & `tool/check.sh` Updates
 
-- [ ] Task: Compute and record **Spec Creation** and **Plan Creation** active interaction times
-  - [ ] Calculate active Spec Creation and Plan Creation times via transcript-driven turn delta
+- [x] Task: Compute and record **Spec Creation** and **Plan Creation** active interaction times
+  - [x] Calculate active Spec Creation and Plan Creation times via transcript-driven turn delta
     summation (10-minute idle cutoff per turn)
-  - [ ] Display turn breakdown in chat and record active times in `plan.md` under
+  - [x] Display turn breakdown in chat and record active times in `plan.md` under
     `## Execution Metrics & Effort Tracking`
-- [ ] Task: Port `tool/mdpath` markdown path checker (TDD)
-  - [ ] Port `tool/mdpath/main_test.go` from `stirigma/tool/mdpath` adapted for `omega-core` and
+- [x] Task: Port `tool/mdpath` markdown path checker (TDD)
+  - [x] Port `tool/mdpath/main_test.go` from `stirigma/tool/mdpath` adapted for `omega-core` and
     confirm `go test ./tool/mdpath/...` fails before implementation (Red Phase)
-  - [ ] Port `tool/mdpath/main.go` (`go.mod` / `.git` root detection, zero new `go.mod`
+  - [x] Port `tool/mdpath/main.go` (`go.mod` / `.git` root detection, zero new `go.mod`
     dependencies) and confirm `go test -v ./tool/mdpath/...` passes (Green Phase)
-  - [ ] Run `go run ./tool/mdpath` against `omega-core`, fixing any existing markdown path
+  - [x] Run `go run ./tool/mdpath` against `omega-core`, fixing any existing markdown path
     violations if found
-- [ ] Task: Update `tool/check.sh` (`--shard docs`, `--skip-stdlib`) and add `.gcloudignore`
-  - [ ] Add `--shard docs` (running `go run ./tool/mdpath`) and include it in `--shard all`
-  - [ ] Add `--skip-stdlib` flag to `tool/check.sh` so Cloud Build's 8 parallel test shards skip
+- [x] Task: Update `tool/check.sh` (`--shard docs`, `--skip-stdlib`) and add `.gcloudignore`
+  - [x] Add `--shard docs` (running `go run ./tool/mdpath`) and include it in `--shard all`
+  - [x] Add `--skip-stdlib` flag to `tool/check.sh` so Cloud Build's 8 parallel test shards skip
     the redundant `build-stdlib.sh` call after `build-native` runs it once (leaving local
     `./tool/check.sh` behavior unchanged)
-  - [ ] Add root `.gcloudignore` excluding `target/`, `bin/`, `dist/`, and `.git/` while retaining
+  - [x] Add root `.gcloudignore` excluding `target/`, `bin/`, `dist/`, and `.git/` while retaining
     `third_party/cpp/` for ad-hoc `gcloud beta builds submit` runs
-  - [ ] Verify `bash -n tool/check.sh`, `./tool/check.sh --shard lint`,
+  - [x] Verify `bash -n tool/check.sh`, `./tool/check.sh --shard lint`,
     `./tool/check.sh --shard docs`, and `./tool/check.sh --shard other-swatch --skip-stdlib` pass
     locally
-- [ ] Task: Phase Verification & Checkpoint (Refer to `workflow.md`)
+- [x] Task: Phase Verification & Checkpoint (Refer to `workflow.md`)
 
 ---
 

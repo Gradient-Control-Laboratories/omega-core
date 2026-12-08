@@ -5,11 +5,12 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT_DIR="$(cd "${SCRIPT_DIR}/.." && pwd)"
 
 SHARD="all"
+SKIP_STDLIB=false
 while [ $# -gt 0 ]; do
   case "$1" in
     --shard)
       if [ $# -lt 2 ]; then
-        echo "Error: --shard requires a value (all, lint, eval-0, eval-1, eval-2, eval-sub, eval-heavy, other-gpu, other-swatch, other)" >&2
+        echo "Error: --shard requires a value (all, lint, docs, eval-0, eval-1, eval-2, eval-sub, eval-heavy, other-gpu, other-swatch, other)" >&2
         exit 1
       fi
       SHARD="$2"
@@ -17,6 +18,10 @@ while [ $# -gt 0 ]; do
       ;;
     --shard=*)
       SHARD="${1#--shard=}"
+      shift
+      ;;
+    --skip-stdlib)
+      SKIP_STDLIB=true
       shift
       ;;
     *)
@@ -45,6 +50,12 @@ run_lint() {
   echo "  ✓ go vet passed."
 }
 
+run_docs() {
+  echo "==> Running markdown relative-path check..."
+  (cd "${ROOT_DIR}" && go run ./tool/mdpath)
+  echo "  ✓ Markdown relative-path check passed."
+}
+
 run_eval_shard() {
   local shard_idx="$1"
   local num_shards="$2"
@@ -58,7 +69,9 @@ run_eval_shard() {
 }
 
 run_tests() {
-  "${SCRIPT_DIR}/build-stdlib.sh"
+  if [ "${SKIP_STDLIB}" = "false" ]; then
+    "${SCRIPT_DIR}/build-stdlib.sh"
+  fi
   echo "==> Running tests (${SHARD})..."
   case "${SHARD}" in
     all)
@@ -98,14 +111,20 @@ run_tests() {
 
 case "${SHARD}" in
   all)
-    "${SCRIPT_DIR}/build-stdlib.sh"
+    if [ "${SKIP_STDLIB}" = "false" ]; then
+      "${SCRIPT_DIR}/build-stdlib.sh"
+    fi
     run_lint
+    run_docs
     echo "==> Running tests..."
     (cd "${ROOT_DIR}" && go test -timeout 20m ./...)
     echo "  ✓ Tests passed."
     ;;
   lint)
     run_lint
+    ;;
+  docs)
+    run_docs
     ;;
   eval-0|eval-1|eval-2|eval-sub|eval-heavy|other-gpu|other-swatch|other)
     run_tests
