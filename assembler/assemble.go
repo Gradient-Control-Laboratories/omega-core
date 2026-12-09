@@ -21,6 +21,7 @@ import (
 	"github.com/Gradient-Control-Laboratories/omega-core/internal/assembler/property"
 	"github.com/Gradient-Control-Laboratories/omega-core/internal/assembler/propval"
 	internaltopofold "github.com/Gradient-Control-Laboratories/omega-core/internal/assembler/topofold"
+	"github.com/Gradient-Control-Laboratories/omega-core/internal/assembler/typespec"
 	"github.com/Gradient-Control-Laboratories/omega-core/internal/assembler/unroll"
 	internalwarpfold "github.com/Gradient-Control-Laboratories/omega-core/internal/assembler/warpfold"
 	"github.com/Gradient-Control-Laboratories/omega-core/internal/closure"
@@ -262,6 +263,18 @@ func assembleWithOptions(primarySources []string, srcMgr source.Manager, o *opti
 	// index is cloned per list size its calls pass, and those reduces written
 	// out, so the lowering unrolls them with constant indices.
 	if _, err = listsize.Transform(prog, func() error {
+		if err := link.References(prog, srcMgr, o.parsePkg); err != nil {
+			return err
+		}
+		return types.Analyze(prog)
+	}); err != nil {
+		return nil, err
+	}
+
+	// A function called with scalars and with vectors (or matrices) gets one body
+	// per class of arguments, so lowering rewrites each body's operators for
+	// the calls it serves rather than for whichever call was typed last.
+	if _, err = typespec.Transform(prog, func() error {
 		if err := link.References(prog, srcMgr, o.parsePkg); err != nil {
 			return err
 		}
@@ -589,6 +602,21 @@ func optimizeProgram(prog *program.Program, o *options, srcMgr source.Manager) (
 		}
 		if err = types.Analyze(prog); err != nil {
 			return nil, err
+		}
+
+		// 4b. One body per class of arguments, for the functions the passes above
+		// made or reached (see typespec before the first lowering)
+		modType, err := typespec.Transform(prog, func() error {
+			if err := link.References(prog, srcMgr, o.parsePkg); err != nil {
+				return err
+			}
+			return types.Analyze(prog)
+		})
+		if err != nil {
+			return nil, err
+		}
+		if modType {
+			modifiedAny = true
 		}
 
 		// 5. Structural AST lowering: lower newly introduced map/reduce or collection expressions

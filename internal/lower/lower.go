@@ -412,6 +412,34 @@ func makeIndexAccess(target *program.Operand, index int, start, end *program.Loc
 	)
 }
 
+// TypeDirected reports whether lowering rewrites an expression of operation op
+// by its operands' types (lowerOperand's arithmetic and negation cases).
+func TypeDirected(op program.Operation) bool {
+	switch op {
+	case program.Operation_MUL, program.Operation_ADD, program.Operation_SUB, program.Operation_DIV, program.Operation_NEG:
+		return true
+	}
+	return false
+}
+
+// OperatorClass names what lowering makes of an operator on a value of type t:
+// "scalar" leaves it an operator, "vector" and "matrix" route it through the
+// vector or matrix library, and "other" covers the rest. It is "" for a type
+// not yet known. Two values of one class lower alike, whatever their sizes.
+func OperatorClass(t *program.Type) string {
+	switch {
+	case t == nil:
+		return ""
+	case t.IsScalar():
+		return "scalar"
+	case isHardwareVector(t):
+		return "vector"
+	case isHardwareMatrix(t):
+		return "matrix"
+	}
+	return "other"
+}
+
 func isHardwareMatrix(t *program.Type) bool {
 	return t.IsMatrix() && t.ElemType != nil && t.ElemType.Size <= 4
 }
