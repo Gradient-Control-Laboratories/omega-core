@@ -10,7 +10,8 @@ cutover from `.github/workflows/check.yml`.
 
 | Resource                         | Path                                                                          | Purpose                                                                           |
 | :------------------------------- | :---------------------------------------------------------------------------- | :-------------------------------------------------------------------------------- |
-| **Cloud Build Pipeline**         | [cloudbuild.yaml](../cloudbuild.yaml)                                         | `E2_HIGHCPU_8` pipeline (`cancel-previous`, 4-way cache, 8 shards, GCS publish)   |
+| **Cloud Build Pipeline**         | [cloudbuild.yaml](../cloudbuild.yaml)                                         | `E2_HIGHCPU_8` pipeline (`cancel-previous`, 4-way cache, LPT queue, GCS publish)  |
+| **Dynamic CI Test Queue**        | [tool/run-ci-tests.sh](../tool/run-ci-tests.sh)                               | 2x4 LPT dynamic work queue across 18 test units (`RAYON_NUM_THREADS=4`, 3 GiB)    |
 | **Docs Cloud Build Pipeline**    | [cloudbuild-docs.yaml](../cloudbuild-docs.yaml)                               | Fast markdown relative-path check on `go-ci:1.26.4` for `*.md` PRs                |
 | **Pre-Baked CI Image**           | [tool/ci/Dockerfile](../tool/ci/Dockerfile)                                   | `omega-core-ci:1.26.4-aa94f709` (Go, Rust, WASM, CMake, `protoc`, Node.js 22 LTS) |
 | **Pipeline & Drift Test**        | [tool/cloudbuild_test.go](../tool/cloudbuild_test.go)                         | Enforces `go.mod`, `Cargo.lock` `wasm-bindgen`, and Dockerfile hash parity        |
@@ -170,18 +171,19 @@ and run `terraform apply`.
 
 ---
 
-## 6. Phase 2 Cutover Checklist
+## 6. Cutover Status (GitHub Actions `check.yml` Retired)
 
-`.github/workflows/check.yml` remains active during Phase 1 parallel validation. Once live PR,
-docs, `cancel-previous`, and `main` Cloud Build runs are verified:
+Cloud Build is now the primary CI system for `omega-core` (`.github/workflows/check.yml` and its
+README badge were retired after validating parallel runs on PR #249 and confirming
+`omega-core-main-check` populated GCS caches and published `.so`/WASM artifacts):
 
-- [ ] Confirm `omega-core-pr-check` and `omega-core-docs-check` pass on live PRs and report GitHub
-  Check status.
-- [ ] Confirm `omega-core-main-check` populates GCS caches (verified by a subsequent cache hit) and
-  publishes `.so` and WASM tarballs under `omega-core/sha/<12-char-sha>/`.
-- [ ] Update GitHub branch protection on `main` to require `omega-core-pr-check` instead of the
-  legacy `check.yml` jobs.
-- [ ] Remove `.github/workflows/check.yml` and its badge from [README.md](../README.md) in a
-  follow-up PR.
+- [x] `omega-core-pr-check` (`546c3f00`, all 18/18 units) and `omega-core-docs-check` (`48bdb975`,
+  51s) validated live on PR #249.
+- [x] `omega-core-main-check` (`3037ddce`, 51m30s) validated on `main`, populating all 4 `zstd`
+  caches in `gs://gcl-test-475901-omega-core-ci-cache/omega-core/` and publishing SHA256-verified
+  `.so` and WASM tarballs to
+  `gs://gcl-test-475901-omega-core-ci-artifacts/omega-core/sha/1e0541bea582/`.
+- [x] Legacy `.github/workflows/check.yml` and its badge in [README.md](../README.md) removed.
+- [ ] Ensure GitHub branch protection rules on `main` (if enabled) require `omega-core-pr-check`.
 - [ ] Keep `.github/workflows/build-native-libs.yml` until `omega-release` migrates to Cloud Build
   and consumes the GCS artifacts; keep `.github/workflows/wheels.yml` permanently on GitHub Actions.
