@@ -21,3 +21,10 @@ dist/
 # The browser Fidget bundle, built by tool/build-fidget.sh --wasm-out examples/viewer/lib
 examples/viewer/lib/fidget-wgpu/
 examples/viewer/lib/fidget-wasm/
+
+# Terraform local state and variables
+.terraform/
+*.tfstate
+*.tfstate.*
+terraform.tfvars
+

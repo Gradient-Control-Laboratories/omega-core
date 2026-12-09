@@ -50,5 +50,12 @@
 - `./tool/build-proto.sh`: Compiles `program.proto` and `tape.proto`.
 - `./tool/build-fidget.sh`: Builds native Rust/C++ Fidget and Manifold libraries.
 - `./tool/test.sh` (`./tool/test-go.sh`, `./tool/test-rust.sh`): Runs Go and Rust test suites.
-- `./tool/check.sh`: Runs `gofmt`, `go vet`, and test quality gates.
+- `./tool/check.sh`: Runs `gofmt`, `go vet`, markdown path checks (`--shard docs` via
+  `tool/mdpath`), and sharded test quality gates (`--skip-stdlib` supported for parallel CI shards).
+- **GCP Cloud Build CI (`cloudbuild.yaml`, `cloudbuild-docs.yaml`, `tool/ci/Dockerfile`,
+  `tool/terraform/ci/`):** Runs lint, native/WASM builds, and 8 parallel Go test shards on
+  `E2_HIGHCPU_8` in `gcl-test-475901` (`us-central1`) with split `zstd` GCS caches, automatic
+  cancellation of superseded builds (`cancel-previous`), and immutable `.so`/WASM GCS artifact
+  publishing for downstream repositories (see `doc/gcp_ci.md`). Python wheels (`wheels.yml`)
+  remain on GitHub Actions.
 

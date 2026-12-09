@@ -1,0 +1,7 @@
+# Copy to terraform.tfvars (gitignored) and set github_connection_name to the
+# pre-authorized Cloud Build 2nd-gen GitHub connection created in us-central1.
+# Optionally add downstream CI service accounts to artifact_viewer_members.
+project_id              = "gcl-test-475901"
+region                  = "us-central1"
+github_connection_name  = "github-gcl"
+artifact_viewer_members = []
