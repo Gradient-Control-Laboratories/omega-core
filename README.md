@@ -1,6 +1,5 @@
 # Omega Core SDK (`omega-core`)
 
-[![Check](https://github.com/Gradient-Control-Laboratories/omega-core/actions/workflows/check.yml/badge.svg?branch=main)](https://github.com/Gradient-Control-Laboratories/omega-core/actions/workflows/check.yml)
 [![Wheels](https://github.com/Gradient-Control-Laboratories/omega-core/actions/workflows/wheels.yml/badge.svg?branch=main)](https://github.com/Gradient-Control-Laboratories/omega-core/actions/workflows/wheels.yml)
 
 <p align="center">

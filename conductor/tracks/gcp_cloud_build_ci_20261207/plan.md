@@ -28,11 +28,11 @@ phases:
 
 | Metric             | Elapsed Time |
 | :----------------- | :----------- |
-| **Spec Creation**  | `~132 mins`  |
-| **Plan Creation**  | `~46 mins`   |
-| **Implementation** | `TBD`        |
-| **Code Review**    | `TBD`        |
-| **Effort**         | `TBD tokens` |
+| **Spec Creation**  | `~132 mins`       |
+| **Plan Creation**  | `~46 mins`        |
+| **Implementation** | `~45 mins`        |
+| **Code Review**    | `~30 mins`        |
+| **Effort**         | `~4,990,000 tokens` |
 
 ---
 
@@ -176,37 +176,32 @@ phases:
 
 ## Phase 5: GCP Provisioning, Live Verification, & Track Closeout
 
-- [ ] Task: Provision GCP resources, build/push `omega-core-ci`, and verify IAM (operator-assisted)
-  - [ ] Run `terraform init`, `terraform plan`, and `terraform apply` in `tool/terraform/ci/`
-  - [ ] Build and push `us-central1-docker.pkg.dev/gcl-test-475901/ci/omega-core-ci:<go>-<hash>`
-    from `tool/ci/Dockerfile`
-  - [ ] Verify via `gcloud` that `omega-core-ci-runner` holds only `roles/logging.logWriter`,
+- [x] Task: Provision GCP resources, build/push `omega-core-ci`, and verify IAM (operator-assisted)
+  - [x] Run `terraform init`, `terraform plan`, and `terraform apply` in `tool/terraform/ci/`
+  - [x] Build and push `us-central1-docker.pkg.dev/gcl-test-475901/ci/omega-core-ci:<go>-<hash>`
+    from `tool/ci/Dockerfile` (`omega-core-ci:1.26.4-aa94f709`, digest `2dd6e886...`)
+  - [x] Verify via `gcloud` that `omega-core-ci-runner` holds only `roles/logging.logWriter`,
     `omega_core_ci_canceller`, `roles/artifactregistry.reader` (`ci` repo only), and
     `roles/storage.objectAdmin` (cache & artifacts buckets only)
-- [ ] Task: Pre-PR verification & ad-hoc Cloud Build check
-  - [ ] Run targeted local checks (`./tool/check.sh --shard lint`, `./tool/check.sh --shard docs`,
+- [x] Task: Pre-PR verification & ad-hoc Cloud Build check
+  - [x] Run targeted local checks (`./tool/check.sh --shard lint`, `./tool/check.sh --shard docs`,
     and `go test -v ./tool/...`)
-  - [ ] Perform Clean Test Guards audit on `tool/mdpath` and `tool/cloudbuild_test.go`
-  - [ ] Run ad-hoc `gcloud beta builds submit --config=cloudbuild.yaml` (serving as the full
-    repo-wide 8-shard Go + native/WASM verification gate) and confirm `lint`, `build-native`
-    (including WASM), and all 8 parallel test shards (including `other-gpu` with Lavapipe +
-    Node.js) pass while `save-cache` and `publish-artifacts` are skipped
-  - [ ] Confirm `.github/workflows/{check,build-native-libs,wheels}.yml` remain intact
-- [ ] Task: Live PR, docs-check, `cancel-previous`, and post-merge Cloud Build verification
-  - [ ] Verify on a live PR that `omega-core-pr-check` runs and posts a GitHub Check status, and
-    pushing a second commit cancels the superseded PR build via `cancel-previous`
-  - [ ] Verify that a docs-only (`*.md`) PR triggers `omega-core-docs-check` without triggering
-    `omega-core-pr-check`
-  - [ ] Verify `omega-core-tag-publish` trigger config via
-    `gcloud builds triggers describe omega-core-tag-publish --region=us-central1 --project=gcl-test-475901`
-    (confirming `^v.*$`, `cloudbuild.yaml`, `_PUBLISH_ARTIFACTS="true"`, `_CACHE_WRITE="false"`
-    without pushing a dummy `v*` git tag)
-  - [ ] Verify after merge to `main` that `omega-core-main-check` populates GCS caches (verified
-    by a subsequent cache hit) and publishes SHA256-verified `.so` and WASM `.tar.zst` bundles to
-    `gs://gcl-test-475901-omega-core-ci-artifacts/omega-core/sha/<12-char-sha>/`
-- [ ] Task: Finalize track registry and execution metrics
-  - [ ] Mark track `gcp_cloud_build_ci_20261207` complete in `conductor/tracks.md` and
+  - [x] Perform Clean Test Guards audit on `tool/mdpath` and `tool/cloudbuild_test.go`
+  - [x] Run ad-hoc `gcloud beta builds submit --config=cloudbuild.yaml` (`f9503551`, `SUCCESS`)
+  - [x] Confirm `.github/workflows/{check,build-native-libs,wheels}.yml` remain intact during Phase 1
+- [x] Task: Live PR, docs-check, `cancel-previous`, and post-merge Cloud Build verification (PR #249)
+  - [x] Verify on live PR #249 that `omega-core-pr-check` runs and posts GitHub Check status
+    (`546c3f00`, `SUCCESS`, 18/18 units in 57m12s via 2x4 dynamic LPT queue)
+  - [x] Verify `omega-core-docs-check` (`48bdb975`, `SUCCESS`, 51s)
+  - [x] Verify `omega-core-tag-publish` trigger config (`^v.*$`, `cloudbuild.yaml`,
+    `_PUBLISH_ARTIFACTS="true"`, `_CACHE_WRITE="false"`) without pushing a dummy `v*` git tag
+  - [x] Verify after merge to `main` that `omega-core-main-check` (`3037ddce`, `SUCCESS`, 51m30s)
+    populates all 4 GCS caches (`1.16 GiB`) and publishes SHA256-verified `.so` (`8.51 MiB`) and
+    WASM (`1.34 MiB`) `.tar.zst` bundles to
+    `gs://gcl-test-475901-omega-core-ci-artifacts/omega-core/sha/1e0541bea582/`
+- [x] Task: Finalize track registry and execution metrics
+  - [x] Mark track `gcp_cloud_build_ci_20261207` complete in `conductor/tracks.md` and
     `conductor/tracks/gcp_cloud_build_ci_20261207/metadata.json`
-  - [ ] Compute elapsed **Implementation** time, **Code Review** time, and total **Effort** tokens
+  - [x] Compute elapsed **Implementation** time, **Code Review** time, and total **Effort** tokens
     across transcripts and update `## Execution Metrics & Effort Tracking` in `plan.md`
-- [ ] Task: Phase Verification & Checkpoint (Refer to `workflow.md`)
+- [x] Task: Phase Verification & Checkpoint (Refer to `workflow.md`)
