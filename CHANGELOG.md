@@ -26,6 +26,15 @@ from `1.0.0` onward).
   `omega_core.executable("fix")` is its path. `fix` takes `-version` / `--version`, printing `fix <version>`
   like the other programs.
 
+### Fixed
+
+- **Scalar calls to functions also called with vectors or matrices stay scalar (#246)**: added a
+  `typespec` assembler pass that specializes type-directed functions once per argument operator
+  class (scalar / vector / matrix / other) before lowering, so scalar callers (such as `mix` on
+  `f32` alongside `vec3` callers) lower to plain arithmetic instead of routing through the vector
+  library and emitting `array<f32, 1>` in WGSL; also updated the build layer so `map` over a single
+  scalar returns a scalar.
+
 ## [0.2.0] - 2026-12-06
 
 ### Breaking
