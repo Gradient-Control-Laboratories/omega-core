@@ -225,37 +225,35 @@ func TestCloudBuildConfig(t *testing.T) {
 		}
 	}
 
-	// Verify all 8 test shards run in bounded waves and pass --skip-stdlib.
-	testShards := []struct {
-		shard   string
-		waitFor []string
-		wantEnv string
-	}{
-		{shard: "eval-0", waitFor: []string{"lint", "build-native"}, wantEnv: "GOMAXPROCS=4"},
-		{shard: "eval-1", waitFor: []string{"lint", "build-native"}, wantEnv: "GOMAXPROCS=4"},
-		{shard: "eval-2", waitFor: []string{"test-eval-0", "test-eval-1"}, wantEnv: "GOMAXPROCS=4"},
-		{shard: "eval-sub", waitFor: []string{"test-eval-0", "test-eval-1"}, wantEnv: "GOMAXPROCS=4"},
-		{shard: "eval-heavy", waitFor: []string{"test-eval-2", "test-eval-sub"}, wantEnv: "GOFLAGS=-p=2"},
-		{shard: "other", waitFor: []string{"test-eval-heavy"}, wantEnv: "GOMAXPROCS=4"},
-		{shard: "other-gpu", waitFor: []string{"test-eval-heavy"}, wantEnv: "XDG_RUNTIME_DIR=/tmp"},
-		{shard: "other-swatch", waitFor: []string{"test-other"}, wantEnv: "GOMAXPROCS=4"},
+	// Verify the dynamic LPT test queue step waits on lint + build-native and configures bounded workers.
+	testStep, ok := stepsByID["test"]
+	if !ok {
+		t.Fatalf("missing test step")
 	}
-	for _, tc := range testShards {
-		stepID := "test-" + tc.shard
-		step, ok := stepsByID[stepID]
-		if !ok {
-			t.Fatalf("missing test shard step %q", stepID)
+	if !slices.Equal(testStep.WaitFor, []string{"lint", "build-native"}) {
+		t.Errorf("step test waitFor = %v, want [lint build-native]", testStep.WaitFor)
+	}
+	for _, wantEnv := range []string{"CI_WORKERS=4", "CI_GOMAXPROCS=2", "CI_GOMEMLIMIT=1400MiB"} {
+		if !slices.Contains(testStep.Env, wantEnv) {
+			t.Errorf("step test env %v missing %q", testStep.Env, wantEnv)
 		}
-		if !slices.Equal(step.WaitFor, tc.waitFor) {
-			t.Errorf("step %q waitFor = %v, want %v", stepID, step.WaitFor, tc.waitFor)
-		}
-		if !slices.Contains(step.Env, tc.wantEnv) {
-			t.Errorf("step %q env %v missing %q", stepID, step.Env, tc.wantEnv)
-		}
-		joined := strings.Join(step.Args, " ")
-		wantCmd := "./tool/check.sh --shard " + tc.shard + " --skip-stdlib"
-		if !strings.Contains(joined, wantCmd) {
-			t.Errorf("step %q args do not invoke %q", stepID, wantCmd)
+	}
+	if joined := strings.Join(testStep.Args, " "); !strings.Contains(joined, "./tool/run-ci-tests.sh") {
+		t.Errorf("step test args %q do not invoke ./tool/run-ci-tests.sh", joined)
+	}
+
+	runnerData, err := os.ReadFile(filepath.Join(rootDir, "tool", "run-ci-tests.sh"))
+	if err != nil {
+		t.Fatalf("read tool/run-ci-tests.sh: %v", err)
+	}
+	runnerScript := string(runnerData)
+	for _, unit := range []string{
+		"libboxtest", "eval-0", "eval-1", "eval-2", "eval-sub",
+		"other-gpu", "other", "other-swatch",
+		"boxsweep-0", "boxsweep-7",
+	} {
+		if !strings.Contains(runnerScript, unit) {
+			t.Errorf("tool/run-ci-tests.sh missing test unit %q", unit)
 		}
 	}
 

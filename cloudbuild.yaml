@@ -168,8 +168,8 @@ steps:
         ./tool/build-fidget.sh --no-prompt --wasm-out /workspace/.wasm-out
         ./tool/build-stdlib.sh
 
-  # Wave 1 (2 shards x GOMAXPROCS=4 = 8 vCPU, staying within E2_HIGHCPU_8's 8 GB RAM)
-  - id: test-eval-0
+  # Dynamic 4-worker LPT test queue (zero wave barriers; GOMAXPROCS=2, -p=1, GOMEMLIMIT=1400MiB)
+  - id: test
     name: us-central1-docker.pkg.dev/gcl-test-475901/ci/omega-core-ci:1.26.4-aa94f709
     entrypoint: bash
     waitFor: ["lint", "build-native"]
@@ -179,132 +179,17 @@ steps:
     env:
       - GOMODCACHE=/ci-cache/go-mod
       - GOCACHE=/ci-cache/go-build
-      - GOMAXPROCS=4
+      - CI_WORKERS=4
+      - CI_GOMAXPROCS=2
+      - CI_GOMEMLIMIT=1400MiB
     args:
       - -ceu
-      - ./tool/check.sh --shard eval-0 --skip-stdlib
-
-  - id: test-eval-1
-    name: us-central1-docker.pkg.dev/gcl-test-475901/ci/omega-core-ci:1.26.4-aa94f709
-    entrypoint: bash
-    waitFor: ["lint", "build-native"]
-    volumes:
-      - name: ci-cache
-        path: /ci-cache
-    env:
-      - GOMODCACHE=/ci-cache/go-mod
-      - GOCACHE=/ci-cache/go-build
-      - GOMAXPROCS=4
-    args:
-      - -ceu
-      - ./tool/check.sh --shard eval-1 --skip-stdlib
-
-  # Wave 2
-  - id: test-eval-2
-    name: us-central1-docker.pkg.dev/gcl-test-475901/ci/omega-core-ci:1.26.4-aa94f709
-    entrypoint: bash
-    waitFor: ["test-eval-0", "test-eval-1"]
-    volumes:
-      - name: ci-cache
-        path: /ci-cache
-    env:
-      - GOMODCACHE=/ci-cache/go-mod
-      - GOCACHE=/ci-cache/go-build
-      - GOMAXPROCS=4
-    args:
-      - -ceu
-      - ./tool/check.sh --shard eval-2 --skip-stdlib
-
-  - id: test-eval-sub
-    name: us-central1-docker.pkg.dev/gcl-test-475901/ci/omega-core-ci:1.26.4-aa94f709
-    entrypoint: bash
-    waitFor: ["test-eval-0", "test-eval-1"]
-    volumes:
-      - name: ci-cache
-        path: /ci-cache
-    env:
-      - GOMODCACHE=/ci-cache/go-mod
-      - GOCACHE=/ci-cache/go-build
-      - GOMAXPROCS=4
-    args:
-      - -ceu
-      - ./tool/check.sh --shard eval-sub --skip-stdlib
-
-  # Wave 3 (eval-heavy solo with GOFLAGS=-p=2 so libboxtest + boxsweep run 2 packages at a time across 8 vCPUs / 8 GB RAM)
-  - id: test-eval-heavy
-    name: us-central1-docker.pkg.dev/gcl-test-475901/ci/omega-core-ci:1.26.4-aa94f709
-    entrypoint: bash
-    waitFor: ["test-eval-2", "test-eval-sub"]
-    volumes:
-      - name: ci-cache
-        path: /ci-cache
-    env:
-      - GOMODCACHE=/ci-cache/go-mod
-      - GOCACHE=/ci-cache/go-build
-      - GOFLAGS=-p=2
-    args:
-      - -ceu
-      - ./tool/check.sh --shard eval-heavy --skip-stdlib
-
-  # Wave 4 (remaining lightweight shards; max 2 concurrent)
-  - id: test-other
-    name: us-central1-docker.pkg.dev/gcl-test-475901/ci/omega-core-ci:1.26.4-aa94f709
-    entrypoint: bash
-    waitFor: ["test-eval-heavy"]
-    volumes:
-      - name: ci-cache
-        path: /ci-cache
-    env:
-      - GOMODCACHE=/ci-cache/go-mod
-      - GOCACHE=/ci-cache/go-build
-      - GOMAXPROCS=4
-    args:
-      - -ceu
-      - ./tool/check.sh --shard other --skip-stdlib
-
-  - id: test-other-gpu
-    name: us-central1-docker.pkg.dev/gcl-test-475901/ci/omega-core-ci:1.26.4-aa94f709
-    entrypoint: bash
-    waitFor: ["test-eval-heavy"]
-    volumes:
-      - name: ci-cache
-        path: /ci-cache
-    env:
-      - GOMODCACHE=/ci-cache/go-mod
-      - GOCACHE=/ci-cache/go-build
-      - GOMAXPROCS=4
-      - XDG_RUNTIME_DIR=/tmp
-    args:
-      - -ceu
-      - ./tool/check.sh --shard other-gpu --skip-stdlib
-
-  - id: test-other-swatch
-    name: us-central1-docker.pkg.dev/gcl-test-475901/ci/omega-core-ci:1.26.4-aa94f709
-    entrypoint: bash
-    waitFor: ["test-other"]
-    volumes:
-      - name: ci-cache
-        path: /ci-cache
-    env:
-      - GOMODCACHE=/ci-cache/go-mod
-      - GOCACHE=/ci-cache/go-build
-      - GOMAXPROCS=4
-    args:
-      - -ceu
-      - ./tool/check.sh --shard other-swatch --skip-stdlib
+      - ./tool/run-ci-tests.sh
 
   - id: save-cache
     name: us-central1-docker.pkg.dev/gcl-test-475901/ci/omega-core-ci:1.26.4-aa94f709
     entrypoint: bash
-    waitFor:
-      - test-eval-0
-      - test-eval-1
-      - test-eval-2
-      - test-eval-sub
-      - test-eval-heavy
-      - test-other-gpu
-      - test-other-swatch
-      - test-other
+    waitFor: ["test"]
     volumes:
       - name: ci-cache
         path: /ci-cache
@@ -390,15 +275,7 @@ steps:
   - id: publish-artifacts
     name: us-central1-docker.pkg.dev/gcl-test-475901/ci/omega-core-ci:1.26.4-aa94f709
     entrypoint: bash
-    waitFor:
-      - test-eval-0
-      - test-eval-1
-      - test-eval-2
-      - test-eval-sub
-      - test-eval-heavy
-      - test-other-gpu
-      - test-other-swatch
-      - test-other
+    waitFor: ["test"]
     args:
       - -ceu
       - |
