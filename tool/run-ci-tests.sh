@@ -13,9 +13,10 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT_DIR="$(cd "${SCRIPT_DIR}/.." && pwd)"
 
-WORKERS="${CI_WORKERS:-4}"
-GOMAXPROCS_PER_WORKER="${CI_GOMAXPROCS:-2}"
-GOMEMLIMIT_PER_WORKER="${CI_GOMEMLIMIT:-1400MiB}"
+WORKERS="${CI_WORKERS:-2}"
+GOMAXPROCS_PER_WORKER="${CI_GOMAXPROCS:-4}"
+RAYON_THREADS_PER_WORKER="${CI_RAYON_NUM_THREADS:-4}"
+GOMEMLIMIT_PER_WORKER="${CI_GOMEMLIMIT:-3000MiB}"
 UNITS_CSV=""
 
 while [ $# -gt 0 ]; do
@@ -46,11 +47,11 @@ done
 # Ordered Longest-Processing-Time-First (LPT) so slow units start immediately
 # and shorter units backfill freed workers with zero wave barriers.
 DEFAULT_UNITS=(
-  libboxtest
   eval-2
   eval-1
   eval-0
-  eval-sub
+  libboxtest
+  eval-joints
   other-gpu
   other
   boxsweep-0
@@ -61,7 +62,9 @@ DEFAULT_UNITS=(
   boxsweep-5
   boxsweep-6
   boxsweep-7
+  eval-libflattest
   other-swatch
+  eval-environment
 )
 
 if [ -n "${UNITS_CSV}" ]; then
@@ -86,15 +89,24 @@ run_one_unit() {
   (
     cd "${ROOT_DIR}"
     export GOMAXPROCS="${GOMAXPROCS_PER_WORKER}"
+    export RAYON_NUM_THREADS="${RAYON_THREADS_PER_WORKER}"
     export GOMEMLIMIT="${GOMEMLIMIT_PER_WORKER}"
-    export GOFLAGS="-p=1"
     export XDG_RUNTIME_DIR="/tmp"
     case "${unit}" in
-      eval-0|eval-1|eval-2|eval-sub|other-gpu|other|other-swatch)
+      eval-0|eval-1|eval-2|other-gpu|other|other-swatch)
         ./tool/check.sh --shard "${unit}" --skip-stdlib
         ;;
       libboxtest)
         go test -timeout 20m ./eval/internal/libboxtest
+        ;;
+      eval-joints)
+        go test -timeout 20m ./eval/joints
+        ;;
+      eval-libflattest)
+        go test -timeout 20m ./eval/internal/libflattest
+        ;;
+      eval-environment)
+        go test -timeout 20m ./eval/internal/environment
         ;;
       boxsweep-[0-7])
         local idx="${unit#boxsweep-}"
@@ -123,11 +135,11 @@ run_one_unit() {
   return 0
 }
 
-export ROOT_DIR LOG_DIR GOMAXPROCS_PER_WORKER GOMEMLIMIT_PER_WORKER
+export ROOT_DIR LOG_DIR GOMAXPROCS_PER_WORKER RAYON_THREADS_PER_WORKER GOMEMLIMIT_PER_WORKER
 export -f run_one_unit
 
 TOTAL_START="$(date +%s)"
-echo "==> Running ${#UNITS[@]} test units with ${WORKERS} workers (GOMAXPROCS=${GOMAXPROCS_PER_WORKER}, GOMEMLIMIT=${GOMEMLIMIT_PER_WORKER}, -p=1)..."
+echo "==> Running ${#UNITS[@]} test units with ${WORKERS} workers (GOMAXPROCS=${GOMAXPROCS_PER_WORKER}, RAYON_NUM_THREADS=${RAYON_THREADS_PER_WORKER}, GOMEMLIMIT=${GOMEMLIMIT_PER_WORKER})..."
 
 printf '%s\n' "${UNITS[@]}" | xargs -P "${WORKERS}" -I {} bash -ceu 'run_one_unit "$1"' _ {}
 

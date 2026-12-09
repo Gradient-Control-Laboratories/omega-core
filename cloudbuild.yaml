@@ -168,7 +168,7 @@ steps:
         ./tool/build-fidget.sh --no-prompt --wasm-out /workspace/.wasm-out
         ./tool/build-stdlib.sh
 
-  # Dynamic 4-worker LPT test queue (zero wave barriers; GOMAXPROCS=2, -p=1, GOMEMLIMIT=1400MiB)
+  # Dynamic 2-worker LPT test queue (zero wave barriers; 2 x 4 vCPUs with RAYON_NUM_THREADS=4, GOMEMLIMIT=3000MiB)
   - id: test
     name: us-central1-docker.pkg.dev/gcl-test-475901/ci/omega-core-ci:1.26.4-aa94f709
     entrypoint: bash
@@ -179,9 +179,10 @@ steps:
     env:
       - GOMODCACHE=/ci-cache/go-mod
       - GOCACHE=/ci-cache/go-build
-      - CI_WORKERS=4
-      - CI_GOMAXPROCS=2
-      - CI_GOMEMLIMIT=1400MiB
+      - CI_WORKERS=2
+      - CI_GOMAXPROCS=4
+      - CI_RAYON_NUM_THREADS=4
+      - CI_GOMEMLIMIT=3000MiB
     args:
       - -ceu
       - ./tool/run-ci-tests.sh

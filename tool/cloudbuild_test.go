@@ -233,7 +233,7 @@ func TestCloudBuildConfig(t *testing.T) {
 	if !slices.Equal(testStep.WaitFor, []string{"lint", "build-native"}) {
 		t.Errorf("step test waitFor = %v, want [lint build-native]", testStep.WaitFor)
 	}
-	for _, wantEnv := range []string{"CI_WORKERS=4", "CI_GOMAXPROCS=2", "CI_GOMEMLIMIT=1400MiB"} {
+	for _, wantEnv := range []string{"CI_WORKERS=2", "CI_GOMAXPROCS=4", "CI_RAYON_NUM_THREADS=4", "CI_GOMEMLIMIT=3000MiB"} {
 		if !slices.Contains(testStep.Env, wantEnv) {
 			t.Errorf("step test env %v missing %q", testStep.Env, wantEnv)
 		}
@@ -248,7 +248,8 @@ func TestCloudBuildConfig(t *testing.T) {
 	}
 	runnerScript := string(runnerData)
 	for _, unit := range []string{
-		"libboxtest", "eval-0", "eval-1", "eval-2", "eval-sub",
+		"libboxtest", "eval-0", "eval-1", "eval-2",
+		"eval-joints", "eval-libflattest", "eval-environment",
 		"other-gpu", "other", "other-swatch",
 		"boxsweep-0", "boxsweep-7",
 	} {
