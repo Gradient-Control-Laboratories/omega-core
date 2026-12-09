@@ -136,7 +136,7 @@ func maxAbsError(got, want []float64) float64 {
 }
 
 func intersectRoundExactSource(g spineGeometry, iterations int) string {
-	return fmt.Sprintf("import . \"omega\";\ng1 = %s;\ng2 = %s;\nreturn intersectRoundExactSteps(g1, g2, 0, %d);\n",
+	return fmt.Sprintf("g1 = %s;\ng2 = %s;\nreturn intersectRoundExactSteps(g1, g2, 0, %d);\n",
 		g.g1, g.g2, iterations)
 }
 
@@ -149,7 +149,7 @@ func TestIntersectRoundExactIterations_SeamDistance(t *testing.T) {
 	for _, g := range spineGeometries() {
 		xs, ys, zs, want := seamSamples(t, g, 400, rng)
 		today := maxAbsError(evalRound(t, assembleRound(t,
-			fmt.Sprintf("import . \"omega\";\ng1 = %s;\ng2 = %s;\nreturn intersectRoundExact(g1, g2, 0, g1.dp, g2.dp);\n", g.g1, g.g2)),
+			fmt.Sprintf("g1 = %s;\ng2 = %s;\nreturn intersectRoundExact(g1, g2, 0, g1.dp, g2.dp);\n", g.g1, g.g2)),
 			xs, ys, zs), want)
 		got := maxAbsError(evalRound(t, assembleRound(t, intersectRoundExactSource(g, steps[g.name])), xs, ys, zs), want)
 		t.Logf("%s: %d steps %.2e, one-step form %.2e", g.name, steps[g.name], got, today)
@@ -168,7 +168,7 @@ func TestIntersectRoundExactIterations_OneStepIsTheFiveArgumentFormsDistance(t *
 		two := evalRound(t, assembleRound(t, oneStepSource(g)), xs, ys, zs)
 		one := evalRound(t, assembleRound(t, intersectRoundExactSource(g, 1)), xs, ys, zs)
 		sharp := evalRound(t, assembleRound(t,
-			fmt.Sprintf("import . \"omega\";\nreturn max(%s, %s);\n", g.g1, g.g2)), xs, ys, zs)
+			fmt.Sprintf("return max(%s, %s);\n", g.g1, g.g2)), xs, ys, zs)
 		compared, worst := 0, 0.0
 		for i := range one {
 			// Both on the edge's branch: neither is the sharp intersection's value.
@@ -185,7 +185,7 @@ func TestIntersectRoundExactIterations_OneStepIsTheFiveArgumentFormsDistance(t *
 }
 
 func oneStepSource(g spineGeometry) string {
-	return fmt.Sprintf("import . \"omega\";\ng1 = %s;\ng2 = %s;\nreturn intersectRoundExact(g1, g2, 0, g1.dp, g2.dp);\n", g.g1, g.g2)
+	return fmt.Sprintf("g1 = %s;\ng2 = %s;\nreturn intersectRoundExact(g1, g2, 0, g1.dp, g2.dp);\n", g.g1, g.g2)
 }
 
 // meridianDistance is the signed distance, in a meridian half-plane (ρ >= 0, z), to a region
@@ -358,7 +358,6 @@ newton = (c) {
 
 func methodSource(g spineGeometry, method string, evals int) string {
 	var b strings.Builder
-	b.WriteString("import . \"omega\";\n")
 	fmt.Fprintf(&b, "g1 = () { return %s; };\ng2 = () { return %s; };\n", g.g1, g.g2)
 	b.WriteString(iterationGSL)
 	b.WriteString("c0 = p;\n")
@@ -449,8 +448,8 @@ func normalized(a [3]float64) [3]float64 {
 // by intersectRoundExact(1) are the rims intersectRound(1) gives, which is exact there, the side
 // and the caps meeting square.
 func TestIntersectRoundExactPartialFormAsABlend(t *testing.T) {
-	exact := assembleRound(t, "import . \"omega\";\nreturn extrude(circleXY([0, 0], 5), 0, 10, intersectRoundExact(1));\n")
-	plain := assembleRound(t, "import . \"omega\";\nreturn extrude(circleXY([0, 0], 5), 0, 10, intersectRound(1));\n")
+	exact := assembleRound(t, "return extrude(circleXY([0, 0], 5), 0, 10, intersectRoundExact(1));\n")
+	plain := assembleRound(t, "return extrude(circleXY([0, 0], 5), 0, 10, intersectRound(1));\n")
 	rng := rand.New(rand.NewPCG(9, 10))
 	const n = 2000
 	xs, ys, zs := make([]float32, n), make([]float32, n), make([]float32, n)

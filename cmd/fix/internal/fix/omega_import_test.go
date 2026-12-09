@@ -145,15 +145,39 @@ func TestOmegaImportFixer_Conversions(t *testing.T) {
 			wantChanged: false,
 		},
 		{
-			name:        "does not touch non-dot import \"omega\" or aliased import",
-			in:          "import \"omega\";\nreturn sphere(1);\n",
-			want:        "import \"omega\";\nreturn sphere(1);\n",
-			wantChanged: false,
+			name:        "removes unused non-dot import \"omega\"",
+			in:          "import \"omega\";\n\nreturn sphere(1);\n",
+			want:        "return sphere(1);\n",
+			wantChanged: true,
 		},
 		{
-			name:        "does not touch aliased omega import or dot import of other packages",
+			name:        "rewrites used non-dot import \"omega\" and omega.* qualifiers to builtin",
+			in:          "import \"omega\";\n\n// omega.sphere in comment\ns = [\"omega.pi\"];\nreturn omega.sphere(omega.pi);\n",
+			want:        "import \"builtin\";\n\n// omega.sphere in comment\ns = [\"omega.pi\"];\nreturn builtin.sphere(builtin.pi);\n",
+			wantChanged: true,
+		},
+		{
+			name:        "removes unused aliased omega import and keeps other dot imports",
 			in:          "import o \"omega\";\nimport . \"vector\";\nreturn sphere(1);\n",
-			want:        "import o \"omega\";\nimport . \"vector\";\nreturn sphere(1);\n",
+			want:        "import . \"vector\";\nreturn sphere(1);\n",
+			wantChanged: true,
+		},
+		{
+			name:        "rewrites used aliased omega import to builtin",
+			in:          "import o \"omega\";\nreturn o.sphere(o.pi);\n",
+			want:        "import o \"builtin\";\nreturn o.sphere(o.pi);\n",
+			wantChanged: true,
+		},
+		{
+			name:        "does not rewrite property access ending in .omega.",
+			in:          "import \"omega\";\nreturn foo.omega.x + omega.pi;\n",
+			want:        "import \"builtin\";\nreturn foo.omega.x + builtin.pi;\n",
+			wantChanged: true,
+		},
+		{
+			name:        "does not touch dot import of other packages",
+			in:          "import . \"vector\";\nreturn sphere(1);\n",
+			want:        "import . \"vector\";\nreturn sphere(1);\n",
 			wantChanged: false,
 		},
 	}
@@ -179,7 +203,9 @@ func TestApply_CombinedSceneAndOmegaImportProducesZeroParserWarnings(t *testing.
 
 	origRes, err := parser.ParsePackage([]string{orig})
 	require.NoError(t, err)
-	assert.Equal(t, 2, len(origRes.Diagnostics))
+	assert.Equal(t, 1, len(origRes.Diagnostics))
+	assert.Equal(t, 1, len(origRes.Package.Files[0].Imports))
+	assert.Equal(t, "omega", origRes.Package.Files[0].Imports[0].Path)
 
 	fixed, changed, err := fix.Apply(orig, nil)
 	require.NoError(t, err)

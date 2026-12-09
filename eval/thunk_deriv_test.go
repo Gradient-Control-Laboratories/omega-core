@@ -21,8 +21,7 @@ import (
 func TestThunkDerivative(t *testing.T) {
 	srcMgr := source.NewLocalManager("../stdlib")
 
-	src := `import . "omega";
-n1 = [0, 0, 1];
+	src := `n1 = [0, 0, 1];
 n2 = normalize([1, 0, 1]);
 u = unionRoundExact(
   p.z - 1,

@@ -1,4 +1,4 @@
 // skip stl
-import "omega";
+import "builtin";
 
-return omega.sphere(2.5);
+return builtin.sphere(2.5);
