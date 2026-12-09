@@ -97,6 +97,9 @@ func Package(primaryPkg *program.Package, srcMgr source.Manager, parsePkg func(s
 						}
 					}
 					if err != nil {
+						if impPath == "omega" {
+							return fmt.Errorf("failed to load package %s: importing \"omega\" is no longer supported because `builtin` is implicitly imported (remove it or run `gsl fix`): %w", impPath, err)
+						}
 						if renamed, ok := gsllibs.RenamedPath(impPath); ok {
 							return fmt.Errorf("failed to load package %s: the package was renamed %s, and `gsl fix` rewrites the import: %w", impPath, renamed, err)
 						}

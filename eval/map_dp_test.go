@@ -17,7 +17,7 @@ import (
 // apart (every lambda is gsl_anon, and a nested one would be taken for a call to itself), given what
 // it reads of the function it is written in as parameters, and moved to the file's own functions.
 func TestMapWhoseFunctionDifferentiatesIsTheCallsWrittenOut(t *testing.T) {
-	const pre = "import . \"omega\";\na = length(p - [0.5, 0, 0]) - 1;\nb = p.z;\nc = p.x - 1.5;\nfs = [a, b, c];\n"
+	const pre = "a = length(p - [0.5, 0, 0]) - 1;\nb = p.z;\nc = p.x - 1.5;\nfs = [a, b, c];\n"
 	cases := []struct{ name, mapped, written string }{
 		{
 			"one map, .dp in a called function",

@@ -95,8 +95,7 @@ func TestRenderLitUsesAuthoredColor(t *testing.T) {
 // union's gradient goes non-finite far from its surfaces, and a NaN step would
 // strand every ray (the whole image came back empty before the guard).
 func TestRenderLitNonFiniteGradientStillRenders(t *testing.T) {
-	doc := "import . \"omega\";\n" +
-		"a = sphere([2.0, 0.0, 0.0], 2.0);\n" +
+	doc := "a = sphere([2.0, 0.0, 0.0], 2.0);\n" +
 		"b = sphere([-2.0, 0.0, 0.0], 2.0);\n" +
 		"blend = unionRound(a, b, 1.5);\n" +
 		"return blend;\n"

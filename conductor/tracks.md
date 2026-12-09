@@ -47,10 +47,14 @@
   *Link: [index.md](./tracks/align_non_go_layout_20261201/index.md)*
 
 ---
-- [ ] **Track: Backlog**
-  *Link: [index.md](./tracks/backlog_20261110/index.md)*
+- [ ] **Backlog** *(Living registry)*
+  *Link: [backlog.md](./backlog.md)*
 
 ---
 - [x] **Track: Remove Legacy Functional Operator Primitives**
   *Link: [index.md](./tracks/remove_functional_operators_20261201/index.md)*
+
+---
+- [~] **Track: Migrate `omega-core` CI to GCP Cloud Build with Downstream Artifact Publishing**
+  *Link: [index.md](./tracks/gcp_cloud_build_ci_20261207/index.md)*
 

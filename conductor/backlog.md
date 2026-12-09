@@ -1,24 +1,24 @@
-# Specification: Backlog
+# `omega-core` Backlog
 
 ## 1. Overview
 
 This specification serves as the self-contained master improvement backlog for `omega-core`
 (`module gradientcontrol.com/omega/core`). It consolidates planned Geometric Shape Language
-(GSL) evolution from [README.md](../../../README.md) and
-[doc/gsl_lang_spec_future.md](../../../doc/gsl_lang_spec_future.md) alongside compiler, evaluator,
+(GSL) evolution from [README.md](../README.md) and
+[doc/gsl_lang_spec_future.md](../doc/gsl_lang_spec_future.md) alongside compiler, evaluator,
 backend, native Rust/C++ FFI, interactive viewer, CLI toolchain, and code-hygiene improvements.
 
 Items are organized by engineering scope into three tiers so future work can be scheduled
 predictably:
 
-- **Large Initiatives (`L1`–`L10`):** Multi-pass language, compiler, codegen, runtime, or CLI
+- **Large Initiatives (`L1`–`L12`):** Multi-pass language, compiler, codegen, runtime, or CLI
   initiatives that warrant spinning off dedicated Conductor tracks (`spec.md` + `plan.md`) when
   scheduled.
-- **Medium Improvements (`M1`–`M14`):** Bounded feature completions, phased syntax retirements,
+- **Medium Improvements (`M1`–`M31`):** Bounded feature completions, phased syntax retirements,
   compiler hot-path optimizations, diagnostics enhancements, viewer capabilities, and developer
   tooling tasks that can either spin off focused tracks or execute as self-contained single-phase
   tracks.
-- **Small Targeted Cleanups (`S1`–`S24`):** Localized refactors, invariant tightening, dead-code
+- **Small Targeted Cleanups (`S1`–`S40`):** Localized refactors, invariant tightening, dead-code
   removals, public/internal API deduplication, and documentation/comment hygiene tasks suitable for
   direct execution or small cleanup batches.
 
@@ -27,7 +27,24 @@ Items can generally be scheduled independently across tiers, except `L10`
 which must be scheduled last after all other GSL language changes, syntax retirements,
 and compiler/library backlog items have been completed.
 
-## 2. Core Engineering Principles
+## 2. Backlog Collection Log
+
+Recurring sources audited to populate this backlog. Re-run incremental sweeps from the recorded
+`Last Pulled` date and cursor to capture new items without duplicating earlier entries.
+
+| Source                           | Scope / Query                                         | Last Pulled | Cursor / Notes                         |
+| :------------------------------- | :---------------------------------------------------- | :---------- | :------------------------------------- |
+| `omega-core` GitHub Issues       | Open issues                                           | 2026-12-08  | Through `#244`                         |
+| `omega-core` GitHub PRs          | PR comments, reviews, and follow-up sections          | 2026-12-08  | Through PR `#243`                      |
+| `omega-core` Code `TODO`/`FIXME` | Repo-wide `git grep` (excluding generated/testdata)   | 2026-12-08  | All 15 active `TODO`s tracked          |
+| `omega` GitHub Issues            | Open `omega-core`/GSL-related issues                  | 2026-12-08  | Audited 17 open issues                 |
+| `omega` GitHub PRs               | PR comments, reviews, and follow-ups (`>=2026-06-08`) | 2026-12-08  | 393 PRs (`2026-06-08` to `2026-12-08`) |
+| `omega` Conductor Tracks         | `omega/conductor/tracks.md` open GSL tracks           | 2026-12-08  | All GSL tracks mirrored                |
+| `omega-release` GitHub Issues    | Open `omega-core`/GSL-related issues                  | 2026-12-08  | 0 open issues                          |
+| `omega-release` GitHub PRs       | PR comments, reviews, and follow-up sections          | 2026-12-08  | Through PR `#24`                       |
+| `omega-release` Conductor Tracks | `omega-release/conductor/tracks.md` open tracks       | 2026-12-08  | Audited 2 tracks (no core items)       |
+
+## 3. Core Engineering Principles
 
 All compiler, parser, evaluator, and backend work scheduled from this backlog must uphold two
 foundational engineering principles:
@@ -52,10 +69,10 @@ foundational engineering principles:
      test-only helpers from production `.go` files, keeping unit test fixtures invariant-compliant
      rather than weakening internal domain guarantees.
 
-## 3. Phased Language Evolution Lifecycle
+## 4. Phased Language Evolution Lifecycle
 
 All breaking or surface-level GSL language changes in `omega-core` follow the four-stage rollout
-defined in [README.md](../../../README.md):
+defined in [README.md](../README.md):
 
 1. **Add Capability:** Introduce the new syntax, AST representation, and semantic validation while
    preserving existing behavior.
@@ -66,7 +83,7 @@ defined in [README.md](../../../README.md):
 4. **Retire Legacy Syntax:** Remove legacy grammar/desugaring shims and emit targeted compile-time
    migration errors if removed syntax is encountered.
 
-## 4. Large Initiatives
+## 5. Large Initiatives
 
 - [ ] **L1. First-Class AST Annotations & Unified UI Control Extraction**
   - **Current State:** `@material`, `@finish`, and `@surface` are stored as structured `PackageFile`
@@ -103,6 +120,10 @@ defined in [README.md](../../../README.md):
     - Add a `cmd/fix` migration rule, migrate `examples/hybrid_bracket.gsl` and
       `examples/viewer/panels/mesh-import.js`, emit compiler deprecation warnings on
       `importMesh`/`importStep`/`importWarp`, and retire numbered-slot and inline import forms.
+    - Support first-class mesh instances (`inst = mesh(handle, xf)`) so repeated calls to functions
+      returning `mesh()` instantiate distinct placements (`omega#482`), and deprecate/remove the
+      legacy 4-argument `mesh(id, translation, scale, rotation)` overload in favor of `mesh(id, mat)`
+      (`omega#405`).
 
 - [ ] **L3. Compilation Cancellation API (`context.Context`)**
   - **Current State:** Entry points across `parser`, `assembler`, `eval`, and `backend/*` (`wgsl`,
@@ -116,6 +137,9 @@ defined in [README.md](../../../README.md):
     - Check `ctx.Err()` between compiler passes, inside bounded fixed-point inlining/unrolling/eval
       loops, and inside native meshing loops, and plumb HTTP request contexts through
       `cmd/serve/internal/compiler`.
+    - Emit an initial progress stage event before `BuildCanvas` runs and expose consistent progress
+      and ETA reporting alongside the existing OpenVDB interrupter callback in
+      `internal/rust/render/src/vdb_oracle.rs`.
 
 - [ ] **L4. WGSL SDF Codegen & Raymarching Performance Optimizations**
   - **Current State:** `backend/wgsl/internal/codegen` emits flat per-part AABB guard chains
@@ -175,8 +199,9 @@ defined in [README.md](../../../README.md):
     - Unify backend symbol and lexical scope resolution onto `internal/scope.ProgScope`, removing
       duplicate `*build.Scope` trees and `AgentScope` type assertions.
     - Preserve `Operand.Type` invariants across all assembler passes so `internal/build` skips
-      redundant type analysis and constant folding on assembled programs, and streamline the
-      `build.Delegate` visitor interface.
+      redundant type analysis and constant folding on assembled programs, simplify `internal/build`
+      and backends into a single forward pass, streamline the `build.Delegate` visitor interface,
+      and clarify const-value vs. list vs. matrix type metadata on op-node `ConstValues`.
 
 - [ ] **L8. Native Rust Fidget/Manifold FFI Error Handling, Panic Safety & Memory Budgets**
   - **Current State:** `internal/fidget/internal/rust/src/` (`lib.rs`, `cellular_oracle.rs`,
@@ -236,7 +261,28 @@ defined in [README.md](../../../README.md):
       unclosed-delimiter and EOF span anchoring, nested-ternary parentheses hints, missing-`;`
       recovery, and legacy operator hints).
 
-## 5. Medium Improvements
+- [ ] **L11. First-Class Function Collections, Package-Scope Closure Captures & Chained Calls**
+  - **Current State:** Functions cannot be freely stored in lists and iterated via `map`
+    (`omega#368`), returned closures' captures do not survive being bound at package scope (blocking
+    factories such as bevel-gear pairs in `omega#553`), and the grammar does not support direct
+    chained calls such as `ramp(110)(2)` (`omega#524`).
+  - **Goals:**
+    - Support homogeneous lists of functions and iterating over them with `map` / `reduce`.
+    - Preserve closure captures when a function-returning factory is bound at package scope.
+    - Evaluate grammar support for chained call expressions (`fn(a)(b)`) or document the intentional
+      restriction.
+
+- [ ] **L12. Off-the-Shelf Standard Parts & Non-Resizable Part Constraints**
+  - **Current State:** Standard catalog parts (such as a 1/4-20 UNC screw, `omega#183`) are modeled
+    as ordinary SDFs with no metadata preventing accidental non-uniform scaling or geometric
+    remapping that invalidates the real-world off-the-shelf part.
+  - **Goals:**
+    - Define how off-the-shelf catalog parts declare fixed dimensions and rigid-transform-only
+      constraints, and flag invalid resizing or non-rigid remapping at compile or verification time.
+    - *Open Question:* Should off-the-shelf constraints be expressed via a `@standardPart` /
+      `@rigid` annotation, a surface/part property, or `eval` verification claims?
+
+## 6. Medium Improvements
 
 - [ ] **M1. Discrete Option Annotations (`@values`)**
   - Add AST metadata in `program/program.proto` and parser construction in
@@ -338,7 +384,10 @@ defined in [README.md](../../../README.md):
       `fn`/`function`/`def`, imperative `if`/`else` -> `(cond) ? a : b`, `vec2`/`vec3`/`vec4(...)`
       -> `[x, y, z]`, immutable variable reassignment citing the original declaration's `line:col`
       in `internal/scope/pkg_file.go` and `fn.go`, and bare function identifiers passed to
-      `remap(fn, p)` instead of `fn()`).
+      `remap(fn, p)` instead of `fn()`). When reporting an unknown `@` annotation, check for
+      misplaced `@scene`/`@screen` (not at start of file) and `@duration` (not after
+      `@scene`/`@screen` or at top of file) and emit a placement hint. Ensure `backend/mesh` /
+      `internal/fidget` receives GSL source context for error reporting.
 
 - [ ] **M6. Strict Lexical Declaration-Order Enforcement in Assembler**
   - Reorder `clearance273` and `shcs4762` above their callers in
@@ -418,6 +467,9 @@ defined in [README.md](../../../README.md):
       replace `O(F^2)` slice prepending (`append([]*program.PackageFile{newFile}, files...)`), and
       prune dependencies with zero reachable declarations in
       `internal/assembler/deadcode/deadcode.go`.
+    - Audit standalone whole-program AST walks such as `assembler/time.go` (`omega-core#212`,
+      `omega-core#232`) and integrate them into an existing compiler pass rather than re-walking
+      the full program.
 
 - [ ] **M14. Typed AST Cloning, In-Place Assembler Ownership & Conditional `meshfold`
   Short-Circuiting**
@@ -441,12 +493,370 @@ defined in [README.md](../../../README.md):
       mesh/STEP/warp imports and invokes no `mesh`, `bvhSdf`, or `vdbSdf` built-ins, avoiding two
       full-program `FoldMeshIndicesAt` clones plus an extra `eval.Fold` pass on analytical SDFs.
 
+- [ ] **M16. Let `bounds` Take an Evaluation Budget, as `certify` Does**
+  - `Evaluator.Enclose` (`eval/enclose.go`, what `gsl eval`'s `bounds` runs) stops at a fixed
+    `encloseBudget` of 240,000 interval evaluations, a sixth per face; `certify` takes the evaluator's
+    budget (`SetCertifyBudget`) and a request can raise it. A part whose intervals compound, as a
+    `sweep()` does (its section read at its path's distance), needs more: `certify` proves the space above
+    the Profile Modeling track's test sweeps in about 300,000 evaluations, and `bounds` cannot prove their
+    boxes at all ([profile_modeling_20261117](./tracks/profile_modeling_20261117/plan.md), Phase 6).
+  - Proposal: `Enclose` reads the evaluator's budget when one is set, its faces sharing it as now, and
+    `gsl eval`'s `bounds` request takes a budget as `certify`'s does. Test: a sweep's box proves with a
+    raised budget and not with the default.
+
+- [ ] **M19. Fix 0.2.0 Depth-10 Welded Mesh Closure Regression & `inf mm` Diagnostic (`omega-core#244`)**
+  - Diagnose and fix the `0.2.0` regression where a welded depth-10 mesh (drone arm) fails the
+    closure check and reports `inf mm` departure / suggests `--tolerance inf` (whereas `0.1.3`
+    produced a finite tolerance). Add regression tests covering finite departure reporting and
+    welded mesh closure.
+
+- [ ] **M20. Move Non-Finite Constant (`NaN`/`Inf`) & Divide-by-Zero Checks Into Assembler (`omega#282`)**
+  - Move `finiteConstants` (`math.IsNaN` / `math.IsInf` checks) out of
+    `backend/wgsl/internal/codegen/expression.go` into `assembler` / `internal/eval` so all
+    backends (`wgsl`, `mesh`, `eval`, `tape`, `audio`) reject constant divide-by-zero, mod-by-zero,
+    and overflow uniformly with exact AST locations (`omega#282`).
+  - *Open Question:* Should runtime-guarded division/modulo checks or warnings also be considered
+    when a denominator can be zero at `time == 0`?
+
+- [ ] **M21. Reduce Serialized `program.Package` AST Payload Size**
+  - Reduce the memory and serialization footprint of `*program.Package` / `*program.Program`
+    payloads when transitive standard library ASTs are bundled (`gsl_ast_payload_opt_20260728`):
+    evaluate binary compression (gzip/zstd), symbol-delta references against embedded `stdlib`
+    packages, and avoiding redundant serialization of untouched stdlib ASTs.
+
+- [ ] **M22. Return Partially Populated `program.Package` & `program.PackageFile` on Parse Errors**
+  - Update `parser/internal/parser2` and `parser.ParsePackage` to initialize `program.Package` and
+    attach each `program.PackageFile` upfront, populating `@screen`, `Imports`, `MeshImports`,
+    `StepImports`, `WarpImports`, and top-level declarations incrementally statement-by-statement
+    (`gsl_parser_short_circuit_ast_imports_20261001`).
+  - Return the partially populated `*program.Package` alongside any parse error (caching only
+    error-free parses) so `cmd/fix` and downstream document/asset scanners can inspect partial
+    sources without custom regex fallbacks.
+
+- [ ] **M23. Decouple Compiler Knowledge of Specific `stdlib` Methods via Metadata (`omega-core#220`)**
+  - Compiler passes such as `internal/assembler/lift/lift.go` hardcode specific stdlib function
+    names (e.g., `cropToBox`), creating fragile coupling between `stdlib/` and `internal/`.
+  - Investigate generating `stdlib/compile_info.go` from structured stdlib header directives (e.g.,
+    `//gsl:compile lift=false` or `//gsl:compile noLift`) with a verification test asserting the
+    generated metadata stays in sync with `stdlib/*.gsl`.
+  - *Open Question:* Which compiler behaviors (lift suppression, inlining hints, acceleration
+    hooks, property carriers) should be driven by stdlib metadata vs. AST analysis?
+
+- [ ] **M24. Promote Compiler Magic Strings to Op-Codes, Proto Enums & Typed Constants (`omega-core#234`)**
+  - Audit string-keyed dispatch across `program/`, `internal/`, and `backend/` (annotation kinds,
+    operation/property names, and builtin identifiers) and promote stable sets to protobuf enums,
+    op-codes, or exported constants (starting with public annotation kinds in `program/program.go`
+    per `omega-core#234`).
+
+- [ ] **M25. Reference `gaborSpinodoid` Parity, Fidget CPU Colour Render & Legacy `hodge` Naming (`omega-core#178`, `#179`)**
+  - Support `gaborSpinodoid` as the reference field across every backend (including a WGSL
+    reference field with GPU parity tests), implement `LitOptions.Device = "fidget"` CPU colour
+    rendering to retire `eval.Render`, and remove remaining non-spinodoid `"hodge"` naming
+    mentions in `omega-core` (extension, annotated-mesh decoder, surface-analysis maps).
+
+- [ ] **M26. Meshing Quality: Concave MC Split-Face Holes, BVH MDC Sharp Edges & Thin-Wall Gyroids (`omega-core#31`, `#40`, `#170`)**
+  - Resolve marching cubes split-face holes in concave walls (asymptotic decider / MC33,
+    `omega-core#31`), improve MDC quality on exact BVH fields (`bvhSdf`) where sharp edges produce
+    degenerate triangles/open edges (`omega-core#40`), and investigate non-manifold edges on
+    thin-wall gyroid lattices at high depth (`omega-core#170`).
+
+- [ ] **M27. Export Completeness: Go `importMesh` Export, 3MF Import & GLB PBR Materials (`omega-core#37`)**
+  - Register mesh oracles in `cmd/compile` / `cmd/serve` so programs using `importMesh` can be
+    exported from Go, add 3MF import support, and export full GSL PBR materials to GLB
+    (`metallic`/`roughness`, `KHR_materials_volume` for glass).
+
+- [ ] **M28. Windows Python Wheel Builds (`omega-core#20`)**
+  - Add Windows CI build and test support for the `omega-gsl` Python wheel once MinGW/MSVC builds
+    of OpenVDB and TBB are provisioned for cgo.
+
+- [ ] **M29. Preserve Property DAG Sharing & Add Operand-Identity CSE in WGSL Codegen (`omega#506`, `#587`)**
+  - Stop `flattenRemaps` (`internal/assembler/property/color.go`) from deep-copying shared
+    `*program.Operand` DAG nodes (measured 1.6×–5.2× duplication), and add operand-identity CSE in
+    `backend/wgsl/internal/codegen` so `.color`, `.material`, and `.second` share repeated
+    subexpressions instead of inflating WGSL output.
+
+- [ ] **M30. Fix Flat Companion Namespace Capture & Inliner Lambda Scope Lookup (`omega#719`, `#723`)**
+  - Isolate companion function resolution (`internal/assembler/property`) from user-package
+    namespaces so a user-defined function (e.g., `normalize`) cannot shadow/taint `builtin` calls
+    (`omega#719`).
+  - Fix `internal/assembler/inline` resolving a callee's lambdas in the caller's scope (`omega#723`)
+    with a size/inlining guard so `Text_Glyphs` / `font3` do not blow up to ~86 MB.
+
+- [ ] **M31. Analytic Noise Gradients via Assigned `.dp` Property (`omega#752`)**
+  - Support an assigned `.dp` property (analogous to `.box`) so noise functions can supply closed-form
+    analytic gradients instead of differentiating the lattice numerically/symbolically.
+
+## 7. Small Targeted Cleanups
+
+- [ ] **S2. Phased Retirement of Legacy `// Scene Size:` & `// Scene Grid:` Header Comments**
+  - Run `bin/gsl fix` across the 72 `.gsl` files in `internal/testdata/example/` and inline test
+    fixtures, emit compiler deprecation warnings in `parser/internal/parser2/legacy_scene.go` when
+    legacy comments are parsed, and subsequently delete `legacy_scene.go`.
+
+- [ ] **S7. Make `program.Program` Self-Contained & Remove `program.GetImportFunc` / Global Fallback**
+  - Ensure `internal/collect`, `internal/link`, and lowering passes populate `prog.Dependencies`
+    with every referenced standard library package (updating synthetic `Program` structs in unit
+    tests), remove the global `stdPackage(path)` fallback in `program/get_import.go` (resolving
+    its `"Remove this when possible"` `TODO`), and remove `program.GetImportFunc` once callers
+    resolve imports directly from `prog.Dependencies`.
+
+- [ ] **S10. Replace WGSL Backend Regexes, `NumericOp.Codegen` & Post-Unrolling Fallbacks**
+  - Replace regex type-name and identifier parsing (`arrayTypeRE`, `matrixTypeRE`,
+    `detailValueNameRE`, `simpleValueNameRE`, and `backend/wgsl/host.go` `sdShapeSig`/`var<private>`)
+    in `backend/wgsl/internal/codegen/simple.go` (`blendRows`, `omega-core#186`) and
+    `backend/wgsl/host.go` with structured assembler/IR metadata (resolving the `TODO` in
+    `backend/wgsl/internal/codegen/simple.go`), remove/refactor string-building
+    `(*NumericOp).Codegen` and obsolete post-unrolling broadcasting fallbacks in
+    `internal/fidget/convert/type.go` (`vecType.ExpandTrees`) and
+    `backend/wgsl/internal/wgsl/numeric_op.go`, and flatten single-use cross-statement `let` chains
+    for associative accelerated ops in `internal/lower/lower.go`.
+
+- [ ] **S11. Resolve Residual `inline`, `eval`, `meshfold`, and `fidget` Code `TODO`s**
+  - Extract the `"gsl_tmp_"` constant in `internal/assembler/inline/inline.go` (`TODO`) and resolve
+    the `TODO` on `shouldInlineMultiReturnCall` in `internal/assembler/inline/predicates.go`;
+    extract `"matrix"`/`"vector"`/`"multiply"` constants at both `TODO` sites in
+    `internal/eval/const.go`; inline trivial `FoldProgram` and document cloning behavior on
+    `FoldProgramWithSlots` in `internal/meshfold/fold.go` (2 `TODO`s); and warn or check
+    parent-scope variable shadowing in `internal/fidget/convert.go` (`TODO` in `validateName`) via
+    `internal/scope`.
+
+- [ ] **S12. Audit `program/meshasset.Registry` vs. `Cache` & Reserve Deprecated Tape Field**
+  - Consolidate or deprecate index-keyed `program/meshasset/registry.go` in favor of
+    content-addressed `program/meshasset/cache.go`, and reserve deprecated
+    `SpinodoidOracle.levelBias` (`field 9`) in `backend/tape/tape.proto` and
+    `internal/fidget/internal/rust/src/tape.rs` once no legacy serialized tapes remain.
+
+- [ ] **S13. Self-Contained Code Comments, Tool Test Fixtures & Asset Extensions**
+  - Rewrite remaining pre-extraction repository paths and external application/service names in
+    comments and test fixtures across `program/`, `stdlib/*.gsl` (rebuilding `package.pb` via
+    `./tool/build-stdlib.sh`), `backend/`, `internal/assembler/property/`, `internal/fidget/`,
+    `examples/viewer/*.css`, `tool/run-go-tests/internal/*_test.go`, `tool/build-fidget.sh`, and
+    `stdlib/pkg_info_test.go`; fix the `@slider` -> `@range` typo in `README.md`; and retire legacy
+    non-standard asset extensions in `parser/internal/parser2/build_imports.go` once `L2` lands.
+
+- [ ] **S15. Support Hexadecimal Numeric Literals (`0x...`) & 6-Digit `#RRGGBB` Color Literals**
+  - Add hexadecimal integer literal lexing (`0[xX][0-9a-fA-F]+` ordered before `Float` and `Int` in
+    `gslLexer`) and `Number` parsing (`strconv.ParseUint` -> `float64`) across
+    `parser/internal/parser2/parser.go`, `grammar.go`, `capture.go`, and `parse_scene.go` (with
+    clear parse errors on malformed `0x` prefixes).
+  - Add strictly 6-hex-digit `#RRGGBB` sRGB color literals in `parser/internal/parser2`
+    (`parser.go`, `grammar.go`, `build_value.go`) lowering to `[r/255, g/255, b/255]` (with
+    `@color` UI control support in `assembler/ui` and `examples/viewer/`), emitting targeted parse
+    errors on non-6-digit `#...` forms (with a CSS digit-doubling hint on 3-digit `#RGB`, e.g.,
+    suggesting `#FFFFFF` for `#fff` and `#AABBCC` for `#abc`).
+  - Keep `color.fromHex` in `stdlib/color/color.gsl` unchanged for now, add a `cmd/fix` rule
+    rewriting `color.fromHex("#RRGGBB")` / `color.fromHex("RRGGBB")` calls to `#RRGGBB`, update
+    syntax highlighting in `examples/viewer/editor/editor.js`, and document both literals in
+    `doc/gsl_lang_spec_current.md`, `doc/gsl_lang_spec_future.md`, and
+    `program/preamble/gsl_description.go`.
+
+- [ ] **S17. Remove `compile eval`, `compile skill` & `compile viewer` in Favor of `gsl` Subcommands Only**
+  - Remove the `os.Args[1] == "eval"`, `os.Args[1] == "skill"`, and `os.Args[1] == "viewer"`
+    branches from `cmd/compile/main.go` and the `compile eval` usage line from
+    `cmd/compile/internal/cli/cli.go` so `cmd/compile` only compiles GSL sources; move
+    `cmd/compile/internal/evalcmd` (plus `cmd/compile/render_eval_test.go`) and
+    `cmd/compile/internal/skillcmd` into `cmd/gsl/internal/` and dispatch `viewer.Run`
+    (`cmd/serve/viewer`) directly from `cmd/gsl/internal/cli/cli.go` (updating usage headers,
+    `cmd/gsl/internal/cli/cli_test.go` + `viewer_test.go`, and unifying static wheel linkage in
+    `tool/build-wheel.sh` and `python/omega-core` so Fidget is not linked twice).
+
+- [ ] **S18. Pre-Index `wgsl.Render` Span Lookups, Memoize `reachesKeyedBuiltin` & Avoid Double WGSL
+  Serialization**
+  - Pre-index top-level assignments and functions once in `backend/wgsl/render.go`
+    (`newLocationCollector`) and key `visited` by typed structs/pointers instead of re-scanning
+    `packageAssignments(c.module)` and `packageFunctions(c.module)` (`O(R * A^2)`) and formatting
+    `fmt.Sprintf("assign:%p:%d", ...)` / `fmt.Sprintf("fn:%p", ...)` keys on every reference.
+  - Fast-skip `reachesKeyedBuiltin` in `internal/build/keyed_builtin.go` when
+    `!prog.GetGlobalTextures().GetUsesSpinodoid()` and memoize reachability per `*program.Function`
+    rather than allocating `visited`/`anonFnDecls` maps and `fmt.Sprintf` keys on each `FnCall`.
+  - Track `withDisplacement` calls directly during `BuildFuncCall` rather than serializing
+    `d.module.WGSL()` mid-build in `backend/wgsl/internal/codegen/build.go` and scanning the full
+    module string in `displacementEvident` (`backend/wgsl/internal/codegen/displace.go`);
+    investigate pre-walking and caching expression-tree metadata in
+    `backend/wgsl/internal/codegen/expression.go`;
+    synchronize or pre-allocate `vecTypes`/`listVecTypes` in `internal/fidget/convert/type.go`; and
+    replace `fmt.Sscanf(name, "gsl_tmp_%d", &n)` in `internal/assembler/inline/inline.go`
+    (`initAnonCounter`) with `strings.TrimPrefix` + `strconv.Atoi`.
+
+- [ ] **S19. Audit & Remove Test-Induced `nil` Guards, Unused Parameters & Dead/Test-Only Helpers
+  (`clean-go-test-guards`)**
+  - Preserve defensive input validation at public SDK boundaries (`parser`, `assembler`, `eval`,
+    `backend/*`) while restoring clean internal domain invariants across Go production files:
+    - **Delete unreferenced dead helpers:** remove `subdivide8` (`eval/certify.go`), `shadeLit`
+      (`eval/litrender.go`), `(*pcg64).uniform` (`program/noise/spinodoid/numpy.go`), `NewSubExpr`
+      (`backend/wgsl/internal/wgsl/expression.go`), `VecType` and `NewListVecType`
+      (`internal/fidget/convert/type.go`), `ReferenceGaborSpinodoidOracleID`, `RegisterReferenceGaborSpinodoid`, and
+      `ReferenceGaborSpinodoidTree` (`internal/fidget/fidget.go`), and `JSONEq`
+      (`internal/test/assert/json.go`).
+    - **Relocate or inline test-only internal exports out of production `.go` files:** move
+      test-only wrappers/constructors into `*_test.go` (or call production APIs directly) for
+      `NewUniformDecl` (`backend/wgsl/internal/ir/decl.go`), `Expand`
+      (`internal/assembler/property/expand.go`), `NewEngine`
+      (`internal/assembler/property/property.go`), `UFields` and `VFields`
+      (`internal/assembler/property/uv.go`), `GraphPackages`
+      (`internal/assembler/warpfold/warpfold.go`), `ConstElementsPkg` (`internal/eval/const.go`),
+      `ToColorShapes` (`internal/fidget/convert/color.go`), `UnrollReduce`
+      (`internal/lower/map_reduce.go`), `FoldMeshIndices` (`internal/meshfold/fold.go`), and
+      `IsSupported` (`parser/internal/annotation/annotation.go`).
+    - **Drop unused internal parameters & `_`-rename unused interface parameters:** remove unused
+      `op` on `(*sliceCtx).sliceMeshCSG` and `(*sliceCtx).sliceMeshLiteral`
+      (`assembler/meshplan/slice.go`), `expressions` on `(*Delegate).BuildMeshSdfCall`
+      (`backend/wgsl/internal/codegen/mesh_sdf.go`), `currentPkgPath` on
+      `(*inliner).shouldInlineCall` and both `calleePkgPath` and `currentPkgPath` on
+      `(*inliner).shouldInlineMultiReturnCall` (`internal/assembler/inline/predicates.go`),
+      `pkgPath` on `addCompanions` (`internal/assembler/property/carry.go`), `op` on
+      `(*warpFolder).rewrite` (`internal/assembler/warpfold/warpfold.go`), `fc` on
+      `(*transformer).enclosingNamesForList` (`internal/closure/enclosing.go`), `env` on
+      `(*transformer).unrollFunctionFold` (`internal/closure/unroll.go`), `name` on
+      `(*Delegate).builtinUnaryScale` (`internal/fidget/convert/builtin.go`), and `fc` on
+      `(*FnScope).CallFrom` (`internal/scope/fn.go`), and rename unused interface-mandated
+      parameters to `_` across `internal/link`, `internal/eval`, `internal/assembler/deadcode`,
+      `internal/assembler/property`, `internal/scope`, `internal/fidget/convert`,
+      `backend/wgsl/internal/`, and `backend/audio/internal/codegen`.
+    - **Eliminate test-induced internal `nil` skips & update test fixtures:** remove redundant
+      `if file == nil`, `if a == nil`, `if v == nil`, `if ft == nil`, `if g == nil`, and
+      `if fn == nil` guards inside internal passes (`internal/meshfold/fold.go`,
+      `internal/assembler/property/expand.go`, `parts.go`, and `carry.go` — including PR `#230`
+      guards — `internal/assembler/inline/inline.go` and `substitute.go`, `internal/eval/const.go`,
+      and `backend/wgsl/render.go`), document upstream non-nil AST invariants, and update unit test
+      AST fixtures to satisfy them.
+
+- [ ] **S24. Add Viewer `Fix` Button for `gsl fix` Warnings & Document Registered Fixers**
+  - Promote `cmd/fix/internal/fix` to `internal/fix` (`layer 0`) so `cmd/fix`, `internal/compile`,
+    and `cmd/serve` share the same source-to-source refactoring registry.
+  - On the cold path in `compile.Process` (`internal/compile/compile.go`), when warnings exist,
+    set `Fixable bool` (`json:"fixable,omitempty"`) on `compile.Response` via `fix.Apply`.
+  - Add `POST /api/fix` in `cmd/serve/internal/server` and a floating right-aligned `Fix` button in
+    `#warning-wrapper` (`examples/viewer/`) that appears when `resp.fixable` is true, replaces the
+    editor buffer via a single undoable CodeMirror transaction, marks dirty, and recompiles.
+  - Document `gsl fix`'s registered fixers and `gsl fix help <name>` in `README.md`.
+
+- [ ] **S25. Verify & Fix Fidget Meshing `time > 0` Remap Bug (`omega#280`)**
+  - Verify whether `omega#280` (a box that renders rectangular in WGSL but distorts in STL when
+    `timeCycle > 0`) still reproduces in `omega-core/internal/fidget` and `backend/mesh`; add a
+    regression test and fix if still present, or document as resolved.
+
+- [ ] **S26. Fix Viewer WGSL Error Line-Number Offset Against Framework-Wrapped Shader (`omega#248`)**
+  - Update the `createShaderModule` monkey-patch in `examples/viewer/render/viewer.js` to anchor
+    line-number offset calculation on the user's function body (`{` block preserved verbatim by
+    Three.js `WGSLNodeFunction.getCode`) rather than `wgslCode.match(/fn\s+[a-zA-Z0-9_]+/)` so
+    WebGPU error notifications point to user WGSL lines instead of framework prologue lines.
+
+- [ ] **S27. Audit & Prune GSL Reserved Words List (`omega#132`)**
+  - Review the reserved words table (`program/`) to remove unnecessary GLSL/WGSL reserved words
+    that do not need to be reserved in GSL, while keeping backend identifier sanitization safe.
+
+- [ ] **S28. Sync `doc/gsl_lang_spec_future.md` with Current Spec & Tag Audited Commit Hashes (`omega-core#174`)**
+  - Update `doc/gsl_lang_spec_future.md` to reflect recent changes in `doc/gsl_lang_spec_current.md`
+    (per `omega-core#174`), and record the git commit hash last audited in both spec headers so
+    future drift can be diffed directly.
+
+- [ ] **S29. Assert `program.Dependencies` Topological Sort Order**
+  - Add an invariant check asserting that `program.Dependencies` are sorted topologically according
+    to the program specification (dependencies before dependents), alongside cyclic-reference
+    detection.
+
+- [ ] **S30. Eliminate Hardcoded System Library Names & Tighten Auto-Import Resolution**
+  - Audit `program/auto_import.go` and assembler import resolution so system library names are
+    discovered from `stdlib` metadata rather than hardcoded, and auto-import only triggers when a
+    reference cannot be resolved to anything else.
+
+- [ ] **S31. Review `@deprecated` Representation in `program/program.proto` (`omega-core#234`)**
+  - Review the `@deprecated` annotation fields added in `omega-core#234` (`program/program.proto`):
+    since an annotation is already attached to the deprecated declaration, remove extraneous target
+    fields if redundant.
+
+- [ ] **S32. Add Sync Test Between Python Wheel API & Go `omega-core` API (`omega-core#223`)**
+  - Add an automated test verifying that `python/omega-core` exposes and stays in sync with the
+    `gsl eval` / `omega-core` public API surface.
+
+- [ ] **S33. Auto-Generate or Sync `examples/viewer/editor/gsl_lexicon.json` (`omega-core#238`)**
+  - Replace the hand-maintained, stale `examples/viewer/editor/gsl_lexicon.json` (which still lists
+    removed names such as `patternPolarXY` and `rotateXY`) with a generated file or consistency
+    test derived from `stdlib` and `program`.
+
+- [ ] **S34. Stop Passing Imported `stdlib` Constants as WGSL Parameters (`omega-core#220`)**
+  - Refine `(*Delegate).IsParameter` in `backend/wgsl/internal/codegen/expression.go` so immutable
+    imported stdlib constants (such as `vector_zero` and `vector_dirZ`) are not threaded as
+    function parameters through every generated WGSL remap helper.
+
+- [ ] **S35. Fix `reduce` Closure Parameter Passing to Document-Scope Helper (`omega-core#81`)**
+  - Fix the scoping bug found in `omega-core#81` where a document-level `reduce` function passing
+    an enclosing function's closure parameter to a helper fails with `"undefined identifier:
+    <helper>"` (whereas the same pattern in `stdlib` succeeds).
+
+- [ ] **S36. Share Repeated Part-Box Subexpressions Across Parts (`omega-core#88`)**
+  - Extend `M17`'s per-part `shareBoxRepeats` (`internal/assembler/property/parts.go`) to share
+    repeated box subexpressions across multiple parts in the same document (e.g., `transform_box`).
+
+- [ ] **S37. Move `gears.gearProfile` Tip Chamfer to Unit-Gradient Bevel Operator (`omega-core#91`)**
+  - Update `stdlib/mechanical/gears` (`gearProfile`) to use the unit-gradient bevel chamfer
+    operator from `omega-core#91` and bound its involute flanks.
+
+- [ ] **S38. Remove Redundant `simpleTexture` Property Switch (`omega#730`)**
+  - Remove `simpleTexture` from property lowering now that it is identical to `simpleValue`.
+
+- [ ] **S39. Tighten Fidget `select` 1-ULP Precision & Cellular Noise Interval (`omega#628`, `#411`)**
+  - Fix Fidget's `select` 1-ULP discrepancy when its condition holds without loosening mesher
+    intervals (`omega#628`), and tighten the cellular noise Fidget interval oracle from `[0, 1]`
+    to scan touched cells (`omega#411`).
+
+- [ ] **S40. Restrict `program/refs` Mesh/Asset Collection to Call-Graph-Reachable Functions (`omega#392`)**
+  - Narrow `program/refs` asset collection so assets referenced only by unused library functions
+    are not slotted or required to exist at compile time.
+
+## 8. Open Design Questions
+
+The backlog is a living document; the following design questions remain open for future discussion:
+
+- **Empty Lists & Language Templates:** How should GSL handle placeholders where a list starts
+  empty (e.g., `gates = []` before the first gate is added) without breaking static compilation or
+  vector Hadamard product semantics? Options discussed include dead-code/template annotations that
+  the compiler partially validates and UI/AI can instantiate.
+- **Capturing Design Intent (`omega#147`):** Should GSL support structured comments or metadata
+  linking geometry/constraints to the engineering intent or prompt that created them?
+- **Stdlib-to-Compiler Directives (`M23`):** Should `//gsl:compile ...` directives in `stdlib/*.gsl`
+  drive generated Go metadata tables (`stdlib/compile_info.go`), or should compiler passes infer
+  these properties structurally?
+- **Off-the-Shelf Standard Part Constraints (`L12`, `omega#183`):** What language mechanism should
+  mark catalog parts as fixed-dimension / rigid-transform-only?
+
+## 9. Acceptance Criteria
+
+- [ ] Every backlog item is categorized into `Large`, `Medium`, or `Small` with concrete,
+      code-verified `omega-core` context and relative paths.
+- [ ] All documentation, terminology, and path references within this specification are completely
+      self-contained inside `omega-core`.
+- [ ] Compiler, parser, codegen, and diagnostics items uphold the Core Engineering Principles:
+      fast, low-allocation happy-path compilation on valid `.gsl` inputs, rich lazy cold-path
+      diagnostics on errors/warnings, and strict boundary validation paired with clean internal
+      domain invariants (`clean-go-test-guards`).
+- [ ] Large and Medium entries provide clear architectural boundaries and sub-goals from which
+      standalone Conductor tracks (`spec.md` + `plan.md`) can be created as needed, while Small
+      entries define self-contained cleanups verifiable via `./tool/check.sh` and `./tool/test.sh`.
+
+## 10. Out of Scope
+
+- **Native Boolean Type (`bool`):** Introducing a separate `bool` primitive type with implicit
+  scalar conversion is intentionally excluded; GSL retains scalar `> 0.0` truthiness.
+- **Parallel Pairwise Assignment (`a, b = expr1, expr2;`):** Rejected (`omega#429`) because GSL is
+  single static assignment; multi-return destructuring (`a, b = fn(...)`) remains supported.
+- **Parser Expression Depth Limit Removal:** Lifting the 127-level `PkgFileScope.IncExprDepth`
+  recursion cap is excluded from the planned roadmap.
+- **External Service, RPC, or Cloud Infrastructure Concerns:** Microservice dispatchers, remote
+  RPC transport layers, authentication, and cloud deployment pipelines lie outside `omega-core`.
+
+## 11. Completed
+
+Completed backlog items archived here to keep the active tiers focused while preserving stable
+item IDs and historical measurements.
+
 - [x] **M15. Fold a Builtin Call's Constant Arguments into Its Body: Measured, Not to Build**
   - The idea: `internal/assembler/inline/inline.go` returns early for builtin-package functions unless they
     remap a field argument, so `profileXY` called with constant lists ships as a WGSL function over arrays,
     and its per-vertex geometry is recomputed per point. Inlining such calls (letting a builtin with all
     constant arguments through the ordinary rules) was prototyped and measured on 2026-11-18 in the Profile
-    Modeling track ([profile_modeling_20261117](../profile_modeling_20261117/plan.md), Phase 2).
+    Modeling track ([profile_modeling_20261117](./tracks/profile_modeling_20261117/plan.md), Phase 2).
   - Measured on the GPU, 64 evaluations per point over 1M points, less a trivial field's time, on slider-free
     copies of the examples:
 
@@ -466,25 +876,15 @@ defined in [README.md](../../../README.md):
     `assembleShader`'s prelude, replace `main` with a loop of 64 `sdShape` calls at shifted points summed
     into one output per point, run 1M points with stride 1, and subtract a trivial field's time.
 
-- [ ] **M16. Let `bounds` Take an Evaluation Budget, as `certify` Does**
-  - `Evaluator.Enclose` (`eval/enclose.go`, what `gsl eval`'s `bounds` runs) stops at a fixed
-    `encloseBudget` of 240,000 interval evaluations, a sixth per face; `certify` takes the evaluator's
-    budget (`SetCertifyBudget`) and a request can raise it. A part whose intervals compound, as a
-    `sweep()` does (its section read at its path's distance), needs more: `certify` proves the space above
-    the Profile Modeling track's test sweeps in about 300,000 evaluations, and `bounds` cannot prove their
-    boxes at all ([profile_modeling_20261117](../profile_modeling_20261117/plan.md), Phase 6).
-  - Proposal: `Enclose` reads the evaluator's budget when one is set, its faces sharing it as now, and
-    `gsl eval`'s `bounds` request takes a budget as `certify`'s does. Test: a sweep's box proves with a
-    raised budget and not with the default.
-
-- [ ] **M17. Share What a Part's Box Repeats**
+- [x] **M17. Share What a Part's Box Repeats** *(Completed in PR `#88` via per-part
+  `shareBoxRepeats`; cross-part sharing tracked in `S36`)*
   - A part's box reaches the WGSL as the `lo` and `hi` of `shrinkToVanish(shape, lo, hi, solid)`
     (`internal/assembler/property/parts.go`), six expressions the box domain builds as trees, and the
     codegen writes them out whole, evaluated per point for the viewer's culling. A profile's bounds arrive
     fully expanded (min and max over every point's slider expression, read again in an arc profile's
     bulge), and a rule such as `swept` reads a section's bound in several corners, so the same subtrees
     repeat many times. Measured on 2026-11-18 in the Profile Modeling track
-    ([profile_modeling_20261117](../profile_modeling_20261117/plan.md), Phase 7): the box is 52 KB of a
+    ([profile_modeling_20261117](./tracks/profile_modeling_20261117/plan.md), Phase 7): the box is 52 KB of a
     60 KB closed `sweep` whose path keeps its box, and 33 KB of `profile_sweep_open.gsl`'s 45 KB.
   - Prototyped (not kept, the patch in the session's scratchpad): before wrapping a part, hoist each
     subtree its box repeats into a value of its own declared just before the part, largest saving first,
@@ -512,13 +912,14 @@ defined in [README.md](../../../README.md):
     a part's values unchanged with the pass on and off; the closed sweep's and `profile_cylinder`'s WGSL
     under a size bound; the four goldens above unchanged once the threshold is set.
 
-- [ ] **M18. Branch, Not Select, Where a Ternary's Condition Is the Same Everywhere**
+- [x] **M18. Branch, Not Select, Where a Ternary's Condition Is the Same Everywhere** *(Completed in
+  PR `#92` via explicit `choose(condition, onTrue, onFalse)` uniform branch marker)*
   - A GSL ternary becomes WGSL `select(falseValue, trueValue, condition)`
     (`backend/wgsl/internal/wgsl/select.go`), which evaluates both values. Where a value is costly, a call,
     and the condition is the same at every point, a constant kind, a slider or a descriptor handed to a
     function, both run everywhere though one is wanted. The descriptors of `profileEdgesXY` are such a case:
     every edge runs the Bezier step, a cubic solve, whatever its kind. Measured 2026-11-19 in the Profile
-    Modeling track ([profile_modeling_20261117](../profile_modeling_20261117/plan.md), Phase 3), 64
+    Modeling track ([profile_modeling_20261117](./tracks/profile_modeling_20261117/plan.md), Phase 3), 64
     evaluations a point over 1M points, less a trivial field: the arc L as `profileXY` 4.3 ms, the same L
     as `profileEdgesXY` with line and arc descriptors 44 ms, the example's Bezier plate 33 ms. Choosing
     by a select on the constant kind measured no faster: the descriptors reach the WGSL as a function's
@@ -536,18 +937,11 @@ defined in [README.md](../../../README.md):
     WGSL goldens that move (any document whose ternaries choose between calls on a constant, the stdlib's
     corner kinds among them), shown and regenerated only with the owner's authorization.
 
-## 6. Small Targeted Cleanups
-
 - [x] **S1. Generalized Postfix Modifier Chaining (`Modifiers []*Modifier`)**
   - Replace single `Access *Accessor` + `Index *Expression` fields on `Factor` in
     `parser/internal/parser2/grammar.go` and `build_expr.go` with repeatable `Modifiers []*Modifier`
     (`@@*`) folding `.member`, `.dp`/`.dtime`/`.d(var)`, and `[index]` left-to-right (supporting
     expressions such as `m[0][1]`, `pts[0].x`, and `body.box[0]`).
-
-- [ ] **S2. Phased Retirement of Legacy `// Scene Size:` & `// Scene Grid:` Header Comments**
-  - Run `bin/gsl fix` across the 72 `.gsl` files in `internal/testdata/example/` and inline test
-    fixtures, emit compiler deprecation warnings in `parser/internal/parser2/legacy_scene.go` when
-    legacy comments are parsed, and subsequently delete `legacy_scene.go`.
 
 - [x] **S3. Reject Legacy `not(...)`, `and(...)`, `or(...)`, and `atan2(...)` Calls with Hints**
   - Completed & superseded by track `remove_functional_operators_20261201`: removed all 9 legacy
@@ -555,11 +949,11 @@ defined in [README.md](../../../README.md):
     from `program/primitive.go`, reserved `"mod"`, wired parse-error replacement hints with
     `gsl fix`, and added `cmd/fix` `-operators` alongside `-logical`.
 
-- [ ] **S4. Retire Legacy Prelude Import Alias Shims in Parser & Auto-Import**
-  - Update legacy test fixtures across `assembler/`, `parser/`, `internal/eval/`, `eval/`,
-    `internal/fidget/convert/testdata/`, and `backend/wgsl/internal/codegen/testdata/` that still
-    import the legacy prelude package alias, add a `cmd/fix` cleanup rule, and remove the silent
-    `vector`/`builtin` import rewrite shims in `parser/internal/parser2/build_imports.go`,
+- [x] **S4. Retire Legacy Prelude Import Alias Shims in Parser & Auto-Import**
+  - Updated legacy test fixtures across `assembler/`, `parser/`, `eval/`,
+    `internal/fidget/convert/testdata/`, `internal/testdata/`, and
+    `backend/wgsl/internal/codegen/testdata/`, and removed the silent `vector`/`builtin` `"omega"`
+    import rewrite shims in `parser/internal/parser2/build_imports.go`,
     `internal/scope/pkg_file.go`, and `program/auto_import.go`.
 
 - [x] **S5. Migrate `cmd/serve` Off `audio.ExtractAudio` & Delete String-Based Audio Splitter**
@@ -575,56 +969,21 @@ defined in [README.md](../../../README.md):
     `internal/pkg/manager.go` package, narrow eligible `internal/*` packages, and wire
     `go run ./tool/analyze-deps -rules` into `tool/check.sh`.
 
-- [ ] **S7. Make `program.Program` Self-Contained & Remove `(*Program).GetImport` Global Fallback**
-  - Ensure `internal/collect`, `internal/link`, and lowering passes populate `prog.Dependencies`
-    with every referenced standard library package (updating synthetic `Program` structs in unit
-    tests), and remove the global `stdPackage(path)` fallback in `program/get_import.go` (resolving
-    its `"Remove this when possible"` `TODO`).
-
-- [ ] **S8. Zero-Copy Local Asset Resolution & Allocation-Free `source.Manager` Lookup**
+- [x] **S8. Zero-Copy Local Asset Resolution & Allocation-Free `source.Manager` Lookup** *(Completed
+  in PR `#204`)*
   - Add local file path or `io.ReadCloser` streaming asset resolution on `assembler/source`
     (`internal/source/local.go`) so large `.stl`/`.step`/`.vdb` assets need not be copied into heap
     `[]byte` slices, and refactor `Manager.Sources` and `Manager.Asset` (`internal/source/multi.go`)
     to return `nil` on package/asset miss instead of allocating `ErrPkgNotFound` wrappers (resolving
     both `TODO`s in `internal/source/multi.go`).
 
-- [ ] **S9. Split Material Resolution Out of `property/color.go` & Fix Multi-Return Forwarding**
+- [x] **S9. Split Material Resolution Out of `property/color.go` & Fix Multi-Return Forwarding**
+  *(Completed in PR `#205`)*
   - Extract material constants, defaults, and row clamping from the 985-line
     `internal/assembler/property/color.go` into `internal/assembler/property/material.go` (resolving
     the `TODO` in `internal/assembler/property/color.go`), and fix property-gradient differentiation
     when tail-forwarding an undestructured multi-return call (`return fn(...);`, currently worked
     around in `stdlib/material/coat/weathering/weathering.gsl`).
-
-- [ ] **S10. Replace Regex WGSL Type Parsing & Clean Up Post-Unrolling Broadcasting Fallbacks**
-  - Replace regex type-name parsing (`arrayTypeRE`, `matrixTypeRE`) in
-    `backend/wgsl/internal/codegen/simple.go` (`blendRows`) with structured assembler type metadata
-    (resolving the `TODO` in `backend/wgsl/internal/codegen/simple.go`), remove obsolete
-    post-unrolling broadcasting fallbacks in `internal/fidget/convert/type.go`
-    (`vecType.ExpandTrees`) and `backend/wgsl/internal/wgsl/numeric_op.go`, and flatten single-use
-    cross-statement `let` chains for associative accelerated ops in `internal/lower/lower.go`.
-
-- [ ] **S11. Resolve Residual `inline`, `eval`, `meshfold`, and `fidget` Code `TODO`s**
-  - Extract the `"gsl_tmp_"` constant in `internal/assembler/inline/inline.go` (`TODO`) and resolve
-    the `TODO` on `shouldInlineMultiReturnCall` in `internal/assembler/inline/predicates.go`;
-    extract `"matrix"`/`"vector"`/`"multiply"` constants at both `TODO` sites in
-    `internal/eval/const.go`; inline trivial `FoldProgram` and document cloning behavior on
-    `FoldProgramWithSlots` in `internal/meshfold/fold.go` (2 `TODO`s); and warn or check
-    parent-scope variable shadowing in `internal/fidget/convert.go` (`TODO` in `validateName`) via
-    `internal/scope`.
-
-- [ ] **S12. Audit `program/meshasset.Registry` vs. `Cache` & Reserve Deprecated Tape Field**
-  - Consolidate or deprecate index-keyed `program/meshasset/registry.go` in favor of
-    content-addressed `program/meshasset/cache.go`, and reserve deprecated
-    `SpinodoidOracle.levelBias` (`field 9`) in `backend/tape/tape.proto` and
-    `internal/fidget/internal/rust/src/tape.rs` once no legacy serialized tapes remain.
-
-- [ ] **S13. Self-Contained Code Comments, Tool Test Fixtures & Asset Extensions**
-  - Rewrite remaining pre-extraction repository paths and external application/service names in
-    comments and test fixtures across `program/`, `stdlib/*.gsl` (rebuilding `package.pb` via
-    `./tool/build-stdlib.sh`), `backend/`, `internal/assembler/property/`, `internal/fidget/`,
-    `examples/viewer/*.css`, `tool/run-go-tests/internal/*_test.go`, `tool/build-fidget.sh`, and
-    `stdlib/pkg_info_test.go`; fix the `@slider` -> `@range` typo in `README.md`; and retire legacy
-    non-standard asset extensions in `parser/internal/parser2/build_imports.go` once `L2` lands.
 
 - [x] **S14. Eliminate Redundant Public/Internal API Aliases & Pass-Through Wrappers**
   - Consolidate duplicated type/const aliases (`type X = internalpkg.X`) and thin 1-to-1
@@ -669,96 +1028,12 @@ defined in [README.md](../../../README.md):
       and `backend/internal/common/build.go` (`Builder`, `Delegate`, `Scope`, `Expression` aliasing
       `internal/build`).
 
-- [ ] **S15. Support Hexadecimal Numeric Literals (`0x...`) & 6-Digit `#RRGGBB` Color Literals**
-  - Add hexadecimal integer literal lexing (`0[xX][0-9a-fA-F]+` ordered before `Float` and `Int` in
-    `gslLexer`) and `Number` parsing (`strconv.ParseUint` -> `float64`) across
-    `parser/internal/parser2/parser.go`, `grammar.go`, `capture.go`, and `parse_scene.go` (with
-    clear parse errors on malformed `0x` prefixes).
-  - Add strictly 6-hex-digit `#RRGGBB` sRGB color literals in `parser/internal/parser2`
-    (`parser.go`, `grammar.go`, `build_value.go`) lowering to `[r/255, g/255, b/255]` (with
-    `@color` UI control support in `assembler/ui` and `examples/viewer/`), emitting targeted parse
-    errors on non-6-digit `#...` forms (with a CSS digit-doubling hint on 3-digit `#RGB`, e.g.,
-    suggesting `#FFFFFF` for `#fff` and `#AABBCC` for `#abc`).
-  - Keep `color.fromHex` in `stdlib/color/color.gsl` unchanged for now, add a `cmd/fix` rule
-    rewriting `color.fromHex("#RRGGBB")` / `color.fromHex("RRGGBB")` calls to `#RRGGBB`, update
-    syntax highlighting in `examples/viewer/editor/editor.js`, and document both literals in
-    `doc/gsl_lang_spec_current.md`, `doc/gsl_lang_spec_future.md`, and
-    `program/preamble/gsl_description.go`.
-
 - [x] **S16. Tighten `.color` Property Validation & Docs to Strictly 3-Element RGB (`vec3`)**
   - Tighten `validateColorProperty` in `internal/assembler/propval/validate.go` (and unit tests in
     `internal/assembler/propval/validate_test.go`) to require `len(vals) == 3` rather than allowing
     stale 4-element `[r, g, b, a]` vectors that fail downstream in `internal/assembler/property`,
     `backend/wgsl`, and `internal/fidget`, and remove `[r, g, b, a]` from `name.color` in
     `doc/gsl_lang_spec_current.md` and `doc/gsl_lang_spec_future.md`.
-
-- [ ] **S17. Remove `compile eval`, `compile skill` & `compile viewer` in Favor of `gsl` Subcommands Only**
-  - Remove the `os.Args[1] == "eval"`, `os.Args[1] == "skill"`, and `os.Args[1] == "viewer"`
-    branches from `cmd/compile/main.go` and the `compile eval` usage line from
-    `cmd/compile/internal/cli/cli.go` so `cmd/compile` only compiles GSL sources; move
-    `cmd/compile/internal/evalcmd` (plus `cmd/compile/render_eval_test.go`) and
-    `cmd/compile/internal/skillcmd` into `cmd/gsl/internal/` and dispatch `viewer.Run`
-    (`cmd/serve/viewer`) directly from `cmd/gsl/internal/cli/cli.go` (updating usage headers,
-    `cmd/gsl/internal/cli/cli_test.go` + `viewer_test.go`, and unifying static wheel linkage in
-    `tool/build-wheel.sh` and `python/omega-core` so Fidget is not linked twice).
-
-- [ ] **S18. Pre-Index `wgsl.Render` Span Lookups, Memoize `reachesKeyedBuiltin` & Avoid Double WGSL
-  Serialization**
-  - Pre-index top-level assignments and functions once in `backend/wgsl/render.go`
-    (`newLocationCollector`) and key `visited` by typed structs/pointers instead of re-scanning
-    `packageAssignments(c.module)` and `packageFunctions(c.module)` (`O(R * A^2)`) and formatting
-    `fmt.Sprintf("assign:%p:%d", ...)` / `fmt.Sprintf("fn:%p", ...)` keys on every reference.
-  - Fast-skip `reachesKeyedBuiltin` in `internal/build/keyed_builtin.go` when
-    `!prog.GetGlobalTextures().GetUsesSpinodoid()` and memoize reachability per `*program.Function`
-    rather than allocating `visited`/`anonFnDecls` maps and `fmt.Sprintf` keys on each `FnCall`.
-  - Track `withDisplacement` calls directly during `BuildFuncCall` rather than serializing
-    `d.module.WGSL()` mid-build in `backend/wgsl/internal/codegen/build.go` and scanning the full
-    module string in `displacementEvident` (`backend/wgsl/internal/codegen/displace.go`);
-    synchronize or pre-allocate `vecTypes`/`listVecTypes` in `internal/fidget/convert/type.go`; and
-    replace `fmt.Sscanf(name, "gsl_tmp_%d", &n)` in `internal/assembler/inline/inline.go`
-    (`initAnonCounter`) with `strings.TrimPrefix` + `strconv.Atoi`.
-
-- [ ] **S19. Audit & Remove Test-Induced `nil` Guards, Unused Parameters & Dead/Test-Only Helpers
-  (`clean-go-test-guards`)**
-  - Preserve defensive input validation at public SDK boundaries (`parser`, `assembler`, `eval`,
-    `backend/*`) while restoring clean internal domain invariants across Go production files:
-    - **Delete unreferenced dead helpers:** remove `subdivide8` (`eval/certify.go`), `shadeLit`
-      (`eval/litrender.go`), `(*pcg64).uniform` (`program/noise/spinodoid/numpy.go`), `NewSubExpr`
-      (`backend/wgsl/internal/wgsl/expression.go`), `VecType` and `NewListVecType`
-      (`internal/fidget/convert/type.go`), `ReferenceGaborSpinodoidOracleID`, `RegisterReferenceGaborSpinodoid`, and
-      `ReferenceGaborSpinodoidTree` (`internal/fidget/fidget.go`), and `JSONEq`
-      (`internal/test/assert/json.go`).
-    - **Relocate or inline test-only internal exports out of production `.go` files:** move
-      test-only wrappers/constructors into `*_test.go` (or call production APIs directly) for
-      `NewUniformDecl` (`backend/wgsl/internal/ir/decl.go`), `Expand`
-      (`internal/assembler/property/expand.go`), `NewEngine`
-      (`internal/assembler/property/property.go`), `UFields` and `VFields`
-      (`internal/assembler/property/uv.go`), `GraphPackages`
-      (`internal/assembler/warpfold/warpfold.go`), `ConstElementsPkg` (`internal/eval/const.go`),
-      `ToColorShapes` (`internal/fidget/convert/color.go`), `UnrollReduce`
-      (`internal/lower/map_reduce.go`), `FoldMeshIndices` (`internal/meshfold/fold.go`), and
-      `IsSupported` (`parser/internal/annotation/annotation.go`).
-    - **Drop unused internal parameters & `_`-rename unused interface parameters:** remove unused
-      `op` on `(*sliceCtx).sliceMeshCSG` and `(*sliceCtx).sliceMeshLiteral`
-      (`assembler/meshplan/slice.go`), `expressions` on `(*Delegate).BuildMeshSdfCall`
-      (`backend/wgsl/internal/codegen/mesh_sdf.go`), `currentPkgPath` on
-      `(*inliner).shouldInlineCall` and both `calleePkgPath` and `currentPkgPath` on
-      `(*inliner).shouldInlineMultiReturnCall` (`internal/assembler/inline/predicates.go`),
-      `pkgPath` on `addCompanions` (`internal/assembler/property/carry.go`), `op` on
-      `(*warpFolder).rewrite` (`internal/assembler/warpfold/warpfold.go`), `fc` on
-      `(*transformer).enclosingNamesForList` (`internal/closure/enclosing.go`), `env` on
-      `(*transformer).unrollFunctionFold` (`internal/closure/unroll.go`), `name` on
-      `(*Delegate).builtinUnaryScale` (`internal/fidget/convert/builtin.go`), and `fc` on
-      `(*FnScope).CallFrom` (`internal/scope/fn.go`), and rename unused interface-mandated
-      parameters to `_` across `internal/link`, `internal/eval`, `internal/assembler/deadcode`,
-      `internal/assembler/property`, `internal/scope`, `internal/fidget/convert`,
-      `backend/wgsl/internal/`, and `backend/audio/internal/codegen`.
-    - **Eliminate test-induced internal `nil` skips & update test fixtures:** remove redundant
-      `if file == nil`, `if a == nil`, `if v == nil`, `if ft == nil`, `if g == nil`, and
-      `if fn == nil` guards inside internal passes (`internal/meshfold/fold.go`,
-      `internal/assembler/property/parts.go` and `carry.go`, `internal/assembler/inline/inline.go`
-      and `substitute.go`, `internal/eval/const.go`, and `backend/wgsl/render.go`), document
-      upstream non-nil AST invariants, and update unit test AST fixtures to satisfy them.
 
 - [x] **S20. Add `Diagnostics` to `parser.Result` & Warn on Legacy Screen Size Comments**
   - Add `Diagnostics []program.Diagnostic` to `parser.Result` (`parser/parser.go`) and propagate
@@ -780,39 +1055,6 @@ defined in [README.md](../../../README.md):
     that it is unnecessary because `builtin` is implicitly imported.
   - Update `gsl fix` (`cmd/fix`) to automatically remove `import . "omega"` from GSL sources.
 
-- [ ] **S23. Error on `import . "omega"` & Remove Internal Support**
+- [x] **S23. Error on `import . "omega"` & Remove Internal Support**
   - Promote the `import . "omega"` warning from `S22` to a compile-time error.
   - Remove internal support and shims for `import . "omega"` in the parser and assembler.
-
-- [ ] **S24. Add Viewer `Fix` Button for `gsl fix` Warnings & Document Registered Fixers**
-  - Promote `cmd/fix/internal/fix` to `internal/fix` (`layer 0`) so `cmd/fix`, `internal/compile`,
-    and `cmd/serve` share the same source-to-source refactoring registry.
-  - On the cold path in `compile.Process` (`internal/compile/compile.go`), when warnings exist,
-    set `Fixable bool` (`json:"fixable,omitempty"`) on `compile.Response` via `fix.Apply`.
-  - Add `POST /api/fix` in `cmd/serve/internal/server` and a floating right-aligned `Fix` button in
-    `#warning-wrapper` (`examples/viewer/`) that appears when `resp.fixable` is true, replaces the
-    editor buffer via a single undoable CodeMirror transaction, marks dirty, and recompiles.
-  - Document `gsl fix`'s registered fixers and `gsl fix help <name>` in `README.md`.
-
-## 7. Acceptance Criteria
-
-- [ ] Every backlog item is categorized into `Large`, `Medium`, or `Small` with concrete,
-      code-verified `omega-core` context and relative paths.
-- [ ] All documentation, terminology, and path references within this specification are completely
-      self-contained inside `omega-core`.
-- [ ] Compiler, parser, codegen, and diagnostics items uphold the Core Engineering Principles:
-      fast, low-allocation happy-path compilation on valid `.gsl` inputs, rich lazy cold-path
-      diagnostics on errors/warnings, and strict boundary validation paired with clean internal
-      domain invariants (`clean-go-test-guards`).
-- [ ] Large and Medium entries provide clear architectural boundaries and sub-goals from which
-      standalone Conductor tracks (`spec.md` + `plan.md`) can be created as needed, while Small
-      entries define self-contained cleanups verifiable via `./tool/check.sh` and `./tool/test.sh`.
-
-## 8. Out of Scope
-
-- **Native Boolean Type (`bool`):** Introducing a separate `bool` primitive type with implicit
-  scalar conversion is intentionally excluded; GSL retains scalar `> 0.0` truthiness.
-- **Parser Expression Depth Limit Removal:** Lifting the 127-level `PkgFileScope.IncExprDepth`
-  recursion cap is excluded from the planned roadmap.
-- **External Service, RPC, or Cloud Infrastructure Concerns:** Microservice dispatchers, remote
-  RPC transport layers, authentication, and cloud deployment pipelines lie outside `omega-core`.

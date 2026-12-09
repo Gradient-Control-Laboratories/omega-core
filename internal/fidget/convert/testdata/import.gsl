@@ -1,4 +1,4 @@
 // skip stl
-import "omega";
+import "builtin";
 
-return omega.pi + p.x;
+return builtin.pi + p.x;

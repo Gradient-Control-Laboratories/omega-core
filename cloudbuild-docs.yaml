@@ -1,0 +1,12 @@
+timeout: 300s
+
+options:
+  logging: CLOUD_LOGGING_ONLY
+
+steps:
+  - id: docs
+    name: us-central1-docker.pkg.dev/gcl-test-475901/ci/go-ci:1.26.4
+    entrypoint: bash
+    args:
+      - -ceu
+      - ./tool/check.sh --shard docs

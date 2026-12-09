@@ -671,10 +671,9 @@ func (e *Evaluator) applyMeshAssets(ctx context.Context, manifest map[string]str
 
 // isAutoImportable reports whether the compiler linker can re-add an import
 // for lib automatically, so a redundant explicit import of it in query source
-// is safe to drop. omega is excluded on purpose: it is dot-imported and cannot
-// be auto-injected, so an omega import must survive.
+// is safe to drop.
 func isAutoImportable(lib string) bool {
-	if lib == "builtin" || lib == "omega" {
+	if lib == "builtin" {
 		return false
 	}
 	for _, info := range gsllibs.All() {

@@ -29,7 +29,7 @@ func TestParse(t *testing.T) {
 }
 
 func TestParseMeshImport(t *testing.T) {
-	const src = "import . \"omega\";\nimportMesh 5 \"gear.stl\";\nreturn mesh(5);\n"
+	const src = "importMesh 5 \"gear.stl\";\nreturn mesh(5);\n"
 
 	res, err := lib.ParsePackage([]string{src})
 	assert.NoError(t, err)
@@ -41,7 +41,7 @@ func TestParseMeshImport(t *testing.T) {
 }
 
 func TestParseStepImport(t *testing.T) {
-	const src = "import . \"omega\";\nimportStep 5 \"gear.step\";\nreturn mesh(5);\n"
+	const src = "importStep 5 \"gear.step\";\nreturn mesh(5);\n"
 
 	res, err := lib.ParsePackage([]string{src})
 	assert.NoError(t, err)
@@ -346,8 +346,8 @@ func isValidLocation(loc *program.Location) bool {
 func TestParseReturnInNonLastFile(t *testing.T) {
 	// First file contains a return statement, second doesn't: should fail!
 	sources := []string{
-		"import . \"omega\";\nreturn 1;\n",
-		"import . \"omega\";\na = 2;\n",
+		"return 1;\n",
+		"a = 2;\n",
 	}
 	_, err := lib.ParsePackage(sources)
 	assert.Error(t, err)
@@ -357,8 +357,8 @@ func TestParseReturnInNonLastFile(t *testing.T) {
 
 	// Last file contains return statement, first doesn't: should succeed!
 	sources2 := []string{
-		"import . \"omega\";\na = 2;\n",
-		"import . \"omega\";\nreturn 1;\n",
+		"a = 2;\n",
+		"return 1;\n",
 	}
 	res2, err := lib.ParsePackage(sources2)
 	assert.NoError(t, err)
@@ -369,28 +369,28 @@ func TestParseReturnInNonLastFile(t *testing.T) {
 
 func TestParseSingleElementCollection(t *testing.T) {
 	// Bracket literal without trailing comma
-	res1, err := lib.ParsePackage([]string{"import . \"omega\";\na = [1.0];\nreturn a;\n"})
+	res1, err := lib.ParsePackage([]string{"a = [1.0];\nreturn a;\n"})
 	assert.NoError(t, err)
 	if assert.NotNil(t, res1) {
 		assert.NotNil(t, res1.Package)
 	}
 
 	// Bracket literal with trailing comma
-	res2, err := lib.ParsePackage([]string{"import . \"omega\";\nb = [2.0,];\nreturn b;\n"})
+	res2, err := lib.ParsePackage([]string{"b = [2.0,];\nreturn b;\n"})
 	assert.NoError(t, err)
 	if assert.NotNil(t, res2) {
 		assert.NotNil(t, res2.Package)
 	}
 
 	// collect() primitive call with 1 argument
-	res3, err := lib.ParsePackage([]string{"import . \"omega\";\nc = collect(3.0);\nreturn c;\n"})
+	res3, err := lib.ParsePackage([]string{"c = collect(3.0);\nreturn c;\n"})
 	assert.NoError(t, err)
 	if assert.NotNil(t, res3) {
 		assert.NotNil(t, res3.Package)
 	}
 
 	// Empty brackets should fail with "collections cannot be empty"
-	_, errEmpty := lib.ParsePackage([]string{"import . \"omega\";\nd = [];\nreturn d;\n"})
+	_, errEmpty := lib.ParsePackage([]string{"d = [];\nreturn d;\n"})
 	assert.Error(t, errEmpty)
 	if errEmpty != nil {
 		assert.Contains(t, errEmpty.Error(), "collections cannot be empty")
@@ -542,12 +542,10 @@ func TestParsePartialSceneHeaderOnLaterError(t *testing.T) {
 
 func TestParsePartialImportsAndAssetImportsOnError(t *testing.T) {
 	t.Run("ValidImportsFollowedBySyntaxErrorInImport", func(t *testing.T) {
-		src := "@scene(25)\nimport \"math\";\nimport . \"omega\";\nimport bad_unquoted;\nreturn 1;\n"
+		src := "@scene(25)\nimport \"math\";\nimport . \"vector\";\nimport bad_unquoted;\nreturn 1;\n"
 		pkg, diags, err := parser2.Parse([]string{src})
 		assert.Error(t, err)
-		if assert.Len(t, diags, 1) {
-			assert.Equal(t, program.SeverityWarning, diags[0].Severity)
-		}
+		assert.Len(t, diags, 0)
 		assert.NotNil(t, pkg.Scene)
 		if assert.Equal(t, 1, len(pkg.Files)) {
 			file := pkg.Files[0]

@@ -123,7 +123,7 @@ func TestEvalGslDefsImportStripped(t *testing.T) {
 	// Import statements in defs are dropped (libraries are auto-imported),
 	// so they don't cause a mid-document parse error.
 	results, err := e.EvalGsl(context.Background(), nil, testDoc,
-		"import . \"omega\";\nx = 3.0;",
+		"x = 3.0;",
 		[]string{"x"},
 		[][3]float64{{0, 0, 0}})
 	require.NoError(t, err)

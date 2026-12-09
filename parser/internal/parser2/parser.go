@@ -140,9 +140,7 @@ func Parse(sources []string) (*program.Package, []program.Diagnostic, error) {
 			source:       source,
 			diags:        &diags,
 		}
-		impDiags, berr := buildPkgFile(&fileScope, source, topLevel)
-		diags = append(diags, impDiags...)
-		if berr != nil {
+		if berr := buildPkgFile(&fileScope, topLevel); berr != nil {
 			p, err := recordFileError(pkg, pkgFile, source, berr)
 			return p, diags, err
 		}

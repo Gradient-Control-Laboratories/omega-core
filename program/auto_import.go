@@ -12,7 +12,7 @@ func UpdateImports(pkg *Package, importPath string) {
 	if pkg == nil {
 		return
 	}
-	if importPath == "builtin" || importPath == "omega" {
+	if importPath == "builtin" {
 		return
 	}
 

@@ -7,9 +7,10 @@ import (
 
 var omegaImportFixer = Fixer{
 	Name: "omegaimport",
-	Doc:  `remove unnecessary import . "omega" statements`,
+	Doc:  `remove or migrate legacy "omega" import statements`,
 	Help: `The omegaimport fixer removes unnecessary 'import . "omega";' statements
-from GSL source files because the builtin package is implicitly imported.
+and migrates or removes legacy 'import "omega";' and 'import <alias> "omega";'
+statements because the builtin package is implicitly imported.
 
 Before:
   import . "omega";
@@ -33,26 +34,48 @@ func applyOmegaImportFix(src string) (string, bool, error) {
 		normalized = strings.ReplaceAll(src, "\r\n", "\n")
 	}
 
-	firstStart, _, ok := findFirstOmegaDotImport(normalized)
+	first, ok := findFirstOmegaImport(normalized)
 	if !ok {
 		return src, false, nil
 	}
 
-	firstLineStart := strings.LastIndexByte(normalized[:firstStart], '\n') + 1
+	firstLineStart := strings.LastIndexByte(normalized[:first.stmtStart], '\n') + 1
 	hadLeadingContent := strings.TrimSpace(normalized[:firstLineStart]) != ""
 	hadTrailingContent := true
+	removedAny := false
 
 	curr := normalized
 	for {
-		stmtStart, stmtEnd, found := findFirstOmegaDotImport(curr)
+		m, found := findFirstOmegaImport(curr)
 		if !found {
 			break
 		}
-		hadTrailingContent = strings.TrimSpace(curr[stmtEnd:]) != ""
-		curr = removeImportSpan(curr, stmtStart, stmtEnd)
+		switch m.prefix {
+		case ".":
+			hadTrailingContent = strings.TrimSpace(curr[m.stmtEnd:]) != ""
+			curr = removeImportSpan(curr, m.stmtStart, m.stmtEnd)
+			removedAny = true
+		case "":
+			if hasQualifiedRef(curr, "omega") {
+				curr = curr[:m.pathStart] + `"builtin"` + curr[m.pathEnd:]
+				curr = rewriteQualifiedPrefix(curr, "omega", "builtin")
+			} else {
+				hadTrailingContent = strings.TrimSpace(curr[m.stmtEnd:]) != ""
+				curr = removeImportSpan(curr, m.stmtStart, m.stmtEnd)
+				removedAny = true
+			}
+		default:
+			if hasQualifiedRef(curr, m.prefix) {
+				curr = curr[:m.pathStart] + `"builtin"` + curr[m.pathEnd:]
+			} else {
+				hadTrailingContent = strings.TrimSpace(curr[m.stmtEnd:]) != ""
+				curr = removeImportSpan(curr, m.stmtStart, m.stmtEnd)
+				removedAny = true
+			}
+		}
 	}
 
-	if curr != "" {
+	if removedAny && curr != "" {
 		lines := strings.Split(curr, "\n")
 		if !hadLeadingContent {
 			for len(lines) > 1 && strings.TrimSpace(lines[0]) == "" {
@@ -145,20 +168,50 @@ type gslToken struct {
 	text  string
 }
 
-func findFirstOmegaDotImport(src string) (int, int, bool) {
+type omegaImportMatch struct {
+	stmtStart int
+	stmtEnd   int
+	pathStart int
+	pathEnd   int
+	prefix    string
+}
+
+func findFirstOmegaImport(src string) (omegaImportMatch, bool) {
 	pos := 0
 	prevKind := tokOther
 	for {
 		t0, ok := nextGSLToken(src, pos)
 		if !ok {
-			return 0, 0, false
+			return omegaImportMatch{}, false
 		}
 		if prevKind != tokDot && t0.kind == tokIdent && t0.text == "import" {
-			if t1, ok := nextGSLToken(src, t0.end); ok && t1.kind == tokDot {
-				if t2, ok := nextGSLToken(src, t1.end); ok && t2.kind == tokString {
-					if unquoted, err := strconv.Unquote(t2.text); err == nil && unquoted == "omega" {
-						if t3, ok := nextGSLToken(src, t2.end); ok && t3.kind == tokSemicolon {
-							return t0.start, t3.end, true
+			t1, ok := nextGSLToken(src, t0.end)
+			if ok {
+				switch t1.kind {
+				case tokString:
+					if unquoted, err := strconv.Unquote(t1.text); err == nil && unquoted == "omega" {
+						if t2, ok := nextGSLToken(src, t1.end); ok && t2.kind == tokSemicolon {
+							return omegaImportMatch{
+								stmtStart: t0.start,
+								stmtEnd:   t2.end,
+								pathStart: t1.start,
+								pathEnd:   t1.end,
+								prefix:    "",
+							}, true
+						}
+					}
+				case tokDot, tokIdent:
+					if t2, ok := nextGSLToken(src, t1.end); ok && t2.kind == tokString {
+						if unquoted, err := strconv.Unquote(t2.text); err == nil && unquoted == "omega" {
+							if t3, ok := nextGSLToken(src, t2.end); ok && t3.kind == tokSemicolon {
+								return omegaImportMatch{
+									stmtStart: t0.start,
+									stmtEnd:   t3.end,
+									pathStart: t2.start,
+									pathEnd:   t2.end,
+									prefix:    t1.text,
+								}, true
+							}
 						}
 					}
 				}
@@ -167,6 +220,53 @@ func findFirstOmegaDotImport(src string) (int, int, bool) {
 		prevKind = t0.kind
 		pos = t0.end
 	}
+}
+
+func hasQualifiedRef(src, prefix string) bool {
+	pos := 0
+	prevKind := tokOther
+	for {
+		t0, ok := nextGSLToken(src, pos)
+		if !ok {
+			return false
+		}
+		if prevKind != tokDot && t0.kind == tokIdent && t0.text == prefix {
+			if t1, ok := nextGSLToken(src, t0.end); ok && t1.kind == tokDot {
+				if t2, ok := nextGSLToken(src, t1.end); ok && t2.kind == tokIdent {
+					return true
+				}
+			}
+		}
+		prevKind = t0.kind
+		pos = t0.end
+	}
+}
+
+func rewriteQualifiedPrefix(src, oldPrefix, newPrefix string) string {
+	var b strings.Builder
+	b.Grow(len(src))
+	lastWritten := 0
+	pos := 0
+	prevKind := tokOther
+	for {
+		t0, ok := nextGSLToken(src, pos)
+		if !ok {
+			break
+		}
+		if prevKind != tokDot && t0.kind == tokIdent && t0.text == oldPrefix {
+			if t1, ok := nextGSLToken(src, t0.end); ok && t1.kind == tokDot {
+				if t2, ok := nextGSLToken(src, t1.end); ok && t2.kind == tokIdent {
+					b.WriteString(src[lastWritten:t0.start])
+					b.WriteString(newPrefix)
+					lastWritten = t0.end
+				}
+			}
+		}
+		prevKind = t0.kind
+		pos = t0.end
+	}
+	b.WriteString(src[lastWritten:])
+	return b.String()
 }
 
 func nextGSLToken(src string, pos int) (gslToken, bool) {
