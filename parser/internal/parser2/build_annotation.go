@@ -20,8 +20,10 @@ func buildAnnotatedDeclaration(buildScope scope.BuilderScope, decl *AnnotatedDec
 	// can mark a function declaration and so cannot pass the assignment
 	// assertion below. Nothing is lowered for them: they are noted on the file
 	// and the declaration is built exactly as it would be unannotated.
-	if annotName == annotation.Material || annotName == annotation.Finish || annotName == annotation.Surface ||
-		annotName == annotation.Deprecated {
+	if annotName == annotation.Deprecated {
+		return buildDeprecatedDeclaration(buildScope, decl)
+	}
+	if annotName == annotation.Material || annotName == annotation.Finish || annotName == annotation.Surface {
 		return buildRecordedAnnotation(buildScope, annotName, decl)
 	}
 
@@ -282,6 +284,39 @@ func buildRangeAnnotation(
 	}, nil
 }
 
+// buildDeprecatedDeclaration validates @deprecated("use ...") on a top-level
+// function declaration and stores the message directly on Function.Deprecated.
+func buildDeprecatedDeclaration(buildScope scope.BuilderScope, decl *AnnotatedDeclaration) error {
+	if _, isFn := unwrapScope(buildScope).(*scope.FnScope); isFn {
+		return &participle.ParseError{
+			Pos: decl.Pos,
+			Msg: "@deprecated can only annotate a top-level declaration",
+		}
+	}
+	namedFn, ok := decl.Declaration.(*NamedFunction)
+	if !ok {
+		return &participle.ParseError{
+			Pos: decl.Pos,
+			Msg: "@deprecated annotation can only be applied to function declarations",
+		}
+	}
+	if err := annotation.ValidateArgCount(annotation.Deprecated, len(decl.Annotation.Args)); err != nil {
+		return &participle.ParseError{Pos: decl.Annotation.Pos, Msg: err.Error()}
+	}
+	message, err := deprecationMessage(decl.Annotation)
+	if err != nil {
+		return err
+	}
+	fnScope, err := buildFunction(buildScope, namedFn)
+	if err != nil {
+		return err
+	}
+	// Parsing never inspects Function.Deprecated (only linking does), so
+	// attaching the message after buildFunction completes is equivalent.
+	fnScope.SetDeprecated(message)
+	return nil
+}
+
 // buildRecordedAnnotation notes the annotation on the file, then builds the
 // declaration exactly as it would an unannotated one: a recorded annotation
 // never changes what its symbol compiles to.
@@ -300,15 +335,6 @@ func buildRecordedAnnotation(buildScope scope.BuilderScope, kind string, decl *A
 	end.Column += int32(len(symbol))
 	end.Offset += int32(len(symbol))
 	ann := &program.Annotation{Kind: kind, Symbol: symbol, Start: posToLocation(decl.Pos), End: end}
-	if kind == annotation.Deprecated {
-		message, err := deprecationMessage(decl.Annotation)
-		if err != nil {
-			return err
-		}
-		ann.Message = message
-		// ValidateTarget has held the declaration to a function.
-		ann.ParamCount = int32(len(decl.Declaration.(*NamedFunction).Parameters.Params))
-	}
 	if err := buildScope.AddAnnotation(ann); err != nil {
 		return &participle.ParseError{Pos: decl.Pos, Msg: err.Error()}
 	}

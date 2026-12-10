@@ -218,7 +218,7 @@ func (p *PkgFileScope) AddPropertyAssignment(varName, propName string, expr *pro
 // each overload of a name may carry its own.
 func (p *PkgFileScope) AddAnnotation(ann *program.Annotation) error {
 	for _, existing := range p.File.Annotations {
-		if existing.Kind == ann.Kind && existing.Symbol == ann.Symbol && existing.ParamCount == ann.ParamCount {
+		if existing.Kind == ann.Kind && existing.Symbol == ann.Symbol {
 			return fmt.Errorf("%q is already annotated @%s", ann.Symbol, ann.Kind)
 		}
 	}

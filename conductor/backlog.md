@@ -761,11 +761,6 @@ defined in [README.md](../README.md):
     discovered from `stdlib` metadata rather than hardcoded, and auto-import only triggers when a
     reference cannot be resolved to anything else.
 
-- [ ] **S31. Review `@deprecated` Representation in `program/program.proto` (`omega-core#234`)**
-  - Review the `@deprecated` annotation fields added in `omega-core#234` (`program/program.proto`):
-    since an annotation is already attached to the deprecated declaration, remove extraneous target
-    fields if redundant.
-
 - [ ] **S32. Add Sync Test Between Python Wheel API & Go `omega-core` API (`omega-core#223`)**
   - Add an automated test verifying that `python/omega-core` exposes and stays in sync with the
     `gsl eval` / `omega-core` public API surface.
@@ -1058,3 +1053,8 @@ item IDs and historical measurements.
 - [x] **S23. Error on `import . "omega"` & Remove Internal Support**
   - Promote the `import . "omega"` warning from `S22` to a compile-time error.
   - Remove internal support and shims for `import . "omega"` in the parser and assembler.
+
+- [x] **S31. Review `@deprecated` Representation in `program/program.proto` (`omega-core#234`)**
+  - Removed `message` and `paramCount` from `program.Annotation` and added `string deprecated = 5`
+    directly on `program.Function`, updating the parser, scope builder, cloner, stdlib `.pb`
+    packages, and O(1) linker deprecation checks.

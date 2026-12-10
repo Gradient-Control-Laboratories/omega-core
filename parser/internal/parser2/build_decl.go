@@ -33,7 +33,8 @@ func buildDeclaration(buildScope scope.BuilderScope, declNode Declaration) error
 	case *PropertyAssignment:
 		return buildPropertyAssignment(buildScope, decl)
 	case *NamedFunction:
-		return buildFunction(buildScope, decl)
+		_, err := buildFunction(buildScope, decl)
+		return err
 	case *CaptionDirective:
 		// takeCaptions lifts every top-level @caption out before the build,
 		// so one reaching here stands in a function body.

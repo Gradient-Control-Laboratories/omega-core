@@ -314,16 +314,6 @@ message Annotation {
 
     // The location one beyond the last character of the annotated symbol's name
     Location end = 4;
-
-    // The annotation's text, for the one kind that carries any: what to use
-    // instead, from @deprecated("use transform.rotateZ"). Empty for the others.
-    string message = 5;
-
-    // For @deprecated on a function, the number of parameters of the overload
-    // it marks. Deprecation is the one annotation that marks an arity rather
-    // than a name, so that one overload can be retired while the others stay.
-    // Zero for every other kind, which mark the name.
-    int32 paramCount = 6;
 }
 
 // A function type contains one or more function groups all having the same name
@@ -352,6 +342,9 @@ message Function {
 
     // The expressions returned by the function
     repeated Operand returns = 4;
+
+    // Deprecation guidance from @deprecated("use ..."), or empty if active.
+    string deprecated = 5;
 }
 
 message Parameter {

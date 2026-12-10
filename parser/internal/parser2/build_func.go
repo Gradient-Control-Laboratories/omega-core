@@ -13,14 +13,14 @@ import (
 	"github.com/alecthomas/participle/v2/lexer"
 )
 
-func buildFunction(parentScope scope.BuilderScope, decl *NamedFunction) error {
+func buildFunction(parentScope scope.BuilderScope, decl *NamedFunction) (*scope.FnScope, error) {
 	paramNames := make([]string, len(decl.Parameters.Params))
 	for i, paramVar := range decl.Parameters.Params {
 		paramNames[i] = paramVar.Name
 	}
 	fnScope, err := parentScope.NewFnScope(string(decl.Name), paramNames)
 	if err != nil {
-		return &participle.ParseError{
+		return nil, &participle.ParseError{
 			Pos: decl.Pos,
 			Msg: err.Error(),
 		}
@@ -33,21 +33,21 @@ func buildFunction(parentScope scope.BuilderScope, decl *NamedFunction) error {
 			switch a.Name {
 			case annotation.Range:
 				if len(a.Args) != 2 {
-					return &participle.ParseError{
+					return nil, &participle.ParseError{
 						Pos: a.Pos,
 						Msg: "@range annotation on a parameter requires exactly 2 arguments: @range(min, max)",
 					}
 				}
 				rng, err = buildRangeAnnotation(parentScope, a.Pos, a.EndPos, a.Args)
 				if err != nil {
-					return err
+					return nil, err
 				}
 			default:
 				// A control kind, @color, @point, @direction or @transform:
 				// what the argument is, recorded on the parameter and never
 				// lowered, so the function compiles exactly as unannotated.
 				if err := annotation.ValidateArgCount(a.Name, len(a.Args)); err != nil {
-					return &participle.ParseError{
+					return nil, &participle.ParseError{
 						Pos: a.Pos,
 						Msg: err.Error(),
 					}
@@ -58,7 +58,7 @@ func buildFunction(parentScope scope.BuilderScope, decl *NamedFunction) error {
 				if len(a.Args) == 1 {
 					name, ok := plainReference(a.Args[0].Expr)
 					if !ok || name == paramDecl.Name || !slices.Contains(paramNames, name) {
-						return &participle.ParseError{
+						return nil, &participle.ParseError{
 							Pos: a.Args[0].Pos,
 							Msg: fmt.Sprintf("@%s's anchor on a parameter must name another parameter of the function", a.Name),
 						}
@@ -75,10 +75,15 @@ func buildFunction(parentScope scope.BuilderScope, decl *NamedFunction) error {
 
 	err = buildDeclarations(fnScope, decl.Body)
 	if err != nil {
-		return err
+		return nil, err
 	}
 
-	return buildReturnExpressions(fnScope, decl.Return)
+	if err := buildReturnExpressions(fnScope, decl.Return); err != nil {
+		return nil, err
+	}
+	// Invariant: NewFnScope always returns a *scope.FnScope (optionally wrapped
+	// in diagBuilderScope), so unwrapScope always yields *scope.FnScope.
+	return unwrapScope(fnScope).(*scope.FnScope), nil
 }
 
 func buildReturnExpressions(buildScope scope.BuilderScope, expression []*Expression) error {
@@ -123,8 +128,7 @@ func buildAnonFunction(buildScope scope.BuilderScope, v *AnonCall) (*NamedFuncti
 	// Build the anonymous function
 
 	decl := anonToNamedFunction(buildScope, anonFn)
-	err := buildFunction(buildScope, decl)
-	if err != nil {
+	if _, err := buildFunction(buildScope, decl); err != nil {
 		return nil, err
 	}
 	return decl, nil
