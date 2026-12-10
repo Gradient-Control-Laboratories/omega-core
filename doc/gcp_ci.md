@@ -185,5 +185,6 @@ README badge were retired after validating parallel runs on PR #249 and confirmi
   `gs://gcl-test-475901-omega-core-ci-artifacts/omega-core/sha/1e0541bea582/`.
 - [x] Legacy `.github/workflows/check.yml` and its badge in [README.md](../README.md) removed.
 - [ ] Ensure GitHub branch protection rules on `main` (if enabled) require `omega-core-pr-check`.
-- [ ] Keep `.github/workflows/build-native-libs.yml` until `omega-release` migrates to Cloud Build
-  and consumes the GCS artifacts; keep `.github/workflows/wheels.yml` permanently on GitHub Actions.
+- [x] Legacy `.github/workflows/build-native-libs.yml` retired now that `omega-release` consumes
+  prebuilt GCS artifacts on Cloud Build; `.github/workflows/wheels.yml` remains permanently on
+  GitHub Actions.
