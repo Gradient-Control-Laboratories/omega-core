@@ -8,9 +8,9 @@ import (
 	"math/rand/v2"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/Gradient-Control-Laboratories/omega-core/assembler"
+	"github.com/Gradient-Control-Laboratories/omega-core/backend/tape"
 	"github.com/Gradient-Control-Laboratories/omega-core/internal/source"
 	"github.com/Gradient-Control-Laboratories/omega-core/program"
 )
@@ -294,32 +294,24 @@ func TestIntersectRoundExactIterations_WholeField(t *testing.T) {
 	}
 }
 
-// The steps not taken are dropped at compile time: one step costs about what the two-argument
-// form costs, not what eight do. A timing, so it logs and fails only on a gross miss.
+// The steps not taken are dropped at compile time: one step compiles to a much smaller
+// bytecode tape than eight steps do.
 func TestIntersectRoundExactIterations_UnusedStepsAreDropped(t *testing.T) {
 	g := spineGeometries()[0]
-	const n = 200000
-	rng := rand.New(rand.NewPCG(7, 8))
-	xs, ys, zs := make([]float32, n), make([]float32, n), make([]float32, n)
-	for i := range n {
-		xs[i], ys[i], zs[i] = float32(rng.Float64()*20-10), float32(rng.Float64()*20-10), float32(rng.Float64()*12-2)
-	}
-	best := func(src string) time.Duration {
+	tapeSize := func(src string) int {
+		t.Helper()
 		prog := assembleRound(t, src)
-		fastest := time.Duration(math.MaxInt64)
-		for range 3 {
-			start := time.Now()
-			if _, err := EvalGrad(prog, xs, ys, zs); err != nil {
-				t.Fatalf("eval: %v", err)
-			}
-			fastest = min(fastest, time.Since(start))
+		b, _, _, err := tape.GenerateTapeWithSpinodoids(prog)
+		if err != nil {
+			t.Fatalf("GenerateTapeWithSpinodoids: %v", err)
 		}
-		return fastest
+		return len(b)
 	}
-	one, eight := best(intersectRoundExactSource(g, 1)), best(intersectRoundExactSource(g, 8))
-	t.Logf("one step %v, eight steps %v, for %d points", one, eight, n)
+	one := tapeSize(intersectRoundExactSource(g, 1))
+	eight := tapeSize(intersectRoundExactSource(g, 8))
+	t.Logf("tape bytes: one step %d, eight steps %d", one, eight)
 	if eight < 2*one {
-		t.Errorf("eight steps (%v) cost less than twice one (%v): the unused steps are not dropped", eight, one)
+		t.Errorf("eight steps (%d bytes) is less than twice one step (%d bytes): the unused steps are not dropped", eight, one)
 	}
 }
 
