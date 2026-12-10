@@ -55,6 +55,6 @@
   *Link: [index.md](./tracks/remove_functional_operators_20261201/index.md)*
 
 ---
-- [~] **Track: Migrate `omega-core` CI to GCP Cloud Build with Downstream Artifact Publishing**
+- [x] **Track: Migrate `omega-core` CI to GCP Cloud Build with Downstream Artifact Publishing**
   *Link: [index.md](./tracks/gcp_cloud_build_ci_20261207/index.md)*
 

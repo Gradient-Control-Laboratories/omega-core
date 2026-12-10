@@ -33,6 +33,14 @@ from `1.0.0` onward).
   `program.Function` in `program/program.proto` and regenerated stdlib `.pb` packages. The linker
   now checks for deprecated function calls in O(1) via the resolved function overload and skips
   warning-only checks during internal re-links when no diagnostic sink is attached.
+### Fixed
+
+- **Scalar calls to functions also called with vectors or matrices stay scalar (#246)**: added a
+  `typespec` assembler pass that specializes type-directed functions once per argument operator
+  class (scalar / vector / matrix / other) before lowering, so scalar callers (such as `mix` on
+  `f32` alongside `vec3` callers) lower to plain arithmetic instead of routing through the vector
+  library and emitting `array<f32, 1>` in WGSL; also updated the build layer so `map` over a single
+  scalar returns a scalar.
 
 ## [0.2.0] - 2026-12-06
 
@@ -144,13 +152,16 @@ from `1.0.0` onward).
 
 ### Added
 
-- **GCP Cloud Build CI pilot & downstream GCS artifact publishing (`cloudbuild.yaml`,
-  `cloudbuild-docs.yaml`, `tool/ci/Dockerfile`, `tool/terraform/ci/`, `doc/gcp_ci.md`)**: adds
-  `E2_HIGHCPU_8` Cloud Build pipelines with `cancel-previous`, 4-way split `zstd` caches, 8
-  parallel Go test shards (`--skip-stdlib` in `tool/check.sh`), `tool/mdpath` markdown path checks
-  (`--shard docs`), `tool/cloudbuild_test.go` toolchain drift tests, declarative Terraform IaC
-  (using `gcl-test-475901-ci-terraform-state`), and SHA256-verified Linux `.so` and browser WASM
-  tarball publishing to `gs://gcl-test-475901-omega-core-ci-artifacts` for downstream repos.
+- **GCP Cloud Build CI cutover & downstream GCS artifact publishing (`cloudbuild.yaml`,
+  `cloudbuild-docs.yaml`, `tool/run-ci-tests.sh`, `tool/ci/Dockerfile`, `tool/terraform/ci/`,
+  `doc/gcp_ci.md`)**: migrated primary `omega-core` CI checks from `.github/workflows/check.yml`
+  (now retired) to `E2_HIGHCPU_8` Cloud Build pipelines with `cancel-previous`, 4-way split `zstd`
+  caches, a 2x4 dynamic LPT test queue across 18 units (`--skip-stdlib` in `tool/check.sh`),
+  `tool/mdpath` markdown path checks (`--shard docs`), `tool/cloudbuild_test.go` toolchain drift
+  tests, declarative Terraform IaC (using `gcl-test-475901-ci-terraform-state`), and SHA256-verified
+  Linux `.so` and browser WASM tarball publishing to `gs://gcl-test-475901-omega-core-ci-artifacts`
+  for downstream repos. `.github/workflows/wheels.yml` remains on GitHub Actions and
+  `.github/workflows/build-native-libs.yml` is retained until `omega-release` migrates.
 - **`@deprecated("use ...")` on a function**: a library marks an overload it is going to remove, and
   says what to use instead. A document that calls the marked overload compiles as before and gets a
   warning at each call, with that text: `domain.rotateXY is deprecated: use transform.rotateZ(shape,

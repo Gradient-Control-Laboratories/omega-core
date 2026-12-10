@@ -53,13 +53,13 @@ fn builtin_intersectRound_2(fields: vec2<f32>, radius: f32) -> f32 {
   return min(sharp, 0.000000000000000000000000000001 - radius) + sqrt(max(sumOfSquares, 0.000000000000000000000000000001));
 }
 
-fn builtin_unionRound_2(fields: vec2<f32>, radius: f32) -> f32 {
+fn builtin_unionRound__type1(fields: vec2<f32>, radius: f32) -> f32 {
   let negated = vec2<f32>(-fields.x, -fields.y);
   return -builtin_intersectRound_2(negated, radius);
 }
 
 fn builtin_gcl_closure_unionRound_2(fields: vec2<f32>) -> f32 {
-  return builtin_unionRound_2(fields, 0.15);
+  return builtin_unionRound__type1(fields, 0.15);
 }
 
 fn builtin_unionSharp_3(fields: array<f32, 7>) -> f32 {
@@ -71,7 +71,7 @@ fn gsl_remap_3(p: vec3<f32>) -> f32 {
 }
 
 fn builtin_gcl_closure_unionRound_3(fields: vec2<f32>) -> f32 {
-  return builtin_unionRound_2(fields, 0.1);
+  return builtin_unionRound__type1(fields, 0.1);
 }
 
 fn builtin_intersectSharp_3(fields: vec3<f32>) -> f32 {
