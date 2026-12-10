@@ -39,8 +39,9 @@ Expected:
         - groups:
             - functions:
                 - parameters:
-                    - kind: color
-                      name: coatColor
+                    - name: coatColor
+                      uiControl:
+                        kind: UI_CONTROL_COLOR
                     - name: glossUnits
                       range:
                         max:
@@ -82,13 +83,18 @@ Expected:
                       variables:
                         - name: row
                   parameters:
-                    - kind: point
-                      name: center
-                    - anchor: center
-                      kind: direction
-                      name: axis
-                    - kind: transform
-                      name: frame
+                    - name: center
+                      uiControl:
+                        kind: UI_CONTROL_POINT
+                    - name: axis
+                      uiControl:
+                        anchor:
+                          reference:
+                            name: center
+                        kind: UI_CONTROL_DIRECTION
+                    - name: frame
+                      uiControl:
+                        kind: UI_CONTROL_TRANSFORM
                   returns:
                     - expression:
                         operands:

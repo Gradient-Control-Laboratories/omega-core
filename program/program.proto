@@ -347,6 +347,30 @@ message Function {
     string deprecated = 5;
 }
 
+enum UIControlKind {
+    UI_CONTROL_UNSPECIFIED = 0;
+    UI_CONTROL_POINT       = 1;
+    UI_CONTROL_TRANSFORM   = 2;
+    UI_CONTROL_DIRECTION   = 3;
+    UI_CONTROL_SPLINE      = 4;
+    UI_CONTROL_COLOR       = 5;
+    UI_CONTROL_FRAME       = 6;
+}
+
+// A UI presentation/interaction hint attached to a Parameter or Operand:
+// @point, @transform, @direction(anchor), @spline, @color, or @frame.
+message UIControl {
+    // Source span of the annotation directive (from '@' through ')' or name).
+    Location      start  = 1;
+    Location      end    = 2;
+    UIControlKind kind   = 3;
+
+    // For UI_CONTROL_DIRECTION: optional anchor point where the viewport arrow
+    // originates. On an Operand this may be a variable reference or point
+    // literal; on a Parameter it is a Reference to a sibling parameter.
+    Operand       anchor = 4;
+}
+
 message Parameter {
     Location start = 1;
     string name = 2;
@@ -357,18 +381,10 @@ message Parameter {
     // Optional range annotation defining suggested bounds and period
     Range range = 4;
 
-    // TODO: review how annotations are manifest in the program tree.
-    // The control annotation on the parameter, if any: "color", "point",
-    // "direction", "transform" or "frame". It declares what kind of value
-    // the argument is, so a tool that writes a call to this function can
-    // give each argument its control, or for a frame read the body's own.
-    // Recorded here, never lowered: the function compiles exactly as it
-    // would unannotated.
-    string kind = 5;
-
-    // For a "direction": the name of the sibling parameter its arrow is
-    // drawn from, `@direction(axisOrigin) axisDir`, or empty.
-    string anchor = 6;
+    // Optional UI control annotation on the parameter (@color, @point,
+    // @direction, @transform, or @frame). Recorded here, never lowered:
+    // the function compiles exactly as it would unannotated.
+    UIControl uiControl = 5;
 }
 
 message Import {

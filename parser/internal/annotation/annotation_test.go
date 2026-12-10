@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/Gradient-Control-Laboratories/omega-core/parser/internal/annotation"
+	"github.com/Gradient-Control-Laboratories/omega-core/program"
 )
 
 func TestSupportedAnnotations(t *testing.T) {
@@ -174,5 +175,29 @@ func TestRequiresElementPromotion(t *testing.T) {
 	}
 	if annotation.RequiresElementPromotion(annotation.Transform) {
 		t.Errorf("RequiresElementPromotion(Transform) = true, want false")
+	}
+}
+
+func TestUIControlKind(t *testing.T) {
+	tests := []struct {
+		name   string
+		want   program.UIControlKind
+		wantOK bool
+	}{
+		{annotation.Point, program.UIControlKind_UI_CONTROL_POINT, true},
+		{annotation.Transform, program.UIControlKind_UI_CONTROL_TRANSFORM, true},
+		{annotation.Direction, program.UIControlKind_UI_CONTROL_DIRECTION, true},
+		{annotation.Spline, program.UIControlKind_UI_CONTROL_SPLINE, true},
+		{annotation.Color, program.UIControlKind_UI_CONTROL_COLOR, true},
+		{annotation.Frame, program.UIControlKind_UI_CONTROL_FRAME, true},
+		{annotation.Range, program.UIControlKind_UI_CONTROL_UNSPECIFIED, false},
+		{annotation.Material, program.UIControlKind_UI_CONTROL_UNSPECIFIED, false},
+		{annotation.Deprecated, program.UIControlKind_UI_CONTROL_UNSPECIFIED, false},
+	}
+	for _, tt := range tests {
+		got, ok := annotation.UIControlKind(tt.name)
+		if got != tt.want || ok != tt.wantOK {
+			t.Errorf("UIControlKind(%q) = (%v, %v), want (%v, %v)", tt.name, got, ok, tt.want, tt.wantOK)
+		}
 	}
 }

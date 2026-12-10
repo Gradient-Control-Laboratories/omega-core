@@ -135,18 +135,30 @@ func CloneRangeAnnotation(r *Range) *Range {
 	}
 }
 
+// CloneUIControl returns a deep copy of UIControl.
+func CloneUIControl(ctrl *UIControl) *UIControl {
+	if ctrl == nil {
+		return nil
+	}
+	return &UIControl{
+		Start:  CloneLocation(ctrl.Start),
+		End:    CloneLocation(ctrl.End),
+		Kind:   ctrl.Kind,
+		Anchor: CloneOperand(ctrl.Anchor),
+	}
+}
+
 // CloneParameter returns a copy of Parameter.
 func CloneParameter(param *Parameter) *Parameter {
 	if param == nil {
 		return nil
 	}
 	return &Parameter{
-		Start:  CloneLocation(param.Start),
-		Name:   param.Name,
-		Type:   CloneType(param.Type),
-		Range:  CloneRangeAnnotation(param.Range),
-		Kind:   param.Kind,
-		Anchor: param.Anchor,
+		Start:     CloneLocation(param.Start),
+		Name:      param.Name,
+		Type:      CloneType(param.Type),
+		Range:     CloneRangeAnnotation(param.Range),
+		UiControl: CloneUIControl(param.UiControl),
 	}
 }
 

@@ -256,6 +256,67 @@ func (Operation) EnumDescriptor() ([]byte, []int) {
 	return file_program_proto_rawDescGZIP(), []int{0}
 }
 
+type UIControlKind int32
+
+const (
+	UIControlKind_UI_CONTROL_UNSPECIFIED UIControlKind = 0
+	UIControlKind_UI_CONTROL_POINT       UIControlKind = 1
+	UIControlKind_UI_CONTROL_TRANSFORM   UIControlKind = 2
+	UIControlKind_UI_CONTROL_DIRECTION   UIControlKind = 3
+	UIControlKind_UI_CONTROL_SPLINE      UIControlKind = 4
+	UIControlKind_UI_CONTROL_COLOR       UIControlKind = 5
+	UIControlKind_UI_CONTROL_FRAME       UIControlKind = 6
+)
+
+// Enum value maps for UIControlKind.
+var (
+	UIControlKind_name = map[int32]string{
+		0: "UI_CONTROL_UNSPECIFIED",
+		1: "UI_CONTROL_POINT",
+		2: "UI_CONTROL_TRANSFORM",
+		3: "UI_CONTROL_DIRECTION",
+		4: "UI_CONTROL_SPLINE",
+		5: "UI_CONTROL_COLOR",
+		6: "UI_CONTROL_FRAME",
+	}
+	UIControlKind_value = map[string]int32{
+		"UI_CONTROL_UNSPECIFIED": 0,
+		"UI_CONTROL_POINT":       1,
+		"UI_CONTROL_TRANSFORM":   2,
+		"UI_CONTROL_DIRECTION":   3,
+		"UI_CONTROL_SPLINE":      4,
+		"UI_CONTROL_COLOR":       5,
+		"UI_CONTROL_FRAME":       6,
+	}
+)
+
+func (x UIControlKind) Enum() *UIControlKind {
+	p := new(UIControlKind)
+	*p = x
+	return p
+}
+
+func (x UIControlKind) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (UIControlKind) Descriptor() protoreflect.EnumDescriptor {
+	return file_program_proto_enumTypes[1].Descriptor()
+}
+
+func (UIControlKind) Type() protoreflect.EnumType {
+	return &file_program_proto_enumTypes[1]
+}
+
+func (x UIControlKind) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use UIControlKind.Descriptor instead.
+func (UIControlKind) EnumDescriptor() ([]byte, []int) {
+	return file_program_proto_rawDescGZIP(), []int{1}
+}
+
 type MeshSdfKind int32
 
 const (
@@ -289,11 +350,11 @@ func (x MeshSdfKind) String() string {
 }
 
 func (MeshSdfKind) Descriptor() protoreflect.EnumDescriptor {
-	return file_program_proto_enumTypes[1].Descriptor()
+	return file_program_proto_enumTypes[2].Descriptor()
 }
 
 func (MeshSdfKind) Type() protoreflect.EnumType {
-	return &file_program_proto_enumTypes[1]
+	return &file_program_proto_enumTypes[2]
 }
 
 func (x MeshSdfKind) Number() protoreflect.EnumNumber {
@@ -302,7 +363,7 @@ func (x MeshSdfKind) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use MeshSdfKind.Descriptor instead.
 func (MeshSdfKind) EnumDescriptor() ([]byte, []int) {
-	return file_program_proto_rawDescGZIP(), []int{1}
+	return file_program_proto_rawDescGZIP(), []int{2}
 }
 
 type TypeKind int32
@@ -344,11 +405,11 @@ func (x TypeKind) String() string {
 }
 
 func (TypeKind) Descriptor() protoreflect.EnumDescriptor {
-	return file_program_proto_enumTypes[2].Descriptor()
+	return file_program_proto_enumTypes[3].Descriptor()
 }
 
 func (TypeKind) Type() protoreflect.EnumType {
-	return &file_program_proto_enumTypes[2]
+	return &file_program_proto_enumTypes[3]
 }
 
 func (x TypeKind) Number() protoreflect.EnumNumber {
@@ -357,7 +418,7 @@ func (x TypeKind) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use TypeKind.Descriptor instead.
 func (TypeKind) EnumDescriptor() ([]byte, []int) {
-	return file_program_proto_rawDescGZIP(), []int{2}
+	return file_program_proto_rawDescGZIP(), []int{3}
 }
 
 type Operand struct {
@@ -1419,6 +1480,80 @@ func (x *Function) GetDeprecated() string {
 	return ""
 }
 
+// A UI presentation/interaction hint attached to a Parameter or Operand:
+// @point, @transform, @direction(anchor), @spline, @color, or @frame.
+type UIControl struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Source span of the annotation directive (from '@' through ')' or name).
+	Start *Location     `protobuf:"bytes,1,opt,name=start,proto3" json:"start,omitempty"`
+	End   *Location     `protobuf:"bytes,2,opt,name=end,proto3" json:"end,omitempty"`
+	Kind  UIControlKind `protobuf:"varint,3,opt,name=kind,proto3,enum=program.UIControlKind" json:"kind,omitempty"`
+	// For UI_CONTROL_DIRECTION: optional anchor point where the viewport arrow
+	// originates. On an Operand this may be a variable reference or point
+	// literal; on a Parameter it is a Reference to a sibling parameter.
+	Anchor        *Operand `protobuf:"bytes,4,opt,name=anchor,proto3" json:"anchor,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UIControl) Reset() {
+	*x = UIControl{}
+	mi := &file_program_proto_msgTypes[14]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UIControl) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UIControl) ProtoMessage() {}
+
+func (x *UIControl) ProtoReflect() protoreflect.Message {
+	mi := &file_program_proto_msgTypes[14]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UIControl.ProtoReflect.Descriptor instead.
+func (*UIControl) Descriptor() ([]byte, []int) {
+	return file_program_proto_rawDescGZIP(), []int{14}
+}
+
+func (x *UIControl) GetStart() *Location {
+	if x != nil {
+		return x.Start
+	}
+	return nil
+}
+
+func (x *UIControl) GetEnd() *Location {
+	if x != nil {
+		return x.End
+	}
+	return nil
+}
+
+func (x *UIControl) GetKind() UIControlKind {
+	if x != nil {
+		return x.Kind
+	}
+	return UIControlKind_UI_CONTROL_UNSPECIFIED
+}
+
+func (x *UIControl) GetAnchor() *Operand {
+	if x != nil {
+		return x.Anchor
+	}
+	return nil
+}
+
 type Parameter struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	Start *Location              `protobuf:"bytes,1,opt,name=start,proto3" json:"start,omitempty"`
@@ -1427,24 +1562,17 @@ type Parameter struct {
 	Type *Type `protobuf:"bytes,3,opt,name=type,proto3" json:"type,omitempty"`
 	// Optional range annotation defining suggested bounds and period
 	Range *Range `protobuf:"bytes,4,opt,name=range,proto3" json:"range,omitempty"`
-	// TODO: review how annotations are manifest in the program tree.
-	// The control annotation on the parameter, if any: "color", "point",
-	// "direction", "transform" or "frame". It declares what kind of value
-	// the argument is, so a tool that writes a call to this function can
-	// give each argument its control, or for a frame read the body's own.
-	// Recorded here, never lowered: the function compiles exactly as it
-	// would unannotated.
-	Kind string `protobuf:"bytes,5,opt,name=kind,proto3" json:"kind,omitempty"`
-	// For a "direction": the name of the sibling parameter its arrow is
-	// drawn from, `@direction(axisOrigin) axisDir`, or empty.
-	Anchor        string `protobuf:"bytes,6,opt,name=anchor,proto3" json:"anchor,omitempty"`
+	// Optional UI control annotation on the parameter (@color, @point,
+	// @direction, @transform, or @frame). Recorded here, never lowered:
+	// the function compiles exactly as it would unannotated.
+	UiControl     *UIControl `protobuf:"bytes,5,opt,name=uiControl,proto3" json:"uiControl,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *Parameter) Reset() {
 	*x = Parameter{}
-	mi := &file_program_proto_msgTypes[14]
+	mi := &file_program_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1456,7 +1584,7 @@ func (x *Parameter) String() string {
 func (*Parameter) ProtoMessage() {}
 
 func (x *Parameter) ProtoReflect() protoreflect.Message {
-	mi := &file_program_proto_msgTypes[14]
+	mi := &file_program_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1469,7 +1597,7 @@ func (x *Parameter) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Parameter.ProtoReflect.Descriptor instead.
 func (*Parameter) Descriptor() ([]byte, []int) {
-	return file_program_proto_rawDescGZIP(), []int{14}
+	return file_program_proto_rawDescGZIP(), []int{15}
 }
 
 func (x *Parameter) GetStart() *Location {
@@ -1500,18 +1628,11 @@ func (x *Parameter) GetRange() *Range {
 	return nil
 }
 
-func (x *Parameter) GetKind() string {
+func (x *Parameter) GetUiControl() *UIControl {
 	if x != nil {
-		return x.Kind
+		return x.UiControl
 	}
-	return ""
-}
-
-func (x *Parameter) GetAnchor() string {
-	if x != nil {
-		return x.Anchor
-	}
-	return ""
+	return nil
 }
 
 type Import struct {
@@ -1526,7 +1647,7 @@ type Import struct {
 
 func (x *Import) Reset() {
 	*x = Import{}
-	mi := &file_program_proto_msgTypes[15]
+	mi := &file_program_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1538,7 +1659,7 @@ func (x *Import) String() string {
 func (*Import) ProtoMessage() {}
 
 func (x *Import) ProtoReflect() protoreflect.Message {
-	mi := &file_program_proto_msgTypes[15]
+	mi := &file_program_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1551,7 +1672,7 @@ func (x *Import) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Import.ProtoReflect.Descriptor instead.
 func (*Import) Descriptor() ([]byte, []int) {
-	return file_program_proto_rawDescGZIP(), []int{15}
+	return file_program_proto_rawDescGZIP(), []int{16}
 }
 
 func (x *Import) GetStart() *Location {
@@ -1594,7 +1715,7 @@ type MeshImport struct {
 
 func (x *MeshImport) Reset() {
 	*x = MeshImport{}
-	mi := &file_program_proto_msgTypes[16]
+	mi := &file_program_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1606,7 +1727,7 @@ func (x *MeshImport) String() string {
 func (*MeshImport) ProtoMessage() {}
 
 func (x *MeshImport) ProtoReflect() protoreflect.Message {
-	mi := &file_program_proto_msgTypes[16]
+	mi := &file_program_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1619,7 +1740,7 @@ func (x *MeshImport) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MeshImport.ProtoReflect.Descriptor instead.
 func (*MeshImport) Descriptor() ([]byte, []int) {
-	return file_program_proto_rawDescGZIP(), []int{16}
+	return file_program_proto_rawDescGZIP(), []int{17}
 }
 
 func (x *MeshImport) GetStart() *Location {
@@ -1662,7 +1783,7 @@ type StepImport struct {
 
 func (x *StepImport) Reset() {
 	*x = StepImport{}
-	mi := &file_program_proto_msgTypes[17]
+	mi := &file_program_proto_msgTypes[18]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1674,7 +1795,7 @@ func (x *StepImport) String() string {
 func (*StepImport) ProtoMessage() {}
 
 func (x *StepImport) ProtoReflect() protoreflect.Message {
-	mi := &file_program_proto_msgTypes[17]
+	mi := &file_program_proto_msgTypes[18]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1687,7 +1808,7 @@ func (x *StepImport) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StepImport.ProtoReflect.Descriptor instead.
 func (*StepImport) Descriptor() ([]byte, []int) {
-	return file_program_proto_rawDescGZIP(), []int{17}
+	return file_program_proto_rawDescGZIP(), []int{18}
 }
 
 func (x *StepImport) GetStart() *Location {
@@ -1734,7 +1855,7 @@ type WarpImport struct {
 
 func (x *WarpImport) Reset() {
 	*x = WarpImport{}
-	mi := &file_program_proto_msgTypes[18]
+	mi := &file_program_proto_msgTypes[19]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1746,7 +1867,7 @@ func (x *WarpImport) String() string {
 func (*WarpImport) ProtoMessage() {}
 
 func (x *WarpImport) ProtoReflect() protoreflect.Message {
-	mi := &file_program_proto_msgTypes[18]
+	mi := &file_program_proto_msgTypes[19]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1759,7 +1880,7 @@ func (x *WarpImport) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WarpImport.ProtoReflect.Descriptor instead.
 func (*WarpImport) Descriptor() ([]byte, []int) {
-	return file_program_proto_rawDescGZIP(), []int{18}
+	return file_program_proto_rawDescGZIP(), []int{19}
 }
 
 func (x *WarpImport) GetStart() *Location {
@@ -1806,7 +1927,7 @@ type Scene struct {
 
 func (x *Scene) Reset() {
 	*x = Scene{}
-	mi := &file_program_proto_msgTypes[19]
+	mi := &file_program_proto_msgTypes[20]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1818,7 +1939,7 @@ func (x *Scene) String() string {
 func (*Scene) ProtoMessage() {}
 
 func (x *Scene) ProtoReflect() protoreflect.Message {
-	mi := &file_program_proto_msgTypes[19]
+	mi := &file_program_proto_msgTypes[20]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1831,7 +1952,7 @@ func (x *Scene) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Scene.ProtoReflect.Descriptor instead.
 func (*Scene) Descriptor() ([]byte, []int) {
-	return file_program_proto_rawDescGZIP(), []int{19}
+	return file_program_proto_rawDescGZIP(), []int{20}
 }
 
 func (x *Scene) GetStart() *Location {
@@ -1883,7 +2004,7 @@ type Duration struct {
 
 func (x *Duration) Reset() {
 	*x = Duration{}
-	mi := &file_program_proto_msgTypes[20]
+	mi := &file_program_proto_msgTypes[21]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1895,7 +2016,7 @@ func (x *Duration) String() string {
 func (*Duration) ProtoMessage() {}
 
 func (x *Duration) ProtoReflect() protoreflect.Message {
-	mi := &file_program_proto_msgTypes[20]
+	mi := &file_program_proto_msgTypes[21]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1908,7 +2029,7 @@ func (x *Duration) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Duration.ProtoReflect.Descriptor instead.
 func (*Duration) Descriptor() ([]byte, []int) {
-	return file_program_proto_rawDescGZIP(), []int{20}
+	return file_program_proto_rawDescGZIP(), []int{21}
 }
 
 func (x *Duration) GetStart() *Location {
@@ -1952,7 +2073,7 @@ type Caption struct {
 
 func (x *Caption) Reset() {
 	*x = Caption{}
-	mi := &file_program_proto_msgTypes[21]
+	mi := &file_program_proto_msgTypes[22]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1964,7 +2085,7 @@ func (x *Caption) String() string {
 func (*Caption) ProtoMessage() {}
 
 func (x *Caption) ProtoReflect() protoreflect.Message {
-	mi := &file_program_proto_msgTypes[21]
+	mi := &file_program_proto_msgTypes[22]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1977,7 +2098,7 @@ func (x *Caption) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Caption.ProtoReflect.Descriptor instead.
 func (*Caption) Descriptor() ([]byte, []int) {
-	return file_program_proto_rawDescGZIP(), []int{21}
+	return file_program_proto_rawDescGZIP(), []int{22}
 }
 
 func (x *Caption) GetStart() *Location {
@@ -2045,7 +2166,7 @@ type Package struct {
 
 func (x *Package) Reset() {
 	*x = Package{}
-	mi := &file_program_proto_msgTypes[22]
+	mi := &file_program_proto_msgTypes[23]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2057,7 +2178,7 @@ func (x *Package) String() string {
 func (*Package) ProtoMessage() {}
 
 func (x *Package) ProtoReflect() protoreflect.Message {
-	mi := &file_program_proto_msgTypes[22]
+	mi := &file_program_proto_msgTypes[23]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2070,7 +2191,7 @@ func (x *Package) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Package.ProtoReflect.Descriptor instead.
 func (*Package) Descriptor() ([]byte, []int) {
-	return file_program_proto_rawDescGZIP(), []int{22}
+	return file_program_proto_rawDescGZIP(), []int{23}
 }
 
 func (x *Package) GetVersionMajor() int32 {
@@ -2166,7 +2287,7 @@ type PackageFile struct {
 
 func (x *PackageFile) Reset() {
 	*x = PackageFile{}
-	mi := &file_program_proto_msgTypes[23]
+	mi := &file_program_proto_msgTypes[24]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2178,7 +2299,7 @@ func (x *PackageFile) String() string {
 func (*PackageFile) ProtoMessage() {}
 
 func (x *PackageFile) ProtoReflect() protoreflect.Message {
-	mi := &file_program_proto_msgTypes[23]
+	mi := &file_program_proto_msgTypes[24]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2191,7 +2312,7 @@ func (x *PackageFile) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PackageFile.ProtoReflect.Descriptor instead.
 func (*PackageFile) Descriptor() ([]byte, []int) {
-	return file_program_proto_rawDescGZIP(), []int{23}
+	return file_program_proto_rawDescGZIP(), []int{24}
 }
 
 func (x *PackageFile) GetPath() string {
@@ -2319,7 +2440,7 @@ type MeshSdfSlot struct {
 
 func (x *MeshSdfSlot) Reset() {
 	*x = MeshSdfSlot{}
-	mi := &file_program_proto_msgTypes[24]
+	mi := &file_program_proto_msgTypes[25]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2331,7 +2452,7 @@ func (x *MeshSdfSlot) String() string {
 func (*MeshSdfSlot) ProtoMessage() {}
 
 func (x *MeshSdfSlot) ProtoReflect() protoreflect.Message {
-	mi := &file_program_proto_msgTypes[24]
+	mi := &file_program_proto_msgTypes[25]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2344,7 +2465,7 @@ func (x *MeshSdfSlot) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MeshSdfSlot.ProtoReflect.Descriptor instead.
 func (*MeshSdfSlot) Descriptor() ([]byte, []int) {
-	return file_program_proto_rawDescGZIP(), []int{24}
+	return file_program_proto_rawDescGZIP(), []int{25}
 }
 
 func (x *MeshSdfSlot) GetSlot() int32 {
@@ -2396,7 +2517,7 @@ type GlobalTextures struct {
 
 func (x *GlobalTextures) Reset() {
 	*x = GlobalTextures{}
-	mi := &file_program_proto_msgTypes[25]
+	mi := &file_program_proto_msgTypes[26]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2408,7 +2529,7 @@ func (x *GlobalTextures) String() string {
 func (*GlobalTextures) ProtoMessage() {}
 
 func (x *GlobalTextures) ProtoReflect() protoreflect.Message {
-	mi := &file_program_proto_msgTypes[25]
+	mi := &file_program_proto_msgTypes[26]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2421,7 +2542,7 @@ func (x *GlobalTextures) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GlobalTextures.ProtoReflect.Descriptor instead.
 func (*GlobalTextures) Descriptor() ([]byte, []int) {
-	return file_program_proto_rawDescGZIP(), []int{25}
+	return file_program_proto_rawDescGZIP(), []int{26}
 }
 
 func (x *GlobalTextures) GetUsesNoiseTile() bool {
@@ -2470,7 +2591,7 @@ type Program struct {
 
 func (x *Program) Reset() {
 	*x = Program{}
-	mi := &file_program_proto_msgTypes[26]
+	mi := &file_program_proto_msgTypes[27]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2482,7 +2603,7 @@ func (x *Program) String() string {
 func (*Program) ProtoMessage() {}
 
 func (x *Program) ProtoReflect() protoreflect.Message {
-	mi := &file_program_proto_msgTypes[26]
+	mi := &file_program_proto_msgTypes[27]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2495,7 +2616,7 @@ func (x *Program) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Program.ProtoReflect.Descriptor instead.
 func (*Program) Descriptor() ([]byte, []int) {
-	return file_program_proto_rawDescGZIP(), []int{26}
+	return file_program_proto_rawDescGZIP(), []int{27}
 }
 
 func (x *Program) GetVersionMajor() int32 {
@@ -2573,7 +2694,7 @@ type Type struct {
 
 func (x *Type) Reset() {
 	*x = Type{}
-	mi := &file_program_proto_msgTypes[27]
+	mi := &file_program_proto_msgTypes[28]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2585,7 +2706,7 @@ func (x *Type) String() string {
 func (*Type) ProtoMessage() {}
 
 func (x *Type) ProtoReflect() protoreflect.Message {
-	mi := &file_program_proto_msgTypes[27]
+	mi := &file_program_proto_msgTypes[28]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2598,7 +2719,7 @@ func (x *Type) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Type.ProtoReflect.Descriptor instead.
 func (*Type) Descriptor() ([]byte, []int) {
-	return file_program_proto_rawDescGZIP(), []int{27}
+	return file_program_proto_rawDescGZIP(), []int{28}
 }
 
 func (x *Type) GetKind() TypeKind {
@@ -2732,14 +2853,18 @@ const file_program_proto_rawDesc = "" +
 	"\areturns\x18\x04 \x03(\v2\x10.program.OperandR\areturns\x12\x1e\n" +
 	"\n" +
 	"deprecated\x18\x05 \x01(\tR\n" +
-	"deprecated\"\xbd\x01\n" +
+	"deprecated\"\xaf\x01\n" +
+	"\tUIControl\x12'\n" +
+	"\x05start\x18\x01 \x01(\v2\x11.program.LocationR\x05start\x12#\n" +
+	"\x03end\x18\x02 \x01(\v2\x11.program.LocationR\x03end\x12*\n" +
+	"\x04kind\x18\x03 \x01(\x0e2\x16.program.UIControlKindR\x04kind\x12(\n" +
+	"\x06anchor\x18\x04 \x01(\v2\x10.program.OperandR\x06anchor\"\xc3\x01\n" +
 	"\tParameter\x12'\n" +
 	"\x05start\x18\x01 \x01(\v2\x11.program.LocationR\x05start\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12!\n" +
 	"\x04type\x18\x03 \x01(\v2\r.program.TypeR\x04type\x12$\n" +
-	"\x05range\x18\x04 \x01(\v2\x0e.program.RangeR\x05range\x12\x12\n" +
-	"\x04kind\x18\x05 \x01(\tR\x04kind\x12\x16\n" +
-	"\x06anchor\x18\x06 \x01(\tR\x06anchor\"\x82\x01\n" +
+	"\x05range\x18\x04 \x01(\v2\x0e.program.RangeR\x05range\x120\n" +
+	"\tuiControl\x18\x05 \x01(\v2\x12.program.UIControlR\tuiControl\"\x82\x01\n" +
 	"\x06Import\x12'\n" +
 	"\x05start\x18\x01 \x01(\v2\x11.program.LocationR\x05start\x12#\n" +
 	"\x03end\x18\x02 \x01(\v2\x11.program.LocationR\x03end\x12\x16\n" +
@@ -2886,7 +3011,15 @@ const file_program_proto_rawDesc = "" +
 	"\rSECONDCLOSEST\x10Q\x12\x0f\n" +
 	"\vBOUNDINGBOX\x10R\x12\f\n" +
 	"\bSURFACEU\x10S\x12\f\n" +
-	"\bSURFACEV\x10T\"\x04\b\x06\x10\t\"\x04\b\x0f\x10\x13\"\x04\b\x1e\x10'\"\x04\b/\x105\"\x04\b>\x10@\"\x04\bG\x10O\"\x04\bU\x10c*Z\n" +
+	"\bSURFACEV\x10T\"\x04\b\x06\x10\t\"\x04\b\x0f\x10\x13\"\x04\b\x1e\x10'\"\x04\b/\x105\"\x04\b>\x10@\"\x04\bG\x10O\"\x04\bU\x10c*\xb8\x01\n" +
+	"\rUIControlKind\x12\x1a\n" +
+	"\x16UI_CONTROL_UNSPECIFIED\x10\x00\x12\x14\n" +
+	"\x10UI_CONTROL_POINT\x10\x01\x12\x18\n" +
+	"\x14UI_CONTROL_TRANSFORM\x10\x02\x12\x18\n" +
+	"\x14UI_CONTROL_DIRECTION\x10\x03\x12\x15\n" +
+	"\x11UI_CONTROL_SPLINE\x10\x04\x12\x14\n" +
+	"\x10UI_CONTROL_COLOR\x10\x05\x12\x14\n" +
+	"\x10UI_CONTROL_FRAME\x10\x06*Z\n" +
 	"\vMeshSdfKind\x12\x1d\n" +
 	"\x19MESH_SDF_KIND_UNSPECIFIED\x10\x00\x12\x15\n" +
 	"\x11MESH_SDF_KIND_BVH\x10\x01\x12\x15\n" +
@@ -2912,124 +3045,131 @@ func file_program_proto_rawDescGZIP() []byte {
 	return file_program_proto_rawDescData
 }
 
-var file_program_proto_enumTypes = make([]protoimpl.EnumInfo, 3)
-var file_program_proto_msgTypes = make([]protoimpl.MessageInfo, 28)
+var file_program_proto_enumTypes = make([]protoimpl.EnumInfo, 4)
+var file_program_proto_msgTypes = make([]protoimpl.MessageInfo, 29)
 var file_program_proto_goTypes = []any{
 	(Operation)(0),         // 0: program.Operation
-	(MeshSdfKind)(0),       // 1: program.MeshSdfKind
-	(TypeKind)(0),          // 2: program.TypeKind
-	(*Operand)(nil),        // 3: program.Operand
-	(*Location)(nil),       // 4: program.Location
-	(*Reference)(nil),      // 5: program.Reference
-	(*PropertyRef)(nil),    // 6: program.PropertyRef
-	(*FnCall)(nil),         // 7: program.FnCall
-	(*Expression)(nil),     // 8: program.Expression
-	(*Range)(nil),          // 9: program.Range
-	(*Assignment)(nil),     // 10: program.Assignment
-	(*Variable)(nil),       // 11: program.Variable
-	(*Property)(nil),       // 12: program.Property
-	(*Annotation)(nil),     // 13: program.Annotation
-	(*FnType)(nil),         // 14: program.FnType
-	(*FnGroup)(nil),        // 15: program.FnGroup
-	(*Function)(nil),       // 16: program.Function
-	(*Parameter)(nil),      // 17: program.Parameter
-	(*Import)(nil),         // 18: program.Import
-	(*MeshImport)(nil),     // 19: program.MeshImport
-	(*StepImport)(nil),     // 20: program.StepImport
-	(*WarpImport)(nil),     // 21: program.WarpImport
-	(*Scene)(nil),          // 22: program.Scene
-	(*Duration)(nil),       // 23: program.Duration
-	(*Caption)(nil),        // 24: program.Caption
-	(*Package)(nil),        // 25: program.Package
-	(*PackageFile)(nil),    // 26: program.PackageFile
-	(*MeshSdfSlot)(nil),    // 27: program.MeshSdfSlot
-	(*GlobalTextures)(nil), // 28: program.GlobalTextures
-	(*Program)(nil),        // 29: program.Program
-	(*Type)(nil),           // 30: program.Type
+	(UIControlKind)(0),     // 1: program.UIControlKind
+	(MeshSdfKind)(0),       // 2: program.MeshSdfKind
+	(TypeKind)(0),          // 3: program.TypeKind
+	(*Operand)(nil),        // 4: program.Operand
+	(*Location)(nil),       // 5: program.Location
+	(*Reference)(nil),      // 6: program.Reference
+	(*PropertyRef)(nil),    // 7: program.PropertyRef
+	(*FnCall)(nil),         // 8: program.FnCall
+	(*Expression)(nil),     // 9: program.Expression
+	(*Range)(nil),          // 10: program.Range
+	(*Assignment)(nil),     // 11: program.Assignment
+	(*Variable)(nil),       // 12: program.Variable
+	(*Property)(nil),       // 13: program.Property
+	(*Annotation)(nil),     // 14: program.Annotation
+	(*FnType)(nil),         // 15: program.FnType
+	(*FnGroup)(nil),        // 16: program.FnGroup
+	(*Function)(nil),       // 17: program.Function
+	(*UIControl)(nil),      // 18: program.UIControl
+	(*Parameter)(nil),      // 19: program.Parameter
+	(*Import)(nil),         // 20: program.Import
+	(*MeshImport)(nil),     // 21: program.MeshImport
+	(*StepImport)(nil),     // 22: program.StepImport
+	(*WarpImport)(nil),     // 23: program.WarpImport
+	(*Scene)(nil),          // 24: program.Scene
+	(*Duration)(nil),       // 25: program.Duration
+	(*Caption)(nil),        // 26: program.Caption
+	(*Package)(nil),        // 27: program.Package
+	(*PackageFile)(nil),    // 28: program.PackageFile
+	(*MeshSdfSlot)(nil),    // 29: program.MeshSdfSlot
+	(*GlobalTextures)(nil), // 30: program.GlobalTextures
+	(*Program)(nil),        // 31: program.Program
+	(*Type)(nil),           // 32: program.Type
 }
 var file_program_proto_depIdxs = []int32{
-	4,  // 0: program.Operand.start:type_name -> program.Location
-	4,  // 1: program.Operand.end:type_name -> program.Location
-	30, // 2: program.Operand.type:type_name -> program.Type
-	5,  // 3: program.Operand.reference:type_name -> program.Reference
-	8,  // 4: program.Operand.expression:type_name -> program.Expression
-	7,  // 5: program.Operand.fnCall:type_name -> program.FnCall
-	6,  // 6: program.Operand.propRef:type_name -> program.PropertyRef
-	5,  // 7: program.PropertyRef.reference:type_name -> program.Reference
-	5,  // 8: program.FnCall.reference:type_name -> program.Reference
-	3,  // 9: program.FnCall.arguments:type_name -> program.Operand
+	5,  // 0: program.Operand.start:type_name -> program.Location
+	5,  // 1: program.Operand.end:type_name -> program.Location
+	32, // 2: program.Operand.type:type_name -> program.Type
+	6,  // 3: program.Operand.reference:type_name -> program.Reference
+	9,  // 4: program.Operand.expression:type_name -> program.Expression
+	8,  // 5: program.Operand.fnCall:type_name -> program.FnCall
+	7,  // 6: program.Operand.propRef:type_name -> program.PropertyRef
+	6,  // 7: program.PropertyRef.reference:type_name -> program.Reference
+	6,  // 8: program.FnCall.reference:type_name -> program.Reference
+	4,  // 9: program.FnCall.arguments:type_name -> program.Operand
 	0,  // 10: program.Expression.operation:type_name -> program.Operation
-	3,  // 11: program.Expression.operands:type_name -> program.Operand
-	4,  // 12: program.Range.start:type_name -> program.Location
-	4,  // 13: program.Range.end:type_name -> program.Location
-	3,  // 14: program.Range.min:type_name -> program.Operand
-	3,  // 15: program.Range.max:type_name -> program.Operand
-	3,  // 16: program.Range.period:type_name -> program.Operand
-	4,  // 17: program.Assignment.start:type_name -> program.Location
-	4,  // 18: program.Assignment.end:type_name -> program.Location
-	11, // 19: program.Assignment.variables:type_name -> program.Variable
-	3,  // 20: program.Assignment.expression:type_name -> program.Operand
-	9,  // 21: program.Assignment.range:type_name -> program.Range
-	12, // 22: program.Variable.properties:type_name -> program.Property
-	30, // 23: program.Variable.type:type_name -> program.Type
-	4,  // 24: program.Property.start:type_name -> program.Location
-	4,  // 25: program.Property.end:type_name -> program.Location
-	3,  // 26: program.Property.expression:type_name -> program.Operand
-	4,  // 27: program.Annotation.start:type_name -> program.Location
-	4,  // 28: program.Annotation.end:type_name -> program.Location
-	15, // 29: program.FnType.groups:type_name -> program.FnGroup
-	16, // 30: program.FnGroup.functions:type_name -> program.Function
-	17, // 31: program.Function.parameters:type_name -> program.Parameter
-	10, // 32: program.Function.assignments:type_name -> program.Assignment
-	14, // 33: program.Function.fnTypes:type_name -> program.FnType
-	3,  // 34: program.Function.returns:type_name -> program.Operand
-	4,  // 35: program.Parameter.start:type_name -> program.Location
-	30, // 36: program.Parameter.type:type_name -> program.Type
-	9,  // 37: program.Parameter.range:type_name -> program.Range
-	4,  // 38: program.Import.start:type_name -> program.Location
-	4,  // 39: program.Import.end:type_name -> program.Location
-	4,  // 40: program.MeshImport.start:type_name -> program.Location
-	4,  // 41: program.MeshImport.end:type_name -> program.Location
-	4,  // 42: program.StepImport.start:type_name -> program.Location
-	4,  // 43: program.StepImport.end:type_name -> program.Location
-	4,  // 44: program.WarpImport.start:type_name -> program.Location
-	4,  // 45: program.WarpImport.end:type_name -> program.Location
-	4,  // 46: program.Scene.start:type_name -> program.Location
-	4,  // 47: program.Scene.end:type_name -> program.Location
-	4,  // 48: program.Duration.start:type_name -> program.Location
-	4,  // 49: program.Duration.end:type_name -> program.Location
-	4,  // 50: program.Caption.start:type_name -> program.Location
-	4,  // 51: program.Caption.end:type_name -> program.Location
-	26, // 52: program.Package.files:type_name -> program.PackageFile
-	22, // 53: program.Package.scene:type_name -> program.Scene
-	24, // 54: program.Package.captions:type_name -> program.Caption
-	23, // 55: program.Package.duration:type_name -> program.Duration
-	18, // 56: program.PackageFile.imports:type_name -> program.Import
-	10, // 57: program.PackageFile.assignments:type_name -> program.Assignment
-	14, // 58: program.PackageFile.fnTypes:type_name -> program.FnType
-	3,  // 59: program.PackageFile.returns:type_name -> program.Operand
-	19, // 60: program.PackageFile.meshImports:type_name -> program.MeshImport
-	20, // 61: program.PackageFile.stepImports:type_name -> program.StepImport
-	21, // 62: program.PackageFile.warpImports:type_name -> program.WarpImport
-	3,  // 63: program.PackageFile.colorReturns:type_name -> program.Operand
-	3,  // 64: program.PackageFile.materialReturns:type_name -> program.Operand
-	13, // 65: program.PackageFile.annotations:type_name -> program.Annotation
-	3,  // 66: program.PackageFile.gradientReturns:type_name -> program.Operand
-	3,  // 67: program.PackageFile.displacedReturns:type_name -> program.Operand
-	3,  // 68: program.PackageFile.toleranceReturns:type_name -> program.Operand
-	1,  // 69: program.MeshSdfSlot.kind:type_name -> program.MeshSdfKind
-	25, // 70: program.Program.primary:type_name -> program.Package
-	25, // 71: program.Program.dependencies:type_name -> program.Package
-	27, // 72: program.Program.meshSdfSlots:type_name -> program.MeshSdfSlot
-	28, // 73: program.Program.globalTextures:type_name -> program.GlobalTextures
-	2,  // 74: program.Type.kind:type_name -> program.TypeKind
-	30, // 75: program.Type.elemType:type_name -> program.Type
-	3,  // 76: program.Type.constValue:type_name -> program.Operand
-	77, // [77:77] is the sub-list for method output_type
-	77, // [77:77] is the sub-list for method input_type
-	77, // [77:77] is the sub-list for extension type_name
-	77, // [77:77] is the sub-list for extension extendee
-	0,  // [0:77] is the sub-list for field type_name
+	4,  // 11: program.Expression.operands:type_name -> program.Operand
+	5,  // 12: program.Range.start:type_name -> program.Location
+	5,  // 13: program.Range.end:type_name -> program.Location
+	4,  // 14: program.Range.min:type_name -> program.Operand
+	4,  // 15: program.Range.max:type_name -> program.Operand
+	4,  // 16: program.Range.period:type_name -> program.Operand
+	5,  // 17: program.Assignment.start:type_name -> program.Location
+	5,  // 18: program.Assignment.end:type_name -> program.Location
+	12, // 19: program.Assignment.variables:type_name -> program.Variable
+	4,  // 20: program.Assignment.expression:type_name -> program.Operand
+	10, // 21: program.Assignment.range:type_name -> program.Range
+	13, // 22: program.Variable.properties:type_name -> program.Property
+	32, // 23: program.Variable.type:type_name -> program.Type
+	5,  // 24: program.Property.start:type_name -> program.Location
+	5,  // 25: program.Property.end:type_name -> program.Location
+	4,  // 26: program.Property.expression:type_name -> program.Operand
+	5,  // 27: program.Annotation.start:type_name -> program.Location
+	5,  // 28: program.Annotation.end:type_name -> program.Location
+	16, // 29: program.FnType.groups:type_name -> program.FnGroup
+	17, // 30: program.FnGroup.functions:type_name -> program.Function
+	19, // 31: program.Function.parameters:type_name -> program.Parameter
+	11, // 32: program.Function.assignments:type_name -> program.Assignment
+	15, // 33: program.Function.fnTypes:type_name -> program.FnType
+	4,  // 34: program.Function.returns:type_name -> program.Operand
+	5,  // 35: program.UIControl.start:type_name -> program.Location
+	5,  // 36: program.UIControl.end:type_name -> program.Location
+	1,  // 37: program.UIControl.kind:type_name -> program.UIControlKind
+	4,  // 38: program.UIControl.anchor:type_name -> program.Operand
+	5,  // 39: program.Parameter.start:type_name -> program.Location
+	32, // 40: program.Parameter.type:type_name -> program.Type
+	10, // 41: program.Parameter.range:type_name -> program.Range
+	18, // 42: program.Parameter.uiControl:type_name -> program.UIControl
+	5,  // 43: program.Import.start:type_name -> program.Location
+	5,  // 44: program.Import.end:type_name -> program.Location
+	5,  // 45: program.MeshImport.start:type_name -> program.Location
+	5,  // 46: program.MeshImport.end:type_name -> program.Location
+	5,  // 47: program.StepImport.start:type_name -> program.Location
+	5,  // 48: program.StepImport.end:type_name -> program.Location
+	5,  // 49: program.WarpImport.start:type_name -> program.Location
+	5,  // 50: program.WarpImport.end:type_name -> program.Location
+	5,  // 51: program.Scene.start:type_name -> program.Location
+	5,  // 52: program.Scene.end:type_name -> program.Location
+	5,  // 53: program.Duration.start:type_name -> program.Location
+	5,  // 54: program.Duration.end:type_name -> program.Location
+	5,  // 55: program.Caption.start:type_name -> program.Location
+	5,  // 56: program.Caption.end:type_name -> program.Location
+	28, // 57: program.Package.files:type_name -> program.PackageFile
+	24, // 58: program.Package.scene:type_name -> program.Scene
+	26, // 59: program.Package.captions:type_name -> program.Caption
+	25, // 60: program.Package.duration:type_name -> program.Duration
+	20, // 61: program.PackageFile.imports:type_name -> program.Import
+	11, // 62: program.PackageFile.assignments:type_name -> program.Assignment
+	15, // 63: program.PackageFile.fnTypes:type_name -> program.FnType
+	4,  // 64: program.PackageFile.returns:type_name -> program.Operand
+	21, // 65: program.PackageFile.meshImports:type_name -> program.MeshImport
+	22, // 66: program.PackageFile.stepImports:type_name -> program.StepImport
+	23, // 67: program.PackageFile.warpImports:type_name -> program.WarpImport
+	4,  // 68: program.PackageFile.colorReturns:type_name -> program.Operand
+	4,  // 69: program.PackageFile.materialReturns:type_name -> program.Operand
+	14, // 70: program.PackageFile.annotations:type_name -> program.Annotation
+	4,  // 71: program.PackageFile.gradientReturns:type_name -> program.Operand
+	4,  // 72: program.PackageFile.displacedReturns:type_name -> program.Operand
+	4,  // 73: program.PackageFile.toleranceReturns:type_name -> program.Operand
+	2,  // 74: program.MeshSdfSlot.kind:type_name -> program.MeshSdfKind
+	27, // 75: program.Program.primary:type_name -> program.Package
+	27, // 76: program.Program.dependencies:type_name -> program.Package
+	29, // 77: program.Program.meshSdfSlots:type_name -> program.MeshSdfSlot
+	30, // 78: program.Program.globalTextures:type_name -> program.GlobalTextures
+	3,  // 79: program.Type.kind:type_name -> program.TypeKind
+	32, // 80: program.Type.elemType:type_name -> program.Type
+	4,  // 81: program.Type.constValue:type_name -> program.Operand
+	82, // [82:82] is the sub-list for method output_type
+	82, // [82:82] is the sub-list for method input_type
+	82, // [82:82] is the sub-list for extension type_name
+	82, // [82:82] is the sub-list for extension extendee
+	0,  // [0:82] is the sub-list for field type_name
 }
 
 func init() { file_program_proto_init() }
@@ -3049,8 +3189,8 @@ func file_program_proto_init() {
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_program_proto_rawDesc), len(file_program_proto_rawDesc)),
-			NumEnums:      3,
-			NumMessages:   28,
+			NumEnums:      4,
+			NumMessages:   29,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

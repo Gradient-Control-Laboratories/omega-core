@@ -203,14 +203,14 @@ return sphere(1);
 	if preset == nil {
 		t.Fatalf("expected the three-parameter preset, got %+v", file.FnTypes[0].Groups)
 	}
-	if got := preset.Parameters[1].Kind; got != "color" {
-		t.Errorf("baseColor kind = %q, want color", got)
+	if got := preset.Parameters[1].GetUiControl().GetKind(); got != program.UIControlKind_UI_CONTROL_COLOR {
+		t.Errorf("baseColor UiControl.Kind = %v, want UI_CONTROL_COLOR", got)
 	}
-	if got := preset.Parameters[2].Kind; got != "frame" {
-		t.Errorf("frame kind = %q, want frame", got)
+	if got := preset.Parameters[2].GetUiControl().GetKind(); got != program.UIControlKind_UI_CONTROL_FRAME {
+		t.Errorf("frame UiControl.Kind = %v, want UI_CONTROL_FRAME", got)
 	}
-	if got := preset.Parameters[0].Kind; got != "" {
-		t.Errorf("baseMaterial kind = %q, want none", got)
+	if got := preset.Parameters[0].UiControl; got != nil {
+		t.Errorf("baseMaterial UiControl = %v, want nil", got)
 	}
 }
 

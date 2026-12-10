@@ -45,10 +45,12 @@ Expected:
                         - name: tone
                   parameters:
                     - name: baseMaterial
-                    - kind: color
-                      name: baseColor
-                    - kind: frame
-                      name: frame
+                    - name: baseColor
+                      uiControl:
+                        kind: UI_CONTROL_COLOR
+                    - name: frame
+                      uiControl:
+                        kind: UI_CONTROL_FRAME
                   returns:
                     - reference:
                         name: cut

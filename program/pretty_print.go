@@ -218,12 +218,14 @@ func (f *Function) PrettyPrint(indent int) string {
 				result.WriteString(fmt.Sprintf("@range(%s, %s) ", minStr, maxStr))
 			}
 		}
-		if param.Kind != "" {
-			result.WriteString("@" + param.Kind)
-			if param.Anchor != "" {
-				result.WriteString("(" + param.Anchor + ")")
+		if ctrl := param.UiControl; ctrl != nil {
+			if name := ctrl.Kind.AnnotationName(); name != "" {
+				result.WriteString("@" + name)
+				if ctrl.Anchor != nil {
+					result.WriteString("(" + ctrl.Anchor.PrettyPrint(indent) + ")")
+				}
+				result.WriteString(" ")
 			}
-			result.WriteString(" ")
 		}
 		result.WriteString(param.Name)
 	}

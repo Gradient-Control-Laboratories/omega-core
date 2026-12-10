@@ -46,10 +46,6 @@ type BuilderScope interface {
 
 	NewFnScope(fnName string, params []string) (BuilderScope, error)
 	SetParam(index int, start *program.Location, rng *program.Range)
-	// SetParamKind records a parameter's control annotation: "color",
-	// "point", "direction", "transform" or "frame", and for a direction the
-	// sibling parameter that anchors it, or "". See Parameter.kind and .anchor.
-	SetParamKind(index int, kind, anchor string)
 	SetReturnOperands(operands []*program.Operand)
 }
 
