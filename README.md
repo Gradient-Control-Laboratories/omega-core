@@ -1,5 +1,6 @@
 # Omega Core SDK (`omega-core`)
 
+[![Cloud Build CI](https://img.shields.io/badge/CI-Cloud%20Build-4285F4?logo=googlecloud&logoColor=white)](https://console.cloud.google.com/cloud-build/builds;region=us-central1?project=gcl-test-475901)
 [![Wheels](https://github.com/Gradient-Control-Laboratories/omega-core/actions/workflows/wheels.yml/badge.svg?branch=main)](https://github.com/Gradient-Control-Laboratories/omega-core/actions/workflows/wheels.yml)
 
 <p align="center">
