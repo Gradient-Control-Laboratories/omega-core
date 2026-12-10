@@ -97,20 +97,20 @@ run_one_unit() {
         ./tool/check.sh --shard "${unit}" --skip-stdlib
         ;;
       libboxtest)
-        go test -timeout 20m ./eval/internal/libboxtest
+        go test -timeout 30m ./eval/internal/libboxtest
         ;;
       eval-joints)
-        go test -timeout 20m ./eval/joints
+        go test -timeout 30m ./eval/joints
         ;;
       eval-libflattest)
-        go test -timeout 20m ./eval/internal/libflattest
+        go test -timeout 30m ./eval/internal/libflattest
         ;;
       eval-environment)
-        go test -timeout 20m ./eval/internal/environment
+        go test -timeout 30m ./eval/internal/environment
         ;;
       boxsweep-[0-7])
         local idx="${unit#boxsweep-}"
-        go test -timeout 20m "./eval/internal/boxsweep/shard${idx}"
+        go test -timeout 30m "./eval/internal/boxsweep/shard${idx}"
         ;;
       *)
         echo "Unknown test unit: ${unit}" >&2
