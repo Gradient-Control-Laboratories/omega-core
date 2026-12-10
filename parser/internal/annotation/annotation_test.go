@@ -144,28 +144,6 @@ func TestArgCountValidation(t *testing.T) {
 	}
 }
 
-func TestTargetBuiltin(t *testing.T) {
-	tests := []struct {
-		name string
-		want string
-	}{
-		{annotation.Point, "uiPoint"},
-		{annotation.Transform, "uiTransform"},
-		{annotation.Spline, "uiSpline"},
-		{annotation.Color, "uiColor"},
-		{annotation.Direction, "uiDirection"},
-		{annotation.Range, ""},
-		{annotation.Values, ""},
-		{annotation.Frame, ""},
-		{annotation.Surface, ""},
-	}
-	for _, tt := range tests {
-		if got := annotation.TargetBuiltin(tt.name); got != tt.want {
-			t.Errorf("TargetBuiltin(%q) = %q, want %q", tt.name, got, tt.want)
-		}
-	}
-}
-
 func TestRequiresElementPromotion(t *testing.T) {
 	if !annotation.RequiresElementPromotion(annotation.Spline) {
 		t.Errorf("RequiresElementPromotion(Spline) = false, want true")

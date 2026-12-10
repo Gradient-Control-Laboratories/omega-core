@@ -104,27 +104,8 @@ func UIControlKind(name string) (program.UIControlKind, bool) {
 	}
 }
 
-// TargetBuiltin returns the internal GSL builtin function name that corresponds to
-// the given viewport annotation, or empty string if not a viewport annotation.
-func TargetBuiltin(name string) string {
-	switch name {
-	case Point:
-		return "uiPoint"
-	case Transform:
-		return "uiTransform"
-	case Spline:
-		return "uiSpline"
-	case Color:
-		return "uiColor"
-	case Direction:
-		return "uiDirection"
-	default:
-		return ""
-	}
-}
-
 // RequiresElementPromotion returns true if decorating a list literal with this annotation
-// should automatically promote child elements by wrapping them in uiTransform.
+// should automatically promote child elements to UI_CONTROL_TRANSFORM.
 func RequiresElementPromotion(name string) bool {
 	return name == Spline
 }

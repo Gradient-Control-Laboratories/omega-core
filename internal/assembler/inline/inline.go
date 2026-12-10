@@ -504,6 +504,15 @@ func (in *inliner) transformOperand(op *program.Operand, fileScope *scope.PkgFil
 	if op == nil {
 		return nil
 	}
+	if op.UiControl != nil {
+		if op.UiControl.Anchor != nil {
+			if err := in.transformOperand(op.UiControl.Anchor, fileScope, targetFile, currentPkgPath); err != nil {
+				return err
+			}
+		}
+		in.inUIMarker++
+		defer func() { in.inUIMarker-- }()
+	}
 
 	switch t := op.T.(type) {
 	case *program.Operand_Expression:
@@ -537,10 +546,6 @@ func (in *inliner) transformOperand(op *program.Operand, fileScope *scope.PkgFil
 		}
 	case *program.Operand_FnCall:
 		fc := t.FnCall
-		if isUIMarker(fc) {
-			in.inUIMarker++
-			defer func() { in.inUIMarker-- }()
-		}
 		for _, arg := range fc.Arguments {
 			if err := in.transformOperand(arg, fileScope, targetFile, currentPkgPath); err != nil {
 				return err

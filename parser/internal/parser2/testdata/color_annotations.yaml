@@ -2,44 +2,38 @@ Expected:
   files:
     - assignments:
         - expression:
-            fnCall:
-              arguments:
-                - expression:
-                    operands:
-                      - value: 0.804
-                      - value: 0.098
-                      - value: 0.098
-                    operation: COLLECT
-              reference:
-                name: uiColor
+            expression:
+              operands:
+                - value: 0.804
+                - value: 0.098
+                - value: 0.098
+              operation: COLLECT
+            uiControl:
+              kind: UI_CONTROL_COLOR
           variables:
             - name: coat
         - expression:
-            fnCall:
-              arguments:
-                - expression:
-                    operands:
-                      - value: 0
-                      - value: 0.5
-                      - value: 1
-                    operation: COLLECT
-              reference:
-                name: uiColor
+            expression:
+              operands:
+                - value: 0
+                - value: 0.5
+                - value: 1
+              operation: COLLECT
+            uiControl:
+              kind: UI_CONTROL_COLOR
           variables:
             - name: inlineColor
         - expression:
             fnCall:
               arguments:
-                - fnCall:
-                    arguments:
-                      - expression:
-                          operands:
-                            - value: 0.2
-                            - value: 0.2
-                            - value: 0.2
-                          operation: COLLECT
-                    reference:
-                      name: uiColor
+                - expression:
+                    operands:
+                      - value: 0.2
+                      - value: 0.2
+                      - value: 0.2
+                    operation: COLLECT
+                  uiControl:
+                    kind: UI_CONTROL_COLOR
               reference:
                 name: applyColor
           variables:

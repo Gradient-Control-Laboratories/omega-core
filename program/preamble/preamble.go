@@ -8,17 +8,6 @@ import (
 	"github.com/Gradient-Control-Laboratories/omega-core/program"
 )
 
-// annotationBuiltins are the calls the control annotations compile to
-// (@point to uiPoint, and so on). The language description teaches the
-// annotations and names these once, so the built-in list leaves them out.
-var annotationBuiltins = map[string]bool{
-	"uiPoint":     true,
-	"uiTransform": true,
-	"uiColor":     true,
-	"uiDirection": true,
-	"uiSpline":    true,
-}
-
 // PrimitiveAndBuiltinDescriptiveText lists every primitive and built-in, the
 // specialist groups included, then the remap guideline.
 func PrimitiveAndBuiltinDescriptiveText() string {
@@ -44,9 +33,6 @@ func primitiveAndBuiltinText(coreOnly bool) string {
 	}
 	sort.Strings(names)
 	for _, name := range names {
-		if annotationBuiltins[name] {
-			continue
-		}
 		if _, grouped := builtinGroupOf[name]; grouped && coreOnly {
 			continue
 		}

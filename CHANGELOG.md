@@ -12,6 +12,10 @@ from `1.0.0` onward).
 
 ### Breaking
 
+- **Removed legacy `uiPoint`, `uiTransform`, `uiDirection`, `uiSpline`, and `uiColor` calls**:
+  calling these legacy UI wrapper functions directly in GSL source is now a parse error advising
+  users to use `@point`, `@transform`, `@direction`, `@spline`, and `@color` annotations or run
+  `gsl fix` (`-uicontrol`). The names remain reserved in `program/reserved.go`.
 - **Removed legacy `"omega"` import support**: `import . "omega";`, `import "omega";`, and aliased
   `import o "omega";` now produce a compile-time error on the cold package-load path advising users
   to remove them or run `gsl fix` (since `builtin` is implicitly imported). Removed the legacy
@@ -21,6 +25,9 @@ from `1.0.0` onward).
 
 ### Added
 
+- **`gsl fix -uicontrol`**: added a source/token-level fixer that rewrites legacy `uiPoint(...)`,
+  `uiTransform(...)`, `uiDirection(...)`, `uiSpline(...)`, and `uiColor(...)` calls into `@point`,
+  `@transform`, `@direction`, `@spline`, and `@color` annotations.
 - **`gsl fix` works from the wheel**: the omega-core wheel ships `fix` beside `gsl` and `compile`, so
   `gsl fix` (and `python -m omega_core fix`) runs instead of reporting a missing tool binary;
   `omega_core.executable("fix")` is its path. `fix` takes `-version` / `--version`, printing `fix <version>`
@@ -28,9 +35,11 @@ from `1.0.0` onward).
 
 ### Changed
 
-- **Introduced first-class `program.UIControl` on `program.Parameter`**: added `UIControlKind`
-  and `UIControl` to `program/program.proto`, replacing the stringly-typed `Parameter.kind` and
-  `Parameter.anchor` fields with `Parameter.uiControl` and regenerated stdlib `.pb` packages.
+- **Stored UI control annotations directly on `program.Operand` and `program.Parameter`**: added
+  `UIControlKind` and `UIControl` to `program/program.proto`, replacing `Parameter.kind`/`anchor`
+  and removing synthetic `uiPoint`/`uiTransform`/`uiDirection`/`uiSpline`/`uiColor` `FnCall`
+  lowering across the parser, linker, deadcode, type checker, constant folder, inliner, builder,
+  and UI extractor.
 - **Stored `@deprecated` messages directly on `program.Function`**: replaced the `message` and
   `paramCount` fields on `program.Annotation` with a dedicated `string deprecated = 5` field on
   `program.Function` in `program/program.proto` and regenerated stdlib `.pb` packages. The linker

@@ -67,8 +67,8 @@ Items bridging [gsl_lang_spec_current.md](gsl_lang_spec_current.md) to
 [gsl_lang_spec_future.md](gsl_lang_spec_future.md):
 
 - **First-Class AST Annotations & Unified UI Control Extraction (`L1`):** Store all annotations
-  natively in `program.proto` instead of desugaring viewport annotations into `ui*` calls; register
-  dynamic sliders for inline `@range` expressions; unify `assembler/slider` and `assembler/ui`.
+  dynamic sliders for inline `@range` expressions; unify `assembler/slider` and `assembler/ui`
+  (native `UIControl` representation on `Parameter` and `Operand` is complete).
 - **Discrete Option Annotations (`@values`, `M1`):** Support `@values(v1, v2, ..., vn)` on scalar
   declarations, parameters, and inline literals for discrete UI selection.
 - **Normalized Import Syntax (`L2`):** Unify all package and asset imports under top-level
@@ -78,10 +78,7 @@ Items bridging [gsl_lang_spec_current.md](gsl_lang_spec_current.md) to
   handle for direct use in shapes. Deprecate and remove expression-based asset imports and all
   specialized `importMesh` / `importStep` / `importWarp` forms.
 - **Phased Syntax Retirements:**
-  - Retire `uiPoint`, `uiTransform`, and `uiSpline` in favor of `@point`, `@transform`, `@spline`
-    (`M3`).
   - Retire legacy `// Scene Size:` and `// Scene Grid:` header comments (`S2`).
-  - Retire legacy `import . "omega"` (`S23`) and remove prelude alias shims (`S4`).
 - **Language & Tooling Ergonomics:**
   - Complete 3-argument `reduce(fn, collection, initial)` and retire legacy argument order (`M4`).
   - Strict lexical declaration-order enforcement in the assembler (`M6`).

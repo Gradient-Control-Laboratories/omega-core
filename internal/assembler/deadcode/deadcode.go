@@ -452,11 +452,19 @@ func (v *RemoveVisitor) ResolvedAssignments() []*program.Assignment {
 
 var _ program.OperandVisitor[any] = (*RemoveVisitor)(nil)
 
+func (v *RemoveVisitor) resolveAnchor(op *program.Operand) {
+	if op.UiControl != nil && op.UiControl.Anchor != nil {
+		v.todo = append(v.todo, op.UiControl.Anchor)
+	}
+}
+
 func (v *RemoveVisitor) VisitValue(op *program.Operand, value float64) (any, error) {
+	v.resolveAnchor(op)
 	return nil, nil
 }
 
 func (v *RemoveVisitor) VisitReference(op *program.Operand, ref *program.Reference) (any, error) {
+	v.resolveAnchor(op)
 	elem, err := v.resolveRef(op, ref)
 	if err == errIsPropRef {
 		prefix := ref.Prefix
@@ -522,6 +530,7 @@ func (v *RemoveVisitor) VisitReference(op *program.Operand, ref *program.Referen
 }
 
 func (v *RemoveVisitor) VisitExpression(op *program.Operand, expr *program.Expression) (any, error) {
+	v.resolveAnchor(op)
 	if expr.Operation == program.Operation_ACCESS {
 		return program.VisitOperand(expr.Operands[0], v)
 	}
@@ -530,6 +539,7 @@ func (v *RemoveVisitor) VisitExpression(op *program.Operand, expr *program.Expre
 }
 
 func (v *RemoveVisitor) VisitFnCall(op *program.Operand, fc *program.FnCall) (any, error) {
+	v.resolveAnchor(op)
 	elem, err := v.resolveRef(op, fc.Reference)
 	if err == errIsPropRef {
 		return nil, v.currScope.Err(op.Start, suggest.NotAPackage(fc.Reference.Prefix, fc.Reference.Name))
@@ -562,6 +572,7 @@ func (v *RemoveVisitor) VisitFnCall(op *program.Operand, fc *program.FnCall) (an
 }
 
 func (v *RemoveVisitor) VisitPropRef(op *program.Operand, pr *program.PropertyRef) (any, error) {
+	v.resolveAnchor(op)
 	elem, err := v.resolveRef(op, pr.Reference)
 	if err != nil {
 		return nil, err

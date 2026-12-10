@@ -757,12 +757,6 @@ func constValues(op *program.Operand, consts map[string][]float64) ([]float64, b
 	case *program.Operand_FnCall:
 		fc := t.FnCall
 		if fc != nil && fc.Reference != nil {
-			if fc.Reference.Prefix == "" && len(fc.Arguments) == 1 {
-				switch fc.Reference.Name {
-				case "uiPoint", "uiTransform", "uiColor", "uiDirection":
-					return constValues(fc.Arguments[0], consts)
-				}
-			}
 			if fc.Reference.PkgPath == "vector" && fc.Reference.Name == "multiplyScalar" && len(fc.Arguments) == 2 {
 				return binaryConstValues(program.Operation_MUL, fc.Arguments[0], fc.Arguments[1], consts)
 			}

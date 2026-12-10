@@ -11,7 +11,7 @@ import (
 )
 
 func TestExtractWithOperandsIncludesControlCopies(t *testing.T) {
-	src := `return uiPoint([1,2,3]);`
+	src := `return @point [1,2,3];`
 	assembled, err := assembler.Assemble([]string{src}, assembler.SourceManager(&source.MockManager{}))
 	if err != nil {
 		t.Fatal(err)

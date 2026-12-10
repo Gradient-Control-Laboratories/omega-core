@@ -40,11 +40,12 @@ func TestParseFlags_TargetsAndDiff(t *testing.T) {
 	assert.Equal(t, config.ModeRun, cfg.Mode)
 	assert.True(t, cfg.Diff)
 	assert.Equal(t, []string{"a.gsl", "dir"}, cfg.Paths)
-	require.Equal(t, 4, len(cfg.ActiveFixers))
+	require.Equal(t, 5, len(cfg.ActiveFixers))
 	assert.Equal(t, "scene", cfg.ActiveFixers[0].Name)
 	assert.Equal(t, "omegaimport", cfg.ActiveFixers[1].Name)
 	assert.Equal(t, "logical", cfg.ActiveFixers[2].Name)
 	assert.Equal(t, "operators", cfg.ActiveFixers[3].Name)
+	assert.Equal(t, "uicontrol", cfg.ActiveFixers[4].Name)
 }
 
 func TestParseFlags_TriStateFixerSelection(t *testing.T) {
@@ -78,18 +79,25 @@ func TestParseFlags_TriStateFixerSelection(t *testing.T) {
 	require.Equal(t, 1, len(cfgOperators.ActiveFixers))
 	assert.Equal(t, "operators", cfgOperators.ActiveFixers[0].Name)
 
+	// Explicit -uicontrol=true enables only uicontrol
+	cfgUIControl, err := config.ParseFlags([]string{"-uicontrol", "a.gsl"})
+	require.NoError(t, err)
+	require.Equal(t, 1, len(cfgUIControl.ActiveFixers))
+	assert.Equal(t, "uicontrol", cfgUIControl.ActiveFixers[0].Name)
+
 	// Explicit -scene=false leaves remaining fixers enabled
 	cfgSceneOff, err := config.ParseFlags([]string{"-scene=false", "-domain=false", "-texture=false", "a.gsl"})
 	require.NoError(t, err)
-	require.Equal(t, 5, len(cfgSceneOff.ActiveFixers))
+	require.Equal(t, 6, len(cfgSceneOff.ActiveFixers))
 	assert.Equal(t, "range", cfgSceneOff.ActiveFixers[0].Name)
 	assert.Equal(t, "stdlib", cfgSceneOff.ActiveFixers[1].Name)
 	assert.Equal(t, "omegaimport", cfgSceneOff.ActiveFixers[2].Name)
 	assert.Equal(t, "logical", cfgSceneOff.ActiveFixers[3].Name)
 	assert.Equal(t, "operators", cfgSceneOff.ActiveFixers[4].Name)
+	assert.Equal(t, "uicontrol", cfgSceneOff.ActiveFixers[5].Name)
 
 	// Disabling all fixers leaves ActiveFixers empty
-	cfgAllOff, err := config.ParseFlags([]string{"-scene=false", "-range=false", "-stdlib=false", "-omegaimport=false", "-domain=false", "-texture=false", "-logical=false", "-operators=false", "a.gsl"})
+	cfgAllOff, err := config.ParseFlags([]string{"-scene=false", "-range=false", "-stdlib=false", "-omegaimport=false", "-domain=false", "-texture=false", "-logical=false", "-operators=false", "-uicontrol=false", "a.gsl"})
 	require.NoError(t, err)
 	assert.Equal(t, 0, len(cfgAllOff.ActiveFixers))
 }

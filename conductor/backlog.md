@@ -301,13 +301,6 @@ defined in [README.md](../README.md):
     warnings when `.min`, `.max`, or `.period` are assigned; and subsequently remove legacy slider
     dot-properties from `internal/scope/pkg_file.go`.
 
-- [ ] **M3. Phased Retirement of Viewport Manipulator Built-ins (`uiPoint`, `uiTransform`,
-  `uiSpline`)**
-  - Update `examples/viewer/panels/mesh-import.js` to emit `@transform` instead of
-    `uiTransform(...)`; add a `cmd/fix` rule rewriting `uiPoint`, `uiTransform`, and `uiSpline`
-    calls to `@point`, `@transform`, and `@spline`; emit compiler deprecation warnings on direct
-    user calls to `ui*` built-ins; and remove user-callable `ui*` built-ins once `L1` lands.
-
 - [ ] **M4. Complete 3-Argument `reduce(fn, collection, initial)` & Retire Legacy Argument Order**
   - Fix 3-argument `reduce(fn, coll, init)` evaluation, type inference, inlining predicates, and
     lowering across `internal/eval/const.go`, `internal/types/infer.go`,
@@ -1058,3 +1051,10 @@ item IDs and historical measurements.
   - Removed `message` and `paramCount` from `program.Annotation` and added `string deprecated = 5`
     directly on `program.Function`, updating the parser, scope builder, cloner, stdlib `.pb`
     packages, and O(1) linker deprecation checks.
+
+- [x] **M3. Phased Retirement of Viewport Manipulator Built-ins (`uiPoint`, `uiTransform`,
+  `uiSpline`, `uiDirection`, `uiColor`)**
+  - Stored UI control annotations natively on `program.Parameter.uiControl` and
+    `program.Operand.uiControl`, removed synthetic `ui*` lowering, added `gsl fix -uicontrol`,
+    updated `examples/viewer/panels/mesh-import.js`, and retired direct `ui*` calls with a parse
+    error suggesting `@...` and `gsl fix`.

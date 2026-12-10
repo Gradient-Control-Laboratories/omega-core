@@ -956,17 +956,6 @@ func (c *constCtx) functionCall(fc *program.FnCall) (value, error) {
 
 	name := fc.Reference.Name
 	switch name {
-	case "uiPoint", "uiTransform", "uiSpline", "uiColor":
-		if len(args) != 1 {
-			return value{}, fmt.Errorf("%s requires 1 argument", name)
-		}
-		return args[0], nil
-	case "uiDirection":
-		// The second argument, the arrow's anchor, is for the viewer alone.
-		if len(args) < 1 || len(args) > 2 {
-			return value{}, fmt.Errorf("%s requires 1 or 2 arguments", name)
-		}
-		return args[0], nil
 	case "radians":
 		return unary(args, func(x float64) float64 { return x * math.Pi / 180 })
 	case "degrees":

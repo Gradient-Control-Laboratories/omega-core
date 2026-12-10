@@ -15,10 +15,10 @@ func TestEvalSplineMatrixArgument(t *testing.T) {
   return length(p - position.xyz) - 1;
 }
 branch() {
-  start = uiTransform([[1,0,0,0],[0,1,0,0],[0,0,1,0],[3,4,5,1]]);
-  middle = uiTransform([[1,0,0,0],[0,1,0,0],[0,0,1,0],[6,7,8,1]]);
-  end = uiTransform([[1,0,0,0],[0,1,0,0],[0,0,1,0],[9,10,11,1]]);
-  path = uiSpline([start,middle,end]);
+  @transform start = [[1,0,0,0],[0,1,0,0],[0,0,1,0],[3,4,5,1]];
+  @transform middle = [[1,0,0,0],[0,1,0,0],[0,0,1,0],[6,7,8,1]];
+  @transform end = [[1,0,0,0],[0,1,0,0],[0,0,1,0],[9,10,11,1]];
+  @spline path = [start,middle,end];
   return section(path[0],path[1],path[2]);
 }
 return branch();`)

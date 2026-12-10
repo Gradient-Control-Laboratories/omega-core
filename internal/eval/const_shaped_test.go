@@ -99,14 +99,14 @@ func TestConstDestructuredMatrixColumn(t *testing.T) {
 	}
 }
 
-// TestConstUiTransformColumnIndex proves the uiPoint/uiTransform markers pass
-// their argument through with shape intact, so a wrapped placement stays
-// column-indexable.
+// TestConstUiTransformColumnIndex proves a UI_CONTROL_TRANSFORM-annotated
+// matrix keeps its shape intact, so it stays column-indexable.
 func TestConstUiTransformColumnIndex(t *testing.T) {
 	m := matOp([]float64{1, 2, 3}, []float64{4, 5, 6})
-	got, err := Const(expr(program.Operation_INDEX, fc("uiTransform", m), val(0)), nil, nil)
+	m.UiControl = &program.UIControl{Kind: program.UIControlKind_UI_CONTROL_TRANSFORM}
+	got, err := Const(expr(program.Operation_INDEX, m, val(0)), nil, nil)
 	if err != nil || !approxEqual(got, []float64{1, 2, 3}) {
-		t.Fatalf("uiTransform(m)[0]: got %v, err %v", got, err)
+		t.Fatalf("@transform m[0]: got %v, err %v", got, err)
 	}
 }
 

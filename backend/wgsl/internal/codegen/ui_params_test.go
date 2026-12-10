@@ -13,9 +13,9 @@ import (
 
 func TestUIShaderParametersMatchViewer(t *testing.T) {
 	source := `@range(1, 10) radius = 5;
-center = uiPoint([1, 2, 3]);
-xf = uiTransform([[1, 0, 0, 0], [0, 1, 0, 0], [0, 0, 1, 0], [4, 5, 6, 1]]);
-path = uiSpline([xf, xf, xf]);
+@point center = [1, 2, 3];
+@transform xf = [[1, 0, 0, 0], [0, 1, 0, 0], [0, 0, 1, 0], [4, 5, 6, 1]];
+@spline path = [xf, xf, xf];
 return length(vector.multiplyPoint(path[2], p) - center) - radius;`
 	assembled, err := assembler.Assemble([]string{source}, assembler.SourceManager(mockMgr))
 	if err != nil {
@@ -51,8 +51,8 @@ return length(vector.multiplyPoint(path[2], p) - center) - radius;`
 }
 
 func TestUIParametersDoNotCaptureImportedLiterals(t *testing.T) {
-	src := "import \"dep\";\ncenter = uiPoint([1, 2, 3]);\nreturn length(p - center) + dep.test(p);"
-	dep := "test(q) {\n  return q.x +    7;\n}"
+	src := "import \"dep\";\n@point center = [1, 2, 3];\nreturn length(p - center) + dep.test(p);"
+	dep := "test(q) {\n  return q.x +   7;\n}"
 	if strings.Index(strings.Split(src, "\n")[1], "1") != strings.Index(strings.Split(dep, "\n")[1], "7") {
 		t.Fatal("fixture literals must occupy the same source span")
 	}
@@ -70,8 +70,8 @@ func TestUIParametersDoNotCaptureImportedLiterals(t *testing.T) {
 }
 
 func TestUIParametersDoNotCaptureInlinedControls(t *testing.T) {
-	src := "import \"dep\";\ncenter = uiPoint([1, 2, 3]);\nreturn length(p - center) + length(p - dep.point());"
-	dep := "point() {\ncenter = uiPoint([7, 8, 9]);\nreturn center;\n}"
+	src := "import \"dep\";\n@point center = [1, 2, 3];\nreturn length(p - center) + length(p - dep.point());"
+	dep := "point() {\n@point center = [7, 8, 9];\nreturn center;\n}"
 	assembled, err := assembler.Assemble([]string{src}, assembler.SourceManager(&source.MockManager{PkgSources: map[string][]string{"dep": {dep}}}))
 	if err != nil {
 		t.Fatal(err)
@@ -92,8 +92,8 @@ func TestUIParametersDoNotCaptureInlinedControls(t *testing.T) {
 func TestZeroReturnShaderParametersMatchViewer(t *testing.T) {
 	src := `importId = importStep "part.step";
 @range(1, 10) radius = 5;
-center = uiPoint([1, 2, 3]);
-xf = uiTransform([[1, 0, 0, 0], [0, 1, 0, 0], [0, 0, 1, 0], [4, 5, 6, 1]]);
+@point center = [1, 2, 3];
+@transform xf = [[1, 0, 0, 0], [0, 1, 0, 0], [0, 0, 1, 0], [4, 5, 6, 1]];
 cavity = length(p - center) - radius;
 return meshDifference(mesh(importId, xf), cavity);`
 	assembled, err := assembler.Assemble([]string{src}, assembler.SourceManager(mockMgr))

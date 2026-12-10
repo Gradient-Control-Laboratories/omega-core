@@ -81,11 +81,8 @@ return red, blue;
 
 	t.Run("prunes subtracted SDF declarations while preserving slider and UI control assignments", func(t *testing.T) {
 		res, err := parser.ParsePackage([]string{`
-uiTransform(m) {
-	return m;
-}
 @range(1.0, 5.0) radius = 2.0;
-xf = uiTransform([[1, 0, 0, 0], [0, 1, 0, 0], [0, 0, 1, 0], [4, 5, 6, 1]]);
+@transform xf = [[1, 0, 0, 0], [0, 1, 0, 0], [0, 0, 1, 0], [4, 5, 6, 1]];
 cavity = length(p) - radius + noiseHash3(p)[0];
 solid = length(p) - 2.0;
 return meshDifference([mesh(0, xf), solid], cavity);

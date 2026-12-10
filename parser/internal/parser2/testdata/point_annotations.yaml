@@ -2,57 +2,49 @@ Expected:
   files:
     - assignments:
         - expression:
-            fnCall:
-              arguments:
-                - expression:
-                    operands:
-                      - value: 0
-                      - value: 0
-                      - value: 0
-                    operation: COLLECT
-              reference:
-                name: uiPoint
+            expression:
+              operands:
+                - value: 0
+                - value: 0
+                - value: 0
+              operation: COLLECT
+            uiControl:
+              kind: UI_CONTROL_POINT
           variables:
             - name: origin
         - expression:
-            fnCall:
-              arguments:
-                - expression:
-                    operands:
-                      - value: 10
-                      - value: 20
-                      - value: 30
-                    operation: COLLECT
-              reference:
-                name: uiPoint
+            expression:
+              operands:
+                - value: 10
+                - value: 20
+                - value: 30
+              operation: COLLECT
+            uiControl:
+              kind: UI_CONTROL_POINT
           variables:
             - name: target
         - expression:
-            fnCall:
-              arguments:
-                - expression:
-                    operands:
-                      - value: 1
-                      - value: 2
-                      - value: 3
-                    operation: COLLECT
-              reference:
-                name: uiPoint
+            expression:
+              operands:
+                - value: 1
+                - value: 2
+                - value: 3
+              operation: COLLECT
+            uiControl:
+              kind: UI_CONTROL_POINT
           variables:
             - name: inlinePoint
         - expression:
             fnCall:
               arguments:
-                - fnCall:
-                    arguments:
-                      - expression:
-                          operands:
-                            - value: 4
-                            - value: 5
-                            - value: 6
-                          operation: COLLECT
-                    reference:
-                      name: uiPoint
+                - expression:
+                    operands:
+                      - value: 4
+                      - value: 5
+                      - value: 6
+                    operation: COLLECT
+                  uiControl:
+                    kind: UI_CONTROL_POINT
               reference:
                 name: applyPoint
           variables:

@@ -2,298 +2,274 @@ Expected:
   files:
     - assignments:
         - expression:
-            fnCall:
-              arguments:
+            expression:
+              operands:
                 - expression:
                     operands:
-                      - expression:
-                          operands:
-                            - value: 1
-                            - value: 0
-                            - value: 0
-                            - value: 0
-                          operation: COLLECT
-                      - expression:
-                          operands:
-                            - value: 0
-                            - value: 1
-                            - value: 0
-                            - value: 0
-                          operation: COLLECT
-                      - expression:
-                          operands:
-                            - value: 0
-                            - value: 0
-                            - value: 1
-                            - value: 0
-                          operation: COLLECT
-                      - expression:
-                          operands:
-                            - value: 0
-                            - value: 0
-                            - value: 0
-                            - value: 1
-                          operation: COLLECT
+                      - value: 1
+                      - value: 0
+                      - value: 0
+                      - value: 0
                     operation: COLLECT
-              reference:
-                name: uiTransform
+                - expression:
+                    operands:
+                      - value: 0
+                      - value: 1
+                      - value: 0
+                      - value: 0
+                    operation: COLLECT
+                - expression:
+                    operands:
+                      - value: 0
+                      - value: 0
+                      - value: 1
+                      - value: 0
+                    operation: COLLECT
+                - expression:
+                    operands:
+                      - value: 0
+                      - value: 0
+                      - value: 0
+                      - value: 1
+                    operation: COLLECT
+              operation: COLLECT
+            uiControl:
+              kind: UI_CONTROL_TRANSFORM
           variables:
             - name: m0
         - expression:
-            fnCall:
-              arguments:
+            expression:
+              operands:
+                - reference:
+                    name: m0
                 - expression:
                     operands:
-                      - reference:
-                          name: m0
-                      - fnCall:
-                          arguments:
-                            - expression:
-                                operands:
-                                  - expression:
-                                      operands:
-                                        - value: 1
-                                        - value: 0
-                                        - value: 0
-                                        - value: 0
-                                      operation: COLLECT
-                                  - expression:
-                                      operands:
-                                        - value: 0
-                                        - value: 1
-                                        - value: 0
-                                        - value: 0
-                                      operation: COLLECT
-                                  - expression:
-                                      operands:
-                                        - value: 0
-                                        - value: 0
-                                        - value: 1
-                                        - value: 0
-                                      operation: COLLECT
-                                  - expression:
-                                      operands:
-                                        - value: 5
-                                        - value: 0
-                                        - value: 0
-                                        - value: 1
-                                      operation: COLLECT
-                                operation: COLLECT
-                          reference:
-                            name: uiTransform
-                      - fnCall:
-                          arguments:
-                            - expression:
-                                operands:
-                                  - expression:
-                                      operands:
-                                        - value: 1
-                                        - value: 0
-                                        - value: 0
-                                        - value: 0
-                                      operation: COLLECT
-                                  - expression:
-                                      operands:
-                                        - value: 0
-                                        - value: 1
-                                        - value: 0
-                                        - value: 0
-                                      operation: COLLECT
-                                  - expression:
-                                      operands:
-                                        - value: 0
-                                        - value: 0
-                                        - value: 1
-                                        - value: 0
-                                      operation: COLLECT
-                                  - expression:
-                                      operands:
-                                        - value: 10
-                                        - value: 0
-                                        - value: 0
-                                        - value: 1
-                                      operation: COLLECT
-                                operation: COLLECT
-                          reference:
-                            name: uiTransform
+                      - expression:
+                          operands:
+                            - value: 1
+                            - value: 0
+                            - value: 0
+                            - value: 0
+                          operation: COLLECT
+                      - expression:
+                          operands:
+                            - value: 0
+                            - value: 1
+                            - value: 0
+                            - value: 0
+                          operation: COLLECT
+                      - expression:
+                          operands:
+                            - value: 0
+                            - value: 0
+                            - value: 1
+                            - value: 0
+                          operation: COLLECT
+                      - expression:
+                          operands:
+                            - value: 5
+                            - value: 0
+                            - value: 0
+                            - value: 1
+                          operation: COLLECT
                     operation: COLLECT
-              reference:
-                name: uiSpline
+                  uiControl:
+                    kind: UI_CONTROL_TRANSFORM
+                - expression:
+                    operands:
+                      - expression:
+                          operands:
+                            - value: 1
+                            - value: 0
+                            - value: 0
+                            - value: 0
+                          operation: COLLECT
+                      - expression:
+                          operands:
+                            - value: 0
+                            - value: 1
+                            - value: 0
+                            - value: 0
+                          operation: COLLECT
+                      - expression:
+                          operands:
+                            - value: 0
+                            - value: 0
+                            - value: 1
+                            - value: 0
+                          operation: COLLECT
+                      - expression:
+                          operands:
+                            - value: 10
+                            - value: 0
+                            - value: 0
+                            - value: 1
+                          operation: COLLECT
+                    operation: COLLECT
+                  uiControl:
+                    kind: UI_CONTROL_TRANSFORM
+              operation: COLLECT
+            uiControl:
+              kind: UI_CONTROL_SPLINE
           variables:
             - name: path
         - expression:
-            fnCall:
-              arguments:
-                - expression:
-                    operands:
-                      - reference:
-                          name: m0
-                      - reference:
-                          name: m0
-                    operation: COLLECT
-              reference:
-                name: uiSpline
+            expression:
+              operands:
+                - reference:
+                    name: m0
+                - reference:
+                    name: m0
+              operation: COLLECT
+            uiControl:
+              kind: UI_CONTROL_SPLINE
           variables:
             - name: pathSimple
         - expression:
-            fnCall:
-              arguments:
+            expression:
+              operands:
+                - reference:
+                    name: m0
                 - expression:
                     operands:
-                      - reference:
-                          name: m0
-                      - fnCall:
-                          arguments:
-                            - expression:
-                                operands:
-                                  - expression:
-                                      operands:
-                                        - value: 1
-                                        - value: 0
-                                        - value: 0
-                                        - value: 0
-                                      operation: COLLECT
-                                  - expression:
-                                      operands:
-                                        - value: 0
-                                        - value: 1
-                                        - value: 0
-                                        - value: 0
-                                      operation: COLLECT
-                                  - expression:
-                                      operands:
-                                        - value: 0
-                                        - value: 0
-                                        - value: 1
-                                        - value: 0
-                                      operation: COLLECT
-                                  - expression:
-                                      operands:
-                                        - value: 5
-                                        - value: 0
-                                        - value: 0
-                                        - value: 1
-                                      operation: COLLECT
-                                operation: COLLECT
-                          reference:
-                            name: uiTransform
-                      - fnCall:
-                          arguments:
-                            - expression:
-                                operands:
-                                  - expression:
-                                      operands:
-                                        - value: 1
-                                        - value: 0
-                                        - value: 0
-                                        - value: 0
-                                      operation: COLLECT
-                                  - expression:
-                                      operands:
-                                        - value: 0
-                                        - value: 1
-                                        - value: 0
-                                        - value: 0
-                                      operation: COLLECT
-                                  - expression:
-                                      operands:
-                                        - value: 0
-                                        - value: 0
-                                        - value: 1
-                                        - value: 0
-                                      operation: COLLECT
-                                  - expression:
-                                      operands:
-                                        - value: 10
-                                        - value: 0
-                                        - value: 0
-                                        - value: 1
-                                      operation: COLLECT
-                                operation: COLLECT
-                          reference:
-                            name: uiTransform
+                      - expression:
+                          operands:
+                            - value: 1
+                            - value: 0
+                            - value: 0
+                            - value: 0
+                          operation: COLLECT
+                      - expression:
+                          operands:
+                            - value: 0
+                            - value: 1
+                            - value: 0
+                            - value: 0
+                          operation: COLLECT
+                      - expression:
+                          operands:
+                            - value: 0
+                            - value: 0
+                            - value: 1
+                            - value: 0
+                          operation: COLLECT
+                      - expression:
+                          operands:
+                            - value: 5
+                            - value: 0
+                            - value: 0
+                            - value: 1
+                          operation: COLLECT
                     operation: COLLECT
-              reference:
-                name: uiSpline
+                  uiControl:
+                    kind: UI_CONTROL_TRANSFORM
+                - expression:
+                    operands:
+                      - expression:
+                          operands:
+                            - value: 1
+                            - value: 0
+                            - value: 0
+                            - value: 0
+                          operation: COLLECT
+                      - expression:
+                          operands:
+                            - value: 0
+                            - value: 1
+                            - value: 0
+                            - value: 0
+                          operation: COLLECT
+                      - expression:
+                          operands:
+                            - value: 0
+                            - value: 0
+                            - value: 1
+                            - value: 0
+                          operation: COLLECT
+                      - expression:
+                          operands:
+                            - value: 10
+                            - value: 0
+                            - value: 0
+                            - value: 1
+                          operation: COLLECT
+                    operation: COLLECT
+                  uiControl:
+                    kind: UI_CONTROL_TRANSFORM
+              operation: COLLECT
+            uiControl:
+              kind: UI_CONTROL_SPLINE
           variables:
             - name: idempotentPath
         - expression:
-            fnCall:
-              arguments:
-                - expression:
-                    operands:
-                      - reference:
-                          name: m0
-                      - reference:
-                          name: m0
-                    operation: COLLECT
-              reference:
-                name: uiSpline
+            expression:
+              operands:
+                - reference:
+                    name: m0
+                - reference:
+                    name: m0
+              operation: COLLECT
+            uiControl:
+              kind: UI_CONTROL_SPLINE
           variables:
             - name: inlinePath
         - expression:
-            fnCall:
-              arguments:
+            expression:
+              operands:
                 - expression:
                     operands:
-                      - fnCall:
-                          arguments:
-                            - expression:
-                                operands:
-                                  - expression:
-                                      operands:
-                                        - value: 1
-                                        - value: 0
-                                        - value: 0
-                                        - value: 0
-                                      operation: COLLECT
-                                  - expression:
-                                      operands:
-                                        - value: 0
-                                        - value: 1
-                                        - value: 0
-                                        - value: 0
-                                      operation: COLLECT
-                                  - expression:
-                                      operands:
-                                        - value: 0
-                                        - value: 0
-                                        - value: 1
-                                        - value: 0
-                                      operation: COLLECT
-                                  - expression:
-                                      operands:
-                                        - value: 0
-                                        - value: 0
-                                        - value: 0
-                                        - value: 1
-                                      operation: COLLECT
-                                operation: COLLECT
-                          reference:
-                            name: uiTransform
-                      - reference:
-                          name: m0
+                      - expression:
+                          operands:
+                            - value: 1
+                            - value: 0
+                            - value: 0
+                            - value: 0
+                          operation: COLLECT
+                      - expression:
+                          operands:
+                            - value: 0
+                            - value: 1
+                            - value: 0
+                            - value: 0
+                          operation: COLLECT
+                      - expression:
+                          operands:
+                            - value: 0
+                            - value: 0
+                            - value: 1
+                            - value: 0
+                          operation: COLLECT
+                      - expression:
+                          operands:
+                            - value: 0
+                            - value: 0
+                            - value: 0
+                            - value: 1
+                          operation: COLLECT
                     operation: COLLECT
-              reference:
-                name: uiSpline
+                  uiControl:
+                    kind: UI_CONTROL_TRANSFORM
+                - reference:
+                    name: m0
+              operation: COLLECT
+            uiControl:
+              kind: UI_CONTROL_SPLINE
           variables:
             - name: inlinePromoted
         - expression:
             fnCall:
               arguments:
-                - fnCall:
-                    arguments:
-                      - expression:
-                          operands:
-                            - reference:
-                                name: m0
-                            - reference:
-                                name: m0
-                            - reference:
-                                name: m0
-                          operation: COLLECT
-                    reference:
-                      name: uiSpline
+                - expression:
+                    operands:
+                      - reference:
+                          name: m0
+                      - reference:
+                          name: m0
+                      - reference:
+                          name: m0
+                    operation: COLLECT
+                  uiControl:
+                    kind: UI_CONTROL_SPLINE
               reference:
                 name: applySpline
           variables:

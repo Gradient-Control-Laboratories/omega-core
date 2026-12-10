@@ -49,7 +49,6 @@ func TestSanityCheck(t *testing.T) {
 			// it never reaches codegen (a density's spinodoid level, mostly).
 			name == "erfinv" ||
 			name == "meshWarped" || name == "vdbSdfWarped" ||
-			name == "uiPoint" || name == "uiTransform" || name == "uiSpline" || name == "uiColor" || name == "uiDirection" ||
 			name == "facePoint" || name == "facePointNormal" ||
 			name == "edgePoint" || name == "edgePointNormal" ||
 			name == "vertexPoint" || name == "vertexPointNormal" ||

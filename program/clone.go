@@ -95,9 +95,10 @@ func CloneOperand(op *Operand) *Operand {
 	}
 
 	cloned := &Operand{
-		Start: CloneLocation(op.Start),
-		End:   CloneLocation(op.End),
-		Type:  CloneType(op.Type),
+		Start:     CloneLocation(op.Start),
+		End:       CloneLocation(op.End),
+		Type:      CloneType(op.Type),
+		UiControl: CloneUIControl(op.UiControl),
 	}
 
 	if len(op.ConstValues) > 0 {

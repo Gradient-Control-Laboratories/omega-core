@@ -21,13 +21,6 @@ func (b *Builder) visitFnType(fnType *program.FnType, scope *Scope) error {
 
 // VisitFnCall implements [program.OperandVisitor].
 func (b *Builder) VisitFnCall(op *program.Operand, fnCall *program.FnCall) (Expression, error) {
-	// Preserve the argument shape when inlining leaves an untyped annotation.
-	if fnCall.Reference.Prefix == "" {
-		switch fnCall.Reference.Name {
-		case "uiPoint", "uiTransform", "uiSpline", "uiColor", "uiDirection":
-			return program.VisitOperand(fnCall.Arguments[0], b)
-		}
-	}
 	if len(op.ConstValues) > 0 && !b.isParameter(op) {
 		return b.buildConstExpressionWithType(op, op.ConstValues, op.Type)
 	}

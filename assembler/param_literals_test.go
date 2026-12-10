@@ -31,7 +31,7 @@ return sphere(f(1.0));
 // marker's declaration was removed as dead code.
 func TestAssembleKeepsUIPointReadThroughVariable(t *testing.T) {
 	src := `
-pt = uiPoint([1.0, 2.0, 3.0]);
+@point pt = [1.0, 2.0, 3.0];
 return sphere(pt.x * 2.0 + 1.0);
 `
 	res, err := Assemble([]string{src}, ExtractUI())

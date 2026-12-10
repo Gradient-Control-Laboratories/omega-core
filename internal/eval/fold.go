@@ -353,7 +353,7 @@ func (v *foldVisitor) setConst(op *program.Operand, val []float64) {
 // assignment's root), not inside a UI marker's argument, and not an import
 // call, which later passes resolve by name.
 func (v *foldVisitor) collapsible(op *program.Operand) bool {
-	if v.checker == nil || op == v.keepRoot || v.inUIMarker > 0 {
+	if v.checker == nil || op == v.keepRoot || v.inUIMarker > 0 || op.UiControl != nil {
 		return false
 	}
 	// Analyze does not type every operand an inlined body brings in, nor set
@@ -371,7 +371,7 @@ func (v *foldVisitor) collapsible(op *program.Operand) bool {
 			return false
 		}
 		switch t.FnCall.Reference.Name {
-		case "importStep", "importMesh", "uiPoint", "uiTransform", "uiSpline", "uiColor", "uiDirection":
+		case "importStep", "importMesh":
 			return false
 		}
 		return true
@@ -379,11 +379,29 @@ func (v *foldVisitor) collapsible(op *program.Operand) bool {
 	return false
 }
 
+func (v *foldVisitor) enterUIControl(op *program.Operand) (func(), error) {
+	if op.UiControl == nil {
+		return func() {}, nil
+	}
+	if op.UiControl.Anchor != nil {
+		if _, err := program.VisitOperand(op.UiControl.Anchor, v); err != nil {
+			return nil, err
+		}
+	}
+	v.inUIMarker++
+	return func() { v.inUIMarker-- }, nil
+}
+
 func setConst(op *program.Operand, val []float64) {
 	op.ConstValues = val
 }
 
 func (v *foldVisitor) VisitValue(op *program.Operand, value float64) (any, error) {
+	leave, err := v.enterUIControl(op)
+	if err != nil {
+		return nil, err
+	}
+	defer leave()
 	if v.checker != nil && v.checker.IsParameter(op) {
 		v.setConst(op, nil)
 		return nil, nil
@@ -393,6 +411,11 @@ func (v *foldVisitor) VisitValue(op *program.Operand, value float64) (any, error
 }
 
 func (v *foldVisitor) VisitReference(op *program.Operand, ref *program.Reference) (any, error) {
+	leave, err := v.enterUIControl(op)
+	if err != nil {
+		return nil, err
+	}
+	defer leave()
 	if v.checker != nil && v.checker.IsParameter(op) {
 		v.setConst(op, nil)
 		return nil, nil
@@ -419,6 +442,11 @@ func (v *foldVisitor) VisitReference(op *program.Operand, ref *program.Reference
 }
 
 func (v *foldVisitor) VisitExpression(op *program.Operand, expr *program.Expression) (any, error) {
+	leave, err := v.enterUIControl(op)
+	if err != nil {
+		return nil, err
+	}
+	defer leave()
 	if expr.Operation == program.Operation_SELECT && len(expr.Operands) >= 3 {
 		condOp := expr.Operands[0]
 		if _, err := program.VisitOperand(condOp, v); err != nil {
@@ -537,15 +565,13 @@ func (v *foldVisitor) VisitExpression(op *program.Operand, expr *program.Express
 }
 
 func (v *foldVisitor) VisitFnCall(op *program.Operand, fc *program.FnCall) (any, error) {
+	leave, err := v.enterUIControl(op)
+	if err != nil {
+		return nil, err
+	}
+	defer leave()
 	hasNonConstChild := false
 	isImportCall := fc.Reference != nil && (fc.Reference.Name == "importStep" || fc.Reference.Name == "importMesh")
-	if fc.Reference != nil {
-		switch fc.Reference.Name {
-		case "uiPoint", "uiTransform", "uiSpline", "uiColor", "uiDirection":
-			v.inUIMarker++
-			defer func() { v.inUIMarker-- }()
-		}
-	}
 	for _, arg := range fc.Arguments {
 		_, err := program.VisitOperand(arg, v)
 		if err != nil {
@@ -572,6 +598,11 @@ func (v *foldVisitor) VisitFnCall(op *program.Operand, fc *program.FnCall) (any,
 }
 
 func (v *foldVisitor) VisitPropRef(op *program.Operand, pr *program.PropertyRef) (any, error) {
+	leave, err := v.enterUIControl(op)
+	if err != nil {
+		return nil, err
+	}
+	defer leave()
 	return nil, nil
 }
 

@@ -13,11 +13,11 @@ func TestExtractLocalSpline(t *testing.T) {
 	src := `m = [[1,0,0,0],[0,1,0,0],[0,0,1,0],[9,8,7,1]];
 branch() {
   m = [[1,0,0,0],[0,1,0,0],[0,0,1,0],[3,4,5,1]];
-  start = uiTransform(m);
-  bend = uiTransform([[1,0,0,0],[0,1,0,0],[0,0,1,0],[6,7,8,1]]);
-  end = uiTransform([[1,0,0,0],[0,1,0,0],[0,0,1,0],[9,10,11,1]]);
+  @transform start = m;
+  @transform bend = [[1,0,0,0],[0,1,0,0],[0,0,1,0],[6,7,8,1]];
+  @transform end = [[1,0,0,0],[0,1,0,0],[0,0,1,0],[9,10,11,1]];
   firstHandle = start;
-  path = uiSpline([firstHandle, bend, end]);
+  @spline path = [firstHandle, bend, end];
   first = path[0];
   last = path[2];
   a = first[3];
@@ -55,9 +55,9 @@ return branch();`
 func TestSplineRejectsInvalidShapes(t *testing.T) {
 	matrix := "[[1,0,0,0],[0,1,0,0],[0,0,1,0],[0,0,0,1]]"
 	for _, list := range []string{"[1,2,3]", "[m,m]", "[m,m,m,m]", "[[1,2,3],[4,5,6],[7,8,9]]"} {
-		_, err := assembler.Assemble([]string{"m = " + matrix + "; return uiSpline(" + list + ");"}, assembler.SourceManager(&source.MockManager{}))
-		if err == nil || !strings.Contains(err.Error(), "uiSpline expects") {
-			t.Fatalf("%s: expected spline type error, got %v", list, err)
+		_, err := assembler.Assemble([]string{"m = " + matrix + "; return @spline " + list + ";"}, assembler.SourceManager(&source.MockManager{}))
+		if err == nil || (!strings.Contains(err.Error(), "@spline expects") && !strings.Contains(err.Error(), "@transform expects")) {
+			t.Fatalf("%s: expected spline/transform type error, got %v", list, err)
 		}
 	}
 }
@@ -140,10 +140,10 @@ func TestRewriteSplineControls(t *testing.T) {
   p0 = pos;
   return [[1, 0, 0, 0], [0, 1, 0, 0], [0, 0, 1, 0], [p0.x, p0.y, p0.z, 1]];
 }
-a = uiTransform(frame([1, 2, 3]));
-b = uiTransform(frame([4, 5, 6]));
-c = uiTransform([[1, 0, 0, 0], [0, 1, 0, 0], [0, 0, 1, 0], [7, 8, 9, 1]]);
-path = uiSpline([a, b, c]);
+@transform a = frame([1, 2, 3]);
+@transform b = frame([4, 5, 6]);
+@transform c = [[1, 0, 0, 0], [0, 1, 0, 0], [0, 0, 1, 0], [7, 8, 9, 1]];
+@spline path = [a, b, c];
 first = path[0];
 p4 = first[3];
 return length(p - p4.xyz);`
@@ -155,8 +155,8 @@ return length(p - p4.xyz);`
 	if splines != 1 || controlCount != 3 {
 		t.Fatalf("expected 1 spline and 3 controls, got %d splines and %d controls", splines, controlCount)
 	}
-	if strings.Contains(rewritten, "uiTransform(frame(") {
-		t.Fatalf("expected computed frame calls inside uiTransform to be replaced by matrix literals:\n%s", rewritten)
+	if strings.Contains(rewritten, "= frame(") {
+		t.Fatalf("expected computed frame calls inside @transform to be replaced by matrix literals:\n%s", rewritten)
 	}
 	if !strings.Contains(rewritten, "[[1,0,0,0],[0,1,0,0],[0,0,1,0],[1,2,3,1]]") ||
 		!strings.Contains(rewritten, "[[1,0,0,0],[0,1,0,0],[0,0,1,0],[4,5,6,1]]") {

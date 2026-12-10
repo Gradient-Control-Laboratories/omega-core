@@ -44,8 +44,8 @@ a phased, automated syntactic migration strategy is preferred:
 | **Trailing Commas** | Rejected in some contexts | Permitted across all lists | **Completed** | Trailing commas supported across arguments, parameters, returns, and collections. |
 | **Nested Ternaries** | Required parentheses | Right-associative with AST rotation | **Completed** | `fixTernaryAssociativity` automatically balances unparenthesized nested ternaries. |
 | **Scene Framing** | `// Scene Size: S`<br/>`// Scene Grid: G` | `@scene(S, G)` | **Underway** | `@scene` directive is implemented in parser; legacy header comments are retained as fallback for existing models. |
-| **Point Viewport Manipulator** | `uiPoint(pos)` | `@point` preceding assignment or expr | **Underway** | `@point` annotation on variable assignments is supported; rewrites internally to `uiPoint`. Inline expr annotation planned. |
-| **Transform Manipulator** | `uiTransform(m)` | `@transform` preceding assignment or expr | **Underway** | `@transform` annotation on variable assignments is supported; rewrites internally to `uiTransform`. Inline expr annotation planned. |
+| **Point Viewport Manipulator** | `uiPoint(pos)` | `@point` preceding assignment or expr | **Completed** | Stored natively on `Operand.uiControl`; `uiPoint(...)` removed with parse error suggesting `@point` and `gsl fix` (`-uicontrol`). |
+| **Transform / Direction / Color / Spline Manipulators** | `uiTransform`, `uiDirection`, `uiColor`, `uiSpline` | `@transform`, `@direction`, `@color`, `@spline` | **Completed** | Stored natively on `Operand.uiControl` / `Parameter.uiControl`; legacy `ui*` calls removed with `gsl fix` (`-uicontrol`). |
 | **Expression Depth Limit** | 127 expressions | Arbitrary depth | **Underway** | Participle parser limit lifted in newer pipeline passes. |
 | **Slider Metadata** | `x.min = 0;`<br/>`x.max = 10;`<br/>`x.period = 4;` | `@range(0, 10, 4)` | **Planned** | Dot-property assignments are accepted in v1; `@range` parser & lowering planned for v2. |
 | **Discrete Value Choices** | N/A (or multiple conditionals) | `@values(v1, v2, ...)` | **Planned** | `@values` annotation defined in spec; parser implementation planned for v2. |
@@ -59,7 +59,7 @@ a phased, automated syntactic migration strategy is preferred:
 | Status | Name | Spec |
 | :--- | :--- | :--- |
 | `started` | Scene Framing (`// Scene` Comments to `@scene` Directive) | internal |
-| `started` | Viewport Manipulators (`uiPoint` / `uiTransform` to `@point` / `@transform`) | internal |
+| `completed` | Viewport Manipulators (`uiPoint` / `uiTransform` / `uiDirection` / `uiColor` / `uiSpline` to `@...`) | internal |
 | `specified` | Slider Metadata (Dot-Syntax Properties to `@range` Annotations) | internal |
 | `specified` | Discrete Choices (Ad-hoc Logic to `@values` Annotations) | internal |
 | `completed` | Logical Operations (Functional Primitives to Operators) | internal |
@@ -73,7 +73,7 @@ a phased, automated syntactic migration strategy is preferred:
 
 When updating existing GSL code to be forward-compatible with GSL v2:
 1. Prefer `@scene(...)` over `// Scene Size:` and `// Scene Grid:` comments.
-2. Prefer `@point` and `@transform` annotations on variable assignments over `uiPoint(...)` and `uiTransform(...)`.
+2. Use `@point`, `@transform`, `@direction`, `@color`, and `@spline` annotations instead of legacy `ui*` calls (or run `gsl fix`).
 3. Use `!`, `&&`, `||`, unary `-`, `+`, `-`, `*`, `/`, and `%` instead of legacy `not(...)`, `and(...)`, `or(...)`, `neg(...)`, `add(...)`, `sub(...)`, `mul(...)`, `div(...)`, and `mod(...)` (or run `gsl fix`).
 4. Use `atan(y, x)` instead of legacy `atan2(y, x)`.
 5. Prepare to transition slider property assignments (`.min`, `.max`, `.period`) to `@range(...)`.

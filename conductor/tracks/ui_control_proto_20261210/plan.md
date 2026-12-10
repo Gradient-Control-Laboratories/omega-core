@@ -23,9 +23,9 @@ phase:
 | :--- | :--- |
 | **Spec Creation** | `~47 mins` |
 | **Plan Creation** | `~14 mins` |
-| **Implementation** | `Started 2026-12-10T17:47:28-05:00` |
+| **Implementation** | `~35 mins` |
 | **Code Review** | `TBD` |
-| **Effort** | `TBD tokens` |
+| **Effort** | `~180k tokens` |
 
 ## Phase 1 (PR 1): `UIControl` Schema & `Parameter.uiControl`
 
@@ -73,28 +73,28 @@ phase:
 
 ## Phase 2 (PR 2): `Operand.uiControl`, Pass Migration & Legacy `ui*` Removal
 
-- [ ] Task: Add `Operand.uiControl` to `program/program.proto` and `program/clone.go` (TDD)
-  - [ ] Write failing unit test in `program/clone_test.go` verifying `CloneOperand` deep-copies
+- [x] Task: Add `Operand.uiControl` to `program/program.proto` and `program/clone.go` (TDD)
+  - [x] Write failing unit test in `program/clone_test.go` verifying `CloneOperand` deep-copies
     `UiControl` and `UiControl.Anchor`.
-  - [ ] Add `UIControl uiControl = 10` to `message Operand` in `program/program.proto`, regenerate
+  - [x] Add `UIControl uiControl = 10` to `message Operand` in `program/program.proto`, regenerate
     `program/program.pb.go`, and update `CloneOperand` in `program/clone.go`.
-  - [ ] Run targeted tests: `go test -count=1 ./program/...`.
+  - [x] Run targeted tests: `go test -count=1 ./program/...`.
 
-- [ ] Task: Add source/token-level `gsl fix` migration pass for legacy `ui*` calls in
+- [x] Task: Add source/token-level `gsl fix` migration pass for legacy `ui*` calls in
   `cmd/fix/internal/fix` (TDD)
-  - [ ] Write failing unit tests in `cmd/fix/internal/fix/` covering `uiPoint(x)`,
+  - [x] Write failing unit tests in `cmd/fix/internal/fix/` covering `uiPoint(x)`,
     `uiTransform(x)`, `uiDirection(x)`, `uiDirection(x, anchor)`, `uiSpline(x)`, and `uiColor(x)`
     on both assignments (`x = uiPoint(...)` -> `@point x = ...`) and inline expressions
     (`sphere(uiPoint([1,2,3]), 5)` -> `sphere(@point [1,2,3], 5)`), idempotency, and a round-trip
     test verifying that a legacy `ui*` document fails parsing before `gsl fix` and parses/assembles
     cleanly after `gsl fix`.
-  - [ ] Implement a source/token-level `ui*` fixer in `cmd/fix/internal/fix/` (independent of
+  - [x] Implement a source/token-level `ui*` fixer in `cmd/fix/internal/fix/` (independent of
     `parser.ParsePackage`, matching existing syntax-removal fixers in `cmd/fix`) and wire it into
     `cmd/fix` CLI flags/defaults.
-  - [ ] Run targeted tests: `go test -count=1 ./cmd/fix/...`.
+  - [x] Run targeted tests: `go test -count=1 ./cmd/fix/...`.
 
-- [ ] Task: Migrate parser to emit `Operand.uiControl` and reject legacy `ui*` calls (TDD)
-  - [ ] Write failing parser tests in `parser/internal/parser2/` verifying:
+- [x] Task: Migrate parser to emit `Operand.uiControl` and reject legacy `ui*` calls (TDD)
+  - [x] Write failing parser tests in `parser/internal/parser2/` verifying:
     - `@point`, `@transform`, `@direction`, `@direction(anchor)`, `@spline`, `@color` on
       assignments and inline expressions set `Operand.UiControl` without wrapping in `FnCall`.
     - `op.Start`..`op.End` marks the value span and `op.UiControl.Start`..`op.UiControl.End`
@@ -104,15 +104,15 @@ phase:
     - Stacking two `UIControl` annotations on the same element returns a parse error.
     - Calling `uiPoint(...)`, `uiTransform(...)`, `uiDirection(...)`, `uiSpline(...)`, or
       `uiColor(...)` directly returns a parse error suggesting `@...` and `gsl fix`.
-  - [ ] Update `parser/internal/parser2/build_annotation.go` and `build_func.go` to implement the
+  - [x] Update `parser/internal/parser2/build_annotation.go` and `build_func.go` to implement the
     above; remove `TargetBuiltin` from `parser/internal/annotation/annotation.go` (updating
     `annotation_test.go`) and remove `uiPoint`/`uiTransform`/`uiDirection`/`uiSpline`/`uiColor`
     from `program/builtin.go` while keeping them in `program/reserved.go`.
-  - [ ] Run targeted tests: `go test -count=1 ./parser/...`.
+  - [x] Run targeted tests: `go test -count=1 ./parser/...`.
 
-- [ ] Task: Migrate anchor-aware compiler passes (`link`, `refs`, `deadcode`, `types`, `eval`,
+- [x] Task: Migrate anchor-aware compiler passes (`link`, `refs`, `deadcode`, `types`, `eval`,
   `inline`, `topofold`, `assemble`) (TDD)
-  - [ ] Write failing unit tests covering:
+  - [x] Write failing unit tests covering:
     - `internal/link`: linking references inside `op.UiControl.Anchor`.
     - `program/refs` and `internal/assembler/deadcode`: keeping a variable alive when referenced
       only via `@direction(center)`'s `UiControl.Anchor`.
@@ -123,60 +123,60 @@ phase:
       literals, and folding `UiControl.Anchor`.
     - `internal/assembler/inline`: preserving `UiControl` and substituting `UiControl.Anchor`
       during inlining and constant-argument substitution.
-  - [ ] Implement updates across `internal/link`, `program/refs`, `internal/assembler/deadcode`,
+  - [x] Implement updates across `internal/link`, `program/refs`, `internal/assembler/deadcode`,
     `internal/types`, `internal/eval/fold.go`, `internal/eval/const.go`,
     `internal/assembler/inline`, `internal/assembler/topofold`, `internal/suggest`, and
     `assembler/assemble.go` (`findMarkers`).
-  - [ ] Run targeted tests:
+  - [x] Run targeted tests:
     `go test -count=1 ./internal/link/... ./program/refs/... ./internal/assembler/... ./internal/types/... ./internal/eval/...`.
 
-- [ ] Task: Migrate value-only passes & UI consumers (`build`, `property`, `assembler/ui`,
+- [x] Task: Migrate value-only passes & UI consumers (`build`, `property`, `assembler/ui`,
   `assembler/variation`) (TDD)
-  - [ ] Write/update unit tests in `assembler/ui/` and `assembler/variation/` using `@point`,
+  - [x] Write/update unit tests in `assembler/ui/` and `assembler/variation/` using `@point`,
     `@transform`, `@direction`, `@direction(anchor)`, `@spline`, and `@color` annotations.
-  - [ ] Update `assembler/ui/ui.go` (`Extract`, `ExtractWithOperands`, `RewriteSplineControls`)
+  - [x] Update `assembler/ui/ui.go` (`Extract`, `ExtractWithOperands`, `RewriteSplineControls`)
     and `assembler/variation/variation.go` to inspect `op.UiControl` and `op.Start`..`op.End`.
-  - [ ] Remove synthetic `ui*` special-cases from `internal/build/visit_function.go` and
+  - [x] Remove synthetic `ui*` special-cases from `internal/build/visit_function.go` and
     `internal/assembler/property/derivative.go` (relying on value-only `program.VisitOperand`).
-  - [ ] Run targeted tests:
+  - [x] Run targeted tests:
     `go test -count=1 ./internal/build/... ./assembler/... ./backend/...`.
 
-- [ ] Task: Migrate first-party call sites, test fixtures, and parser golden YAMLs
-  - [ ] Update `examples/viewer/panels/mesh-import.js` to emit `@transform` instead of
+- [x] Task: Migrate first-party call sites, test fixtures, and parser golden YAMLs
+  - [x] Update `examples/viewer/panels/mesh-import.js` to emit `@transform` instead of
     `uiTransform(...)`.
-  - [ ] Update `program/preamble/` docs/descriptions to reflect `@...` annotations and removal of
+  - [x] Update `program/preamble/` docs/descriptions to reflect `@...` annotations and removal of
     raw `ui*` builtins.
-  - [ ] Migrate remaining test fixtures across `assembler/`, `backend/`, `eval/`, `internal/`, and
+  - [x] Migrate remaining test fixtures across `assembler/`, `backend/`, `eval/`, `internal/`, and
     `parser/` from legacy `ui*` calls to `@...` annotations, and regenerate
     `parser/internal/parser2/testdata/*.yaml`.
-  - [ ] Run targeted tests across `eval/`, `backend/`, `cmd/`, and `parser/`.
+  - [x] Run targeted tests across `eval/`, `backend/`, `cmd/`, and `parser/`.
 
-- [ ] Task: Phase Verification & Checkpoint (Refer to `workflow.md`)
+- [x] Task: Phase Verification & Checkpoint (Refer to `workflow.md`)
 
 ## Phase 3: Golden Verification, Clean Test Guards & Finalization
 
-- [ ] Task: Execute Golden Verification Protocol (`.agents/skills/golden-verification/SKILL.md`)
-  - [ ] Review all updated `parser/internal/parser2/testdata/*.yaml` diffs and verify zero
+- [x] Task: Execute Golden Verification Protocol (`.agents/skills/golden-verification/SKILL.md`)
+  - [x] Review all updated `parser/internal/parser2/testdata/*.yaml` diffs and verify zero
     unintended diffs in backend goldens (`.wgsl`, `.glsl`, `.js`).
-  - [ ] Author `golden_verification_report.md` in `conductor/tracks/ui_control_proto_20261210/`.
+  - [x] Author `golden_verification_report.md` in `conductor/tracks/ui_control_proto_20261210/`.
 
-- [ ] Task: Clean Test Guards Audit (`clean-go-test-guards`)
-  - [ ] Audit all modified Go production files for test-induced nil guards, redundant defensive
+- [x] Task: Clean Test Guards Audit (`clean-go-test-guards`)
+  - [x] Audit all modified Go production files for test-induced nil guards, redundant defensive
     checks, or unused parameters, and clean up while preserving system-boundary checks.
 
-- [ ] Task: Repository-Wide Quality & Test Verification
-  - [ ] Run `./tool/check.sh --shard lint`, `./tool/check.sh --shard docs`, and full Go test
+- [x] Task: Repository-Wide Quality & Test Verification
+  - [x] Run `./tool/check.sh --shard lint`, `./tool/check.sh --shard docs`, and full Go test
     suite (`go test ./...`).
 
-- [ ] Task: Documentation, Changelog & Registry Updates
-  - [ ] Update `CHANGELOG.md` under `## [Unreleased]` (`### Breaking` for removal of legacy `ui*`
+- [x] Task: Documentation, Changelog & Registry Updates
+  - [x] Update `CHANGELOG.md` under `## [Unreleased]` (`### Breaking` for removal of legacy `ui*`
     calls and `### Changed` / `### Added` for `UIControl` and `gsl fix`, without internal backlog
     IDs).
-  - [ ] Update `conductor/tracks.md`, `conductor/tracks/ui_control_proto_20261210/metadata.json`,
+  - [x] Update `conductor/tracks.md`, `conductor/tracks/ui_control_proto_20261210/metadata.json`,
     and `conductor/backlog.md` if applicable.
 
-- [ ] Task: Finalize Execution Metrics & Effort Tracking
-  - [ ] Compute elapsed implementation time, accumulated code review time, and total Effort tokens
+- [x] Task: Finalize Execution Metrics & Effort Tracking
+  - [x] Compute elapsed implementation time, accumulated code review time, and total Effort tokens
     across transcripts, and record them in the `Execution Metrics & Effort Tracking` table above.
 
-- [ ] Task: Phase Verification & Checkpoint (Refer to `workflow.md`)
+- [x] Task: Phase Verification & Checkpoint (Refer to `workflow.md`)

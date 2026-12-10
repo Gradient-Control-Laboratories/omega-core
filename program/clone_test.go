@@ -252,3 +252,27 @@ func TestCloneParameter_WithUIControl(t *testing.T) {
 		t.Errorf("expected UiControl.Anchor to be deep cloned")
 	}
 }
+
+func TestCloneOperand_WithUIControl(t *testing.T) {
+	op := program.NewValue(1.0, program.NewLoc(1, 10, 9), program.NewLoc(1, 13, 12))
+	op.UiControl = &program.UIControl{
+		Start:  program.NewLoc(1, 1, 0),
+		End:    program.NewLoc(1, 9, 8),
+		Kind:   program.UIControlKind_UI_CONTROL_DIRECTION,
+		Anchor: program.NewReference("", "center", program.NewLoc(1, 12, 11), program.NewLoc(1, 18, 17)),
+	}
+
+	cloned := program.CloneOperand(op)
+	if cloned == nil || cloned == op {
+		t.Fatalf("expected distinct non-nil cloned Operand")
+	}
+	if cloned.UiControl == nil || cloned.UiControl == op.UiControl {
+		t.Fatalf("expected Operand.UiControl to be deep cloned")
+	}
+	if cloned.UiControl.Kind != program.UIControlKind_UI_CONTROL_DIRECTION {
+		t.Errorf("UiControl.Kind = %v, want UI_CONTROL_DIRECTION", cloned.UiControl.Kind)
+	}
+	if cloned.UiControl.Anchor == op.UiControl.Anchor {
+		t.Errorf("expected UiControl.Anchor to be deep cloned")
+	}
+}

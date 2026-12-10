@@ -16,9 +16,6 @@ func TestBuiltinGroupsNameRealBuiltins(t *testing.T) {
 			if _, ok := builtinDescriptions[n]; !ok {
 				t.Errorf("%s lists %s, which is not a described built-in", g.Path, n)
 			}
-			if annotationBuiltins[n] {
-				t.Errorf("%s lists %s, which the docs leave to its annotation", g.Path, n)
-			}
 			if other, dup := seen[n]; dup {
 				t.Errorf("%s is in both %s and %s", n, other, g.Path)
 			}

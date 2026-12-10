@@ -25,6 +25,10 @@ message Operand {
         FnCall       fnCall      = 8;
         PropertyRef  propRef     = 9;
     }
+
+    // Optional UI control annotation (@point, @transform, @direction, @spline,
+    // or @color) attached directly to this value operand.
+    UIControl uiControl = 10;
 }
 
 message Location {

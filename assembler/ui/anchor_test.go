@@ -7,9 +7,9 @@ import (
 	"github.com/Gradient-Control-Laboratories/omega-core/internal/test/assert"
 )
 
-// @direction(anchor) lowers to uiDirection(dir, anchor), and the anchor —
-// a @point variable or a constant — reaches the browser evaluated, so the
-// arrow is drawn from it. The anchor is not editable: only the direction's
+// @direction(anchor) records an anchor operand on Operand.UiControl, and the
+// anchor — a @point variable or a constant — reaches the browser evaluated, so
+// the arrow is drawn from it. The anchor is not editable: only the direction's
 // three components are the control's params.
 func TestDirectionAnchor(t *testing.T) {
 	src := "@point center = [10, 0, 5];\n" +
@@ -28,4 +28,15 @@ func TestDirectionAnchor(t *testing.T) {
 
 	assert.Equal(t, []float64{1, 2, 3}, controls[2].Anchor)
 	assert.Equal(t, 0, len(controls[3].Anchor))
+}
+
+func TestDirectionAnchorSurvivesDeadcode(t *testing.T) {
+	// anchorPos is referenced ONLY by @direction(anchorPos), not in the return.
+	src := "anchorPos = [4, 5, 6];\n" +
+		"@direction(anchorPos) axis = [0, 0, 1];\n" +
+		"return axis[2];\n"
+	controls := extract(t, src)
+	assert.Equal(t, 1, len(controls))
+	assert.Equal(t, ui.KindDirection, controls[0].Kind)
+	assert.Equal(t, []float64{4, 5, 6}, controls[0].Anchor)
 }

@@ -61,24 +61,14 @@ func (in *inliner) literalOf(op *program.Operand) *program.Operand {
 	}
 }
 
-// isUIMarker reports whether fc is a UI marker, whose literal arguments the
-// viewer binds by operand.
-func isUIMarker(fc *program.FnCall) bool {
-	if fc == nil || fc.Reference == nil {
-		return false
-	}
-	switch fc.Reference.Name {
-	case "uiPoint", "uiTransform", "uiSpline", "uiColor", "uiDirection":
-		return true
-	}
-	return false
-}
-
-// hasMarkerOrImport reports whether a UI marker or an import call lies
-// anywhere under op.
+// hasMarkerOrImport reports whether a UI control annotation or an import call
+// lies anywhere under op.
 func hasMarkerOrImport(op *program.Operand) bool {
 	if op == nil {
 		return false
+	}
+	if op.UiControl != nil {
+		return true
 	}
 	switch t := op.T.(type) {
 	case *program.Operand_Expression:
@@ -88,9 +78,6 @@ func hasMarkerOrImport(op *program.Operand) bool {
 			}
 		}
 	case *program.Operand_FnCall:
-		if isUIMarker(t.FnCall) {
-			return true
-		}
 		if ref := t.FnCall.GetReference(); ref != nil && (ref.Name == "importStep" || ref.Name == "importMesh") {
 			return true
 		}

@@ -474,11 +474,23 @@ type linkVisitor struct {
 	currScope scope.Scope
 }
 
+func (v *linkVisitor) linkAnchor(op *program.Operand) error {
+	if op.UiControl != nil && op.UiControl.Anchor != nil {
+		if _, err := program.VisitOperand(op.UiControl.Anchor, v); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
 func (v *linkVisitor) VisitValue(op *program.Operand, value float64) (any, error) {
-	return nil, nil
+	return nil, v.linkAnchor(op)
 }
 
 func (v *linkVisitor) VisitReference(op *program.Operand, ref *program.Reference) (any, error) {
+	if err := v.linkAnchor(op); err != nil {
+		return nil, err
+	}
 	if ref.Prefix == "" && !program.IsBuiltin(ref.Name) && ref.Name != program.PVarName && ref.Name != program.TimeVarName && !isTopologyBuiltin(ref.Name) && ref.Name != "auto" && !isLexicalSymbol(v.currScope, ref.Name) {
 		fileScope := v.currScope.PkgFileScope()
 		if fileScope != nil && len(fileScope.DotImports) > 1 {
@@ -532,6 +544,9 @@ func (v *linkVisitor) VisitReference(op *program.Operand, ref *program.Reference
 }
 
 func (v *linkVisitor) VisitExpression(op *program.Operand, expr *program.Expression) (any, error) {
+	if err := v.linkAnchor(op); err != nil {
+		return nil, err
+	}
 	if expr.Operation == program.Operation_ACCESS {
 		return program.VisitOperand(expr.Operands[0], v)
 	}
@@ -546,6 +561,9 @@ func (v *linkVisitor) VisitExpression(op *program.Operand, expr *program.Express
 }
 
 func (v *linkVisitor) VisitFnCall(op *program.Operand, fc *program.FnCall) (any, error) {
+	if err := v.linkAnchor(op); err != nil {
+		return nil, err
+	}
 	if fc.Reference.Prefix == "" && !program.IsBuiltin(fc.Reference.Name) && !isTopologyBuiltin(fc.Reference.Name) && !isLexicalSymbol(v.currScope, fc.Reference.Name) {
 		fileScope := v.currScope.PkgFileScope()
 		if fileScope != nil && len(fileScope.DotImports) > 1 {
@@ -643,6 +661,9 @@ func (l *linker) warnDeprecatedCall(op *program.Operand, fc *program.FnCall, ele
 }
 
 func (v *linkVisitor) VisitPropRef(op *program.Operand, pr *program.PropertyRef) (any, error) {
+	if err := v.linkAnchor(op); err != nil {
+		return nil, err
+	}
 	if pr.Reference.Prefix == "" && !isLexicalSymbol(v.currScope, pr.Reference.Name) {
 		fileScope := v.currScope.PkgFileScope()
 		if fileScope != nil && len(fileScope.DotImports) > 1 {

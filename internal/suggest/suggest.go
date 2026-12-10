@@ -17,12 +17,6 @@ import (
 // maxSuggestions is how many names an error offers.
 const maxSuggestions = 3
 
-// annotationCalls are what @point, @transform, @color, @direction and @spline
-// compile to. A document writes the annotation, so they are never suggested.
-var annotationCalls = map[string]bool{
-	"uiPoint": true, "uiTransform": true, "uiColor": true, "uiDirection": true, "uiSpline": true,
-}
-
 // Undefined is the error for a name that resolves to nothing in s: "undefined
 // identifier: name", followed by up to three close names visible from s.
 func Undefined(s scope.Scope, name string) error {
@@ -125,9 +119,6 @@ func visible(s scope.Scope) map[string]entry {
 		}
 	}
 	for _, b := range program.Builtins() {
-		if annotationCalls[b] {
-			continue
-		}
 		addName(cands, b, entry{builtin: true})
 	}
 	for op, name := range program.Operation_name {

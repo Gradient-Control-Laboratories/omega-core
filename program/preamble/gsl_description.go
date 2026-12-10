@@ -151,10 +151,8 @@ point (a ` + "`@point`" + ` variable or a constant),
 4x4 matrices an editable curve: each matrix becomes a ` + "`@transform`" + ` handle,
 and the curve runs through their translations as quadratic Bezier sections,
 so an odd count of three or more chains sections that share endpoints. The
-annotation changes nothing about the value. Each compiles to a call,
-` + "`@point`" + ` to ` + "`uiPoint(...)`" + ` and likewise ` + "`uiDirection`" + `,
-` + "`uiColor`" + `, ` + "`uiTransform`" + ` and ` + "`uiSpline`" + `, which is what
-generated code shows; write the annotation. The same annotations on a
+annotation changes nothing about the value; it is stored as a ` + "`UIControl`" + `
+hint on the expression. The same annotations on a
 function's parameters declare what kind of argument each takes, so a tool
 writing a call to the function can give each argument its control:
   ` + "```gsl-fragment" + `

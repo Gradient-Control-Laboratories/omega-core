@@ -500,10 +500,12 @@ func TestAnalyze_CrossAndBuiltinVec3(t *testing.T) {
 	// Valid cases
 	validCross1 := fnCall("cross", v3, v3)
 	validCross2 := fnCall("cross", v3, s)
-	validUIPoint1 := fnCall("uiPoint", v3)
-	validUIPoint2 := fnCall("uiPoint", s)
+	validUIPoint1 := program.CloneOperand(v3)
+	validUIPoint1.UiControl = &program.UIControl{Kind: program.UIControlKind_UI_CONTROL_POINT}
+	validUIPoint2 := program.CloneOperand(s)
+	validUIPoint2.UiControl = &program.UIControl{Kind: program.UIControlKind_UI_CONTROL_POINT}
 	if err := runAnalyze(validCross1, validCross2, validUIPoint1, validUIPoint2); err != nil {
-		t.Fatalf("expected valid cross and uiPoint calls to pass, got: %v", err)
+		t.Fatalf("expected valid cross and @point operands to pass, got: %v", err)
 	}
 
 	// Invalid cross with 1-element list
@@ -521,14 +523,20 @@ func TestAnalyze_CrossAndBuiltinVec3(t *testing.T) {
 		t.Fatal("expected error for cross(mat3x3, mat3x3), got nil")
 	}
 
-	// Invalid uiPoint with 1-element list
-	if err := runAnalyze(fnCall("uiPoint", single)); err == nil {
-		t.Fatal("expected error for uiPoint([5.0]), got nil")
+	// Invalid @point with 1-element list
+	badSingle := program.CloneOperand(single)
+	badSingle.Type = nil
+	badSingle.UiControl = &program.UIControl{Kind: program.UIControlKind_UI_CONTROL_POINT}
+	if err := runAnalyze(badSingle); err == nil {
+		t.Fatal("expected error for @point [5.0], got nil")
 	}
 
-	// Invalid uiPoint with 3x3 matrix
-	if err := runAnalyze(mat3, fnCall("uiPoint", mat3)); err == nil {
-		t.Fatal("expected error for uiPoint(mat3x3), got nil")
+	// Invalid @point with 3x3 matrix
+	badMat := program.CloneOperand(mat3)
+	badMat.Type = nil
+	badMat.UiControl = &program.UIControl{Kind: program.UIControlKind_UI_CONTROL_POINT}
+	if err := runAnalyze(mat3, badMat); err == nil {
+		t.Fatal("expected error for @point mat3x3, got nil")
 	}
 }
 

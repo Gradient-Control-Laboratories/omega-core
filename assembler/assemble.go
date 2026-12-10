@@ -704,21 +704,16 @@ func newAssemblerParamChecker(primary *program.Package) *assemblerParamChecker {
 		if op == nil {
 			return
 		}
+		if op.UiControl != nil {
+			markLiterals(op)
+			return
+		}
 		switch t := op.T.(type) {
 		case *program.Operand_Expression:
 			for _, child := range t.Expression.GetOperands() {
 				findMarkers(child)
 			}
 		case *program.Operand_FnCall:
-			if ref := t.FnCall.GetReference(); ref != nil {
-				switch ref.Name {
-				case "uiPoint", "uiTransform", "uiSpline", "uiColor", "uiDirection":
-					for _, arg := range t.FnCall.GetArguments() {
-						markLiterals(arg)
-					}
-					return
-				}
-			}
 			for _, arg := range t.FnCall.GetArguments() {
 				findMarkers(arg)
 			}

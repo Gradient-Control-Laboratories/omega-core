@@ -210,15 +210,12 @@ func ControlRoots(pkg *program.Package) []*program.Operand {
 }
 
 func containsUIControlCall(op *program.Operand) bool {
+	if op.UiControl != nil {
+		return true
+	}
 	// Invariant: op and its oneof payload (FnCall, Expression) are guaranteed non-nil in valid ASTs.
 	switch v := op.T.(type) {
 	case *program.Operand_FnCall:
-		if ref := v.FnCall.Reference; ref != nil && ref.Prefix == "" {
-			switch ref.Name {
-			case "uiPoint", "uiTransform", "uiColor", "uiDirection", "uiSpline":
-				return true
-			}
-		}
 		for _, arg := range v.FnCall.Arguments {
 			if containsUIControlCall(arg) {
 				return true

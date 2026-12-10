@@ -253,27 +253,19 @@ func TestTopoFold_DepsColorMaterialNegUIAndPlacements(t *testing.T) {
 										Assignments: []*program.Assignment{
 											{
 												Variables: []*program.Variable{{Name: "pos"}},
-												Expression: &program.Operand{
-													T: &program.Operand_FnCall{
-														FnCall: &program.FnCall{
-															Reference: &program.Reference{Name: "uiPoint"},
-															Arguments: []*program.Operand{
-																collectOp(valOp(5), negOp(valOp(6)), valOp(7)),
-															},
-														},
-													},
-												},
+												Expression: func() *program.Operand {
+													p := collectOp(valOp(5), negOp(valOp(6)), valOp(7))
+													p.UiControl = &program.UIControl{Kind: program.UIControlKind_UI_CONTROL_POINT}
+													return p
+												}(),
 											},
 											{
 												Variables: []*program.Variable{{Name: "rot"}},
-												Expression: &program.Operand{
-													T: &program.Operand_FnCall{
-														FnCall: &program.FnCall{
-															Reference: &program.Reference{Name: "uiTransform"},
-															Arguments: []*program.Operand{identMat},
-														},
-													},
-												},
+												Expression: func() *program.Operand {
+													m := program.CloneOperand(identMat)
+													m.UiControl = &program.UIControl{Kind: program.UIControlKind_UI_CONTROL_TRANSFORM}
+													return m
+												}(),
 											},
 											{
 												Variables: []*program.Variable{{Name: "m"}},
