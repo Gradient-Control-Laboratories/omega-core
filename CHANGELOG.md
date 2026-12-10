@@ -26,6 +26,13 @@ from `1.0.0` onward).
   `omega_core.executable("fix")` is its path. `fix` takes `-version` / `--version`, printing `fix <version>`
   like the other programs.
 
+### Changed
+
+- **Stored `@deprecated` messages directly on `program.Function`**: replaced the `message` and
+  `paramCount` fields on `program.Annotation` with a dedicated `string deprecated = 5` field on
+  `program.Function` in `program/program.proto` and regenerated stdlib `.pb` packages. The linker
+  now checks for deprecated function calls in O(1) via the resolved function overload and skips
+  warning-only checks during internal re-links when no diagnostic sink is attached.
 ### Fixed
 
 - **Scalar calls to functions also called with vectors or matrices stay scalar (#246)**: added a

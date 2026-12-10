@@ -5,26 +5,23 @@ import (
 	"testing"
 )
 
-// @deprecated("use ...") is recorded on the file with its text and the arity
-// of the overload it marks, and the function is built as it would be without.
-func TestDeprecatedAnnotationRecordsMessageAndArity(t *testing.T) {
+// @deprecated("use ...") is stored directly on the Function overload it marks,
+// leaving PackageFile.Annotations empty, and the function is built as usual.
+func TestDeprecatedAnnotationRecordsMessageOnFunction(t *testing.T) {
 	file := parseFile(t, "@deprecated(\"use turn(shape, angle)\")\nspin(v, angle) { return v * angle; }\nreturn sphere(1);")
 
-	if len(file.Annotations) != 1 {
-		t.Fatalf("expected one annotation, got %d", len(file.Annotations))
-	}
-	ann := file.Annotations[0]
-	if ann.Kind != "deprecated" || ann.Symbol != "spin" {
-		t.Errorf("got kind=%q symbol=%q, want deprecated and spin", ann.Kind, ann.Symbol)
-	}
-	if ann.Message != "use turn(shape, angle)" {
-		t.Errorf("got message %q", ann.Message)
-	}
-	if ann.ParamCount != 2 {
-		t.Errorf("got paramCount %d, want 2", ann.ParamCount)
+	if len(file.Annotations) != 0 {
+		t.Fatalf("expected zero file annotations, got %d (%+v)", len(file.Annotations), file.Annotations)
 	}
 	if len(file.FnTypes) != 1 || file.FnTypes[0].Name != "spin" {
-		t.Errorf("the annotated function was not built: %+v", file.FnTypes)
+		t.Fatalf("the annotated function was not built: %+v", file.FnTypes)
+	}
+	groups := file.FnTypes[0].Groups
+	if len(groups) != 1 || groups[0].ParamCount != 2 || len(groups[0].Functions) != 1 {
+		t.Fatalf("unexpected function groups: %+v", groups)
+	}
+	if got := groups[0].Functions[0].Deprecated; got != "use turn(shape, angle)" {
+		t.Errorf("got Function.Deprecated=%q, want %q", got, "use turn(shape, angle)")
 	}
 }
 
@@ -40,12 +37,27 @@ func TestDeprecatedAnnotationMarksOneOverload(t *testing.T) {
 		"return sphere(1);",
 	}, "\n"))
 
-	if len(file.Annotations) != 2 {
-		t.Fatalf("expected two annotations, got %d", len(file.Annotations))
+	if len(file.Annotations) != 0 {
+		t.Fatalf("expected zero file annotations, got %d", len(file.Annotations))
 	}
-	if file.Annotations[0].ParamCount != 1 || file.Annotations[1].ParamCount != 3 {
-		t.Errorf("got arities %d and %d, want 1 and 3",
-			file.Annotations[0].ParamCount, file.Annotations[1].ParamCount)
+	if len(file.FnTypes) != 1 || file.FnTypes[0].Name != "spin" {
+		t.Fatalf("expected spin FnType, got %+v", file.FnTypes)
+	}
+	gotByArity := map[int32]string{}
+	for _, g := range file.FnTypes[0].Groups {
+		if len(g.Functions) != 1 {
+			t.Fatalf("arity %d: expected 1 function, got %d", g.ParamCount, len(g.Functions))
+		}
+		gotByArity[g.ParamCount] = g.Functions[0].Deprecated
+	}
+	if gotByArity[1] != "use spin(v, angle)" {
+		t.Errorf("arity 1 Deprecated=%q, want %q", gotByArity[1], "use spin(v, angle)")
+	}
+	if gotByArity[2] != "" {
+		t.Errorf("arity 2 Deprecated=%q, want empty", gotByArity[2])
+	}
+	if gotByArity[3] != "use spin(v, angle) about an axis" {
+		t.Errorf("arity 3 Deprecated=%q, want %q", gotByArity[3], "use spin(v, angle) about an axis")
 	}
 }
 
@@ -77,6 +89,11 @@ func TestDeprecatedAnnotationRejections(t *testing.T) {
 			name: "on a constant",
 			src:  "@deprecated(\"use tau\")\ntwoPi = 6.28;\nreturn sphere(1);",
 			want: "@deprecated annotation can only be applied to function declarations",
+		},
+		{
+			name: "inside a function",
+			src:  "outer(x) {\n  @deprecated(\"nope\")\n  inner(y) { return y; }\n  return inner(x);\n}\nreturn sphere(outer(1));",
+			want: "@deprecated can only annotate a top-level declaration",
 		},
 		{
 			name: "same overload twice",

@@ -7,6 +7,8 @@ import (
 )
 
 // FnScope represents the scope inside a GSL function body.
+// Invariant: Function is always non-nil; every FnScope constructor binds it to
+// a *program.Function.
 type FnScope struct {
 	parent     *FnGroupScope
 	Function   *program.Function
@@ -188,6 +190,11 @@ func (f *FnScope) SetParamKind(index int, kind, anchor string) {
 		p.Kind = kind
 		p.Anchor = anchor
 	}
+}
+
+// SetDeprecated records the @deprecated("use ...") guidance on this function overload.
+func (f *FnScope) SetDeprecated(message string) {
+	f.Function.Deprecated = message
 }
 
 func (f *FnScope) AddPropertyAssignment(varName, propName string, expr *program.Operand, start, end *program.Location) error {

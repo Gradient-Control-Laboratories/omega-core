@@ -15,15 +15,19 @@ import (
 
 var errIsPropRef = errors.New("is property reference")
 
-// References resolves all symbol references in-place, discarding diagnostics.
+// References resolves all symbol references in-place, skipping diagnostic collection.
 // Used for internal re-linking throughout the assembler pipeline.
 func References(
 	origProg *program.Program,
 	srcMgr source.Manager,
 	parsePkg func(sources []string) (*parser.Result, error),
 ) error {
-	_, err := ReferencesAndDiagnostics(origProg, srcMgr, parsePkg)
-	return err
+	progScope, err := scope.Init(origProg)
+	if err != nil {
+		return err
+	}
+	l := newLinker(origProg, progScope, srcMgr, parsePkg, nil)
+	return l.link()
 }
 
 // ReferencesAndDiagnostics resolves references and returns compiler diagnostics.
@@ -292,11 +296,15 @@ func (l *linker) linkFile(fileScope *scope.PkgFileScope) error {
 	origCount := len(fileScope.File.Imports)
 
 	// Check dot-import collisions, local declaration collisions, and builtin shadowing
-	l.checkDotImportCollisions(fileScope)
+	if l.sink != nil {
+		l.checkDotImportCollisions(fileScope)
+	}
 	if err := l.checkLocalDeclarationCollisions(fileScope); err != nil {
 		return err
 	}
-	l.checkBuiltinShadowing(fileScope)
+	if l.sink != nil {
+		l.checkBuiltinShadowing(fileScope)
+	}
 
 	visitor := &linkVisitor{
 		l:         l,
@@ -583,7 +591,9 @@ func (v *linkVisitor) VisitFnCall(op *program.Operand, fc *program.FnCall) (any,
 		return nil, nil
 	}
 
-	v.l.warnDeprecatedCall(op, fc, elem, v.currScope)
+	if v.l.sink != nil {
+		v.l.warnDeprecatedCall(op, fc, elem, v.currScope)
+	}
 
 	pkgPath, refPath := scope.ResolvePaths(v.currScope, elem)
 	fc.Reference.PkgPath = pkgPath
@@ -591,13 +601,9 @@ func (v *linkVisitor) VisitFnCall(op *program.Operand, fc *program.FnCall) (any,
 	return nil, nil
 }
 
-// deprecatedKind is the annotation the parser records for
-// @deprecated("use ...") on a function overload.
-const deprecatedKind = "deprecated"
-
 // warnDeprecatedCall reports a call from the document to a function overload
-// its package has marked @deprecated, with the annotation's own text, which
-// says what to use instead.
+// marked @deprecated("use ..."), with the deprecation message stored on
+// Function.Deprecated.
 //
 // Only the document's calls into another package are reported. A library that
 // still calls its own retired function, or another library's, is the
@@ -614,24 +620,25 @@ func (l *linker) warnDeprecatedCall(op *program.Operand, fc *program.FnCall, ele
 	if callerPkg != l.progScope.Primary || calleePkg == nil || calleePkg == callerPkg {
 		return
 	}
-	paramCount := int32(len(fc.Arguments))
-	for _, file := range calleePkg.Files {
-		for _, ann := range file.File.Annotations {
-			if ann == nil || ann.Kind != deprecatedKind || ann.Symbol != fc.Reference.Name || ann.ParamCount != paramCount {
-				continue
-			}
-			name := fc.Reference.Name
-			if fc.Reference.Prefix != "" {
-				name = fc.Reference.Prefix + "." + name
-			}
-			filePath := ""
-			if fileScope := currScope.PkgFileScope(); fileScope != nil {
-				filePath = fileScope.File.Path
-			}
-			l.sink.addWarning(op.Start, l.prog.Primary.Path, filePath,
-				fmt.Sprintf("%s is deprecated: %s", name, ann.Message))
-			return
+	group := fnType.Groups[int32(len(fc.Arguments))]
+	if group == nil {
+		return
+	}
+	for _, fnScope := range group.Functions {
+		if fnScope.Function.Deprecated == "" {
+			continue
 		}
+		name := fc.Reference.Name
+		if fc.Reference.Prefix != "" {
+			name = fc.Reference.Prefix + "." + name
+		}
+		filePath := ""
+		if fileScope := currScope.PkgFileScope(); fileScope != nil {
+			filePath = fileScope.File.Path
+		}
+		l.sink.addWarning(op.Start, l.prog.Primary.Path, filePath,
+			fmt.Sprintf("%s is deprecated: %s", name, fnScope.Function.Deprecated))
+		return
 	}
 }
 

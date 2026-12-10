@@ -247,6 +247,7 @@ func CloneFunction(fn *Function) *Function {
 		Assignments: assigns,
 		FnTypes:     fnTypes,
 		Returns:     returns,
+		Deprecated:  fn.Deprecated,
 	}
 }
 
