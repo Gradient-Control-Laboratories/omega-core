@@ -643,7 +643,25 @@ func (in *inliner) substitute(op *program.Operand, env map[string]*program.Opera
 	if op == nil {
 		return nil
 	}
+	out := in.substituteCore(op, env, calleePrefix, anonRenames, prefixMap)
+	if out != nil && op.UiControl != nil {
+		// UI markers edit the file that declared them. Across an import they
+		// are stripped so caller offsets are never confused; substituted
+		// caller arguments keep their own UiControl (since op.UiControl is nil).
+		if calleePrefix != "" {
+			out.UiControl = nil
+		} else {
+			ctrl := program.CloneUIControl(op.UiControl)
+			if ctrl.Anchor != nil {
+				ctrl.Anchor = in.substitute(ctrl.Anchor, env, calleePrefix, anonRenames, prefixMap)
+			}
+			out.UiControl = ctrl
+		}
+	}
+	return out
+}
 
+func (in *inliner) substituteCore(op *program.Operand, env map[string]*program.Operand, calleePrefix string, anonRenames map[string]string, prefixMap map[string]string) *program.Operand {
 	switch t := op.T.(type) {
 	case *program.Operand_Reference:
 		if t.Reference.Prefix == "" {
@@ -764,15 +782,6 @@ func (in *inliner) substitute(op *program.Operand, env map[string]*program.Opera
 			newArgs[i] = in.substitute(arg, env, calleePrefix, anonRenames, prefixMap)
 		}
 		ref := program.CloneReference(t.FnCall.Reference)
-		// UI markers edit the file that declared them. Across an import they
-		// are identities, not controls at coincident offsets in the caller.
-		// Substituted caller arguments keep their own markers and locations.
-		if calleePrefix != "" && ref != nil && ref.Prefix == "" && len(newArgs) >= 1 {
-			switch ref.Name {
-			case "uiPoint", "uiTransform", "uiSpline", "uiColor", "uiDirection":
-				return newArgs[0]
-			}
-		}
 		if ref != nil && ref.Prefix == "" {
 			if env != nil {
 				if _, ok := env[ref.Name]; ok {

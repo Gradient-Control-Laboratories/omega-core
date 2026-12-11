@@ -76,42 +76,6 @@ func (pa *PackageAnalyzer) inferBuiltinCall(name string, args []*program.Operand
 		}
 		return []*program.Type{program.NewScalarType()}, nil
 
-	case "uiPoint":
-		if !isVec3OrScalar(argTypes[0]) {
-			return nil, fmt.Errorf("uiPoint expects a 3-component vector, got %s", argTypes[0].TypeString())
-		}
-		return []*program.Type{program.NewListType(3, program.NewScalarType())}, nil
-
-	case "uiColor":
-		if !isVec3OrScalar(argTypes[0]) {
-			return nil, fmt.Errorf("uiColor expects a 3-component vector, got %s", argTypes[0].TypeString())
-		}
-		return []*program.Type{program.NewListType(3, program.NewScalarType())}, nil
-
-	case "uiDirection":
-		if !isVec3OrScalar(argTypes[0]) {
-			return nil, fmt.Errorf("uiDirection expects a 3-component vector, got %s", argTypes[0].TypeString())
-		}
-		if len(argTypes) == 2 && !isVec3OrScalar(argTypes[1]) {
-			return nil, fmt.Errorf("uiDirection's anchor is a 3-component point, got %s", argTypes[1].TypeString())
-		}
-		return []*program.Type{program.NewListType(3, program.NewScalarType())}, nil
-
-	case "uiTransform":
-		m := argTypes[0]
-		if m.Size != 4 || m.ElemType == nil || m.ElemType.Size != 4 {
-			return nil, fmt.Errorf("uiTransform expects a 4x4 matrix, got %s", m.TypeString())
-		}
-		return []*program.Type{m}, nil
-
-	case "uiSpline":
-		list := argTypes[0]
-		m := list.ElemType
-		if list.Size < 3 || list.Size%2 != 1 || m == nil || m.Size != 4 || m.ElemType == nil || m.ElemType.Size != 4 || m.ElemType.ElemType == nil || m.ElemType.ElemType.Size != 1 {
-			return nil, fmt.Errorf("uiSpline expects an odd list of at least three 4x4 matrices, got %s", list.TypeString())
-		}
-		return []*program.Type{list}, nil
-
 	case "facePoint", "edgePoint", "vertexPoint", "circleCenter", "warpField":
 		return []*program.Type{program.NewListType(3, program.NewScalarType())}, nil
 

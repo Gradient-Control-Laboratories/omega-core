@@ -88,28 +88,28 @@ String             = StringLiteral
 
 ## Annotations
 
-The parser handles an annotation in one of three ways. It attaches slider metadata (`@range`). It lowers
-the annotated expression into a `ui*` built-in (`@point`, `@direction`, `@color`, `@transform`, `@spline`).
-Or it records declaration or parameter metadata on the AST (`@material`, `@finish`, `@surface`,
-`@deprecated`, `@frame`,
-and control annotations on function parameters, which are recorded and never lowered). No annotation
-changes what a program computes.
+The parser handles an annotation in one of four ways: it attaches slider metadata (`@range`), it
+attaches a `UIControl` hint directly to an `Operand` or `Parameter` (`@point`, `@direction`,
+`@color`, `@transform`, `@spline`, `@frame`), it stores deprecation guidance directly on
+`Function.deprecated` (`@deprecated`), or it records a declaration-level `PackageFile.Annotation`
+(`@material`, `@finish`, `@surface`). No annotation changes what a program computes.
 
-- `@point e` becomes `uiPoint(e)`, `@direction e` becomes `uiDirection(e)`, `@direction(anchor) e` becomes
-  `uiDirection(e, anchor)`, `@color e` becomes `uiColor(e)` and `@transform e` becomes `uiTransform(e)`.
-- `@spline path = e;` becomes `path = uiSpline(e);`. On a list literal, the elements that are raw
-  matrices are wrapped in `uiTransform`. This is idempotent: elements that are already `uiTransform`
-  calls, or references, are left alone.
-- The `ui*` calls are identities. UI extraction (`assembler.WithExtractUI`) registers their controls,
-  and shader generation strips them to their arguments.
+- `@point e`, `@direction e`, `@direction(anchor) e`, `@color e`, and `@transform e` attach a
+  `UIControl` (`kind`, `start`/`end`, and optional `anchor` operand) directly to the annotated
+  `Operand`. Legacy `uiPoint(...)`, `uiDirection(...)`, `uiColor(...)`, `uiTransform(...)`, and
+  `uiSpline(...)` function calls are removed (parse error advising `@...` and `gsl fix`).
+- `@spline path = e;` attaches `UI_CONTROL_SPLINE` to `e`. On a list literal, elements that are
+  not plain references and do not already carry a `UIControl` are promoted to `UI_CONTROL_TRANSFORM`.
+- UI extraction (`assembler.WithExtractUI`) inspects `Operand.uiControl` directly; `op.Start`..`op.End`
+  is the editable value span while `op.UiControl.Start`..`op.UiControl.End` is the directive span.
+  Backends evaluate the `Operand` directly without unwrapping any synthetic calls.
 - `@material`, `@finish` and `@surface` go into `PackageFile.Annotations`. They mark a name, covering every
   overload of an annotated function, and never change what the declaration compiles to.
-- `@deprecated("use ...")` on a function declaration goes into `PackageFile.Annotations` too, with its
-  text as the annotation's `message`. Unlike the others it marks one overload, recorded as the
-  annotation's `paramCount`, so an overload can be retired while the rest of the name stays. The text is
-  required and must be a string literal. The linker reports a warning at each call of the marked
-  overload that a document makes into another package: `domain.rotateXY is deprecated: use ...`.
-  Calls inside libraries are not reported, and the function compiles as it would unannotated.
+- `@deprecated("use ...")` on a function declaration stores its string-literal message directly in
+  `Function.deprecated` on that specific overload, so an overload can be retired while the rest of
+  the name stays. The linker reports a warning at each call of the marked overload that a document
+  makes into another package: `domain.rotateXY is deprecated: use ...`. Calls inside libraries are
+  not reported, and the function compiles as it would unannotated.
 
 ## Types
 

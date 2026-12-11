@@ -171,11 +171,37 @@ func anonToNamedFunction(buildScope scope.BuilderScope, anonFn *AnonFunction) *N
 	}
 }
 
+func legacyUIControlAnnotation(fnName string) (string, bool) {
+	switch fnName {
+	case "uiPoint":
+		return annotation.Point, true
+	case "uiTransform":
+		return annotation.Transform, true
+	case "uiDirection":
+		return annotation.Direction, true
+	case "uiSpline":
+		return annotation.Spline, true
+	case "uiColor":
+		return annotation.Color, true
+	default:
+		return "", false
+	}
+}
+
 func buildFunctionCall(buildScope scope.BuilderScope, fnCall *FunctionCall) (*program.Operand, error) {
 	pkgName := fnCall.PkgName
 	fnName := fnCall.Name
 	pos := fnCall.Pos
 	endPos := fnCall.EndPos
+
+	if pkgName == "" {
+		if ann, ok := legacyUIControlAnnotation(fnName); ok {
+			return nil, &participle.ParseError{
+				Pos: pos,
+				Msg: fmt.Sprintf("%s(...) has been removed; use @%s instead (run `gsl fix` to update)", fnName, ann),
+			}
+		}
+	}
 
 	// mesh(), bvhSdf(), and vdbSdf() require special handling: their first argument is
 	// a non-negative integer literal selecting an imported mesh by session

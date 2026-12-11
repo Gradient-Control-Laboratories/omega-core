@@ -87,7 +87,7 @@ func TestCompile_ImportedMeshFailures(t *testing.T) {
 // declaration the viewer draws itself, and the shader draws only the SDF parts.
 func TestCompile_PlacedMeshIsADeclaration(t *testing.T) {
 	resp := compile.Process(compile.Request{
-		Source: "importMesh 0 \"box.stl\";\nxf = uiTransform([[1, 0, 0, 0], [0, 1, 0, 0], [0, 0, 1, 0], [0, 0, 0, 1]]);\n" +
+		Source: "importMesh 0 \"box.stl\";\n@transform xf = [[1, 0, 0, 0], [0, 1, 0, 0], [0, 0, 1, 0], [0, 0, 0, 1]];\n" +
 			"return bvhSdf(0) - 1, mesh(0, xf);\n",
 		Meshes: boxFolder(t),
 	}, nil, nil)

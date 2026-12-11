@@ -80,7 +80,7 @@ function addAssetPlacement(source, index) {
     const base = `part${index}Xf`;
     let name = base, suffix = 2;
     while (new RegExp(`\\b${name}\\b`).test(source)) name = `${base}${suffix++}`;
-    const decl = `${name} = uiTransform(${identityTransform});\n\n`;
+    const decl = `@transform ${name} = ${identityTransform};\n\n`;
     const span = topLevelReturnSpan(source);
     if (!span) return `${source.trimEnd()}\n\n${decl}return mesh(${index}, ${name});\n`;
     return `${source.slice(0, span.start)}${decl}${source.slice(span.start, span.end)}, mesh(${index}, ${name})${source.slice(span.end)}`;

@@ -393,7 +393,7 @@ func TestPostfixModifierFieldPropertiesAndAnnotationGuards(t *testing.T) {
 		`su = shapes[0].u;`,
 		`sv = shapes[1].v;`,
 		`@spline sp1 = [[[0, 0, 0], [1, 1, 1]]][0];`,
-		`@spline sp2 = [uiTransform(shapes)[0]];`,
+		`@spline sp2 = [(@transform shapes)[0]];`,
 		`return sec + secu.x + bx + su + sv;`,
 	}, "\n") + "\n"
 
@@ -415,23 +415,20 @@ func TestPostfixModifierFieldPropertiesAndAnnotationGuards(t *testing.T) {
 	svOps := exprOp(t, byName["sv"], program.Operation_SURFACEV)
 	exprOp(t, svOps[0], program.Operation_INDEX)
 
-	// sp1 has an outer `[0]` modifier, so its inner collection elements are not promoted to uiTransform.
-	sp1Call, ok := byName["sp1"].T.(*program.Operand_FnCall)
-	if !ok || sp1Call.FnCall.Reference.Name != "uiSpline" {
-		t.Fatalf("sp1 = %s, want uiSpline call", byName["sp1"].PrettyPrint(0))
+	// sp1 has an outer `[0]` modifier, so its inner collection elements are not promoted to UI_CONTROL_TRANSFORM.
+	if got := byName["sp1"].GetUiControl().GetKind(); got != program.UIControlKind_UI_CONTROL_SPLINE {
+		t.Fatalf("sp1 UiControl.Kind = %v, want UI_CONTROL_SPLINE", got)
 	}
-	sp1Idx := exprOp(t, sp1Call.FnCall.Arguments[0], program.Operation_INDEX)
+	sp1Idx := exprOp(t, byName["sp1"], program.Operation_INDEX)
 	sp1OuterCol := exprOp(t, sp1Idx[0], program.Operation_COLLECT)
 	exprOp(t, sp1OuterCol[0], program.Operation_COLLECT)
 
-	// sp2's element is `uiTransform(shapes)[0]`, which has a modifier so it gets wrapped in uiTransform.
-	sp2Call, ok := byName["sp2"].T.(*program.Operand_FnCall)
-	if !ok || sp2Call.FnCall.Reference.Name != "uiSpline" {
-		t.Fatalf("sp2 = %s, want uiSpline call", byName["sp2"].PrettyPrint(0))
+	// sp2's element is `(@transform shapes)[0]`, which has an outer INDEX modifier so the element gets UI_CONTROL_TRANSFORM.
+	if got := byName["sp2"].GetUiControl().GetKind(); got != program.UIControlKind_UI_CONTROL_SPLINE {
+		t.Fatalf("sp2 UiControl.Kind = %v, want UI_CONTROL_SPLINE", got)
 	}
-	sp2Col := exprOp(t, sp2Call.FnCall.Arguments[0], program.Operation_COLLECT)
-	elemCall, ok := sp2Col[0].T.(*program.Operand_FnCall)
-	if !ok || elemCall.FnCall.Reference.Name != "uiTransform" {
-		t.Fatalf("sp2[0] = %s, want wrapped uiTransform call", sp2Col[0].PrettyPrint(0))
+	sp2Col := exprOp(t, byName["sp2"], program.Operation_COLLECT)
+	if got := sp2Col[0].GetUiControl().GetKind(); got != program.UIControlKind_UI_CONTROL_TRANSFORM {
+		t.Fatalf("sp2[0] UiControl.Kind = %v, want UI_CONTROL_TRANSFORM", got)
 	}
 }

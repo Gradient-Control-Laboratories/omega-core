@@ -129,7 +129,7 @@ return usedSdf, unusedSdf;
 func TestVariationProgramEmptyReturnsRetainsUIControls(t *testing.T) {
 	res, err := parser.ParsePackage([]string{`
 @range(1, 20) r = 10;
-pt = uiPoint([1, 2, 3]);
+@point pt = [1, 2, 3];
 unused = 42;
 m = mesh(0);
 return m;

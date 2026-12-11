@@ -11,10 +11,10 @@ import (
 
 func TestImportedUIIdentityKeepsCallerControl(t *testing.T) {
 	src := `import "dep";
-frame = uiTransform([[1,0,0,0],[0,1,0,0],[0,0,1,0],[7,8,9,1]]);
+@transform frame = [[1,0,0,0],[0,1,0,0],[0,0,1,0],[7,8,9,1]];
 return dep.identity(frame);`
 	dep := `identity(frame) {
-  return uiTransform(frame);
+  return @transform frame;
 }`
 	prog, err := runPipelineWithManager(src, &source.MockManager{PkgSources: map[string][]string{"dep": {dep}}})
 	if err != nil {

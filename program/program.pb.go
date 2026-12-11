@@ -440,7 +440,10 @@ type Operand struct {
 	//	*Operand_Expression
 	//	*Operand_FnCall
 	//	*Operand_PropRef
-	T             isOperand_T `protobuf_oneof:"t"`
+	T isOperand_T `protobuf_oneof:"t"`
+	// Optional UI control annotation (@point, @transform, @direction, @spline,
+	// or @color) attached directly to this value operand.
+	UiControl     *UIControl `protobuf:"bytes,10,opt,name=uiControl,proto3" json:"uiControl,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -551,6 +554,13 @@ func (x *Operand) GetPropRef() *PropertyRef {
 		if x, ok := x.T.(*Operand_PropRef); ok {
 			return x.PropRef
 		}
+	}
+	return nil
+}
+
+func (x *Operand) GetUiControl() *UIControl {
+	if x != nil {
+		return x.UiControl
 	}
 	return nil
 }
@@ -2768,7 +2778,7 @@ var File_program_proto protoreflect.FileDescriptor
 
 const file_program_proto_rawDesc = "" +
 	"\n" +
-	"\rprogram.proto\x12\aprogram\"\x81\x03\n" +
+	"\rprogram.proto\x12\aprogram\"\xb3\x03\n" +
 	"\aOperand\x12'\n" +
 	"\x05start\x18\x01 \x01(\v2\x11.program.LocationR\x05start\x12#\n" +
 	"\x03end\x18\x02 \x01(\v2\x11.program.LocationR\x03end\x12!\n" +
@@ -2780,7 +2790,9 @@ const file_program_proto_rawDesc = "" +
 	"expression\x18\a \x01(\v2\x13.program.ExpressionH\x00R\n" +
 	"expression\x12)\n" +
 	"\x06fnCall\x18\b \x01(\v2\x0f.program.FnCallH\x00R\x06fnCall\x120\n" +
-	"\apropRef\x18\t \x01(\v2\x14.program.PropertyRefH\x00R\apropRefB\x03\n" +
+	"\apropRef\x18\t \x01(\v2\x14.program.PropertyRefH\x00R\apropRef\x120\n" +
+	"\tuiControl\x18\n" +
+	" \x01(\v2\x12.program.UIControlR\tuiControlB\x03\n" +
 	"\x01t\"N\n" +
 	"\bLocation\x12\x12\n" +
 	"\x04line\x18\x01 \x01(\x05R\x04line\x12\x16\n" +
@@ -3090,86 +3102,87 @@ var file_program_proto_depIdxs = []int32{
 	9,  // 4: program.Operand.expression:type_name -> program.Expression
 	8,  // 5: program.Operand.fnCall:type_name -> program.FnCall
 	7,  // 6: program.Operand.propRef:type_name -> program.PropertyRef
-	6,  // 7: program.PropertyRef.reference:type_name -> program.Reference
-	6,  // 8: program.FnCall.reference:type_name -> program.Reference
-	4,  // 9: program.FnCall.arguments:type_name -> program.Operand
-	0,  // 10: program.Expression.operation:type_name -> program.Operation
-	4,  // 11: program.Expression.operands:type_name -> program.Operand
-	5,  // 12: program.Range.start:type_name -> program.Location
-	5,  // 13: program.Range.end:type_name -> program.Location
-	4,  // 14: program.Range.min:type_name -> program.Operand
-	4,  // 15: program.Range.max:type_name -> program.Operand
-	4,  // 16: program.Range.period:type_name -> program.Operand
-	5,  // 17: program.Assignment.start:type_name -> program.Location
-	5,  // 18: program.Assignment.end:type_name -> program.Location
-	12, // 19: program.Assignment.variables:type_name -> program.Variable
-	4,  // 20: program.Assignment.expression:type_name -> program.Operand
-	10, // 21: program.Assignment.range:type_name -> program.Range
-	13, // 22: program.Variable.properties:type_name -> program.Property
-	32, // 23: program.Variable.type:type_name -> program.Type
-	5,  // 24: program.Property.start:type_name -> program.Location
-	5,  // 25: program.Property.end:type_name -> program.Location
-	4,  // 26: program.Property.expression:type_name -> program.Operand
-	5,  // 27: program.Annotation.start:type_name -> program.Location
-	5,  // 28: program.Annotation.end:type_name -> program.Location
-	16, // 29: program.FnType.groups:type_name -> program.FnGroup
-	17, // 30: program.FnGroup.functions:type_name -> program.Function
-	19, // 31: program.Function.parameters:type_name -> program.Parameter
-	11, // 32: program.Function.assignments:type_name -> program.Assignment
-	15, // 33: program.Function.fnTypes:type_name -> program.FnType
-	4,  // 34: program.Function.returns:type_name -> program.Operand
-	5,  // 35: program.UIControl.start:type_name -> program.Location
-	5,  // 36: program.UIControl.end:type_name -> program.Location
-	1,  // 37: program.UIControl.kind:type_name -> program.UIControlKind
-	4,  // 38: program.UIControl.anchor:type_name -> program.Operand
-	5,  // 39: program.Parameter.start:type_name -> program.Location
-	32, // 40: program.Parameter.type:type_name -> program.Type
-	10, // 41: program.Parameter.range:type_name -> program.Range
-	18, // 42: program.Parameter.uiControl:type_name -> program.UIControl
-	5,  // 43: program.Import.start:type_name -> program.Location
-	5,  // 44: program.Import.end:type_name -> program.Location
-	5,  // 45: program.MeshImport.start:type_name -> program.Location
-	5,  // 46: program.MeshImport.end:type_name -> program.Location
-	5,  // 47: program.StepImport.start:type_name -> program.Location
-	5,  // 48: program.StepImport.end:type_name -> program.Location
-	5,  // 49: program.WarpImport.start:type_name -> program.Location
-	5,  // 50: program.WarpImport.end:type_name -> program.Location
-	5,  // 51: program.Scene.start:type_name -> program.Location
-	5,  // 52: program.Scene.end:type_name -> program.Location
-	5,  // 53: program.Duration.start:type_name -> program.Location
-	5,  // 54: program.Duration.end:type_name -> program.Location
-	5,  // 55: program.Caption.start:type_name -> program.Location
-	5,  // 56: program.Caption.end:type_name -> program.Location
-	28, // 57: program.Package.files:type_name -> program.PackageFile
-	24, // 58: program.Package.scene:type_name -> program.Scene
-	26, // 59: program.Package.captions:type_name -> program.Caption
-	25, // 60: program.Package.duration:type_name -> program.Duration
-	20, // 61: program.PackageFile.imports:type_name -> program.Import
-	11, // 62: program.PackageFile.assignments:type_name -> program.Assignment
-	15, // 63: program.PackageFile.fnTypes:type_name -> program.FnType
-	4,  // 64: program.PackageFile.returns:type_name -> program.Operand
-	21, // 65: program.PackageFile.meshImports:type_name -> program.MeshImport
-	22, // 66: program.PackageFile.stepImports:type_name -> program.StepImport
-	23, // 67: program.PackageFile.warpImports:type_name -> program.WarpImport
-	4,  // 68: program.PackageFile.colorReturns:type_name -> program.Operand
-	4,  // 69: program.PackageFile.materialReturns:type_name -> program.Operand
-	14, // 70: program.PackageFile.annotations:type_name -> program.Annotation
-	4,  // 71: program.PackageFile.gradientReturns:type_name -> program.Operand
-	4,  // 72: program.PackageFile.displacedReturns:type_name -> program.Operand
-	4,  // 73: program.PackageFile.toleranceReturns:type_name -> program.Operand
-	2,  // 74: program.MeshSdfSlot.kind:type_name -> program.MeshSdfKind
-	27, // 75: program.Program.primary:type_name -> program.Package
-	27, // 76: program.Program.dependencies:type_name -> program.Package
-	29, // 77: program.Program.meshSdfSlots:type_name -> program.MeshSdfSlot
-	30, // 78: program.Program.globalTextures:type_name -> program.GlobalTextures
-	3,  // 79: program.Type.kind:type_name -> program.TypeKind
-	32, // 80: program.Type.elemType:type_name -> program.Type
-	4,  // 81: program.Type.constValue:type_name -> program.Operand
-	82, // [82:82] is the sub-list for method output_type
-	82, // [82:82] is the sub-list for method input_type
-	82, // [82:82] is the sub-list for extension type_name
-	82, // [82:82] is the sub-list for extension extendee
-	0,  // [0:82] is the sub-list for field type_name
+	18, // 7: program.Operand.uiControl:type_name -> program.UIControl
+	6,  // 8: program.PropertyRef.reference:type_name -> program.Reference
+	6,  // 9: program.FnCall.reference:type_name -> program.Reference
+	4,  // 10: program.FnCall.arguments:type_name -> program.Operand
+	0,  // 11: program.Expression.operation:type_name -> program.Operation
+	4,  // 12: program.Expression.operands:type_name -> program.Operand
+	5,  // 13: program.Range.start:type_name -> program.Location
+	5,  // 14: program.Range.end:type_name -> program.Location
+	4,  // 15: program.Range.min:type_name -> program.Operand
+	4,  // 16: program.Range.max:type_name -> program.Operand
+	4,  // 17: program.Range.period:type_name -> program.Operand
+	5,  // 18: program.Assignment.start:type_name -> program.Location
+	5,  // 19: program.Assignment.end:type_name -> program.Location
+	12, // 20: program.Assignment.variables:type_name -> program.Variable
+	4,  // 21: program.Assignment.expression:type_name -> program.Operand
+	10, // 22: program.Assignment.range:type_name -> program.Range
+	13, // 23: program.Variable.properties:type_name -> program.Property
+	32, // 24: program.Variable.type:type_name -> program.Type
+	5,  // 25: program.Property.start:type_name -> program.Location
+	5,  // 26: program.Property.end:type_name -> program.Location
+	4,  // 27: program.Property.expression:type_name -> program.Operand
+	5,  // 28: program.Annotation.start:type_name -> program.Location
+	5,  // 29: program.Annotation.end:type_name -> program.Location
+	16, // 30: program.FnType.groups:type_name -> program.FnGroup
+	17, // 31: program.FnGroup.functions:type_name -> program.Function
+	19, // 32: program.Function.parameters:type_name -> program.Parameter
+	11, // 33: program.Function.assignments:type_name -> program.Assignment
+	15, // 34: program.Function.fnTypes:type_name -> program.FnType
+	4,  // 35: program.Function.returns:type_name -> program.Operand
+	5,  // 36: program.UIControl.start:type_name -> program.Location
+	5,  // 37: program.UIControl.end:type_name -> program.Location
+	1,  // 38: program.UIControl.kind:type_name -> program.UIControlKind
+	4,  // 39: program.UIControl.anchor:type_name -> program.Operand
+	5,  // 40: program.Parameter.start:type_name -> program.Location
+	32, // 41: program.Parameter.type:type_name -> program.Type
+	10, // 42: program.Parameter.range:type_name -> program.Range
+	18, // 43: program.Parameter.uiControl:type_name -> program.UIControl
+	5,  // 44: program.Import.start:type_name -> program.Location
+	5,  // 45: program.Import.end:type_name -> program.Location
+	5,  // 46: program.MeshImport.start:type_name -> program.Location
+	5,  // 47: program.MeshImport.end:type_name -> program.Location
+	5,  // 48: program.StepImport.start:type_name -> program.Location
+	5,  // 49: program.StepImport.end:type_name -> program.Location
+	5,  // 50: program.WarpImport.start:type_name -> program.Location
+	5,  // 51: program.WarpImport.end:type_name -> program.Location
+	5,  // 52: program.Scene.start:type_name -> program.Location
+	5,  // 53: program.Scene.end:type_name -> program.Location
+	5,  // 54: program.Duration.start:type_name -> program.Location
+	5,  // 55: program.Duration.end:type_name -> program.Location
+	5,  // 56: program.Caption.start:type_name -> program.Location
+	5,  // 57: program.Caption.end:type_name -> program.Location
+	28, // 58: program.Package.files:type_name -> program.PackageFile
+	24, // 59: program.Package.scene:type_name -> program.Scene
+	26, // 60: program.Package.captions:type_name -> program.Caption
+	25, // 61: program.Package.duration:type_name -> program.Duration
+	20, // 62: program.PackageFile.imports:type_name -> program.Import
+	11, // 63: program.PackageFile.assignments:type_name -> program.Assignment
+	15, // 64: program.PackageFile.fnTypes:type_name -> program.FnType
+	4,  // 65: program.PackageFile.returns:type_name -> program.Operand
+	21, // 66: program.PackageFile.meshImports:type_name -> program.MeshImport
+	22, // 67: program.PackageFile.stepImports:type_name -> program.StepImport
+	23, // 68: program.PackageFile.warpImports:type_name -> program.WarpImport
+	4,  // 69: program.PackageFile.colorReturns:type_name -> program.Operand
+	4,  // 70: program.PackageFile.materialReturns:type_name -> program.Operand
+	14, // 71: program.PackageFile.annotations:type_name -> program.Annotation
+	4,  // 72: program.PackageFile.gradientReturns:type_name -> program.Operand
+	4,  // 73: program.PackageFile.displacedReturns:type_name -> program.Operand
+	4,  // 74: program.PackageFile.toleranceReturns:type_name -> program.Operand
+	2,  // 75: program.MeshSdfSlot.kind:type_name -> program.MeshSdfKind
+	27, // 76: program.Program.primary:type_name -> program.Package
+	27, // 77: program.Program.dependencies:type_name -> program.Package
+	29, // 78: program.Program.meshSdfSlots:type_name -> program.MeshSdfSlot
+	30, // 79: program.Program.globalTextures:type_name -> program.GlobalTextures
+	3,  // 80: program.Type.kind:type_name -> program.TypeKind
+	32, // 81: program.Type.elemType:type_name -> program.Type
+	4,  // 82: program.Type.constValue:type_name -> program.Operand
+	83, // [83:83] is the sub-list for method output_type
+	83, // [83:83] is the sub-list for method input_type
+	83, // [83:83] is the sub-list for extension type_name
+	83, // [83:83] is the sub-list for extension extendee
+	0,  // [0:83] is the sub-list for field type_name
 }
 
 func init() { file_program_proto_init() }

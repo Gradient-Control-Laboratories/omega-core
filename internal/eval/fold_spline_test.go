@@ -12,8 +12,8 @@ import (
 
 func TestFoldLocalSplinePreservesNestedMatrix(t *testing.T) {
 	prog, diags, err := collect.Program([]string{`frames() {
-  frame = uiTransform([[1,0,0,0],[0,1,0,0],[0,0,1,0],[3,4,5,1]]);
-  path = uiSpline([frame, frame, frame]);
+  @transform frame = [[1,0,0,0],[0,1,0,0],[0,0,1,0],[3,4,5,1]];
+  @spline path = [frame, frame, frame];
   selected = path[2];
   position = selected[3];
   return position;

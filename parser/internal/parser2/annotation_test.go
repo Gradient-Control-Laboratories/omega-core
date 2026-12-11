@@ -251,23 +251,44 @@ func TestSurfaceAndFrameRejections(t *testing.T) {
 	}
 }
 
-func TestPointAnnotationStillLowers(t *testing.T) {
-	// @point and @transform keep their lowering: the annotated expression is
-	// wrapped in a marker call that common/build strips before codegen.
+func TestPointAnnotationAttachesUIControl(t *testing.T) {
 	file := parseFile(t, "@point center = [1, 2, 3];\nreturn sphere(1);")
 
 	if len(file.Annotations) != 0 {
-		t.Errorf("a lowered annotation should record nothing, got %+v", file.Annotations)
+		t.Errorf("a UIControl annotation should record nothing in file.Annotations, got %+v", file.Annotations)
 	}
 	if len(file.Assignments) != 1 {
 		t.Fatalf("expected one assignment, got %d", len(file.Assignments))
 	}
-	call, wrapped := file.Assignments[0].Expression.T.(*program.Operand_FnCall)
-	if !wrapped {
-		t.Fatalf("expected the expression to be wrapped in a call, got %T",
-			file.Assignments[0].Expression.T)
+	expr := file.Assignments[0].Expression
+	if got := expr.GetUiControl().GetKind(); got != program.UIControlKind_UI_CONTROL_POINT {
+		t.Fatalf("UiControl.Kind = %v, want UI_CONTROL_POINT", got)
 	}
-	if call.FnCall.Reference.Name != "uiPoint" {
-		t.Errorf("got a call to %q, want uiPoint", call.FnCall.Reference.Name)
+	if expr.GetExpression() == nil || expr.GetExpression().Operation != program.Operation_COLLECT {
+		t.Errorf("expected COLLECT expression directly on RHS, got %T", expr.T)
+	}
+}
+
+func TestLegacyUIControlCallsRejected(t *testing.T) {
+	for _, tc := range []struct {
+		src, want string
+	}{
+		{"p = uiPoint([1, 2, 3]); return sphere(1);", "@point"},
+		{"m = uiTransform([[1,0,0,0],[0,1,0,0],[0,0,1,0],[0,0,0,1]]); return sphere(1);", "@transform"},
+		{"d = uiDirection([0, 0, 1]); return sphere(1);", "@direction"},
+		{"c = uiColor([1, 0, 0]); return sphere(1);", "@color"},
+		{"s = uiSpline([m, m, m]); return sphere(1);", "@spline"},
+	} {
+		got := parseErr(t, tc.src)
+		if !strings.Contains(got, tc.want) || !strings.Contains(got, "gsl fix") {
+			t.Errorf("parseErr(%q) = %q, want %q and 'gsl fix'", tc.src, got, tc.want)
+		}
+	}
+}
+
+func TestStackedUIControlsRejected(t *testing.T) {
+	got := parseErr(t, "@point x = @color [1, 2, 3];\nreturn sphere(1);")
+	if !strings.Contains(got, "cannot apply @point") {
+		t.Errorf("got %q, want stacked UIControl error", got)
 	}
 }

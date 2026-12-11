@@ -116,7 +116,7 @@ func Grep(query string) string {
 
 	var builtins []string
 	for name, desc := range builtinDescriptions {
-		if !annotationBuiltins[name] && matches(name, desc) {
+		if matches(name, desc) {
 			builtins = append(builtins, name)
 		}
 	}

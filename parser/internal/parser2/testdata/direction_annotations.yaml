@@ -2,93 +2,83 @@ Expected:
   files:
     - assignments:
         - expression:
-            fnCall:
-              arguments:
-                - expression:
-                    operands:
-                      - value: 0
-                      - value: 0
-                      - value: 1
-                    operation: COLLECT
-              reference:
-                name: uiDirection
+            expression:
+              operands:
+                - value: 0
+                - value: 0
+                - value: 1
+              operation: COLLECT
+            uiControl:
+              kind: UI_CONTROL_DIRECTION
           variables:
             - name: buildDir
         - expression:
-            fnCall:
-              arguments:
-                - expression:
-                    operands:
-                      - value: 1
-                      - value: 0
-                      - value: 0
-                    operation: COLLECT
-              reference:
-                name: uiDirection
+            expression:
+              operands:
+                - value: 1
+                - value: 0
+                - value: 0
+              operation: COLLECT
+            uiControl:
+              kind: UI_CONTROL_DIRECTION
           variables:
             - name: inlineDir
         - expression:
             fnCall:
               arguments:
-                - fnCall:
-                    arguments:
-                      - expression:
-                          operands:
-                            - value: 0
-                            - value: 1
-                            - value: 0
-                          operation: COLLECT
-                    reference:
-                      name: uiDirection
+                - expression:
+                    operands:
+                      - value: 0
+                      - value: 1
+                      - value: 0
+                    operation: COLLECT
+                  uiControl:
+                    kind: UI_CONTROL_DIRECTION
               reference:
                 name: applyDir
           variables:
             - name: callDir
         - expression:
-            fnCall:
-              arguments:
-                - expression:
-                    operands:
-                      - value: 10
-                      - value: 0
-                      - value: 5
-                    operation: COLLECT
-              reference:
-                name: uiPoint
+            expression:
+              operands:
+                - value: 10
+                - value: 0
+                - value: 5
+              operation: COLLECT
+            uiControl:
+              kind: UI_CONTROL_POINT
           variables:
             - name: center
         - expression:
-            fnCall:
-              arguments:
-                - expression:
-                    operands:
-                      - value: 0
-                      - value: 0
-                      - value: 1
-                    operation: COLLECT
-                - reference:
-                    name: center
-              reference:
-                name: uiDirection
+            expression:
+              operands:
+                - value: 0
+                - value: 0
+                - value: 1
+              operation: COLLECT
+            uiControl:
+              anchor:
+                reference:
+                  name: center
+              kind: UI_CONTROL_DIRECTION
           variables:
             - name: axis
         - expression:
-            fnCall:
-              arguments:
-                - expression:
-                    operands:
-                      - value: 0
-                      - value: 1
-                      - value: 0
-                    operation: COLLECT
-                - expression:
-                    operands:
-                      - value: 10
-                      - value: 0
-                      - value: 5
-                    operation: COLLECT
-              reference:
-                name: uiDirection
+            expression:
+              operands:
+                - value: 0
+                - value: 1
+                - value: 0
+              operation: COLLECT
+            uiControl:
+              anchor:
+                expression:
+                  operands:
+                    - value: 10
+                    - value: 0
+                    - value: 5
+                  operation: COLLECT
+              kind: UI_CONTROL_DIRECTION
           variables:
             - name: anchoredInline
       fnTypes:

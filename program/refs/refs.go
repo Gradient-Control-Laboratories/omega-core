@@ -164,6 +164,9 @@ func (w *walker) operand(op *program.Operand) {
 	if op == nil {
 		return
 	}
+	if op.UiControl != nil && op.UiControl.Anchor != nil {
+		w.operand(op.UiControl.Anchor)
+	}
 	switch v := op.T.(type) {
 	case *program.Operand_Value:
 	case *program.Operand_Reference:

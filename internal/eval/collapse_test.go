@@ -117,14 +117,14 @@ return sphere(k);
 // operands; a constant expression there stays an expression.
 func TestFoldCollapseLeavesUIMarkerArguments(t *testing.T) {
 	prog := analyzed(t, `
-c = uiPoint([1.0 + 2.0, 0.0, 0.0]);
+@point c = [1.0 + 2.0, 0.0, 0.0];
 return sphere(length(p - c));
 `)
 	_, err := eval.Fold(prog, sliderChecker{})
 	assert.NoError(t, err)
-	call := prog.Primary.Files[0].Assignments[0].Expression.GetFnCall()
-	assert.NotNil(t, call)
-	vec := call.Arguments[0].GetExpression()
+	rhs := prog.Primary.Files[0].Assignments[0].Expression
+	assert.NotNil(t, rhs.UiControl)
+	vec := rhs.GetExpression()
 	assert.NotNil(t, vec)
 	assert.False(t, isLiteral(vec.Operands[0]), "the sum inside the marker stays as written")
 	assert.True(t, approxEqual(vec.Operands[0].ConstValues, []float64{3}))

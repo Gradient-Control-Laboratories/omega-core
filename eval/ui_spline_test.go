@@ -12,11 +12,11 @@ import (
 
 func TestSplinePreservesNativeField(t *testing.T) {
 	code := `m = [[1,0,0,0],[0,1,0,0],[0,0,1,0],[3,4,5,1]];
-path = uiSpline([m, m, m]);
+@spline path = [m, m, m];
 last = path[2];
 position = last[3];
 return length(p - position.xyz) - 2;`
-	for _, src := range []string{strings.Replace(code, "uiSpline([m, m, m])", "[m, m, m]", 1), code} {
+	for _, src := range []string{strings.Replace(code, "@spline path = [m, m, m]", "path = [m, m, m]", 1), code} {
 		res, err := assembler.Assemble([]string{src}, assembler.SourceManager(&source.MockManager{}))
 		if err != nil {
 			t.Fatal(err)

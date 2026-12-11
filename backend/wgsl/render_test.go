@@ -39,8 +39,8 @@ func TestRender_EmptyProgram(t *testing.T) {
 func TestRender_ZeroReturnsWithSlidersAndUIControls(t *testing.T) {
 	src := `importId = importStep "part.step";
 @range(1, 10) radius = 5;
-center = uiPoint([1, 2, 3]);
-xf = uiTransform([[1, 0, 0, 0], [0, 1, 0, 0], [0, 0, 1, 0], [4, 5, 6, 1]]);
+@point center = [1, 2, 3];
+@transform xf = [[1, 0, 0, 0], [0, 1, 0, 0], [0, 0, 1, 0], [4, 5, 6, 1]];
 cavity = length(p - center) - radius + noiseHash3(p);
 return meshDifference(mesh(importId, xf), cavity);`
 	res, err := assembler.Assemble([]string{src}, assembler.SourceManager(&source.MockManager{}))

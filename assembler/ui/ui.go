@@ -158,13 +158,8 @@ func collect(op *program.Operand, pkg *program.Package, getImport program.GetImp
 	if op == nil {
 		return
 	}
-	switch v := op.T.(type) {
-	case *program.Operand_FnCall:
-		fc := v.FnCall
-		if fc == nil {
-			return
-		}
-		if c, ok := controlFromCall(fc, pkg, getImport, operands); ok {
+	if op.UiControl != nil {
+		if c, ok := controlFromOperand(op, pkg, getImport, operands); ok {
 			duplicate := false
 			for _, existing := range *out {
 				if existing.Kind == c.Kind && existing.Span == c.Span {
@@ -175,6 +170,13 @@ func collect(op *program.Operand, pkg *program.Package, getImport program.GetImp
 			if !duplicate {
 				*out = append(*out, c)
 			}
+		}
+	}
+	switch v := op.T.(type) {
+	case *program.Operand_FnCall:
+		fc := v.FnCall
+		if fc == nil {
+			return
 		}
 		for _, arg := range fc.Arguments {
 			collect(arg, pkg, getImport, out, operands)
@@ -189,37 +191,39 @@ func collect(op *program.Operand, pkg *program.Package, getImport program.GetImp
 	}
 }
 
-func controlFromCall(fc *program.FnCall, pkg *program.Package, getImport program.GetImportFunc, operands map[*program.Operand]edit.Span) (Control, bool) {
-	if fc == nil || fc.Reference == nil || fc.Reference.Prefix != "" || len(fc.Arguments) == 0 {
+func controlFromOperand(op *program.Operand, pkg *program.Package, getImport program.GetImportFunc, operands map[*program.Operand]edit.Span) (Control, bool) {
+	ctrl := op.GetUiControl()
+	if ctrl == nil {
 		return Control{}, false
 	}
 	kind := ""
 	want := 0
 	var anchor []float64
-	switch fc.Reference.Name {
-	case "uiPoint":
+	switch ctrl.Kind {
+	case program.UIControlKind_UI_CONTROL_POINT:
 		kind, want = KindPoint, 3
-	case "uiTransform":
+	case program.UIControlKind_UI_CONTROL_TRANSFORM:
 		kind, want = KindTransform, 16
-	case "uiColor":
+	case program.UIControlKind_UI_CONTROL_COLOR:
 		kind, want = KindColor, 3
-	case "uiDirection":
+	case program.UIControlKind_UI_CONTROL_DIRECTION:
 		kind, want = KindDirection, 3
-		if len(fc.Arguments) == 2 {
-			if v, err := eval.ConstPkg(fc.Arguments[1], pkg, getImport); err == nil && len(v) == 3 {
+		if ctrl.Anchor != nil {
+			if len(ctrl.Anchor.ConstValues) == 3 {
+				anchor = append([]float64(nil), ctrl.Anchor.ConstValues...)
+			} else if v, err := eval.ConstPkg(ctrl.Anchor, pkg, getImport); err == nil && len(v) == 3 {
 				anchor = append([]float64(nil), v...)
 			}
 		}
-	case "uiSpline":
-		return splineControl(fc.Arguments[0], pkg, getImport, operands)
+	case program.UIControlKind_UI_CONTROL_SPLINE:
+		return splineControl(op, pkg, getImport, operands)
 	default:
 		return Control{}, false
 	}
-	arg := fc.Arguments[0]
-	value := arg.ConstValues
+	value := op.ConstValues
 	if len(value) == 0 {
 		var err error
-		value, err = eval.ConstPkg(arg, pkg, getImport)
+		value, err = eval.ConstPkg(op, pkg, getImport)
 		if err != nil {
 			return Control{}, false
 		}
@@ -227,17 +231,17 @@ func controlFromCall(fc *program.FnCall, pkg *program.Package, getImport program
 	if len(value) != want {
 		return Control{}, false
 	}
-	params, ops := literalParams(editableOperand(arg, pkg))
+	params, ops := literalParams(editableOperand(op, pkg))
 	if len(params) != want {
 		params = nil
 	} else {
-		for i, op := range ops {
-			operands[op] = params[i].Span
+		for i, litOp := range ops {
+			operands[litOp] = params[i].Span
 		}
 	}
 	return Control{
 		Kind:   kind,
-		Span:   editableSpan(arg, pkg),
+		Span:   editableSpan(op, pkg),
 		Value:  append([]float64(nil), value...),
 		Params: params,
 		Anchor: anchor,
@@ -253,11 +257,11 @@ func splineControl(arg *program.Operand, pkg *program.Package, getImport program
 	c := Control{Kind: KindSpline, Span: spanOf(list)}
 	childOperands := make(map[*program.Operand]edit.Span)
 	for _, op := range expr.Operands {
-		fc := editableOperand(op, pkg).GetFnCall()
-		if fc == nil || fc.Reference == nil || fc.Reference.Name != "uiTransform" {
+		elem := editableOperand(op, pkg)
+		if elem == nil || elem.GetUiControl().GetKind() != program.UIControlKind_UI_CONTROL_TRANSFORM {
 			return Control{}, false
 		}
-		child, ok := controlFromCall(fc, pkg, getImport, childOperands)
+		child, ok := controlFromOperand(elem, pkg, getImport, childOperands)
 		if !ok {
 			return Control{}, false
 		}

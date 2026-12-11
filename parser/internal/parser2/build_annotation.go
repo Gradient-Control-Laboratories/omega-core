@@ -55,30 +55,22 @@ func buildAnnotatedDeclaration(buildScope scope.BuilderScope, decl *AnnotatedDec
 		return buildAssignment(buildScope, assign, rng)
 	}
 
-	targetFn := annotation.TargetBuiltin(annotName)
-	if targetFn == "" {
+	kind, ok := annotation.UIControlKind(annotName)
+	if !ok {
 		return &participle.ParseError{
 			Pos: decl.Pos,
 			Msg: fmt.Sprintf("unsupported annotation @%s", annotName),
 		}
 	}
 
-	targetExpr := assign.Expression
-	if annotation.RequiresElementPromotion(annotName) {
-		if col := getCollectionFromExpression(targetExpr); col != nil {
-			promoteSplineElements(col)
-		}
+	rhsOp, err := buildExpression(buildScope, assign.Expression)
+	if err != nil {
+		return err
 	}
-
-	wrappedExpr := wrapInFunctionCall(targetFn, targetExpr, annotationArgs(decl.Annotation)...)
-	wrappedAssign := &Assignment{
-		Pos:        assign.Pos,
-		Names:      assign.Names,
-		Expression: wrappedExpr,
-		EndPos:     assign.EndPos,
+	if err := attachUIControl(buildScope, rhsOp, decl.Annotation, kind); err != nil {
+		return err
 	}
-
-	return buildAssignment(buildScope, wrappedAssign, nil)
+	return addAssignment(buildScope, assign, rhsOp, nil)
 }
 
 func buildAnnotatedExpr(buildScope scope.BuilderScope, v *AnnotatedExpr) (*program.Operand, error) {
@@ -112,101 +104,72 @@ func buildAnnotatedExpr(buildScope scope.BuilderScope, v *AnnotatedExpr) (*progr
 		}
 	}
 
-	targetFn := annotation.TargetBuiltin(annotName)
-	if targetFn == "" {
+	kind, ok := annotation.UIControlKind(annotName)
+	if !ok {
 		return nil, &participle.ParseError{
 			Pos: v.Pos,
 			Msg: fmt.Sprintf("unsupported expression annotation @%s", annotName),
 		}
 	}
 
-	targetExpr := v.Expression
-	if annotation.RequiresElementPromotion(annotName) {
-		if col := getCollectionFromExpression(targetExpr); col != nil {
-			promoteSplineElements(col)
+	rhsOp, err := buildExpression(buildScope, v.Expression)
+	if err != nil {
+		return nil, err
+	}
+	if err := attachUIControl(buildScope, rhsOp, v.Annotation, kind); err != nil {
+		return nil, err
+	}
+	return rhsOp, nil
+}
+
+// attachUIControl attaches a UIControl hint directly to target, rejecting
+// conflicting stacked UIControl annotations and promoting @spline collection
+// elements that are not plain references.
+func attachUIControl(buildScope scope.BuilderScope, target *program.Operand, ann *AnnotationDirective, kind program.UIControlKind) error {
+	if target.UiControl != nil {
+		return &participle.ParseError{
+			Pos: ann.Pos,
+			Msg: fmt.Sprintf("cannot apply @%s to an expression that already has @%s", ann.Name, target.UiControl.Kind.AnnotationName()),
 		}
 	}
-
-	wrapped := wrapInFunctionCall(targetFn, targetExpr, annotationArgs(v.Annotation)...)
-	return buildExpression(buildScope, wrapped)
+	var anchor *program.Operand
+	if len(ann.Args) == 1 {
+		var err error
+		anchor, err = buildExpression(buildScope, ann.Args[0].Expr)
+		if err != nil {
+			return err
+		}
+	}
+	target.UiControl = &program.UIControl{
+		Start:  posToLocation(ann.Pos),
+		End:    posToLocation(ann.EndPos),
+		Kind:   kind,
+		Anchor: anchor,
+	}
+	if annotation.RequiresElementPromotion(ann.Name) {
+		promoteSplineOperandElements(target)
+	}
+	return nil
 }
 
-// annotationArgs are an annotation's own arguments, which follow the
-// annotated expression in the builtin's call: @direction(anchor) x lowers to
-// uiDirection(x, anchor).
-func annotationArgs(a *AnnotationDirective) []*Expression {
-	var out []*Expression
-	for _, arg := range a.Args {
-		out = append(out, arg.Expr)
+// promoteSplineOperandElements attaches UI_CONTROL_TRANSFORM to each element of
+// a @spline collection literal that is not a plain Reference and does not
+// already carry a UIControl.
+func promoteSplineOperandElements(target *program.Operand) {
+	expr := target.GetExpression()
+	if expr == nil || expr.Operation != program.Operation_COLLECT {
+		return
 	}
-	return out
-}
-
-func wrapInFunctionCall(targetFn string, expr *Expression, extra ...*Expression) *Expression {
-	return &Expression{
-		Pos: expr.Pos,
-		Value: &LogicOr{
-			Left: &LogicAnd{
-				Left: &Equality{
-					Left: &Comparison{
-						Left: &Terms{
-							Left: &Term{
-								Left: &Factor{
-									Pos: expr.Pos,
-									Value: &FunctionCall{
-										Pos:       expr.Pos,
-										Name:      targetFn,
-										Arguments: append([]*Expression{expr}, extra...),
-										EndPos:    expr.Pos,
-									},
-									EndPos: expr.Pos,
-								},
-							},
-						},
-					},
-				},
-			},
-		},
+	for _, elem := range expr.Operands {
+		if elem.UiControl != nil || elem.GetReference() != nil {
+			continue
+		}
+		elem.UiControl = &program.UIControl{
+			Start: program.CloneLocation(elem.Start),
+			End:   program.CloneLocation(elem.End),
+			Kind:  program.UIControlKind_UI_CONTROL_TRANSFORM,
+		}
 	}
-}
-
-func getCollectionFromExpression(expr *Expression) *Collection {
-	if expr == nil || expr.Value == nil || expr.Value.Left == nil {
-		return nil
-	}
-	logicAnd := expr.Value.Left
-	if logicAnd.Left == nil || logicAnd.Left.Left == nil || logicAnd.Left.Left.Left == nil ||
-		logicAnd.Left.Left.Left.Left == nil || logicAnd.Left.Left.Left.Left.Left == nil {
-		return nil
-	}
-	factor := logicAnd.Left.Left.Left.Left.Left
-	if factor == nil || factor.Not || factor.Negative || len(factor.Modifiers) > 0 {
-		return nil
-	}
-	col, _ := factor.Value.(*Collection)
-	return col
-}
-
-func isUiTransformCall(expr *Expression) bool {
-	if expr == nil || expr.Value == nil || expr.Value.Left == nil {
-		return false
-	}
-	logicAnd := expr.Value.Left
-	if logicAnd.Left == nil || logicAnd.Left.Left == nil || logicAnd.Left.Left.Left == nil ||
-		logicAnd.Left.Left.Left.Left == nil || logicAnd.Left.Left.Left.Left.Left == nil {
-		return false
-	}
-	factor := logicAnd.Left.Left.Left.Left.Left
-	if factor == nil || factor.Not || factor.Negative || len(factor.Modifiers) > 0 {
-		return false
-	}
-	fc, ok := factor.Value.(*FunctionCall)
-	return ok && fc != nil && fc.Name == "uiTransform"
-}
-
-func isReference(expr *Expression) bool {
-	_, ok := plainReference(expr)
-	return ok
 }
 
 // plainReference is the name an expression consists of, when it is a bare
@@ -231,18 +194,6 @@ func plainReference(expr *Expression) (string, bool) {
 		return "", false
 	}
 	return ref.Name, true
-}
-
-func promoteSplineElements(col *Collection) {
-	if col == nil {
-		return
-	}
-	for i, expr := range col.Expressions {
-		if isUiTransformCall(expr) || isReference(expr) {
-			continue
-		}
-		col.Expressions[i] = wrapInFunctionCall("uiTransform", expr)
-	}
 }
 
 func buildRangeAnnotation(

@@ -1451,10 +1451,10 @@ partScale = 1.018;
 verticalSpan = 100;
 sprueLength = verticalSpan * 1.5;
 branch() {
-  start = uiTransform([[1, 0, 0, 0], [0, 1, 0, 0], [0, 0, 1, 0], [10, 20, 30, 1]]);
-  bend = uiTransform([[1, 0, 0, 0], [0, 1, 0, 0], [0, 0, 1, 0], [15, 25, 35, 1]]);
-  end = uiTransform([[1, 0, 0, 0], [0, 1, 0, 0], [0, 0, 1, 0], [20, 30, 40, 1]]);
-  controls = uiSpline([start, bend, end]);
+  @transform start = [[1, 0, 0, 0], [0, 1, 0, 0], [0, 0, 1, 0], [10, 20, 30, 1]];
+  @transform bend = [[1, 0, 0, 0], [0, 1, 0, 0], [0, 0, 1, 0], [15, 25, 35, 1]];
+  @transform end = [[1, 0, 0, 0], [0, 1, 0, 0], [0, 0, 1, 0], [20, 30, 40, 1]];
+  @spline controls = [start, bend, end];
   manualGate1 = mechanical.splineSection(controls[0], controls[1], controls[2], 1, 6, 3, 2);
   gates = manualGate1;
   return gates;
@@ -1617,7 +1617,7 @@ return vol + pt.x;
 func TestAssemble_TopoFoldWithUITransformDerivedMatrix(t *testing.T) {
 	pkgMgr := source.NewLocalManager("../stdlib")
 	src := `partId = importStep "bracket.step";
-partXf = uiTransform([[1, 0, 0, 0], [0, 1, 0, 0], [0, 0, 1, 0], [45, 0, -30, 1]]);
+@transform partXf = [[1, 0, 0, 0], [0, 1, 0, 0], [0, 0, 1, 0], [45, 0, -30, 1]];
 partScale = 2.0;
 partXfScaled = [partXf[0] * partScale, partXf[1] * partScale, partXf[2] * partScale, partXf[3]];
 branch() {
@@ -1649,7 +1649,7 @@ return branch(), mesh(partId, partXfScaled);
 func TestAssemble_TopoFoldScaledUiTransform(t *testing.T) {
 	pkgMgr := source.NewLocalManager("../stdlib")
 	src := `partId = importStep "bracket.step";
-partXf = uiTransform([[1, 0, 0, 0], [0, 1, 0, 0], [0, 0, 1, 0], [10, 20, 30, 1]]);
+@transform partXf = [[1, 0, 0, 0], [0, 1, 0, 0], [0, 0, 1, 0], [10, 20, 30, 1]];
 partScale = 2.0;
 partXfScaled = [partXf[0] * partScale, partXf[1] * partScale, partXf[2] * partScale, partXf[3]];
 pt, n = facePointNormal(partId, 1, [0.0, 0.0], partXfScaled);
@@ -1685,11 +1685,11 @@ func TestAssemble_TopoFoldUiDerivedArithmeticAndErrors(t *testing.T) {
 
 	// Covers scalar ADD, SUB, MUL, DIV, NEG, vector.multiplyScalar, and 2D indexing on UI-derived constants.
 	src := `partId = importStep "bracket.step";
-uvBase = uiPoint([2.0, 4.0, 6.0]);
+@point uvBase = [2.0, 4.0, 6.0];
 u = (uvBase[0] + 2.0 - 1.0) / 2.0;
 v = (uvBase[1] * 1.5 - 3.0) / 2.0;
 uv = [u, v];
-partXf = uiTransform([[1, 0, 0, 0], [0, 1, 0, 0], [0, 0, 1, 0], [0, 0, 0, 1]]);
+@transform partXf = [[1, 0, 0, 0], [0, 1, 0, 0], [0, 0, 1, 0], [0, 0, 0, 1]];
 negScale = -(-1.0);
 col0 = negScale * partXf[0];
 xf = [col0, partXf[1], partXf[2], [partXf[3][0] + 5.0, 0.0, 0.0, 1.0]];
@@ -1714,7 +1714,7 @@ return pt.x + pt.y;
 		{
 			name: "ui_derived_div_by_zero",
 			src: `partId = importStep "bracket.step";
-uvBase = uiPoint([1.0, 2.0, 3.0]);
+@point uvBase = [1.0, 2.0, 3.0];
 badUv = [uvBase[0] / 0.0, 0.0];
 pt = facePoint(partId, 1, badUv);
 return pt.x;
@@ -1724,8 +1724,8 @@ return pt.x;
 		{
 			name: "ui_derived_negative_index",
 			src: `partId = importStep "bracket.step";
-uvBase = uiPoint([1.0, 2.0, 3.0]);
-idx = uiPoint([-1.0, 0.0, 0.0])[0];
+@point uvBase = [1.0, 2.0, 3.0];
+idx = (@point [-1.0, 0.0, 0.0])[0];
 badUv = [uvBase[idx], 0.0];
 pt = facePoint(partId, 1, badUv);
 return pt.x;
@@ -1735,8 +1735,8 @@ return pt.x;
 		{
 			name: "ui_derived_out_of_bounds_index",
 			src: `partId = importStep "bracket.step";
-uvBase = uiPoint([1.0, 2.0, 3.0]);
-idx = uiPoint([9.0, 0.0, 0.0])[0];
+@point uvBase = [1.0, 2.0, 3.0];
+idx = (@point [9.0, 0.0, 0.0])[0];
 badUv = [uvBase[idx], 0.0];
 pt = facePoint(partId, 1, badUv);
 return pt.x;

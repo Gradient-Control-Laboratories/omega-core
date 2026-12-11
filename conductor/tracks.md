@@ -59,6 +59,6 @@
   *Link: [index.md](./tracks/gcp_cloud_build_ci_20261207/index.md)*
 
 ---
-- [ ] **Track: First-Class `UIControl` Representation in `program.proto`**
+- [x] **Track: First-Class `UIControl` Representation in `program.proto`**
   *Link: [index.md](./tracks/ui_control_proto_20261210/index.md)*
 

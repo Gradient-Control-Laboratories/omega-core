@@ -122,12 +122,6 @@ var builtinsMap = map[string]*BuiltinType{
 	// distance is being evaluated for display, 0 to 1; 0 anywhere else.
 	BuildScale: {Name: BuildScale, MinArgs: 0, MaxArgs: 0},
 
-	"uiPoint":     {Name: "uiPoint", MinArgs: 1, MaxArgs: 1},
-	"uiTransform": {Name: "uiTransform", MinArgs: 1, MaxArgs: 1},
-	"uiSpline":    {Name: "uiSpline", MinArgs: 1, MaxArgs: 1},
-	"uiColor":     {Name: "uiColor", MinArgs: 1, MaxArgs: 1},
-	"uiDirection": {Name: "uiDirection", MinArgs: 1, MaxArgs: 2}, // (direction[, anchor])
-
 	// meshWarped / vdbSdfWarped are the warped forms of mesh / vdbSdf. Both
 	// take (meshSlot, warpSlot, scale) ahead of whatever the unwarped form
 	// takes, so their trailing arguments read identically to it. The canvas

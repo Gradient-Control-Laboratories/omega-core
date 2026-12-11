@@ -12,9 +12,9 @@ func TestUiWrappersStripFromWGSL(t *testing.T) {
 	src := `
 import "vector";
 
-center = uiPoint([1, 2, 3]);
-xf = uiTransform([[1, 0, 0, 0], [0, 1, 0, 0], [0, 0, 1, 0], [3, 4, 5, 1]]);
-path = uiSpline([xf, xf, xf]);
+@point center = [1, 2, 3];
+@transform xf = [[1, 0, 0, 0], [0, 1, 0, 0], [0, 0, 1, 0], [3, 4, 5, 1]];
+@spline path = [xf, xf, xf];
 
 return length(vector.multiplyPoint(path[2], p) - center);
 `

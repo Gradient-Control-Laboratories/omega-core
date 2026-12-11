@@ -23,10 +23,10 @@ branch() {
   normal = [-1,0,0];
   bendPoint = point + normal * 15;
   endPoint = [0,0,point.z];
-  start = uiTransform(frame(point, normal));
-  bend = uiTransform(frame(bendPoint, normal));
-  end = uiTransform(frame(endPoint, endPoint - bendPoint));
-  path = uiSpline([start,bend,end]);
+  @transform start = frame(point, normal);
+  @transform bend = frame(bendPoint, normal);
+  @transform end = frame(endPoint, endPoint - bendPoint);
+  @spline path = [start,bend,end];
   return length(vector.multiplyPoint(path[0],p)) + length(vector.multiplyPoint(path[1],p)) + length(vector.multiplyPoint(path[2],p));
 }
 return branch();`

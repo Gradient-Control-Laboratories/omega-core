@@ -718,10 +718,66 @@ func inferOperandType(op *program.Operand, env *TypeEnv, file *program.PackageFi
 		return nil, internal.Err(fmt.Errorf("type inference case for operand type %T is not implemented", op.T))
 	}
 
+	if op.UiControl != nil && err == nil {
+		res, err = validateUIControlType(op.UiControl, res, env, file, pa)
+		if err != nil {
+			return nil, err
+		}
+	}
+
 	if len(res) == 1 && pa.inUserFn == 0 {
 		op.Type = res[0]
 	}
 	return res, err
+}
+
+func validateUIControlType(ctrl *program.UIControl, res []*program.Type, env *TypeEnv, file *program.PackageFile, pa *PackageAnalyzer) ([]*program.Type, error) {
+	if len(res) != 1 || res[0] == nil {
+		return res, nil
+	}
+	t := res[0]
+	switch ctrl.Kind {
+	case program.UIControlKind_UI_CONTROL_POINT:
+		if !isVec3OrScalar(t) {
+			return nil, fmt.Errorf("@point expects a 3-component vector, got %s", t.TypeString())
+		}
+		return []*program.Type{program.NewListType(3, program.NewScalarType())}, nil
+
+	case program.UIControlKind_UI_CONTROL_COLOR:
+		if !isVec3OrScalar(t) {
+			return nil, fmt.Errorf("@color expects a 3-component vector, got %s", t.TypeString())
+		}
+		return []*program.Type{program.NewListType(3, program.NewScalarType())}, nil
+
+	case program.UIControlKind_UI_CONTROL_DIRECTION:
+		if !isVec3OrScalar(t) {
+			return nil, fmt.Errorf("@direction expects a 3-component vector, got %s", t.TypeString())
+		}
+		if ctrl.Anchor != nil {
+			anchorType, err := inferSingleType(ctrl.Anchor, env, file, pa)
+			if err != nil {
+				return nil, err
+			}
+			if !isVec3OrScalar(anchorType) {
+				return nil, fmt.Errorf("@direction's anchor is a 3-component point, got %s", anchorType.TypeString())
+			}
+		}
+		return []*program.Type{program.NewListType(3, program.NewScalarType())}, nil
+
+	case program.UIControlKind_UI_CONTROL_TRANSFORM:
+		if t.Size != 4 || t.ElemType == nil || t.ElemType.Size != 4 {
+			return nil, fmt.Errorf("@transform expects a 4x4 matrix, got %s", t.TypeString())
+		}
+		return []*program.Type{t}, nil
+
+	case program.UIControlKind_UI_CONTROL_SPLINE:
+		m := t.ElemType
+		if t.Size < 3 || t.Size%2 != 1 || m == nil || m.Size != 4 || m.ElemType == nil || m.ElemType.Size != 4 || m.ElemType.ElemType == nil || m.ElemType.ElemType.Size != 1 {
+			return nil, fmt.Errorf("@spline expects an odd list of at least three 4x4 matrices, got %s", t.TypeString())
+		}
+		return []*program.Type{t}, nil
+	}
+	return res, nil
 }
 
 func (pa *PackageAnalyzer) inferUserCall(fn *program.Function, argTypes []*program.Type, callerEnv *TypeEnv, file *program.PackageFile) ([]*program.Type, error) {

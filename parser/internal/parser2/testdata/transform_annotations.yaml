@@ -2,159 +2,149 @@ Expected:
   files:
     - assignments:
         - expression:
-            fnCall:
-              arguments:
-                - expression:
-                    operands:
-                      - value: 1
-                      - value: 0
-                      - value: 0
-                      - value: 0
-                      - value: 0
-                      - value: 1
-                      - value: 0
-                      - value: 0
-                      - value: 0
-                      - value: 0
-                      - value: 1
-                      - value: 0
-                      - value: 0
-                      - value: 0
-                      - value: 0
-                      - value: 1
-                    operation: COLLECT
-              reference:
-                name: uiTransform
+            expression:
+              operands:
+                - value: 1
+                - value: 0
+                - value: 0
+                - value: 0
+                - value: 0
+                - value: 1
+                - value: 0
+                - value: 0
+                - value: 0
+                - value: 0
+                - value: 1
+                - value: 0
+                - value: 0
+                - value: 0
+                - value: 0
+                - value: 1
+              operation: COLLECT
+            uiControl:
+              kind: UI_CONTROL_TRANSFORM
           variables:
             - name: identity
         - expression:
-            fnCall:
-              arguments:
-                - expression:
-                    operands:
-                      - value: 1
-                      - value: 0
-                      - value: 0
-                      - value: 5
-                      - value: 0
-                      - value: 1
-                      - value: 0
-                      - value: 2
-                      - value: 0
-                      - value: 0
-                      - value: 1
-                      - value: 0
-                      - value: 0
-                      - value: 0
-                      - value: 0
-                      - value: 1
-                    operation: COLLECT
-              reference:
-                name: uiTransform
+            expression:
+              operands:
+                - value: 1
+                - value: 0
+                - value: 0
+                - value: 5
+                - value: 0
+                - value: 1
+                - value: 0
+                - value: 2
+                - value: 0
+                - value: 0
+                - value: 1
+                - value: 0
+                - value: 0
+                - value: 0
+                - value: 0
+                - value: 1
+              operation: COLLECT
+            uiControl:
+              kind: UI_CONTROL_TRANSFORM
           variables:
             - name: offsetMat
         - expression:
-            fnCall:
-              arguments:
+            expression:
+              operands:
                 - expression:
                     operands:
-                      - expression:
-                          operands:
-                            - value: 1
-                            - value: 0
-                            - value: 0
-                            - value: 0
-                          operation: COLLECT
-                      - expression:
-                          operands:
-                            - value: 0
-                            - value: 1
-                            - value: 0
-                            - value: 0
-                          operation: COLLECT
-                      - expression:
-                          operands:
-                            - value: 0
-                            - value: 0
-                            - value: 1
-                            - value: 0
-                          operation: COLLECT
-                      - expression:
-                          operands:
-                            - value: 0
-                            - value: 0
-                            - value: 0
-                            - value: 1
-                          operation: COLLECT
+                      - value: 1
+                      - value: 0
+                      - value: 0
+                      - value: 0
                     operation: COLLECT
-              reference:
-                name: uiTransform
+                - expression:
+                    operands:
+                      - value: 0
+                      - value: 1
+                      - value: 0
+                      - value: 0
+                    operation: COLLECT
+                - expression:
+                    operands:
+                      - value: 0
+                      - value: 0
+                      - value: 1
+                      - value: 0
+                    operation: COLLECT
+                - expression:
+                    operands:
+                      - value: 0
+                      - value: 0
+                      - value: 0
+                      - value: 1
+                    operation: COLLECT
+              operation: COLLECT
+            uiControl:
+              kind: UI_CONTROL_TRANSFORM
           variables:
             - name: nestedMat
         - expression:
-            fnCall:
-              arguments:
-                - expression:
-                    operands:
-                      - value: 1
-                      - value: 0
-                      - value: 0
-                      - value: 0
-                      - value: 0
-                      - value: 1
-                      - value: 0
-                      - value: 0
-                      - value: 0
-                      - value: 0
-                      - value: 1
-                      - value: 0
-                      - value: 0
-                      - value: 0
-                      - value: 0
-                      - value: 1
-                    operation: COLLECT
-              reference:
-                name: uiTransform
+            expression:
+              operands:
+                - value: 1
+                - value: 0
+                - value: 0
+                - value: 0
+                - value: 0
+                - value: 1
+                - value: 0
+                - value: 0
+                - value: 0
+                - value: 0
+                - value: 1
+                - value: 0
+                - value: 0
+                - value: 0
+                - value: 0
+                - value: 1
+              operation: COLLECT
+            uiControl:
+              kind: UI_CONTROL_TRANSFORM
           variables:
             - name: inlineMat
         - expression:
             fnCall:
               arguments:
-                - fnCall:
-                    arguments:
+                - expression:
+                    operands:
                       - expression:
                           operands:
-                            - expression:
-                                operands:
-                                  - value: 1
-                                  - value: 0
-                                  - value: 0
-                                  - value: 0
-                                operation: COLLECT
-                            - expression:
-                                operands:
-                                  - value: 0
-                                  - value: 1
-                                  - value: 0
-                                  - value: 0
-                                operation: COLLECT
-                            - expression:
-                                operands:
-                                  - value: 0
-                                  - value: 0
-                                  - value: 1
-                                  - value: 0
-                                operation: COLLECT
-                            - expression:
-                                operands:
-                                  - value: 0
-                                  - value: 0
-                                  - value: 0
-                                  - value: 1
-                                operation: COLLECT
+                            - value: 1
+                            - value: 0
+                            - value: 0
+                            - value: 0
                           operation: COLLECT
-                    reference:
-                      name: uiTransform
+                      - expression:
+                          operands:
+                            - value: 0
+                            - value: 1
+                            - value: 0
+                            - value: 0
+                          operation: COLLECT
+                      - expression:
+                          operands:
+                            - value: 0
+                            - value: 0
+                            - value: 1
+                            - value: 0
+                          operation: COLLECT
+                      - expression:
+                          operands:
+                            - value: 0
+                            - value: 0
+                            - value: 0
+                            - value: 1
+                          operation: COLLECT
+                    operation: COLLECT
+                  uiControl:
+                    kind: UI_CONTROL_TRANSFORM
               reference:
                 name: applyTransform
           variables:

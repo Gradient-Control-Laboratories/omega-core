@@ -24,6 +24,7 @@ var registry = []Fixer{
 	textureFixer,
 	logicalFixer,
 	operatorsFixer,
+	uiControlsFixer,
 }
 
 // All returns a slice of all registered fixers in deterministic execution order.
