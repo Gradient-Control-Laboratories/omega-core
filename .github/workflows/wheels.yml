@@ -119,10 +119,11 @@ jobs:
           rustup toolchain install stable-x86_64-pc-windows-gnu --profile minimal
           rustup default stable-x86_64-pc-windows-gnu
           { echo "CMAKE_GENERATOR=Ninja"; echo "CC=gcc"; echo "CXX=g++"; } >> "$GITHUB_ENV"
-          # tool/build-wheel.sh and the steps below call python3; setup-python's Windows install names it python.
+          # tool/build-wheel.sh and the steps below call python3; it must be setup-python's.
           python="$(command -v python)"
           python="${python%.exe}.exe"
-          cp "$python" "${python%python.exe}python3.exe"
+          test -e "${python%python.exe}python3.exe" || cp "$python" "${python%python.exe}python3.exe"
+          python3 --version
       - uses: actions/setup-go@v7
         with:
           go-version-file: go.mod
