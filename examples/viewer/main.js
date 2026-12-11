@@ -62,6 +62,7 @@ import {
     setCompileFailed,
     renderImage,
     exportVideo,
+    exportStill,
     cancelVideo,
 } from "./render/viewer.js";
 import {
@@ -744,6 +745,42 @@ async function saveVideo(scale, onProgress) {
     }
 }
 
+// saveStill downloads the view as the viewer draws it, at scale times its size, as a
+// PNG named after the document: the Export panel's Image (PNG) As drawn. It is
+// one frame, so there is nothing to cancel. onProgress gets 0, then null when it
+// ends.
+let stillRunning = false;
+async function saveStill(scale, onProgress) {
+    if (stillRunning) return;
+    stillRunning = true;
+    const release = holdInput(document.getElementById("stl-bounds-panel"));
+    onProgress(0);
+    try {
+        if (documentCaptions.length > 0) await document.fonts.load("16px 'Public Sans'");
+        const blob = await exportStill({
+            scale,
+            drawOver: (ctx, t, px) => drawCaptions(ctx, documentCaptions, t, px),
+        });
+        if (!blob) return;
+        const fileName = documentFileName().replace(/\.gsl$/i, "") + ".png";
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = fileName;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        showNotification(false, `Exported ${fileName}`);
+    } catch (err) {
+        showNotification(true, `Image export failed: ${err instanceof Error ? err.message : String(err)}`);
+    } finally {
+        stillRunning = false;
+        release();
+        onProgress(null);
+    }
+}
+
 async function exportPage() {
     const source = getGslSourceForServer();
     if (!source || source.trim() === "") {
@@ -1241,10 +1278,11 @@ if (host.editable) initExportPanel({
     onExportAudio: exportAudio,
     onRenderImage: renderImage,
     onExportVideo: saveVideo,
+    onExportStill: saveStill,
 });
 // A page that compiles nothing meshes nothing, but it draws its view like any other: its
 // Export panel offers Image (PNG) and Video (MP4) alone.
-else initExportPanel({ getWorldExtent, onRenderImage: renderImage, onExportVideo: saveVideo });
+else initExportPanel({ getWorldExtent, onRenderImage: renderImage, onExportVideo: saveVideo, onExportStill: saveStill });
 
 // The browser's meshers are loaded only for a host that can feed one of them, and handed to the
 // panels that use them: Export, and Imports for its check that a mesh is manifold.

@@ -2079,27 +2079,34 @@ export function cancelVideo() {
   stopVideo("");
 }
 
-// exportVideo draws the view from time 0 for the given seconds and resolves
-// with {blob, silent} (gsl-video.js), or null when cancelVideo ended it: the
-// Export panel's Video (MP4). It is the view at scale times its size in the
-// screen's pixels, whatever the Render panel's Resolution, in the chosen tier's
-// full frame (Standard for Progressive), drawn on the GPU, with the grid and the
-// section as they are and without the handles, the view cube and the outlines of
-// what is selected.
+// drawExport sets the view up for an export's frames and runs
+// body(drawAt, frame, check): drawAt(t) calls onFrame(t), for what follows the
+// clock, draws the view at time t, then drawOver(ctx, t, px) on it, into the 2D
+// canvas frame, which it returns; px is the canvas's pixels for one of the
+// page's, and check() throws once the export is stopped.
+// The view is drawn at scale times its size in the screen's pixels, whatever the
+// Render panel's Resolution, in the chosen tier's full frame (Standard for
+// Progressive), on the GPU, with the grid and the section as they are and
+// without the handles, the view cube and the outlines of what is selected. When
+// even is set, the canvas drops an odd last row or column. The view is put back
+// when body ends; it resolves with what body does, or null when cancelVideo
+// ended it.
 //
-// It uses the page's own renderer, so the view shows the video's frames until it
+// It uses the page's own renderer, so the view shows the export's frames until it
 // ends, and whoever calls it keeps input away from the view (ui/hold-input.js).
-//   sound(seconds)        optional; resolves with the AudioBuffer to add
-//   onFrame(t)            called before each frame, for what follows the clock
-//   drawOver(ctx, t, px)  draws on each frame; px is the video's pixels for one
-//                         of the page's
-//   onProgress(share)     the share of the frames done
-export async function exportVideo({ scale, seconds, sound, onFrame = () => {}, drawOver = () => {}, onProgress = () => {} }) {
-  if (videoExport) throw new Error("a video is already being exported");
-  if (gpuMissing) throw new Error(`video is drawn on the GPU, and this page has none (${gpuMissing})`);
+async function drawExport({ scale, even, onFrame = () => {}, drawOver = () => {} }, body) {
+  if (videoExport) throw new Error("another export is drawing");
+  if (gpuMissing) throw new Error(`it is drawn on the GPU, and this page has none (${gpuMissing})`);
   if (renderDisabled || !shapeTarget) throw new Error("the document is not drawing");
   if (!container.clientWidth || !container.clientHeight) throw new Error("the view is not showing");
-  const job = { time: 0, stopped: null };
+  const limit = renderer.backend.device?.limits.maxTextureDimension2D ?? 8192;
+  const ratio = window.devicePixelRatio * scale;
+  const wide = Math.floor(container.clientWidth * ratio);
+  const high = Math.floor(container.clientHeight * ratio);
+  if (wide > limit || high > limit) {
+    throw new Error(`${wide}×${high} pixels is more than this GPU draws (${limit} a side); pick a smaller size`);
+  }
+  const job = { time: getAnimTime(), stopped: null };
   const check = () => {
     if (job.stopped !== null) throw new Error(job.stopped);
     if (renderDisabled) throw new Error("the document stopped drawing");
@@ -2112,13 +2119,12 @@ export async function exportVideo({ scale, seconds, sound, onFrame = () => {}, d
     sizeToContainer();
     const view = renderer.domElement;
     const frame = document.createElement("canvas");
-    // H.264 stores colour at half size, so both sides are even.
-    frame.width = Math.max(2, view.width & ~1);
-    frame.height = Math.max(2, view.height & ~1);
+    frame.width = even ? Math.max(2, view.width & ~1) : view.width;
+    frame.height = even ? Math.max(2, view.height & ~1) : view.height;
     const ctx = frame.getContext("2d", { alpha: false });
     const px = view.width / container.clientWidth;
 
-    // The passes the video draws, built off the main thread first (passBuilt).
+    // The passes it draws, built off the main thread first (passBuilt).
     const pass = getRestTier() === "simple" ? simpleScene : getRestTier() === "color" ? colorScene : shapeScene;
     for (const [scene, cam, target] of [[pass, shapeCam, shapeTarget], [fieldScene, fieldCam, fieldTarget]]) {
       if (!scene || (scene === fieldScene && fieldEnabledU.value <= 0.5)) continue;
@@ -2129,31 +2135,23 @@ export async function exportVideo({ scale, seconds, sound, onFrame = () => {}, d
       renderer.outputColorSpace = THREE.SRGBColorSpace;
     }
     await Promise.allSettled([...pendingBuilds]);
-    const audio = sound ? await sound(seconds) : null;
+    check();
 
-    const count = Math.max(1, Math.round(seconds * VIDEO_FPS));
-    return await encodeVideo({
-      width: frame.width,
-      height: frame.height,
-      count,
-      sound: audio,
-      drawFrame: async (i) => {
-        // The last frame is let finish, so frames do not pile up on the GPU and
-        // the page can take the click that cancels.
-        await renderer.backend.device.queue.onSubmittedWorkDone();
-        check();
-        onProgress(i / count);
-        job.time = i / VIDEO_FPS;
-        onFrame(job.time);
-        selectedShapeVec.x = 0;
-        hoveredShapeVec.x = 0;
-        render(false, false);
-        // Read in the turn it was drawn in: the canvas is blank after it.
-        ctx.drawImage(view, 0, 0);
-        drawOver(ctx, job.time, px);
-        return frame;
-      },
-    });
+    return await body(async (t) => {
+      // The last frame is let finish, so frames do not pile up on the GPU and
+      // the page can take the click that cancels.
+      await renderer.backend.device.queue.onSubmittedWorkDone();
+      check();
+      job.time = t;
+      onFrame(t);
+      selectedShapeVec.x = 0;
+      hoveredShapeVec.x = 0;
+      render(false, false);
+      // Read in the turn it was drawn in: the canvas is blank after it.
+      ctx.drawImage(view, 0, 0);
+      drawOver(ctx, t, px);
+      return frame;
+    }, frame, check);
   } catch (err) {
     if (job.stopped === "") return null;
     throw err;
@@ -2164,6 +2162,45 @@ export async function exportVideo({ scale, seconds, sound, onFrame = () => {}, d
     sizeToContainer();
     scheduleRender();
   }
+}
+
+// exportVideo draws the view from time 0 for the given seconds and resolves
+// with {blob, silent} (gsl-video.js), or null when cancelVideo ended it: the
+// Export panel's Video (MP4), drawn as drawExport draws.
+//   sound(seconds)        optional; resolves with the AudioBuffer to add
+//   onFrame(t)            called before each frame, for what follows the clock
+//   drawOver(ctx, t, px)  draws on each frame; px is the video's pixels for one
+//                         of the page's
+//   onProgress(share)     the share of the frames done
+export async function exportVideo({ scale, seconds, sound, onFrame = () => {}, drawOver = () => {}, onProgress = () => {} }) {
+  // H.264 stores colour at half size, so both sides are even.
+  return drawExport({ scale, even: true, onFrame, drawOver }, async (drawAt, frame, check) => {
+    const audio = sound ? await sound(seconds) : null;
+    check();
+    const count = Math.max(1, Math.round(seconds * VIDEO_FPS));
+    return encodeVideo({
+      width: frame.width,
+      height: frame.height,
+      count,
+      sound: audio,
+      drawFrame: async (i) => {
+        onProgress(i / count);
+        return drawAt(i / VIDEO_FPS);
+      },
+    });
+  });
+}
+
+// exportStill draws the view once, at the time it shows, and resolves with it as
+// a PNG blob: the Export panel's Image (PNG) As drawn, drawn as drawExport draws.
+//   drawOver(ctx, t, px)  draws on it; px is the image's pixels for one of the
+//                         page's
+export async function exportStill({ scale, drawOver = () => {} }) {
+  return drawExport({ scale, even: false, drawOver }, async (drawAt) => {
+    const frame = await drawAt(getAnimTime());
+    return new Promise((resolve, reject) =>
+      frame.toBlob((blob) => (blob ? resolve(blob) : reject(new Error("the browser made no PNG"))), "image/png"));
+  });
 }
 
 function startProgressive() {

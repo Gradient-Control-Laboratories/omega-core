@@ -31,6 +31,10 @@ from `1.0.0` onward).
   slow document takes longer and drops none. Captions, the grid and the section are in the picture;
   handles and the view cube are not. A program with `audio(...)` gets an AAC track where the browser
   can encode one. Pages `gsl export` writes offer it too.
+- **Image (PNG) As drawn**: the Export panel's Image (PNG) gets a Render choice. `Path traced` is the
+  background path trace it was; `As drawn` saves the view at once as the viewer draws it, at 1×, 2× or
+  4×, with the grid, section and captions and without handles or the view cube, named after the
+  document. A size past the GPU's texture limit (4× on most Retina screens) is refused with a message.
 - **`gsl fix -uicontrol`**: added a source/token-level fixer that rewrites legacy `uiPoint(...)`,
   `uiTransform(...)`, `uiDirection(...)`, `uiSpline(...)`, and `uiColor(...)` calls into `@point`,
   `@transform`, `@direction`, `@spline`, and `@color` annotations.

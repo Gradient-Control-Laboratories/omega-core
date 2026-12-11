@@ -20,7 +20,7 @@ export const EXPORT_PANEL_MARKUP = `
             <option value="3mf" title="One file, each body an object in its own color" selected>3MF (color)</option>
             <option value="glb" title="One binary glTF, each body a node in its own color">GLB (color)</option>
             <option value="stl">STL</option>
-            <option value="png" title="Path trace this view to 1024 samples in the background, with the Render panel's lens and switches, and download it as a PNG with a transparent background; not meshed">Image (PNG)</option>
+            <option value="png" title="This view as a PNG: path traced to 1024 samples in the background with a transparent background, or as the viewer draws it, at once; not meshed">Image (PNG)</option>
             <option value="mp4" title="This view as it plays, from time 0 to the document's @duration, or to the Parameters panel's end time without one, at 30 frames a second with its captions and sound; not meshed">Video (MP4)</option>
             <option value="tape" title="The program's implicit field as an omega tape, for fidget; not meshed">Omega Tape</option>
             <option value="tape-json" title="The same omega tape as indented JSON, to read or diff; not meshed">Omega Tape (JSON)</option>
@@ -31,6 +31,13 @@ export const EXPORT_PANEL_MARKUP = `
     <div class="field-panel-row export-choice export-seconds" hidden>
         <label for="export-seconds">Seconds</label>
         <input type="number" id="export-seconds" min="1" max="600" step="1" value="16">
+    </div>
+    <div class="field-panel-row export-choice export-image export-image-mode" hidden>
+        <label>Render</label>
+        <div class="resolution-controls" role="group" aria-label="How the image is drawn">
+            <button class="resolution-btn active" type="button" data-image-mode="trace" aria-pressed="true" title="Path trace the view to 1024 samples in the background, with a transparent background">Path traced</button>
+            <button class="resolution-btn" type="button" data-image-mode="drawn" aria-pressed="false" title="The view as the viewer draws it now, at once: the Render panel's tier (Standard for Progressive), with its background, grid, section and captions, without handles or the view cube">As drawn</button>
+        </div>
     </div>
     <div class="field-panel-row export-choice export-image" hidden>
         <label>Size</label>

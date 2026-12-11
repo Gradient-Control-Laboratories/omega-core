@@ -102,6 +102,11 @@
 //                           called while one runs, cancels it. onProgress gets
 //                           the share done, then null when it ends. Without it
 //                           Image (PNG) is not offered.
+//   onExportStill(scale, onProgress)
+//                           optional; Image (PNG) As drawn: the view as the
+//                           viewer draws it, at scale times its size, with the
+//                           same calls as onRenderImage. Without it Image (PNG)
+//                           is path traced alone.
 //   onExportVideo(scale, onProgress)
 //                           optional; the Video (MP4) format: the view over the
 //                           document's time at scale times its size, with the
@@ -1045,7 +1050,9 @@ export function initExportPanel(hooks) {
     setAudioAvailable(audioAvailable);
     setVideoAvailable(videoAvailable);
     const secondsRow = stlBoundsPanel.querySelector('.export-seconds');
-    const imageRow = stlBoundsPanel.querySelector('.export-image');
+    // Without onExportStill, Image (PNG) is path traced alone and the Render row is not shown.
+    if (!deps.onExportStill) stlBoundsPanel.querySelector('.export-image-mode')?.remove();
+    const imageRows = stlBoundsPanel.querySelectorAll('.export-image');
     const videoRow = stlBoundsPanel.querySelector('.export-video');
     // Image (PNG) and Video (MP4): each one's size, a multiple of the view's.
     const bindScale = (key) => {
@@ -1064,7 +1071,24 @@ export function initExportPanel(hooks) {
     };
     const imageScale = bindScale('image');
     const videoScale = bindScale('video');
-    const renderPicture = () => deps.onRenderImage(imageScale(), showProgressOf(renderPicture));
+    const modeButtons = stlBoundsPanel.querySelectorAll('[data-image-mode]');
+    let imageMode = 'trace';
+    modeButtons.forEach((b) => {
+        b.addEventListener('click', () => {
+            imageMode = b.dataset.imageMode;
+            modeButtons.forEach((o) => {
+                o.classList.toggle('active', o === b);
+                o.setAttribute('aria-pressed', o === b);
+            });
+        });
+    });
+    // The Export button, while one runs, calls the same hook again to cancel it,
+    // whichever Render is picked by then.
+    const renderPicture = () => {
+        const hook = imageMode === 'drawn' ? deps.onExportStill : deps.onRenderImage;
+        const run = () => hook(imageScale(), showProgressOf(run));
+        run();
+    };
     const renderVideo = () => deps.onExportVideo(videoScale(), showProgressOf(renderVideo));
     // Which of the two is being made, or null. While one is, the Export button
     // shows its progress and cancels it.
@@ -1116,7 +1140,7 @@ export function initExportPanel(hooks) {
         const unmeshed = formatSelect.value === 'tape' || formatSelect.value === 'tape-json' || page || wav || png || mp4;
         const NOT_MESHED = page ? PAGE_NOT_MESHED : wav ? AUDIO_NOT_MESHED : TAPE_NOT_MESHED;
         if (secondsRow) secondsRow.hidden = !wav;
-        if (imageRow) imageRow.hidden = !png;
+        imageRows.forEach((row) => { row.hidden = !png; });
         if (videoRow) videoRow.hidden = !mp4;
         for (const row of meshRows) row.hidden = unmeshed;
         const onServer = SERVER_MESHERS.includes(mesherSelect.value);
