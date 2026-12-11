@@ -25,6 +25,12 @@ from `1.0.0` onward).
 
 ### Added
 
+- **Video export in the viewer**: the Export panel's `Video (MP4)` format writes the view as H.264,
+  from time 0 to the document's `@duration`, or to the Parameters panel's end time without one, at
+  1/4, 1/2 or 1× the view's size and 30 frames a second. Each frame is drawn at its own time, so a
+  slow document takes longer and drops none. Captions, the grid and the section are in the picture;
+  handles and the view cube are not. A program with `audio(...)` gets an AAC track where the browser
+  can encode one. Pages `gsl export` writes offer it too.
 - **`gsl fix -uicontrol`**: added a source/token-level fixer that rewrites legacy `uiPoint(...)`,
   `uiTransform(...)`, `uiDirection(...)`, `uiSpline(...)`, and `uiColor(...)` calls into `@point`,
   `@transform`, `@direction`, `@spline`, and `@color` annotations.
@@ -53,6 +59,8 @@ from `1.0.0` onward).
   directly from GCS (`gs://gcl-test-475901-omega-core-ci-artifacts/omega-core/`).
 ### Fixed
 
+- **Export panel's image size row**: the 1×, 2× and 4× buttons show only for `Image (PNG)`; they showed
+  for every format.
 - **Scalar calls to functions also called with vectors or matrices stay scalar (#246)**: added a
   `typespec` assembler pass that specializes type-directed functions once per argument operator
   class (scalar / vector / matrix / other) before lowering, so scalar callers (such as `mix` on
