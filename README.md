@@ -120,9 +120,9 @@ go mod vendor   # optional: vendor omega-core into your consumer module
 Pure-Go packages (`parser`, `assembler`, `program`, `stdlib`, `backend/wgsl`, `backend/audio`,
 `backend/tape`) compile with zero native dependencies. Consumers that link cgo-backed meshing
 (`backend/mesh`, `backend/mesh/manifold`) can provision `librender` and `libmanifold_glue` via
-`./tool/ensure-native-libs.sh` (or the reusable `.github/workflows/build-native-libs.yml` workflow
-in GitHub Actions) and pass their directory via `CGO_LDFLAGS` and `LD_LIBRARY_PATH` /
-`DYLD_LIBRARY_PATH`.
+`./tool/ensure-native-libs.sh` (or download prebuilt Linux `.so` artifacts from GCS in Cloud Build —
+see [doc/gcp_ci.md](doc/gcp_ci.md)) and pass their directory via `CGO_LDFLAGS` and `LD_LIBRARY_PATH`
+/ `DYLD_LIBRARY_PATH`.
 
 ## Building the Toolchain
 

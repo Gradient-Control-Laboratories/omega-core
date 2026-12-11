@@ -36,6 +36,12 @@ from `1.0.0` onward).
   `program.Function` in `program/program.proto` and regenerated stdlib `.pb` packages. The linker
   now checks for deprecated function calls in O(1) via the resolved function overload and skips
   warning-only checks during internal re-links when no diagnostic sink is attached.
+
+### Removed
+
+- Retired the reusable GitHub Actions workflow `.github/workflows/build-native-libs.yml` now that
+  downstream CI (`omega-release`) consumes prebuilt SHA256-verified `.so` and WASM tarballs
+  directly from GCS (`gs://gcl-test-475901-omega-core-ci-artifacts/omega-core/`).
 ### Fixed
 
 - **Scalar calls to functions also called with vectors or matrices stay scalar (#246)**: added a
