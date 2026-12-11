@@ -1,5 +1,7 @@
 package annotation
 
+import "github.com/Gradient-Control-Laboratories/omega-core/program"
+
 // Known annotation names in GSL.
 const (
 	Range     = "range"
@@ -79,6 +81,26 @@ func IsSupported(name string) bool {
 		return true
 	default:
 		return false
+	}
+}
+
+// UIControlKind maps a UI control annotation name to its protobuf enum value.
+func UIControlKind(name string) (program.UIControlKind, bool) {
+	switch name {
+	case Point:
+		return program.UIControlKind_UI_CONTROL_POINT, true
+	case Transform:
+		return program.UIControlKind_UI_CONTROL_TRANSFORM, true
+	case Direction:
+		return program.UIControlKind_UI_CONTROL_DIRECTION, true
+	case Spline:
+		return program.UIControlKind_UI_CONTROL_SPLINE, true
+	case Color:
+		return program.UIControlKind_UI_CONTROL_COLOR, true
+	case Frame:
+		return program.UIControlKind_UI_CONTROL_FRAME, true
+	default:
+		return program.UIControlKind_UI_CONTROL_UNSPECIFIED, false
 	}
 }
 

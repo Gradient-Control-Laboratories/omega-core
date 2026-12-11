@@ -162,10 +162,6 @@ func (p *PkgFileScope) SetParam(index int, start *program.Location, rng *program
 	panic("SetParam cannot be called on PkgFileScope")
 }
 
-func (p *PkgFileScope) SetParamKind(index int, kind, anchor string) {
-	panic("SetParamKind cannot be called on PkgFileScope")
-}
-
 // min, max and period are the retired slider properties. They still parse, so
 // `gsl fix -range` can read a document that uses them; the assembler rejects them
 // (propval.Validate), pointing at @range.

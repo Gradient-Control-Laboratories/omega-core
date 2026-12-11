@@ -26,9 +26,13 @@ func buildFunction(parentScope scope.BuilderScope, decl *NamedFunction) (*scope.
 		}
 	}
 
+	// Invariant: NewFnScope always returns a *scope.FnScope (optionally wrapped
+	// in diagBuilderScope), so unwrapScope always yields *scope.FnScope.
+	rawFnScope := unwrapScope(fnScope).(*scope.FnScope)
+
 	for i, paramDecl := range decl.Parameters.Params {
 		var rng *program.Range
-		kind, anchor := "", ""
+		var ctrl *program.UIControl
 		if a := paramDecl.Annotation; a != nil {
 			switch a.Name {
 			case annotation.Range:
@@ -43,7 +47,7 @@ func buildFunction(parentScope scope.BuilderScope, decl *NamedFunction) (*scope.
 					return nil, err
 				}
 			default:
-				// A control kind, @color, @point, @direction or @transform:
+				// A control kind, @color, @point, @direction, @transform, or @frame:
 				// what the argument is, recorded on the parameter and never
 				// lowered, so the function compiles exactly as unannotated.
 				if err := annotation.ValidateArgCount(a.Name, len(a.Args)); err != nil {
@@ -52,7 +56,14 @@ func buildFunction(parentScope scope.BuilderScope, decl *NamedFunction) (*scope.
 						Msg: err.Error(),
 					}
 				}
-				kind = a.Name
+				kind, ok := annotation.UIControlKind(a.Name)
+				if !ok {
+					return nil, &participle.ParseError{
+						Pos: a.Pos,
+						Msg: fmt.Sprintf("unsupported parameter annotation @%s", a.Name),
+					}
+				}
+				var anchor *program.Operand
 				// @direction(anchor) on a parameter names the sibling
 				// parameter the arrow is drawn from.
 				if len(a.Args) == 1 {
@@ -63,13 +74,19 @@ func buildFunction(parentScope scope.BuilderScope, decl *NamedFunction) (*scope.
 							Msg: fmt.Sprintf("@%s's anchor on a parameter must name another parameter of the function", a.Name),
 						}
 					}
-					anchor = name
+					anchor = program.NewReference("", name, posToLocation(a.Args[0].Pos), posToLocation(a.Args[0].EndPos))
+				}
+				ctrl = &program.UIControl{
+					Start:  posToLocation(a.Pos),
+					End:    posToLocation(a.EndPos),
+					Kind:   kind,
+					Anchor: anchor,
 				}
 			}
 		}
 		fnScope.SetParam(i, posToLocation(paramDecl.Pos), rng)
-		if kind != "" {
-			fnScope.SetParamKind(i, kind, anchor)
+		if ctrl != nil {
+			rawFnScope.SetParamControl(i, ctrl)
 		}
 	}
 
@@ -81,9 +98,7 @@ func buildFunction(parentScope scope.BuilderScope, decl *NamedFunction) (*scope.
 	if err := buildReturnExpressions(fnScope, decl.Return); err != nil {
 		return nil, err
 	}
-	// Invariant: NewFnScope always returns a *scope.FnScope (optionally wrapped
-	// in diagBuilderScope), so unwrapScope always yields *scope.FnScope.
-	return unwrapScope(fnScope).(*scope.FnScope), nil
+	return rawFnScope, nil
 }
 
 func buildReturnExpressions(buildScope scope.BuilderScope, expression []*Expression) error {

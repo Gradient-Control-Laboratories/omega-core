@@ -194,3 +194,61 @@ func TestCloneAssignment_WithRange(t *testing.T) {
 		t.Errorf("expected CloneAssignment(nil) to return nil")
 	}
 }
+
+func TestCloneUIControl(t *testing.T) {
+	ctrl := &program.UIControl{
+		Start:  program.NewLoc(1, 1, 0),
+		End:    program.NewLoc(1, 20, 19),
+		Kind:   program.UIControlKind_UI_CONTROL_DIRECTION,
+		Anchor: program.NewReference("", "origin", program.NewLoc(1, 12, 11), program.NewLoc(1, 18, 17)),
+	}
+
+	cloned := program.CloneUIControl(ctrl)
+	if cloned == nil || cloned == ctrl {
+		t.Fatalf("expected distinct non-nil cloned UIControl")
+	}
+	if cloned.Start == ctrl.Start || cloned.End == ctrl.End {
+		t.Errorf("expected Start and End locations to be cloned")
+	}
+	if cloned.Kind != program.UIControlKind_UI_CONTROL_DIRECTION {
+		t.Errorf("Kind = %v, want UI_CONTROL_DIRECTION", cloned.Kind)
+	}
+	if cloned.Anchor == nil || cloned.Anchor == ctrl.Anchor {
+		t.Fatalf("expected Anchor operand to be deep cloned")
+	}
+	ref := cloned.Anchor.GetReference()
+	if ref == nil || ref.Name != "origin" {
+		t.Errorf("cloned Anchor reference = %v, want origin", ref)
+	}
+
+	if program.CloneUIControl(nil) != nil {
+		t.Errorf("expected CloneUIControl(nil) to return nil")
+	}
+}
+
+func TestCloneParameter_WithUIControl(t *testing.T) {
+	param := &program.Parameter{
+		Start: program.NewLoc(1, 22, 21),
+		Name:  "axis",
+		UiControl: &program.UIControl{
+			Start:  program.NewLoc(1, 1, 0),
+			End:    program.NewLoc(1, 20, 19),
+			Kind:   program.UIControlKind_UI_CONTROL_DIRECTION,
+			Anchor: program.NewReference("", "origin", program.NewLoc(1, 12, 11), program.NewLoc(1, 18, 17)),
+		},
+	}
+
+	cloned := program.CloneParameter(param)
+	if cloned == nil || cloned == param {
+		t.Fatalf("expected distinct non-nil cloned Parameter")
+	}
+	if cloned.UiControl == nil || cloned.UiControl == param.UiControl {
+		t.Fatalf("expected UiControl to be deep cloned")
+	}
+	if cloned.UiControl.Kind != program.UIControlKind_UI_CONTROL_DIRECTION {
+		t.Errorf("UiControl.Kind = %v, want UI_CONTROL_DIRECTION", cloned.UiControl.Kind)
+	}
+	if cloned.UiControl.Anchor == param.UiControl.Anchor {
+		t.Errorf("expected UiControl.Anchor to be deep cloned")
+	}
+}

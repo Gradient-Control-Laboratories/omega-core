@@ -627,3 +627,39 @@ func TestScope_SetParam(t *testing.T) {
 		t.Errorf("expected parameter b Range to be set to r")
 	}
 }
+
+func TestScope_SetParamControl(t *testing.T) {
+	pkg := &program.Package{
+		Files: []*program.PackageFile{{}},
+	}
+	prog := &program.Program{Primary: pkg}
+	progScope, err := scope.Init(prog)
+	if err != nil {
+		t.Fatalf("scope.Init failed: %v", err)
+	}
+	fileScope := progScope.Primary.Files[0]
+
+	fnScope, err := fileScope.NewFnScope("testFn", []string{"origin", "axis"})
+	if err != nil {
+		t.Fatalf("NewFnScope failed: %v", err)
+	}
+
+	fns := fnScope.(*scope.FnScope)
+	ptCtrl := &program.UIControl{
+		Kind: program.UIControlKind_UI_CONTROL_POINT,
+	}
+	dirCtrl := &program.UIControl{
+		Kind:   program.UIControlKind_UI_CONTROL_DIRECTION,
+		Anchor: program.NewReference("", "origin", nil, nil),
+	}
+
+	fns.SetParamControl(0, ptCtrl)
+	fns.SetParamControl(1, dirCtrl)
+
+	if fns.Function.Parameters[0].UiControl != ptCtrl {
+		t.Errorf("expected parameter origin UiControl to be ptCtrl")
+	}
+	if fns.Function.Parameters[1].UiControl != dirCtrl {
+		t.Errorf("expected parameter axis UiControl to be dirCtrl")
+	}
+}

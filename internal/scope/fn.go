@@ -184,11 +184,11 @@ func (f *FnScope) SetParam(index int, start *program.Location, rng *program.Rang
 	}
 }
 
-func (f *FnScope) SetParamKind(index int, kind, anchor string) {
-	if f.Function != nil && index >= 0 && index < len(f.Function.Parameters) {
-		p := f.Function.Parameters[index]
-		p.Kind = kind
-		p.Anchor = anchor
+// SetParamControl records a parameter's UIControl annotation (@color, @point,
+// @direction, @transform, or @frame) on this function's parameter.
+func (f *FnScope) SetParamControl(index int, ctrl *program.UIControl) {
+	if index >= 0 && index < len(f.Function.Parameters) {
+		f.Function.Parameters[index].UiControl = ctrl
 	}
 }
 

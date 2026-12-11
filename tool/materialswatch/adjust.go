@@ -285,8 +285,8 @@ func (b *builder) walk(op *program.Operand) error {
 			// only when that sibling was lifted too, else the arrow is drawn
 			// from the origin.
 			for i, p := range liftedParams {
-				if p.Anchor != "" {
-					if anchor, ok := lifted[p.Anchor]; ok {
+				if anchorRef := p.GetUiControl().GetAnchor().GetReference(); anchorRef != nil && anchorRef.Name != "" {
+					if anchor, ok := lifted[anchorRef.Name]; ok {
 						b.params[len(b.params)-len(liftedParams)+i].Anchor = anchor
 					}
 				}
@@ -332,8 +332,10 @@ func (b *builder) walk(op *program.Operand) error {
 // paramKind is the control a constructor parameter declares: its annotation's
 // kind, or "range" when it carries a @range, or "" for a plain parameter.
 func paramKind(p *program.Parameter) string {
-	if p.Kind != "" {
-		return p.Kind
+	if p.UiControl != nil {
+		if name := p.UiControl.Kind.AnnotationName(); name != "" {
+			return name
+		}
 	}
 	if p.Range != nil {
 		return "range"

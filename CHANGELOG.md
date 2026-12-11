@@ -28,6 +28,9 @@ from `1.0.0` onward).
 
 ### Changed
 
+- **Introduced first-class `program.UIControl` on `program.Parameter`**: added `UIControlKind`
+  and `UIControl` to `program/program.proto`, replacing the stringly-typed `Parameter.kind` and
+  `Parameter.anchor` fields with `Parameter.uiControl` and regenerated stdlib `.pb` packages.
 - **Stored `@deprecated` messages directly on `program.Function`**: replaced the `message` and
   `paramCount` fields on `program.Annotation` with a dedicated `string deprecated = 5` field on
   `program.Function` in `program/program.proto` and regenerated stdlib `.pb` packages. The linker
