@@ -14,7 +14,7 @@ predictably:
 - **Large Initiatives (`L1`–`L12`):** Multi-pass language, compiler, codegen, runtime, or CLI
   initiatives that warrant spinning off dedicated Conductor tracks (`spec.md` + `plan.md`) when
   scheduled.
-- **Medium Improvements (`M1`–`M31`):** Bounded feature completions, phased syntax retirements,
+- **Medium Improvements (`M1`–`M32`):** Bounded feature completions, phased syntax retirements,
   compiler hot-path optimizations, diagnostics enhancements, viewer capabilities, and developer
   tooling tasks that can either spin off focused tracks or execute as self-contained single-phase
   tracks.
@@ -23,7 +23,7 @@ predictably:
   direct execution or small cleanup batches.
 
 Items can generally be scheduled independently across tiers, except `L10`
-(the hand-written byte scanner and direct-to-AST parser in `parser/internal/parser2`),
+(the direct-to-AST parser in `parser/internal/parser2`),
 which must be scheduled last after all other GSL language changes, syntax retirements,
 and compiler/library backlog items have been completed.
 
@@ -228,17 +228,17 @@ defined in [README.md](../README.md):
       preserving `//` and `///` doc comments, blank-line grouping, `@` annotations, and multi-line
       collection formatting.
 
-- [ ] **L10. Hand-Written Byte Scanner & Direct-to-AST Parser (`parser/internal/parser2`)**
-  - **Scheduling Prerequisite:** While replacing the Participle lexer and parser is a worthwhile
+- [ ] **L10. Direct-to-AST Parser (`parser/internal/parser2`)**
+  - **Scheduling Prerequisite:** While replacing the Participle parser is a worthwhile
     compilation-latency and allocation improvement, `L10` must be scheduled last —
     after all other GSL language changes, syntax retirements, and compiler/library backlog items
     have been completed — so that grammar rules, `@` annotations (`L1`, `M1`),
     asset imports (`L2`), postfix modifiers (`S1`), numeric and color literals (`S15`),
     legacy syntax removals (`M2`–`M4`, `S2`–`S4`, `S13`), parser diagnostics (`M5`, `S20`),
     and `program` AST invariants stabilize in `parser/internal/parser2`
-    before replacing the declarative Participle grammar and regex lexer.
-  - **Current State:** `parser/internal/parser2/parser.go` drives lexing through regex-based
-    `lexer.MustSimple` (8 compiled regular expressions) and builds grammar trees via
+    before replacing the declarative Participle grammar.
+    (The hand-written byte scanner is split out into `M32` and can be scheduled independently.)
+  - **Current State:** `parser/internal/parser2/parser.go` builds grammar trees via
     reflection-heavy `participle.MustBuild[PackageFile]` with `participle.UseLookahead(3)` plus
     backtracking union dispatch (`participle.Union[Declaration]` and `participle.Union[Value]`).
     Every expression atom — even a bare numeric literal or variable reference — allocates an
@@ -248,9 +248,7 @@ defined in [README.md](../README.md):
     (`posToLocation`) before `build_expr.go` lowers it to `*program.Operand` and discards the
     intermediate grammar tree.
   - **Goals:**
-    - Replace regex-driven `gslLexer` in `parser/internal/parser2/parser.go` with a zero-allocation
-      hand-written byte scanner over source slices (with optional trivia retention shared with `L9`
-      `cmd/fmt`).
+    - Build on the shared zero-allocation hand-written byte scanner from `M32`.
     - Replace Participle reflection grammar parsing (`parser.go`, `grammar.go`, `build_expr.go`)
       with a hand-written recursive-descent declaration parser and Pratt expression parser that
       constructs `*program.PackageFile` and `*program.Operand` nodes directly without intermediate
@@ -578,6 +576,20 @@ defined in [README.md](../README.md):
 - [ ] **M31. Analytic Noise Gradients via Assigned `.dp` Property (`omega#752`)**
   - Support an assigned `.dp` property (analogous to `.box`) so noise functions can supply closed-form
     analytic gradients instead of differentiating the lattice numerically/symbolically.
+
+- [ ] **M32. Shared Hand-Written GSL Byte Scanner & Unified `cmd/fix` Lexing**
+  - Replace the regex-driven `gslLexer` (`lexer.MustSimple`, 8 compiled regular expressions in
+    `parser/internal/parser2/parser.go`) with a zero-allocation hand-written byte scanner over
+    source slices, exposed both through a Participle `lexer.Definition` adapter for
+    `parser/internal/parser2` and a shared token/trivia API (reusable by `L9` `cmd/fmt` and `L10`).
+  - Provide exact byte `Start`/`End` offsets, line vs. block comment distinction, optional trivia
+    retention, and multi-character operator handling (`<=>`, `||`, `&&`, `==`, `!=`, `<=`, `>=`)
+    needed by source-rewriting tools without leaking Participle types into consumers.
+  - Migrate both hand-rolled lexers in `cmd/fix/internal/fix` — `tokenizeGSL` (`logical.go`, used
+    by `logical.go`, `operators.go`, and `ui_controls.go`) and `nextGSLToken` (`omega_import.go`,
+    used by `domain.go`, `renames.go`, `texture.go`, `shadow.go`, and `omega_import.go`) — onto
+    the single canonical scanner so the parser and `cmd/fix` stay in sync as new token rules
+    (such as `S15`) are added.
 
 ## 7. Small Targeted Cleanups
 
