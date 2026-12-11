@@ -4,8 +4,9 @@ name: Wheels
 # render library statically (tool/build-wheel.sh). Each platform's wheel is built on its own runner -- Linux inside
 # the manylinux_2_28 image, so the programs need nothing newer than glibc 2.28 -- then installed and tested on a
 # plain runner of that platform, so a wheel that needs anything the build machine had and a user's does not fails
-# here. Pull requests smoke-test linux/x86_64 and macos/arm64; pushes to main, version tags, and manual dispatches
-# build and test all platforms.
+# here. Windows (x86_64) is built with MinGW-w64 and Rust's GNU target, since cgo links only GNU-ABI archives, in Git
+# Bash, and tested on a plain Windows runner. Pull requests smoke-test linux/x86_64, macos/arm64 and windows/x86_64;
+# pushes to main, version tags, and manual dispatches build and test all platforms.
 #
 # Publishing is explicit, never a merge: pushing a tag v<version> whose version is the toolchain's
 # (internal/version/version.go), or running the workflow on main with `publish` set (which tags the commit
@@ -49,13 +50,13 @@ jobs:
         run: |
           if [ "${{ github.event_name }}" = "pull_request" ]; then
             cat <<'EOF' >> "$GITHUB_OUTPUT"
-          build_matrix={"include":[{"tag":"macosx_11_0_arm64","runner":"macos-15","protoc":"osx-aarch_64","protoc_sha256":"45444963204757fd3e2fbe304bc1fdadfb488d8556ff099c4cc06575eab88976"},{"tag":"manylinux_2_28_x86_64","runner":"ubuntu-latest","container":"quay.io/pypa/manylinux_2_28_x86_64","protoc":"linux-x86_64","protoc_sha256":"a45cda0989c17dd950db55f6fbe1e5814c50fda08e87aa422980ac1f89dddbbc"}]}
-          test_matrix={"include":[{"runner":"ubuntu-latest","python":"3.14","tag":"manylinux_2_28_x86_64"},{"runner":"macos-15","python":"3.12","tag":"macosx_11_0_arm64"}]}
+          build_matrix={"include":[{"tag":"macosx_11_0_arm64","runner":"macos-15","protoc":"osx-aarch_64","protoc_sha256":"45444963204757fd3e2fbe304bc1fdadfb488d8556ff099c4cc06575eab88976"},{"tag":"manylinux_2_28_x86_64","runner":"ubuntu-latest","container":"quay.io/pypa/manylinux_2_28_x86_64","protoc":"linux-x86_64","protoc_sha256":"a45cda0989c17dd950db55f6fbe1e5814c50fda08e87aa422980ac1f89dddbbc"},{"tag":"win_amd64","runner":"windows-2025","protoc":"win64","protoc_sha256":"d1cede9e308cc3eb072392af1c02ccae4bdd3d2f374ec2970dbd8cdfdaa91363"}]}
+          test_matrix={"include":[{"runner":"ubuntu-latest","python":"3.14","tag":"manylinux_2_28_x86_64"},{"runner":"macos-15","python":"3.12","tag":"macosx_11_0_arm64"},{"runner":"windows-2025","python":"3.12","tag":"win_amd64"}]}
           EOF
           else
             cat <<'EOF' >> "$GITHUB_OUTPUT"
-          build_matrix={"include":[{"tag":"macosx_11_0_arm64","runner":"macos-15","protoc":"osx-aarch_64","protoc_sha256":"45444963204757fd3e2fbe304bc1fdadfb488d8556ff099c4cc06575eab88976"},{"tag":"macosx_11_0_x86_64","runner":"macos-15-intel","protoc":"osx-x86_64","protoc_sha256":"3580c2d115fccb5b0239960c8f70f8da14787b1973a46b2f39c315ad71c11e01"},{"tag":"manylinux_2_28_x86_64","runner":"ubuntu-latest","container":"quay.io/pypa/manylinux_2_28_x86_64","protoc":"linux-x86_64","protoc_sha256":"a45cda0989c17dd950db55f6fbe1e5814c50fda08e87aa422980ac1f89dddbbc"},{"tag":"manylinux_2_28_aarch64","runner":"ubuntu-24.04-arm","container":"quay.io/pypa/manylinux_2_28_aarch64","protoc":"linux-aarch_64","protoc_sha256":"36b518ac14d90351cc6598228ed2bbe5afe4e357b1af470b07e0ec1609875de2"}]}
-          test_matrix={"include":[{"runner":"ubuntu-24.04","python":"3.9","tag":"manylinux_2_28_x86_64"},{"runner":"ubuntu-latest","python":"3.14","tag":"manylinux_2_28_x86_64"},{"runner":"ubuntu-24.04-arm","python":"3.12","tag":"manylinux_2_28_aarch64"},{"runner":"macos-15-intel","python":"3.12","tag":"macosx_11_0_x86_64"},{"runner":"macos-15","python":"3.12","tag":"macosx_11_0_arm64"}]}
+          build_matrix={"include":[{"tag":"macosx_11_0_arm64","runner":"macos-15","protoc":"osx-aarch_64","protoc_sha256":"45444963204757fd3e2fbe304bc1fdadfb488d8556ff099c4cc06575eab88976"},{"tag":"macosx_11_0_x86_64","runner":"macos-15-intel","protoc":"osx-x86_64","protoc_sha256":"3580c2d115fccb5b0239960c8f70f8da14787b1973a46b2f39c315ad71c11e01"},{"tag":"manylinux_2_28_x86_64","runner":"ubuntu-latest","container":"quay.io/pypa/manylinux_2_28_x86_64","protoc":"linux-x86_64","protoc_sha256":"a45cda0989c17dd950db55f6fbe1e5814c50fda08e87aa422980ac1f89dddbbc"},{"tag":"manylinux_2_28_aarch64","runner":"ubuntu-24.04-arm","container":"quay.io/pypa/manylinux_2_28_aarch64","protoc":"linux-aarch_64","protoc_sha256":"36b518ac14d90351cc6598228ed2bbe5afe4e357b1af470b07e0ec1609875de2"},{"tag":"win_amd64","runner":"windows-2025","protoc":"win64","protoc_sha256":"d1cede9e308cc3eb072392af1c02ccae4bdd3d2f374ec2970dbd8cdfdaa91363"}]}
+          test_matrix={"include":[{"runner":"ubuntu-24.04","python":"3.9","tag":"manylinux_2_28_x86_64"},{"runner":"ubuntu-latest","python":"3.14","tag":"manylinux_2_28_x86_64"},{"runner":"ubuntu-24.04-arm","python":"3.12","tag":"manylinux_2_28_aarch64"},{"runner":"macos-15-intel","python":"3.12","tag":"macosx_11_0_x86_64"},{"runner":"macos-15","python":"3.12","tag":"macosx_11_0_arm64"},{"runner":"windows-2025","python":"3.12","tag":"win_amd64"}]}
           EOF
           fi
 
@@ -70,12 +71,22 @@ jobs:
       matrix: ${{ fromJson(needs.plan.outputs.build_matrix) }}
     env:
       OMEGA_CORE_TAG: ${{ matrix.tag }}
+    defaults:
+      run:
+        shell: bash  # Git Bash on Windows, where the default is PowerShell
     steps:
       - name: Linux image tools on PATH (Python, cargo)
         if: matrix.container
         run: |
           echo "/opt/python/cp312-cp312/bin" >> "$GITHUB_PATH"
           echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+      # The runner's git converts line endings to CRLF, which bash scripts and the viewer's files must not have, and
+      # the C++ libraries' paths run long.
+      - name: Windows git settings
+        if: runner.os == 'Windows'
+        run: |
+          git config --global core.autocrlf false
+          git config --global core.longpaths true
       - uses: actions/checkout@v7
         with:
           submodules: recursive
@@ -86,6 +97,32 @@ jobs:
         if: ${{ !matrix.container }}
         with:
           python-version: "3.12"
+      # cgo links only GNU-ABI archives, so Windows builds everything with MinGW-w64: its compilers and CMake and
+      # Ninja first on PATH, and Rust's x86_64-pc-windows-gnu as the default toolchain.
+      - uses: msys2/setup-msys2@v2
+        if: runner.os == 'Windows'
+        id: msys2
+        with:
+          msystem: MINGW64
+          update: false
+          install: >-
+            mingw-w64-x86_64-gcc
+            mingw-w64-x86_64-binutils
+            mingw-w64-x86_64-cmake
+            mingw-w64-x86_64-ninja
+      - name: Windows toolchain (MinGW-w64, Rust GNU host, python3)
+        if: runner.os == 'Windows'
+        env:
+          MSYS2_LOCATION: ${{ steps.msys2.outputs.msys2-location }}
+        run: |
+          echo "${MSYS2_LOCATION}\\mingw64\\bin" >> "$GITHUB_PATH"  # a Windows path, as the runner reads it
+          rustup toolchain install stable-x86_64-pc-windows-gnu --profile minimal
+          rustup default stable-x86_64-pc-windows-gnu
+          { echo "CMAKE_GENERATOR=Ninja"; echo "CC=gcc"; echo "CXX=g++"; } >> "$GITHUB_ENV"
+          # tool/build-wheel.sh and the steps below call python3; setup-python's Windows install names it python.
+          python="$(command -v python)"
+          python="${python%.exe}.exe"
+          cp "$python" "${python%python.exe}python3.exe"
       - uses: actions/setup-go@v7
         with:
           go-version-file: go.mod
@@ -121,11 +158,13 @@ jobs:
             "https://github.com/protocolbuffers/protobuf/releases/download/v${PROTOC_VERSION}/protoc-${PROTOC_VERSION}-${PROTOC_ASSET}.zip"
           python3 -c 'import hashlib, sys; d = hashlib.sha256(open(sys.argv[1], "rb").read()).hexdigest(); sys.exit(None if d == sys.argv[2] else f"protoc sha256 {d}, pinned {sys.argv[2]}")' "$RUNNER_TEMP/protoc.zip" "$PROTOC_SHA256"
           python3 -m zipfile -e "$RUNNER_TEMP/protoc.zip" "$RUNNER_TEMP/protoc"
-          chmod +x "$RUNNER_TEMP/protoc/bin/protoc"
+          chmod +x "$RUNNER_TEMP"/protoc/bin/protoc*
       - name: Configure protoc
         run: |
-          echo "PROTOC=$RUNNER_TEMP/protoc/bin/protoc" >> "$GITHUB_ENV"
-          "$RUNNER_TEMP/protoc/bin/protoc" --version
+          protoc="$RUNNER_TEMP/protoc/bin/protoc"
+          if [ "$RUNNER_OS" = Windows ]; then protoc="$protoc.exe"; fi
+          echo "PROTOC=$protoc" >> "$GITHUB_ENV"
+          "$protoc" --version
       - name: The submodules' revisions (the cache key)
         id: submodules
         run: echo "hash=$(git ls-tree -r HEAD | awk '$2 == "commit"' | cksum | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"

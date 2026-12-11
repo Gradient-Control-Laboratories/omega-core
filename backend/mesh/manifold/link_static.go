@@ -11,5 +11,6 @@ package manifold
 #cgo LDFLAGS: ${SRCDIR}/../../../target/static/release/libmanifold_glue.a
 #cgo darwin LDFLAGS: -lc++
 #cgo linux LDFLAGS: -lstdc++ -lm
+#cgo windows LDFLAGS: -static -lstdc++ -lpthread -lws2_32 -luserenv -lbcrypt -lntdll -ladvapi32 -lkernel32
 */
 import "C"
