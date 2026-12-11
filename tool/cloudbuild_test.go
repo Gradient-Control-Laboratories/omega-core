@@ -167,8 +167,8 @@ func TestCloudBuildConfig(t *testing.T) {
 	if cfg.Options.MachineType != "E2_HIGHCPU_8" {
 		t.Errorf("options.machineType = %q, want %q", cfg.Options.MachineType, "E2_HIGHCPU_8")
 	}
-	if cfg.Timeout != "4500s" {
-		t.Errorf("timeout = %q, want %q", cfg.Timeout, "4500s")
+	if cfg.Timeout != "6000s" {
+		t.Errorf("timeout = %q, want %q", cfg.Timeout, "6000s")
 	}
 
 	wantSubs := map[string]string{
