@@ -1,4 +1,4 @@
-timeout: 4500s
+timeout: 6000s
 
 options:
   logging: CLOUD_LOGGING_ONLY

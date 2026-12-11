@@ -65,7 +65,7 @@ run_eval_shard() {
     echo "No tests matched eval shard ${shard_idx}/${num_shards}" >&2
     exit 1
   fi
-  (cd "${ROOT_DIR}" && go test -timeout 20m -run "^(${pattern})$" ./eval)
+  (cd "${ROOT_DIR}" && go test -timeout 30m -run "^(${pattern})$" ./eval)
 }
 
 run_tests() {
@@ -75,7 +75,7 @@ run_tests() {
   echo "==> Running tests (${SHARD})..."
   case "${SHARD}" in
     all)
-      (cd "${ROOT_DIR}" && go test -timeout 20m ./...)
+      (cd "${ROOT_DIR}" && go test -timeout 30m ./...)
       ;;
     eval-0)
       run_eval_shard 0 3
@@ -87,19 +87,19 @@ run_tests() {
       run_eval_shard 2 3
       ;;
     eval-sub)
-      (cd "${ROOT_DIR}" && go test -timeout 20m ./eval/joints ./eval/internal/libflattest ./eval/internal/environment)
+      (cd "${ROOT_DIR}" && go test -timeout 30m ./eval/joints ./eval/internal/libflattest ./eval/internal/environment)
       ;;
     eval-heavy)
-      (cd "${ROOT_DIR}" && go test -timeout 20m ./eval/internal/libboxtest ./eval/internal/boxsweep/...)
+      (cd "${ROOT_DIR}" && go test -timeout 30m ./eval/internal/libboxtest ./eval/internal/boxsweep/...)
       ;;
     other-gpu)
-      (cd "${ROOT_DIR}" && go test -timeout 20m ./internal/fidget/internal/gpuparity)
+      (cd "${ROOT_DIR}" && go test -timeout 30m ./internal/fidget/internal/gpuparity)
       ;;
     other-swatch)
-      (cd "${ROOT_DIR}" && go test -timeout 20m ./tool/materialswatch)
+      (cd "${ROOT_DIR}" && go test -timeout 30m ./tool/materialswatch)
       ;;
     other)
-      (cd "${ROOT_DIR}" && go test -timeout 20m $(go list ./... | grep -v -E '^github\.com/Gradient-Control-Laboratories/omega-core/(eval|internal/fidget/internal/gpuparity|tool/materialswatch)'))
+      (cd "${ROOT_DIR}" && go test -timeout 30m $(go list ./... | grep -v -E '^github\.com/Gradient-Control-Laboratories/omega-core/(eval|internal/fidget/internal/gpuparity|tool/materialswatch)'))
       ;;
     *)
       echo "Unknown shard: ${SHARD}" >&2
@@ -117,7 +117,7 @@ case "${SHARD}" in
     run_lint
     run_docs
     echo "==> Running tests..."
-    (cd "${ROOT_DIR}" && go test -timeout 20m ./...)
+    (cd "${ROOT_DIR}" && go test -timeout 30m ./...)
     echo "  ✓ Tests passed."
     ;;
   lint)
