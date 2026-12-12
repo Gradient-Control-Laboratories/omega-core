@@ -185,7 +185,6 @@ jobs:
           name: wheel-${{ matrix.tag }}
           path: dist/*.whl
           if-no-files-found: error
-      # TEMPORARY: the Windows render crash (exit 0xC0000374, a corrupted heap), under gdb, with compile.exe unstripped.
 
   test:
     name: Test (${{ matrix.runner }}, Python ${{ matrix.python }})
