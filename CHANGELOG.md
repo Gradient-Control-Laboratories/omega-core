@@ -25,6 +25,11 @@ from `1.0.0` onward).
 
 ### Added
 
+- **CPU WGSL validation (`backend/wgsl.Validate` and `backend/wgsl.ValidateFragment`)**:
+  added a `validate_wgsl` C FFI entry point in `internal/rust/render` backed by `naga` (already
+  in the Rust workspace) and exposed `wgsl.Validate` (standalone WGSL) and
+  `wgsl.ValidateFragment` (GSL `sdShape` fragments wrapped via `wgsl.Host`) so tests can
+  parse and type-check generated WGSL on CPU without a GPU or browser.
 - **`gsl fix -uicontrol`**: added a source/token-level fixer that rewrites legacy `uiPoint(...)`,
   `uiTransform(...)`, `uiDirection(...)`, `uiSpline(...)`, and `uiColor(...)` calls into `@point`,
   `@transform`, `@direction`, `@spline`, and `@color` annotations.
