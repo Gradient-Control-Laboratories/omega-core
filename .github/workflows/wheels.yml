@@ -110,6 +110,7 @@ jobs:
             mingw-w64-x86_64-binutils
             mingw-w64-x86_64-cmake
             mingw-w64-x86_64-ninja
+            mingw-w64-x86_64-lld
       - name: Windows toolchain (MinGW-w64, Rust GNU host, python3)
         if: runner.os == 'Windows'
         env:
@@ -179,6 +180,20 @@ jobs:
           restore-keys: static-${{ matrix.tag }}-${{ hashFiles('**/Cargo.lock') }}-
       - name: Build the programs and the wheel
         run: tool/build-wheel.sh
+      # TEMPORARY: what a failed Windows link does under other linker settings.
+      - name: Windows link diagnostics
+        if: failure() && runner.os == 'Windows'
+        run: |
+          ld --version | head -1; gcc --version | head -1
+          try() {
+            echo "== $1"
+            CGO_LDFLAGS="$3" go build -tags "omega_static netgo" -trimpath -ldflags "$2" -o "target/static/diag-$1.exe" ./cmd/compile 2>&1 | tail -6 | cut -c1-400
+            echo "exit ${PIPESTATUS[0]}"
+          }
+          try baseline "-s -w" ""
+          try nostrip "" ""
+          try lld "-s -w" "-fuse-ld=lld"
+          try verbose "-s -w -extldflags=-v" ""
       - uses: actions/upload-artifact@v7
         with:
           name: wheel-${{ matrix.tag }}

@@ -18,6 +18,6 @@ package fidget
 #cgo LDFLAGS: ${SRCDIR}/../../target/static/release/librender.a
 #cgo darwin LDFLAGS: -lc++ -liconv
 #cgo linux LDFLAGS: -static-libgcc -lstdc++ -ldl -lpthread -lm
-#cgo windows LDFLAGS: -static -lstdc++ -lpthread -lws2_32 -luserenv -lbcrypt -lntdll -ladvapi32 -lkernel32
+#cgo windows LDFLAGS: -static -lstdc++ -lpthread -lws2_32 -luserenv -lbcrypt -lntdll -ladvapi32 -ldbghelp -lsynchronization -lkernel32
 */
 import "C"
