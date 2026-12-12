@@ -89,7 +89,7 @@ case "$(uname -s)" in
   MINGW*|MSYS*)
     objdump -p "${OUT}/compile.exe" | grep "DLL Name"
     foreign="$(objdump -p "${OUT}/compile.exe" | awk '/DLL Name:/{print $NF}' |
-      grep -viE '^(kernel32|ntdll|msvcrt|ucrtbase|ws2_32|bcrypt|userenv|advapi32|shell32|ole32|oleaut32|user32|gdi32|crypt32|secur32|iphlpapi|shlwapi|dbghelp|winmm|api-ms-win-[a-z0-9-]+)\.dll$' || true)"
+      grep -viE '^(kernel32|ntdll|msvcrt|ucrtbase|ws2_32|bcrypt|bcryptprimitives|userenv|advapi32|shell32|ole32|oleaut32|user32|gdi32|crypt32|secur32|iphlpapi|shlwapi|dbghelp|winmm|api-ms-win-[a-z0-9-]+)\.dll$' || true)"
     [ -z "${foreign}" ] || fail "compile.exe loads libraries a Windows machine does not have: ${foreign}"
     ;;
 esac

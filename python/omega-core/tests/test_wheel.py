@@ -54,7 +54,7 @@ def test_another_name_is_refused() -> None:
 
 
 # The DLLs a Windows program may import and every Windows has (tool/build-wheel.sh checks the same list).
-WINDOWS_DLLS = {"kernel32.dll", "ntdll.dll", "msvcrt.dll", "ucrtbase.dll", "ws2_32.dll", "bcrypt.dll", "userenv.dll",
+WINDOWS_DLLS = {"kernel32.dll", "ntdll.dll", "msvcrt.dll", "ucrtbase.dll", "ws2_32.dll", "bcrypt.dll", "bcryptprimitives.dll", "userenv.dll",
                 "advapi32.dll", "shell32.dll", "ole32.dll", "oleaut32.dll", "user32.dll", "gdi32.dll", "crypt32.dll",
                 "secur32.dll", "iphlpapi.dll", "shlwapi.dll", "dbghelp.dll", "winmm.dll"}
 
