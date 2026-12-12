@@ -111,7 +111,6 @@ jobs:
             mingw-w64-x86_64-cmake
             mingw-w64-x86_64-ninja
             mingw-w64-x86_64-lld
-            mingw-w64-x86_64-gdb
       - name: Windows toolchain (MinGW-w64, Rust GNU host, python3)
         if: runner.os == 'Windows'
         env:
@@ -187,6 +186,12 @@ jobs:
           path: dist/*.whl
           if-no-files-found: error
       # TEMPORARY: the Windows render crash (exit 0xC0000374, a corrupted heap), under gdb, with compile.exe unstripped.
+      # gdb pulls in MSYS2's Python, which would shadow setup-python's: it comes after the build.
+      - name: gdb
+        if: runner.os == 'Windows'
+        continue-on-error: true
+        shell: msys2 {0}
+        run: pacman -S --noconfirm --needed mingw-w64-x86_64-gdb
       - name: Windows crash backtrace
         if: runner.os == 'Windows'
         continue-on-error: true
