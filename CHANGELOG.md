@@ -35,6 +35,11 @@ from `1.0.0` onward).
   background path trace it was; `As drawn` saves the view at once as the viewer draws it, at 1×, 2× or
   4×, with the grid, section and captions and without handles or the view cube, named after the
   document. A size past the GPU's texture limit (4× on most Retina screens) is refused with a message.
+- **CPU WGSL validation (`backend/wgsl.Validate` and `backend/wgsl.ValidateFragment`)**:
+  added a `validate_wgsl` C FFI entry point in `internal/rust/render` backed by `naga` (already
+  in the Rust workspace) and exposed `wgsl.Validate` (standalone WGSL) and
+  `wgsl.ValidateFragment` (GSL `sdShape` fragments wrapped via `wgsl.Host`) so tests can
+  parse and type-check generated WGSL on CPU without a GPU or browser.
 - **`gsl fix -uicontrol`**: added a source/token-level fixer that rewrites legacy `uiPoint(...)`,
   `uiTransform(...)`, `uiDirection(...)`, `uiSpline(...)`, and `uiColor(...)` calls into `@point`,
   `@transform`, `@direction`, `@spline`, and `@color` annotations.
@@ -45,6 +50,13 @@ from `1.0.0` onward).
 
 ### Changed
 
+- **Granular per-platform wheel CI workflows and live README CI badges**: extracted shared wheel
+  build/test steps into `.github/workflows/_wheel-platform.yml` with dedicated per-platform CI
+  workflows (`wheel-linux-x86_64.yml`, `wheel-linux-arm64.yml`, `wheel-macos-x86_64.yml`,
+  `wheel-macos-arm64.yml`) while keeping `wheels.yml` for tag/manual PyPI releases, folded macOS
+  wheel tests into an isolated venv on the macOS build runner to halve `macos-15` runner
+  acquisitions, and updated `README.md` with a live red/green Cloud Build check-run badge plus
+  four native per-platform wheel badges.
 - **Stored UI control annotations directly on `program.Operand` and `program.Parameter`**: added
   `UIControlKind` and `UIControl` to `program/program.proto`, replacing `Parameter.kind`/`anchor`
   and removing synthetic `uiPoint`/`uiTransform`/`uiDirection`/`uiSpline`/`uiColor` `FnCall`
@@ -65,6 +77,16 @@ from `1.0.0` onward).
 
 - **Export panel's image size row**: the 1×, 2× and 4× buttons show only for `Image (PNG)`; they showed
   for every format.
+- **Preserved `Operand.UiControl` and source spans when inlining nested calls inside multi-return functions**:
+  updated `internal/assembler/inline/substitute.go` to copy `T`, `ConstValues`, and `Type` onto
+  `subExpr` (matching `inline.go`) instead of replacing `subExpr` outright, so `@transform`
+  controls initialized via helper calls inside multi-return functions (such as `branch()`) retain
+  their UI metadata and source spans for `ui.Extract` / `ui.RewriteSplineControls`.
+- **WGSL lowering of nested matrix collections (such as `matrix.inverse`)**: updated
+  `WGSLType` in `backend/wgsl/internal/wgsl/type.go` to lower `TypeKind_MATRIX` values whose
+  element type is itself a matrix or nested non-scalar list to `array<ElemType, N>` (e.g.,
+  `array<mat4x4<f32>, 2>`) instead of flattening them to `mat2x4<f32>`, preventing invalid
+  `cannot index into expression of type 'f32'` WGSL in `matrix_swapRows`.
 - **Scalar calls to functions also called with vectors or matrices stay scalar (#246)**: added a
   `typespec` assembler pass that specializes type-directed functions once per argument operator
   class (scalar / vector / matrix / other) before lowering, so scalar callers (such as `mix` on
