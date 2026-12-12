@@ -25,6 +25,16 @@ from `1.0.0` onward).
 
 ### Added
 
+- **Video export in the viewer**: the Export panel's `Video (MP4)` format writes the view as H.264,
+  from time 0 to the document's `@duration`, or to the Parameters panel's end time without one, at
+  1/4, 1/2 or 1× the view's size and 30 frames a second. Each frame is drawn at its own time, so a
+  slow document takes longer and drops none. Captions, the grid and the section are in the picture;
+  handles and the view cube are not. A program with `audio(...)` gets an AAC track where the browser
+  can encode one. Pages `gsl export` writes offer it too.
+- **Image (PNG) As drawn**: the Export panel's Image (PNG) gets a Render choice. `Path traced` is the
+  background path trace it was; `As drawn` saves the view at once as the viewer draws it, at 1×, 2× or
+  4×, with the grid, section and captions and without handles or the view cube, named after the
+  document. A size past the GPU's texture limit (4× on most Retina screens) is refused with a message.
 - **CPU WGSL validation (`backend/wgsl.Validate` and `backend/wgsl.ValidateFragment`)**:
   added a `validate_wgsl` C FFI entry point in `internal/rust/render` backed by `naga` (already
   in the Rust workspace) and exposed `wgsl.Validate` (standalone WGSL) and
@@ -65,6 +75,8 @@ from `1.0.0` onward).
   directly from GCS (`gs://gcl-test-475901-omega-core-ci-artifacts/omega-core/`).
 ### Fixed
 
+- **Export panel's image size row**: the 1×, 2× and 4× buttons show only for `Image (PNG)`; they showed
+  for every format.
 - **Preserved `Operand.UiControl` and source spans when inlining nested calls inside multi-return functions**:
   updated `internal/assembler/inline/substitute.go` to copy `T`, `ConstValues`, and `Type` onto
   `subExpr` (matching `inline.go`) instead of replacing `subExpr` outright, so `@transform`
