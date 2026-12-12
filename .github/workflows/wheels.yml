@@ -231,16 +231,13 @@ jobs:
             echo "== $name"
             set +e
             env "$@" go build -tags "omega_static netgo" -trimpath -ldflags "-s -w -extld=$extld -X main.diag=$name" \
-              -o "target/static/diag-$name.exe" ./cmd/compile 2>&1 | grep -v '^$' | tail -8 | cut -c1-300
+              -o "target/static/diag-$name.exe" ./cmd/compile 2>&1 | grep -E "error|undefined|duplicate|multiple" | sort | uniq -c | sort -rn | head -40 | cut -c1-300
             echo "exit ${PIPESTATUS[0]}"
             set -e
           }
           variant baseline X=1
-          variant noscript DROP=-Wl,-T,
-          variant nostrip DROPS=1
-          variant nohighentropy DROP=-Wl,--high-entropy-va
           variant lld "ADD=-fuse-ld=lld"
-          variant trace "ADD=-Wl,-t"
+          variant noscript DROP=-Wl,-T,
       - uses: actions/upload-artifact@v7
         with:
           name: wheel-${{ matrix.tag }}

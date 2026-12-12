@@ -35,7 +35,7 @@ fn main() {
     let windows = std::env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("windows");
 
     let zlib_install = build_zlib(&vendor, windows);
-    let blosc_install = build_blosc(&vendor, &zlib_install);
+    let blosc_install = build_blosc(&vendor, &zlib_install, windows);
     let tbb_install = build_tbb(&vendor);
     let imath_install = build_imath(&vendor);
     let openvdb_install = build_openvdb(
@@ -185,8 +185,9 @@ fn build_tbb(vendor: &Path) -> PathBuf {
         .build()
 }
 
-fn build_blosc(vendor: &Path, zlib_install: &Path) -> PathBuf {
-    cmake::Config::new(vendor.join("blosc"))
+fn build_blosc(vendor: &Path, zlib_install: &Path, windows: bool) -> PathBuf {
+    let mut config = cmake::Config::new(vendor.join("blosc"));
+    config
         .define("BUILD_SHARED", "OFF")
         .define("BUILD_STATIC", "ON")
         .define("BUILD_TESTS", "OFF")
@@ -198,8 +199,23 @@ fn build_blosc(vendor: &Path, zlib_install: &Path) -> PathBuf {
         .define("DEACTIVATE_SNAPPY", "ON")
         .define("CMAKE_PREFIX_PATH", zlib_install)
         .define("CMAKE_POLICY_VERSION_MINIMUM", "3.5")
-        .define("CMAKE_BUILD_TYPE", "Release")
-        .build()
+        .define("CMAKE_BUILD_TYPE", "Release");
+    if windows {
+        // blosc.c includes its own pthread emulation (win32/pthread.c) on every Windows build, MinGW's included, and
+        // exports it as pthread_create, pthread_cond_*: the names libwinpthread, which libstdc++ pulls in, defines too.
+        // blosc renames pthread_once the same way, "to avoid symbol conflicts".
+        for name in [
+            "pthread_create",
+            "pthread_cond_init",
+            "pthread_cond_destroy",
+            "pthread_cond_wait",
+            "pthread_cond_signal",
+            "pthread_cond_broadcast",
+        ] {
+            config.cflag(format!("-D{name}=blosc_{name}"));
+        }
+    }
+    config.build()
 }
 
 fn emit_static_link(install_prefix: &Path, libs: &[&str]) {
