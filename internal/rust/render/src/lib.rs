@@ -25,7 +25,7 @@ use fidget_mesh::{Octree, Settings as MeshSettings};
 use serde::{Deserialize, Serialize};
 use std::{
     collections::HashMap,
-    ffi::CString,
+    ffi::{CStr, CString},
     os::raw::{c_char, c_int, c_uchar},
     sync::{LazyLock, Mutex, OnceLock},
 };
@@ -101,7 +101,14 @@ pub extern "C" fn new_input(c_name: *mut c_char, value: f64) -> u64 {
     let tree_index = trees.len() - 1;
 
     let mut input_names = INPUT_NAMES.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
-    let name = unsafe { CString::from_raw(c_name).into_string().unwrap() };
+    // c_name is the caller's C.CString, malloc'd memory this function owns. Copy it and free it with the allocator it
+    // came from: a String built over it is freed by Rust's allocator, which is malloc on Linux and macOS but not on
+    // Windows (HeapFree on the process heap, where a malloc block is on the C runtime's own heap).
+    let name = unsafe {
+        let name = CStr::from_ptr(c_name).to_str().unwrap().to_owned();
+        libc::free(c_name as *mut libc::c_void);
+        name
+    };
     input_names.insert(tree_index, name);
 
     let mut input_values = INPUT_VALUES.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
