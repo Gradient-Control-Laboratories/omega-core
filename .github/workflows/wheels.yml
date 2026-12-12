@@ -213,6 +213,33 @@ jobs:
       - name: Test it
         working-directory: python/omega-core
         run: python -m pytest -q tests
+      # TEMPORARY: what the Windows render crash (exit 0xC0000374, a corrupted heap) depends on.
+      - name: Windows crash diagnostics
+        if: failure() && runner.os == 'Windows'
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/d" && cd "$RUNNER_TEMP/d"
+          printf '@scene(40, 5)\nblk = box([0, 0, 0], [10, 20, 30]);\nreturn blk;\n' > box.gsl
+          gsl="$(python -c 'import omega_core; print(omega_core.executable())')"
+          try() {
+            local name="$1"; shift
+            echo "== $name"
+            set +e
+            env "$@" "$gsl" compile -t png --views iso --size 64x48 --light --no-meta -o "$name.png" box.gsl 2>&1 | tail -5 | cut -c1-300
+            echo "exit ${PIPESTATUS[0]}"
+            set -e
+          }
+          try default X=1
+          try procs1 GOMAXPROCS=1
+          try procs2 GOMAXPROCS=2
+          try gcoff GOGC=off
+          try cgocheck0 GODEBUG=cgocheck=0
+          echo "== unlit"; set +e
+          "$gsl" compile -t png --views iso --size 64x48 --no-meta -o unlit.png box.gsl 2>&1 | tail -5 | cut -c1-300; echo "exit ${PIPESTATUS[0]}"
+          echo "== stl (passes in the tests)"
+          "$gsl" compile -t stl --algo mdc --subdivision 6 --bbox auto --no-meta -o b.stl box.gsl 2>&1 | tail -3; echo "exit ${PIPESTATUS[0]}"
+          echo "== fidget device"
+          "$gsl" compile -t png --views iso --size 64x48 --light --device fidget --no-meta -o fidget.png box.gsl 2>&1 | tail -5 | cut -c1-300; echo "exit ${PIPESTATUS[0]}"
 
   publish:
     name: Publish to PyPI
