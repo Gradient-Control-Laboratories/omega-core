@@ -58,6 +58,11 @@ from `1.0.0` onward).
   directly from GCS (`gs://gcl-test-475901-omega-core-ci-artifacts/omega-core/`).
 ### Fixed
 
+- **Preserved `Operand.UiControl` and source spans when inlining nested calls inside multi-return functions**:
+  updated `internal/assembler/inline/substitute.go` to copy `T`, `ConstValues`, and `Type` onto
+  `subExpr` (matching `inline.go`) instead of replacing `subExpr` outright, so `@transform`
+  controls initialized via helper calls inside multi-return functions (such as `branch()`) retain
+  their UI metadata and source spans for `ui.Extract` / `ui.RewriteSplineControls`.
 - **WGSL lowering of nested matrix collections (such as `matrix.inverse`)**: updated
   `WGSLType` in `backend/wgsl/internal/wgsl/type.go` to lower `TypeKind_MATRIX` values whose
   element type is itself a matrix or nested non-scalar list to `array<ElemType, N>` (e.g.,
