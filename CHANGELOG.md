@@ -53,6 +53,11 @@ from `1.0.0` onward).
   directly from GCS (`gs://gcl-test-475901-omega-core-ci-artifacts/omega-core/`).
 ### Fixed
 
+- **WGSL lowering of nested matrix collections (such as `matrix.inverse`)**: updated
+  `WGSLType` in `backend/wgsl/internal/wgsl/type.go` to lower `TypeKind_MATRIX` values whose
+  element type is itself a matrix or nested non-scalar list to `array<ElemType, N>` (e.g.,
+  `array<mat4x4<f32>, 2>`) instead of flattening them to `mat2x4<f32>`, preventing invalid
+  `cannot index into expression of type 'f32'` WGSL in `matrix_swapRows`.
 - **Scalar calls to functions also called with vectors or matrices stay scalar (#246)**: added a
   `typespec` assembler pass that specializes type-directed functions once per argument operator
   class (scalar / vector / matrix / other) before lowering, so scalar callers (such as `mix` on
