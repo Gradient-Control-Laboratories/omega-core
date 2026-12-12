@@ -180,20 +180,67 @@ jobs:
           restore-keys: static-${{ matrix.tag }}-${{ hashFiles('**/Cargo.lock') }}-
       - name: Build the programs and the wheel
         run: tool/build-wheel.sh
-      # TEMPORARY: what a failed Windows link does under other linker settings.
+      # TEMPORARY: what a failed Windows link does under other linker settings. The wrapper is Go's external linker:
+      # it drops what DROP names (substrings of gcc's arguments) and adds ADD, then runs gcc.
       - name: Windows link diagnostics
         if: failure() && runner.os == 'Windows'
         run: |
-          ld --version | head -1; gcc --version | head -1
-          try() {
-            echo "== $1"
-            CGO_LDFLAGS="$3" go build -tags "omega_static netgo" -trimpath -ldflags "$2" -o "target/static/diag-$1.exe" ./cmd/compile 2>&1 | tail -6 | cut -c1-400
-            echo "exit ${PIPESTATUS[0]}"
+          mkdir -p "$RUNNER_TEMP/extld" && cd "$RUNNER_TEMP/extld"
+          cat > main.go <<'EOF2'
+          package main
+
+          import (
+          	"os"
+          	"os/exec"
+          	"strings"
+          )
+
+          func main() {
+          	var out []string
+          	for _, a := range os.Args[1:] {
+          		keep := true
+          		for _, d := range strings.Split(os.Getenv("DROP"), "|") {
+          			if d != "" && strings.Contains(a, d) {
+          				keep = false
+          			}
+          		}
+          		if os.Getenv("DROPS") == "1" && a == "-s" {
+          			keep = false
+          		}
+          		if keep {
+          			out = append(out, a)
+          		}
+          	}
+          	out = append(out, strings.Fields(os.Getenv("ADD"))...)
+          	cmd := exec.Command("gcc", out...)
+          	cmd.Stdout, cmd.Stderr = os.Stdout, os.Stderr
+          	if err := cmd.Run(); err != nil {
+          		if e, ok := err.(*exec.ExitError); ok {
+          			os.Exit(e.ExitCode())
+          		}
+          		os.Exit(99)
+          	}
           }
-          try baseline "-s -w" ""
-          try nostrip "" ""
-          try lld "-s -w" "-fuse-ld=lld"
-          try verbose "-s -w -extldflags=-v" ""
+          EOF2
+          go build -o extld.exe main.go
+          extld="$(cygpath -m "$PWD/extld.exe")"
+          cd "$GITHUB_WORKSPACE"
+          ld --version | head -1; gcc --version | head -1
+          variant() {
+            local name="$1"; shift
+            echo "== $name"
+            set +e
+            env "$@" go build -tags "omega_static netgo" -trimpath -ldflags "-s -w -extld=$extld -X main.diag=$name" \
+              -o "target/static/diag-$name.exe" ./cmd/compile 2>&1 | grep -v '^$' | tail -8 | cut -c1-300
+            echo "exit ${PIPESTATUS[0]}"
+            set -e
+          }
+          variant baseline X=1
+          variant noscript DROP=-Wl,-T,
+          variant nostrip DROPS=1
+          variant nohighentropy DROP=-Wl,--high-entropy-va
+          variant lld "ADD=-fuse-ld=lld"
+          variant trace "ADD=-Wl,-t"
       - uses: actions/upload-artifact@v7
         with:
           name: wheel-${{ matrix.tag }}
