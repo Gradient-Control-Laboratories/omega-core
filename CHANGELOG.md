@@ -40,6 +40,13 @@ from `1.0.0` onward).
 
 ### Changed
 
+- **Granular per-platform wheel CI workflows and live README CI badges**: extracted shared wheel
+  build/test steps into `.github/workflows/_wheel-platform.yml` with dedicated per-platform CI
+  workflows (`wheel-linux-x86_64.yml`, `wheel-linux-arm64.yml`, `wheel-macos-x86_64.yml`,
+  `wheel-macos-arm64.yml`) while keeping `wheels.yml` for tag/manual PyPI releases, folded macOS
+  wheel tests into an isolated venv on the macOS build runner to halve `macos-15` runner
+  acquisitions, and updated `README.md` with a live red/green Cloud Build check-run badge plus
+  four native per-platform wheel badges.
 - **Stored UI control annotations directly on `program.Operand` and `program.Parameter`**: added
   `UIControlKind` and `UIControl` to `program/program.proto`, replacing `Parameter.kind`/`anchor`
   and removing synthetic `uiPoint`/`uiTransform`/`uiDirection`/`uiSpline`/`uiColor` `FnCall`
