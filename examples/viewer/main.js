@@ -148,7 +148,7 @@ document.body.classList.toggle("no-save-host", !host.saves);
 
 // ?embed on the address is a page set into another one, as a frame in an article: it shows the one
 // document its address names (?file=), so there is no menu of documents, and no top bar to hold it.
-// The Code button joins the viewport's own buttons, above Fullscreen, and what stands over the code
+// The Code button joins the viewport's own buttons, before Fullscreen, and what stands over the code
 // (Wrap, the GSL/WGSL tabs) moves to the top of the code panel, so the viewport keeps the page's height.
 const embedded = new URLSearchParams(window.location.search).has("embed");
 document.body.classList.toggle("embedded", embedded);
@@ -159,7 +159,7 @@ const pageOptions = new URLSearchParams(window.location.search);
 const videoTransport = pageOptions.has("transport");
 const fullscreenScale = pageOptions.get("fullscreenScale");
 if (embedded) {
-    document.getElementById("canvas-left-btns").prepend(btnToggleCode);
+    document.getElementById("canvas-tools").prepend(btnToggleCode);
     editorContainerEl.prepend(editorTopControlsEl);
 }
 
@@ -994,7 +994,7 @@ document.addEventListener("keydown", (event) => {
 let canvasMouseDownPos = null;
 document.getElementById("canvas-container").addEventListener("mousedown", (event) => {
     if (document.getElementById("canvas-controls").contains(event.target)) return;
-    if (document.getElementById("canvas-left-btns").contains(event.target)) return;
+    if (document.getElementById("canvas-top").contains(event.target)) return;
     canvasMouseDownPos = { x: event.clientX, y: event.clientY };
 });
 
@@ -1002,7 +1002,7 @@ document.getElementById("canvas-container").addEventListener("click", async (eve
     if (!topoToolActive()) return;
     if (btnPointSelect.contains(event.target) || btnPointNormalSelect.contains(event.target)) return;
     if (document.getElementById("canvas-controls").contains(event.target)) return;
-    if (document.getElementById("canvas-left-btns").contains(event.target)) return;
+    if (document.getElementById("canvas-top").contains(event.target)) return;
 
     if (canvasMouseDownPos) {
         const dx = event.clientX - canvasMouseDownPos.x;

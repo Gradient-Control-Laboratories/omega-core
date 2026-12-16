@@ -404,7 +404,7 @@ body.resizing #stl-canvas-container {
 
 .gpu-missing {
     position: absolute;
-    top: 12px;
+    top: 52px; /* under the buttons, #canvas-tools */
     left: 50%;
     transform: translateX(-50%);
     z-index: 60;
@@ -604,6 +604,42 @@ body.resizing #stl-canvas-container {
     box-shadow: inset 0 0 0 1px #d7a63c;
 }
 
+/* Along the top of the view: the panels of what the document is made of at the
+ * left, and the viewport's buttons in the middle, which make way for a panel
+ * that needs more than its half. The panels end above the view cube. */
+#canvas-top {
+    position: absolute;
+    inset: 10px;
+    z-index: 100;
+    display: grid;
+    grid-template-columns: minmax(min-content, 1fr) auto minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+    align-items: start;
+    gap: 10px;
+    pointer-events: none;
+}
+
+#canvas-left-panels {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+    box-sizing: border-box;
+    max-height: calc(100% - 138px);
+    overflow-y: auto;
+}
+
+#canvas-left-panels > * {
+    pointer-events: auto;
+    cursor: default;
+}
+
+#canvas-tools {
+    display: flex;
+    gap: 6px;
+    pointer-events: auto;
+}
+
 #canvas-controls {
     position: absolute;
     top: 10px;
@@ -623,7 +659,6 @@ body.resizing #stl-canvas-container {
     cursor: default;
 }
 
-#canvas-left-btns,
 #stl-left-btns {
     position: absolute;
     margin: 10px;

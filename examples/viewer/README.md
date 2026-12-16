@@ -37,7 +37,7 @@ in your default WebGPU-capable browser (Chrome 113+, Edge 113+, or Safari 18+ on
     surface displacement, and progressive **Trace** path tracing).
   - Interactive 3D gizmos (`@point`, `@direction`, `@transform`, `@spline`) and orthographic /
     perspective orientation gizmo.
-  - Surface picking tools on the left canvas toolbar to insert `[x, y, z]` points or
+  - Surface picking tools on the canvas toolbar to insert `[x, y, z]` points or
     `[x, y, z], [nx, ny, nz]` point + normal pairs directly at the editor cursor.
 - **Inspector Panels (`panels/`)**:
   - **Parameters**: Live sliders for `.min`/`.max` variables and color chips for `@color` controls

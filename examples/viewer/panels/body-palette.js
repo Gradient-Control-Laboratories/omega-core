@@ -114,7 +114,7 @@ export function initBodyPalette({ stripEl, popupParent, changed }) {
     strip.addEventListener('click', (e) => {
         e.stopPropagation();
         const rect = strip.getBoundingClientRect();
-        popup.style.right = `${window.innerWidth - rect.right}px`;
+        popup.style.left = `${rect.left}px`;
         popup.style.top = `${rect.bottom + 6}px`;
         popup.classList.toggle('visible');
     });
