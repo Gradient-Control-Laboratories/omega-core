@@ -4,7 +4,7 @@
 // environment, not about the part.
 //
 // The colours come from a cosine palette (a + b cos 2π(c t + d)), sampled at a
-// golden-ish step per body so neighbours differ. The strip in the Bodies panel
+// golden-ish step per body so neighbours differ. The strip in the BOM panel
 // header shows the current palette; clicking it opens the presets and the four
 // coefficients.
 

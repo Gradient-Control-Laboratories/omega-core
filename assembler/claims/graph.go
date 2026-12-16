@@ -1,12 +1,14 @@
 // Package claims reads and edits a document's interface model: the nominal
-// surfaces its parts are designed from (@quilt), where two of them meet (@edge,
-// @attachment), and the parts, each a claim on one side of some of them (@claim).
+// surfaces its parts are designed from (@quilt), those made of others (@claim), where
+// two of them meet (@edge, @attachment), and the parts (@part).
 //
 // A quilt is a field shown as the surface where it is zero. The signs of the
 // quilts divide space into cells, and a claim selects cells, as a selective
 // geometric complex does (Rossignac and O'Connor, 1989): it is inside all of its
 // rows, or any of them, where a row is a surface, a side of it, and how far the
-// part stands off it.
+// claim stands off it. Its own boundary is a surface again, so a claim is a compound
+// quilt, as a stepped parting surface is of three planes. A part is a claim too, one
+// that is made and goes in the bill of materials rather than one to design from.
 //
 // Where two surfaces meet, an annotation says which of them stops there, and that is
 // both what is drawn of them and which edges there can be. With @edge(a, b) each
@@ -19,10 +21,8 @@
 // one. A claim takes the edge by calling that variable on its own two sides, so what
 // it makes is in its code and nowhere else. An edge can have a blend of its own.
 //
-// A quilt may itself be made of others, as a stepped parting surface is of three
-// planes, and then it has rows and edges too. What either is made of on the way
-// needs no annotation: a variable that joins surfaces is a piece of whatever
-// names it.
+// What either is made of on the way needs no annotation: a variable that joins
+// surfaces is a piece of whatever names it.
 //
 // The model is the document's text: Read finds it, Apply writes a change back as
 // the GSL an author would write, and nothing is kept anywhere else. What Read
@@ -62,13 +62,14 @@ const (
 const (
 	kindQuilt = "quilt" // a quilt that is a field of its own
 	kindMade  = "made"  // a surface with rows of its own: a Claim, whatever its role
+	kindRole  = "role"  // a fastener, in the part of it the claim has (Row.Role)
 	kindOther = "other" // an expression Read does not take apart
 )
 
 // What a Claim is in the document.
 const (
-	roleClaim = "claim" // a part: @claim
-	roleQuilt = "quilt" // a nominal surface made of others: @quilt
+	rolePart  = "part"  // a part: @part
+	roleClaim = "claim" // a compound quilt, a surface made of others: @claim
 	rolePiece = "piece" // a step toward one of those, with no annotation
 )
 
@@ -79,12 +80,15 @@ type Number struct {
 	Value *float64 `json:"value,omitempty"`
 }
 
-// A Quilt is a nominal surface. One made of others has a Claim of its name.
+// A Quilt is a surface that shows: a nominal one, or one made of others, which has a
+// Claim of its name.
 type Quilt struct {
 	Name   string   `json:"name"`
 	Line   int      `json:"line"`
 	Text   string   `json:"text"`
 	UsedBy []string `json:"usedBy"`
+	// Uses are all the places it is used, where UsedBy is the claims with a row of it.
+	Uses []Use `json:"uses"`
 	// Stops are where it stops: it is drawn where all of them hold, and runs to
 	// the edge of the scene when it has none.
 	Stops []Stop `json:"stops"`
@@ -150,8 +154,8 @@ type Attachment struct {
 	start, end int
 }
 
-// A Claim is what is made of surfaces: a part, a quilt made of others, or a piece
-// of either.
+// A Claim is what is made of sides of surfaces: a part, a compound quilt, or a piece of
+// either. Role says which.
 type Claim struct {
 	Name string `json:"name"`
 	Line int    `json:"line"`
@@ -180,9 +184,15 @@ type Row struct {
 	Flip bool `json:"flip"`
 	// Offset is added to the side's field: positive takes material off the part.
 	Offset Number `json:"offset"`
+	// Role is what the claim is to the fastener Surface names.
+	Role string `json:"role,omitempty"`
 
 	offset []term
+	call   string // a role as it is written
 }
+
+// isSurface reports whether the row is a side of a surface of the model.
+func (r Row) isSurface() bool { return r.Kind == kindQuilt || r.Kind == kindMade }
 
 // An Edge is where two of a claim's rows meet.
 type Edge struct {
@@ -220,13 +230,17 @@ type Graph struct {
 	Operators   []*Operator   `json:"operators"`
 	Attachments []*Attachment `json:"attachments"`
 	Claims      []*Claim      `json:"claims"`
+	Fasteners   []*Fastener   `json:"fasteners"`
 	// Blends are the choices for an edge.
 	Blends []Blend `json:"blends"`
+
+	// datums are the cylinders fasteners are placed on, by the variable.
+	datums map[string]*datum
 }
 
 // NewGraph is a model with nothing in it.
 func NewGraph() *Graph {
-	return &Graph{Quilts: []*Quilt{}, Operators: []*Operator{}, Attachments: []*Attachment{}, Claims: []*Claim{}, Blends: Blends()}
+	return &Graph{Quilts: []*Quilt{}, Operators: []*Operator{}, Attachments: []*Attachment{}, Claims: []*Claim{}, Fasteners: []*Fastener{}, Blends: Blends(), datums: map[string]*datum{}}
 }
 
 func (g *Graph) claim(name string) *Claim {
@@ -305,15 +319,27 @@ func Read(source string) (*Graph, error) {
 		text := strings.TrimSpace(blank[start+eq+1 : end])
 		made := &Claim{Name: name, Line: line, Role: rolePiece, Edges: []Edge{}, start: start, end: end}
 		switch assign.GetModelRole().GetKind() {
-		case program.ModelRoleKind_MODEL_ROLE_QUILT:
+		case program.ModelRoleKind_MODEL_ROLE_QUILT, program.ModelRoleKind_MODEL_ROLE_CLAIM:
+			// Either is a surface that shows. One made of others has rows as well,
+			// whichever it is marked.
 			g.Quilts = append(g.Quilts, &Quilt{Name: name, Line: line, Text: strings.Join(strings.Fields(text), " ")})
-			made.Role = roleQuilt
-			g.addMade(made, text)
-		case program.ModelRoleKind_MODEL_ROLE_CLAIM:
 			made.Role = roleClaim
+			g.addMade(made, text)
+		case program.ModelRoleKind_MODEL_ROLE_PART:
+			made.Role = rolePart
 			g.readClaim(made, text)
 			g.Claims = append(g.Claims, made)
 		default:
+			if f := fastenerOf(text); f != nil {
+				f.Name, f.Line, f.start, f.end = name, line, start, end
+				g.Fasteners = append(g.Fasteners, f)
+				continue
+			}
+			if datum := datumOf(text); datum != nil {
+				datum.start, datum.end = start, end
+				g.datums[name] = datum
+				continue
+			}
 			if call := blendCall(text); call.Blend != "" || named[name] {
 				g.Operators = append(g.Operators, &Operator{Name: name, Line: line, BlendCall: call, start: start, end: end})
 				continue
@@ -339,7 +365,7 @@ func Read(source string) (*Graph, error) {
 		g.findAttachments(c)
 	}
 	g.number()
-	g.noteUses()
+	g.noteUses(blank)
 	return g, nil
 }
 
@@ -355,11 +381,8 @@ func functionLine(blank, name string) int {
 // addMade adds c, read from text, if it is made of the model's surfaces.
 func (g *Graph) addMade(c *Claim, text string) {
 	g.readClaim(c, text)
-	for _, r := range c.Rows {
-		if r.Kind != kindOther {
-			g.Claims = append(g.Claims, c)
-			return
-		}
+	if slices.ContainsFunc(c.Rows, Row.isSurface) {
+		g.Claims = append(g.Claims, c)
 	}
 }
 
@@ -572,7 +595,7 @@ func (g *Graph) readFields(c *Claim, b boolean) {
 		for j, rb := range rows[i+1:] {
 			// Two offsets of one surface are parallel: they meet nowhere, so
 			// a blend of many rows makes no edge of them.
-			same := c.Rows[ra].Kind != kindOther && c.Rows[ra].Surface == c.Rows[rb].Surface
+			same := c.Rows[ra].isSurface() && c.Rows[ra].Surface == c.Rows[rb].Surface
 			if ra == rb || c.edge(ra, rb) != nil || (same && len(rows) > 2) {
 				continue
 			}
@@ -610,6 +633,9 @@ func averageOf(offsets []string) *Number {
 
 // readRow reads a field as a side of a surface.
 func (g *Graph) readRow(text string) Row {
+	if r, ok := g.roleOf(text); ok {
+		return r
+	}
 	if surface, flip, offset, ok := g.side(text); ok {
 		return Row{Kind: g.kind(surface), Surface: surface, Flip: flip, Offset: Number{Text: sumText(offset)}, offset: offset}
 	}
@@ -707,7 +733,7 @@ func (g *Graph) surfacesOf(name string, into map[string]bool) map[string]bool {
 	into[name] = true
 	if c := g.claim(name); c != nil {
 		for _, r := range c.Rows {
-			if r.Kind != kindOther {
+			if r.isSurface() {
 				g.surfacesOf(r.Surface, into)
 			}
 		}
@@ -719,14 +745,14 @@ func (g *Graph) surfacesOf(name string, into map[string]bool) map[string]bool {
 // own is made of, and which side of it the row is on. A quilt is a surface in its
 // own right, so it stands for what it is made of only when into is set.
 func (g *Graph) standsFor(r Row, surface string, into bool) (flip, ok bool) {
-	if r.Kind == kindOther {
+	if !r.isSurface() {
 		return false, false
 	}
 	if r.Surface == surface {
 		return r.Flip, true
 	}
 	c := g.claim(r.Surface)
-	if c == nil || (c.Role == roleQuilt && !into) {
+	if c == nil || (c.Role == roleClaim && !into) {
 		return false, false
 	}
 	for _, inner := range c.Rows {
@@ -929,7 +955,7 @@ func (g *Graph) number() {
 	}
 }
 
-func (g *Graph) noteUses() {
+func (g *Graph) noteUses(blank string) {
 	for _, q := range g.Quilts {
 		q.UsedBy = g.namedBy(q.Name)
 		q.Stops = []Stop{}
@@ -946,6 +972,11 @@ func (g *Graph) noteUses() {
 	}
 	for _, a := range g.Attachments {
 		a.UsedBy = g.claimsWith(func(e Edge) bool { return e.Attachment == a.Name })
+	}
+	g.noteFasteners()
+	all := statementsOf(blank)
+	for _, q := range g.Quilts {
+		q.Uses = g.usesOf(q.Name, all)
 	}
 	for _, o := range g.Operators {
 		o.UsedBy = g.claimsWith(func(e Edge) bool { return e.Operator == o.Name })

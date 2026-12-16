@@ -340,10 +340,12 @@ function bindChip(id, onChange) {
 }
 
 // bindRenderControls wires the Render panel's Depth of field slider, its
-// Focus tool, and its switch chips (Shadows, Occlusion, Back faces, Relief,
+// Focus tool, and its switch chips (Parts, Quilts, Shadows, Occlusion, Back faces, Relief,
 // Fine relief) and Normals. The image is the Export panel's (Image (PNG)):
 //   onAperture()        the slider moved
 //   onFocusTool(on)     the Focus tool was switched on or off
+//   onParts(on)         Parts was switched on or off
+//   onQuilts(on)        Quilts was switched on or off
 //   onShadows(on)       Shadows was switched on or off
 //   onOcclusion(on)     Occlusion was switched on or off
 //   onBackFaces(dim)    Back faces was set to dim (true) or full (false)
@@ -351,7 +353,7 @@ function bindChip(id, onChange) {
 // Relief, Fine relief and Pixel filter need no callback: they set the
 // surface knobs through setShading, whose listeners re-render every viewer.
 // The tool button is returned so the viewer can switch it off after a pick.
-export function bindRenderControls({ onAperture, onFocusTool, onShadows, onOcclusion, onBackFaces, onNormals }) {
+export function bindRenderControls({ onAperture, onFocusTool, onParts, onQuilts, onShadows, onOcclusion, onBackFaces, onNormals }) {
   const slider = document.getElementById("render-aperture");
   const label = document.getElementById("render-aperture-label");
   slider?.addEventListener("input", () => {
@@ -365,6 +367,8 @@ export function bindRenderControls({ onAperture, onFocusTool, onShadows, onOcclu
     focusBtn.classList.toggle("active", on);
     onFocusTool(on);
   });
+  bindChip("chip-parts", onParts);
+  bindChip("chip-quilts", onQuilts);
   bindChip("chip-shadows", onShadows);
   bindChip("chip-occlusion", onOcclusion);
   bindChip("chip-back-faces", onBackFaces);

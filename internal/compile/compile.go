@@ -94,7 +94,7 @@ type Response struct {
 	// request asked for AnalyticNormals.
 	GradientNotes []GradientNote `json:"gradientNotes,omitempty"`
 
-	// Model is the document's interface model (@quilt, @edge, @attachment, @claim),
+	// Model is the document's interface model (@quilt, @claim, @part, @edge, @attachment),
 	// when it annotates one.
 	Model *Model `json:"model,omitempty"`
 

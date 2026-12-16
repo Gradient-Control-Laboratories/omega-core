@@ -140,7 +140,7 @@ func TestRead_BoxDemo(t *testing.T) {
 	for _, c := range g.Claims {
 		roles = append(roles, c.Name+" "+c.Role)
 	}
-	if got, want := strings.Join(roles, ", "), "terrace piece, under piece, lip piece, parting quilt, top claim, bottom claim"; got != want {
+	if got, want := strings.Join(roles, ", "), "terrace piece, under piece, lip piece, parting claim, top part, bottom part"; got != want {
 		t.Errorf("made of surfaces are %s, want %s", got, want)
 	}
 	if len(g.Quilts) != 5 || len(g.Attachments) != 3 {
@@ -202,9 +202,9 @@ corner = intersectRound(a, b, depth);
 moved = corner + depth;
 loose = max(a, b);
 far = remap(a, p * 2);
-@quilt
-both = min(moved, ball);
 @claim
+both = min(moved, ball);
+@part
 body = max(both, -far);
 return body, loose;
 `
@@ -220,8 +220,8 @@ return body, loose;
 	want := []string{
 		"piece corner: quilt a, quilt b",
 		"piece moved: made corner",
-		"quilt both: made moved, quilt ball",
-		"claim body: made both, other -far",
+		"claim both: made moved, quilt ball",
+		"part body: made both, other -far",
 	}
 	if strings.Join(got, "\n") != strings.Join(want, "\n") {
 		t.Errorf("got\n%s\nwant\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))
@@ -237,9 +237,9 @@ return body, loose;
 // are not offered to it, as those of a piece are. And an offer is only that: an
 // edge has the attachment its text names.
 func TestRead_OffersOfAMadeQuilt(t *testing.T) {
-	for role, want := range map[string]string{"": "a × c", "@quilt\n": ""} {
+	for role, want := range map[string]string{"": "a × c", "@quilt\n": "", "@claim\n": ""} {
 		source := "@quilt\na = p.x;\n@quilt\nb = p.y;\n@quilt\nc = p.z;\ncorner = intersectRound(2);\n@edge(a, c, corner)\n" +
-			role + "two = max(a, b);\n@claim\nbody = intersectRound(two, c, 3);\nreturn body;\n"
+			role + "two = max(a, b);\n@part\nbody = intersectRound(two, c, 3);\nreturn body;\n"
 		e := claimNamed(t, read(t, source), "body").Edges[0]
 		if strings.Join(e.Offers, ",") != want || e.Attachment != "" || e.Mode != "special" {
 			t.Errorf("with %q on it, the edge is %+v, want an offer of %q", role, e, want)
@@ -275,7 +275,7 @@ func TestRead_Topology(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.attachment+" "+tt.claim, func(t *testing.T) {
-			g := read(t, head+tt.attachment+"\n@claim\nbody = "+tt.claim+";\nreturn body;\n")
+			g := read(t, head+tt.attachment+"\n@part\nbody = "+tt.claim+";\nreturn body;\n")
 			for i, want := range []string{tt.stopsA, tt.stopsB} {
 				var where []string
 				for _, s := range g.Quilts[i].Stops {
@@ -293,7 +293,7 @@ func TestRead_Topology(t *testing.T) {
 	}
 
 	// The warning is where the claim names the blend, wherever the annotation is.
-	source := head + "@claim\nbody = max(a,\n  at([a, -b])); // at\n@edge(a, b, at)\nreturn body;\n"
+	source := head + "@part\nbody = max(a,\n  at([a, -b])); // at\n@edge(a, b, at)\nreturn body;\n"
 	w := read(t, source).Warnings(source)
 	if len(w) != 1 || w[0].LineNum != 9 || w[0].Column != 3 || w[0].Length != 2 || w[0].Line != "  at([a, -b])); // at" {
 		t.Errorf("the warning is %+v", w)
@@ -301,7 +301,7 @@ func TestRead_Topology(t *testing.T) {
 
 	// A blend is an ordinary operator: called where no annotation has an edge it is
 	// only that, and the same numbers written out are the claim's own.
-	tail := "@quilt\nc = p.z;\n@edge(a, b, at)\n@claim\nbody = "
+	tail := "@quilt\nc = p.z;\n@edge(a, b, at)\n@part\nbody = "
 	if e := claimNamed(t, read(t, head+tail+"at([a, c]);\nreturn body;\n"), "body").Edges[0]; e.Mode != "shared" || e.Attachment != "" || e.Warning != "" {
 		t.Errorf("the blend somewhere else is %+v", e)
 	}
@@ -313,7 +313,7 @@ func TestRead_Topology(t *testing.T) {
 // Where two attachments of the same two surfaces have one blend, a claim's edge is of
 // the one that has it there.
 func TestRead_SameBlendTwice(t *testing.T) {
-	const source = "@quilt\na = p.x;\n@quilt\nb = p.y;\nat = intersectRound(2);\n@edge(a, b, at)\n@edge(-a, b, at)\n@claim\nbody = at([b, -a]);\nreturn body;\n"
+	const source = "@quilt\na = p.x;\n@quilt\nb = p.y;\nat = intersectRound(2);\n@edge(a, b, at)\n@edge(-a, b, at)\n@part\nbody = at([b, -a]);\nreturn body;\n"
 	g := read(t, source)
 	if e := claimNamed(t, g, "body").Edges[0]; e.Attachment != "a × b (2)" || e.Warning != "" || g.Attachments[1].UsedBy[0] != "body" || len(g.Attachments[0].UsedBy) != 0 {
 		t.Errorf("the edge is %+v", e)
@@ -333,7 +333,7 @@ hard = (fields) { return max(fields); };
 @edge(-a, b, hard)
 @edge(a, -b, intersectChamfer(3))
 @edge(-a, -b)
-@claim
+@part
 body = max(soft([a, b + 1]), hard([-a - 9, b]));
 return body;
 `
@@ -368,7 +368,7 @@ return body;
 
 // The ways a claim can be written are read as the same rows and edges.
 func TestRead_Forms(t *testing.T) {
-	const head = "@quilt\na = p.x;\n@quilt\nb = p.y;\n@quilt\nc = p.z;\nw = 2;\nat = intersectRound(3);\n@claim\nbody = "
+	const head = "@quilt\na = p.x;\n@quilt\nb = p.y;\n@quilt\nc = p.z;\nw = 2;\nat = intersectRound(3);\n@part\nbody = "
 	tests := []struct {
 		text, op, rows, edges string
 	}{
@@ -515,7 +515,7 @@ housing = p.x;
 @quilt
 rib = p.y;
 @edge(rib, -housing - wall, root)
-@claim
+@part
 body = root([-housing - wall, rib]);
 return body;
 `
@@ -559,7 +559,7 @@ return body;
 // Three surfaces one call blends stay in one call, whose offset is the average of all
 // three; blended in pairs, they stay in pairs.
 func TestApply_ThreeSurfaces(t *testing.T) {
-	const head = "at = intersectRound(2);\n@quilt\na = p.x;\n@quilt\nb = p.y;\n@quilt\nc = p.z;\n@edge(a, b, at)\n@edge(b, c, at)\n@edge(a, c, at)\n@claim\nbody = "
+	const head = "at = intersectRound(2);\n@quilt\na = p.x;\n@quilt\nb = p.y;\n@quilt\nc = p.z;\n@edge(a, b, at)\n@edge(b, c, at)\n@edge(a, c, at)\n@part\nbody = "
 	for text, want := range map[string]string{
 		"at([a, b, c])": "claim.intersectBlend([a, b, c], [0, 0, 1], at)",
 		"claim.intersectBlend([a, b, c], [0, 3, 0], at)":                            "claim.intersectBlend([a, b, c], [0, 3, 1], at)",
@@ -598,7 +598,7 @@ func TestApply_Refuses(t *testing.T) {
 		{"a claim in itself", claims.Edit{Do: "addRow", Claim: "terrace", Surface: "under"}},
 		{"the last row", claims.Edit{Do: "removeRow", Claim: "only", Row: 0}},
 	}
-	source := strings.Replace(boxDemo(t), "\nreturn top", "\n@claim\nonly = housing;\n\nreturn top", 1)
+	source := strings.Replace(boxDemo(t), "\nreturn top", "\n@part\nonly = housing;\n\nreturn top", 1)
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			if out, err := claims.Apply(source, []claims.Edit{tt.edit}); err == nil {
@@ -706,7 +706,7 @@ func TestOverlay_Items(t *testing.T) {
 // three's.
 func TestOverlay_ThreeSurfaces(t *testing.T) {
 	for _, tt := range []struct{ call string }{{"intersectBlend([a, b, c]"}, {"unionBlend([-a, -b, -c]"}} {
-		source := "at = intersectRound(2);\n@quilt\na = p.x;\n@quilt\nb = p.y;\n@quilt\nc = p.z;\n@claim\nbody = claim." + tt.call + ", [0.3, 0.6, 0], at);\nreturn body;\n"
+		source := "at = intersectRound(2);\n@quilt\na = p.x;\n@quilt\nb = p.y;\n@quilt\nc = p.z;\n@part\nbody = claim." + tt.call + ", [0.3, 0.6, 0], at);\nreturn body;\n"
 		g := read(t, source)
 		overlay, _, ok := claims.Overlay(source, g, []string{"body"})
 		if !ok {
@@ -723,7 +723,7 @@ func TestOverlay_ThreeSurfaces(t *testing.T) {
 func TestOverlay_SharpEdges(t *testing.T) {
 	for _, text := range []string{"max(a, b)", "max(a, b, c)"} {
 		source := "@quilt\na = p.x;\n@quilt\nb = p.y;\n@quilt\nc = p.z;\n@edge(a, b)\n@attachment(b, c)\n" +
-			"@claim\nbody = " + text + ";\nreturn body;\n"
+			"@part\nbody = " + text + ";\nreturn body;\n"
 		g := read(t, source)
 		overlay, _, ok := claims.Overlay(source, g, []string{"body"})
 		if !ok {
@@ -762,8 +762,42 @@ return a;
 			t.Errorf("curve %d is not %q in\n%s", i+1, want, overlay)
 		}
 	}
+	// Each sheet says which of them it is nearest to stopping at.
+	for _, want := range []string{
+		"overlayTrim1.color = [-b, 0.0, (p.x * 0.0 + 1.0)];",
+		"overlayTrim2.color = [max(a, c - 5), 0.0, ((c - 5) > (a) ? 2.0 : (p.x * 0.0 + 1.0))];",
+	} {
+		if !strings.Contains(overlay, want) {
+			t.Errorf("no sheet is %q in\n%s", want, overlay)
+		}
+	}
 	if _, err := assembler.Assemble([]string{overlay}); err != nil {
 		t.Errorf("the overlay does not compile: %v", err)
+	}
+}
+
+// A quilt is a plane when its text is a sum of p's coordinates and what does not read p.
+func TestOverlay_Flat(t *testing.T) {
+	const source = `wide = 4;
+tall = wide * 2;
+offAxis = p.y;
+@quilt
+floorLine = p.z;
+@quilt
+far1 = -p.x + p.y - tall / 2;
+@quilt
+leaning = offAxis + p.x;
+@quilt
+drum = length(p.xy) - wide;
+@quilt
+curved = p.x * p.x - tall;
+@part
+body = max(floorLine, far1, leaning, drum, curved);
+return body;
+`
+	_, names, ok := claims.Overlay(source, read(t, source), []string{"body"})
+	if got := strings.Join(names.Flat, ","); !ok || got != "floorLine,far1" {
+		t.Errorf("the planes are %s", got)
 	}
 }
 

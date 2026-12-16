@@ -1,5 +1,6 @@
 /// Interfaces declared once (an axis, a face, a channel) and fasteners inserted
-/// into them, returning the screw and the finished parts it joins.
+/// into them: screws and bolts sized and set by a datum cylinder and the faces it
+/// crosses, or the screw and the finished parts it joins from one call.
 
 // Joint Library (joint)
 //
@@ -60,6 +61,10 @@
 /// counterbore, or ISO 10642 flat head flush in a 90-degree countersink.
 socketHead = 1.0;
 flatHead = 2.0;
+
+/// An ISO 4014 hexagon head standing on the face, for joint.screwInto and
+/// joint.boltThrough. joint.insert does not seat it.
+hexHead = 3.0;
 
 /// A CYLINDRICAL interface: an axis through `seatPoint` along `axisDirection`, of
 /// nominal diameter `nominalDia`, at ISO 273 clearance `fit`. For a screwed
@@ -195,6 +200,266 @@ envelope(guide) {
   r2 = guide[2];
   c, e = slide(r0.xyz, r1.xyz, r2.xyz, r0.w, r1.w, r2.w);
   return e;
+}
+
+// =========================================================
+// Fasteners on Datum Cylinders
+// =========================================================
+//
+// A BOLT IS A CYLINDER BEFORE IT IS ANYTHING ELSE. Draw the axis, about the right
+// size, and leave it infinite: it is an interface, like the faces it goes through.
+// What is bolted there follows from those faces:
+//
+//   axis = joint.cylindrical([0, 30, 0], -vector.dirX, 5.7, fastener.fitMedium);
+//   hold = joint.screwInto(axis, joint.flatHead, plateFace, plateBack);
+//
+// is an M6 flat head screw, the size nearest 5.7, its head flush with the face where
+// the field plateFace is zero and its thread starting where plateBack is. The seat,
+// the grip and the length are worked out, not typed, so they follow the faces.
+// joint.boltThrough is the same with a washer and a nut on the far face.
+//
+// A PART MEETS A FASTENER IN A ROLE, and takes what that role needs, in any order and
+// with no part passed through another's joint:
+//
+//   plate = max(plateBlank, -joint.clearanceHole(hold));   // clamped
+//   jaw = max(jawBlank, -joint.tappedHole(hold));          // threaded
+//   screw = joint.screw(hold, steelMat);                   // the fastener itself
+//
+// So one fastener holds as many parts as it goes through, and one part takes as many
+// fasteners as it likes. Every edge a fastener makes is an edge of its cylinder: break
+// a hole's mouth by blending joint.datum(axis) with the face it opens on.
+//
+// The faces are read along the axis, at two points a millimetre apart, so they have to
+// be flat where the fastener goes through them, at any angle to it. Like an interface,
+// a fastener is a list of vec4 rows, to be read through the accessors:
+//
+//   [seat.x, seat.y, seat.z, size], [direction.x, direction.y, direction.z, fit],
+//   [head, grip, length, nut]
+
+/// A cylindrical interface as a surface: its datum cylinder, at the diameter it was given,
+/// negative inside and endless along its axis. Name it and mark it @quilt, and it shows.
+datum(iface) {
+  r0 = iface[0];
+  r1 = iface[1];
+  return cylinder(r0.xyz, r1.xyz, r0.w / 2.0);
+}
+
+// reachTo: how far along `along` from `point` the flat face where `face` is zero is.
+reachTo(face, point, along) {
+  here = remap(face, point);
+  return here / (here - remap(face, point + along));
+}
+
+/// A SCREW on a cylindrical interface: a `head` screw (joint.socketHead, flatHead or
+/// hexHead) whose head bears where `seatFace` is zero, threaded into what lies beyond
+/// `threadFace`. The size is the standard one nearest the interface's diameter and the
+/// length the shortest that threads 1.5 diameters in. Give it to joint.screw,
+/// joint.clearanceHole and joint.tappedHole.
+///
+///   hold = joint.screwInto(axis, joint.socketHead, top, deck);
+screwInto(iface, head, seatFace, threadFace) {
+  r0 = iface[0];
+  r1 = iface[1];
+  at = r0.xyz + r1.xyz * reachTo(seatFace, r0.xyz, r1.xyz);
+  dia = catalog.nearest(r0.w);
+  grip = reachTo(threadFace, at, r1.xyz);
+  len = head > 1.5 && head < 2.5 ? countersunkLength(dia, grip) : boltedLength(dia, grip);
+  return [[at.x, at.y, at.z, dia], r1, [head, grip, len, 0.0]];
+}
+
+/// A BOLT right through on a cylindrical interface: its head bears where `seatFace` is
+/// zero, and an ISO 7089 washer and an ISO 4032 nut where `nutFace` is, on the far side.
+/// The length is the shortest of ISO 4014's that stands two threads out of the nut. Give
+/// it to joint.screw, joint.washer, joint.nut and, for every part between the faces,
+/// joint.clearanceHole.
+///
+///   hold = joint.boltThrough(axis, joint.hexHead, lugTop, benchUnderside);
+boltThrough(iface, head, seatFace, nutFace) {
+  r0 = iface[0];
+  r1 = iface[1];
+  at = r0.xyz + r1.xyz * reachTo(seatFace, r0.xyz, r1.xyz);
+  dia = catalog.nearest(r0.w);
+  grip = reachTo(nutFace, at, r1.xyz);
+  // ISO 4014 and ISO 4762 take their lengths from one series, ISO 888's.
+  len = catalog.shcsLength(grip + catalog.washerThickness(dia) + catalog.nutHeight(dia) + 2.0 * thread.metricPitch(dia));
+  return [[at.x, at.y, at.z, dia], r1, [head, grip, len, 1.0]];
+}
+
+/// A fastener's nominal diameter.
+size(hold) {
+  r = hold[0];
+  return r.w;
+}
+
+/// What a fastener clamps under its head: from its seat to the face its thread, or its
+/// washer, starts at.
+grip(hold) {
+  r = hold[2];
+  return r.y;
+}
+
+/// A fastener's nominal length, as its standard gives it: under the head, or overall for
+/// a flat head.
+nominalLength(hold) {
+  r = hold[2];
+  return r.z;
+}
+
+// placed: the remap coordinate of a fastener's own datum, its seat at z = 0 and its shank
+// down, for the point q.
+placed(hold, q) {
+  r0 = hold[0];
+  r1 = hold[1];
+  return remap(fastener.seatedAt(r0.xyz, r1.xyz), q);
+}
+
+// beyond: the same for the nut's: z = 0 standOff past the face it bears on, the bolt's axis
+// up.
+beyond(hold, standOff, q) {
+  r0 = hold[0];
+  r1 = hold[1];
+  r2 = hold[2];
+  return remap(domain.axisAt(r0.xyz + r1.xyz * (r2.y + standOff), r1.xyz), q);
+}
+
+// screwForm: the smooth screw on its own datum, by its head.
+screwForm(hold) {
+  r0 = hold[0];
+  r2 = hold[2];
+  return r2.x < 1.5 ? fastener.shcs(r0.w, r2.z) : (r2.x < 2.5 ? fastener.countersunk(r0.w, r2.z) : fastener.hexBolt(r0.w, r2.z));
+}
+
+/// The thread of a fastener's screw, as a displacement height for material.addDisplacement:
+/// a flat head's from under its head, an ISO 4014 bolt's from where its plain shank ends,
+/// and a cap screw's from the seat. `at` is the point, as for joint.screw.
+screwRelief(hold, at) {
+  r0 = hold[0];
+  r2 = hold[2];
+  top = r2.x < 1.5 ? 0.0 : (r2.x < 2.5 ? -(catalog.cskHeadDia(r0.w) - r0.w) / 2.0 : fastener.hexBoltThread(r0.w, r2.z) - r2.z);
+  return remap(thread.maleRelief(r0.w, thread.metricPitch(r0.w), top, -r2.z), placed(hold, at));
+}
+
+/// The thread in a fastener's tapped hole, as a displacement height for
+/// material.addDisplacement: at most zero, and nothing away from the hole.
+///
+///   jaw.material = material.addDisplacement(ironMat, joint.tapRelief(hold, p));
+tapRelief(hold, at) {
+  r0 = hold[0];
+  r2 = hold[2];
+  pitch = thread.metricPitch(r0.w);
+  return remap(thread.femaleRelief(r0.w, pitch, -r2.y, -(r2.z + 3.0 * pitch)), placed(hold, at));
+}
+
+// nutRelief: the thread in a through bolt's nut.
+nutRelief(hold, at) {
+  r0 = hold[0];
+  return remap(thread.femaleRelief(r0.w, thread.metricPitch(r0.w), catalog.nutHeight(r0.w), 0.0),
+               beyond(hold, catalog.washerThickness(r0.w), at));
+}
+
+// steelAs: steel's colour, with a thread's relief painted on it where it is not drawn.
+steelAs(hold, height) {
+  r0 = hold[0];
+  steelMat, steelColor = metal.steel();
+  return thread.reliefColor(steelColor, height, thread.metricPitch(r0.w));
+}
+
+/// A fastener's SCREW, in `finish`, with its thread as that material's relief, and painted
+/// on it as steel wherever the relief is not drawn. Set .color after the call for another
+/// colour, and .box to say where it is: a fastener has no box of its own, since one worked
+/// out from its faces here takes seconds to compile.
+///
+///   bolt = joint.screw(hold, zincMat);
+screw(hold, finish) {
+  form = remap(screwForm(hold), placed(hold, p));
+  form.material = material.addDisplacement(finish, screwRelief(hold, p));
+  form.color = steelAs(hold, screwRelief(hold, p));
+  return form;
+}
+
+/// The same screw wherever `at` brings the point to it: a PATTERN of them, from one
+/// fastener. `at` is a remap coordinate, such as domain.repeatPolarXY(4); let it turn the
+/// point and not mirror it, or the copies' threads are left-handed. Give this, rather than
+/// joint.screw(hold, finish) under a remap, which works its finish out many times over.
+///
+///   bolts = joint.screw(hold, zincMat, domain.repeatPolarXY(4));
+screw(hold, finish, at) {
+  form = remap(screwForm(hold), placed(hold, at));
+  form.material = material.addDisplacement(finish, screwRelief(hold, at));
+  form.color = steelAs(hold, screwRelief(hold, at));
+  return form;
+}
+
+/// The hole a fastener's CLAMPED parts take, a void to cut from each of them: the ISO 273
+/// clearance, with the DIN 974-1 counterbore above the seat for a socket head, or a flat
+/// head's countersink below it. It is open on the head's side, for the fastener to go in
+/// by, and ends a diameter past the fastener's own end, so that a part which comes back
+/// over it, as a casting does over its own floor, is not pierced there too.
+clearanceHole(hold) {
+  return clearanceHole(hold, p);
+}
+
+/// The clearance holes of a pattern; `at` is the point, as for joint.screw.
+clearanceHole(hold, at) {
+  r0 = hold[0];
+  r1 = hold[1];
+  r2 = hold[2];
+  bored = r2.x < 1.5 ? fastener.shcsHole(r0.w, r1.w)
+                     : (r2.x < 2.5 ? fastener.countersunkHole(r0.w, r1.w) : fastener.clearanceHole(r0.w, r1.w));
+  return remap(max(bored, -(r2.z + r0.w) - p.z), placed(hold, at));
+}
+
+/// The hole a fastener's THREADED part takes, a void to cut from it: drilled for the
+/// thread, at its basic minor diameter, to three pitches past the screw's end.
+/// joint.tapRelief is the thread in it.
+tappedHole(hold) {
+  return tappedHole(hold, p);
+}
+
+/// The tapped holes of a pattern; `at` is the point, as for joint.screw.
+tappedHole(hold, at) {
+  r0 = hold[0];
+  r2 = hold[2];
+  return remap(fastener.tappedHole(r0.w, r2.z), placed(hold, at));
+}
+
+/// The washer of a joint.boltThrough, on its far face, in `finish`.
+washer(hold, finish) {
+  r0 = hold[0];
+  form = remap(fastener.washer(r0.w), beyond(hold, 0.0, p));
+  form.material = finish;
+  steelMat, steelColor = metal.steel();
+  form.color = steelColor;
+  return form;
+}
+
+/// The washers of a pattern; `at` is the point, as for joint.screw.
+washer(hold, finish, at) {
+  r0 = hold[0];
+  form = remap(fastener.washer(r0.w), beyond(hold, 0.0, at));
+  form.material = finish;
+  steelMat, steelColor = metal.steel();
+  form.color = steelColor;
+  return form;
+}
+
+/// The nut of a joint.boltThrough, on its washer, in `finish`, with its thread as
+/// relief.
+nut(hold, finish) {
+  r0 = hold[0];
+  form = remap(fastener.nut(r0.w), beyond(hold, catalog.washerThickness(r0.w), p));
+  form.material = material.addDisplacement(finish, nutRelief(hold, p));
+  form.color = steelAs(hold, nutRelief(hold, p));
+  return form;
+}
+
+/// The nuts of a pattern; `at` is the point, as for joint.screw.
+nut(hold, finish, at) {
+  r0 = hold[0];
+  form = remap(fastener.nut(r0.w), beyond(hold, catalog.washerThickness(r0.w), at));
+  form.material = material.addDisplacement(finish, nutRelief(hold, at));
+  form.color = steelAs(hold, nutRelief(hold, at));
+  return form;
 }
 
 // =========================================================

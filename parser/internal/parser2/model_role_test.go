@@ -18,7 +18,9 @@ corner = intersectChamfer(2);
 @attachment(deck, -wall - 2, (fields) { return intersectRound(fields, 1); })
 @edge(deck, wall)
 @claim
-block = corner([wall, deck]);
+both = corner([wall, deck]);
+@part
+block = both + 1;
 return block;
 `
 	pkg, _, err := parser2.Parse([]string{source})
@@ -28,7 +30,7 @@ return block;
 	file := pkg.Files[0]
 	for name, want := range map[string]program.ModelRoleKind{
 		"wall": program.ModelRoleKind_MODEL_ROLE_QUILT, "corner": program.ModelRoleKind_MODEL_ROLE_UNSPECIFIED,
-		"block": program.ModelRoleKind_MODEL_ROLE_CLAIM,
+		"both": program.ModelRoleKind_MODEL_ROLE_CLAIM, "block": program.ModelRoleKind_MODEL_ROLE_PART,
 	} {
 		for _, assign := range file.Assignments {
 			if assign.Variables[0].Name == name && assign.GetModelRole().GetKind() != want {
@@ -64,7 +66,7 @@ func TestModelRole_Refused(t *testing.T) {
 	tests := []struct{ name, source, want string }{
 		{"a function", "@quilt\nf(x) { return x; }\nreturn f(1);", "variable assignments"},
 		{"inside a function", "f(x) {\n  @claim\n  y = x;\n  return y;\n}\nreturn f(1);", "top-level"},
-		{"two names", "@claim\nc, d = joint.planar([0, 0, 0], [0, 0, 1]);\nreturn c;", "single name"},
+		{"two names", "@part\nc, d = joint.planar([0, 0, 0], [0, 0, 1]);\nreturn c;", "single name"},
 		{"an argument to a quilt", head + "@quilt(a)\nc = b;\nreturn c;", "does not take arguments"},
 		{"one surface", head + "@attachment(a)\nreturn a;", "two fields"},
 		{"no surfaces", head + "@edge()\nreturn a;", "two fields"},

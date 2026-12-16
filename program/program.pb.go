@@ -262,6 +262,7 @@ const (
 	ModelRoleKind_MODEL_ROLE_UNSPECIFIED ModelRoleKind = 0
 	ModelRoleKind_MODEL_ROLE_QUILT       ModelRoleKind = 1
 	ModelRoleKind_MODEL_ROLE_CLAIM       ModelRoleKind = 2
+	ModelRoleKind_MODEL_ROLE_PART        ModelRoleKind = 3
 )
 
 // Enum value maps for ModelRoleKind.
@@ -270,11 +271,13 @@ var (
 		0: "MODEL_ROLE_UNSPECIFIED",
 		1: "MODEL_ROLE_QUILT",
 		2: "MODEL_ROLE_CLAIM",
+		3: "MODEL_ROLE_PART",
 	}
 	ModelRoleKind_value = map[string]int32{
 		"MODEL_ROLE_UNSPECIFIED": 0,
 		"MODEL_ROLE_QUILT":       1,
 		"MODEL_ROLE_CLAIM":       2,
+		"MODEL_ROLE_PART":        3,
 	}
 )
 
@@ -1159,7 +1162,7 @@ type Assignment struct {
 	// Optional surface catalog annotation (@finish on a top-level constant).
 	// Recorded here, never lowered: the assignment compiles identically.
 	Surface *Surface `protobuf:"bytes,6,opt,name=surface,proto3" json:"surface,omitempty"`
-	// Optional interface-model annotation (@quilt or @claim on a top-level
+	// Optional interface-model annotation (@quilt, @claim or @part on a top-level
 	// variable). Recorded here, never lowered: the assignment compiles
 	// identically.
 	ModelRole     *ModelRole `protobuf:"bytes,7,opt,name=modelRole,proto3" json:"modelRole,omitempty"`
@@ -1247,7 +1250,7 @@ func (x *Assignment) GetModelRole() *ModelRole {
 }
 
 // What a top-level variable is in an interface model: a nominal surface
-// (@quilt), or a part made of sides of surfaces (@claim).
+// (@quilt), one made of others (@claim), or a part (@part).
 type ModelRole struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Source span of the annotation (from '@' through the name).
@@ -3343,11 +3346,12 @@ const file_program_proto_rawDesc = "" +
 	"\rSECONDCLOSEST\x10Q\x12\x0f\n" +
 	"\vBOUNDINGBOX\x10R\x12\f\n" +
 	"\bSURFACEU\x10S\x12\f\n" +
-	"\bSURFACEV\x10T\"\x04\b\x06\x10\t\"\x04\b\x0f\x10\x13\"\x04\b\x1e\x10'\"\x04\b/\x105\"\x04\b>\x10@\"\x04\bG\x10O\"\x04\bU\x10c*W\n" +
+	"\bSURFACEV\x10T\"\x04\b\x06\x10\t\"\x04\b\x0f\x10\x13\"\x04\b\x1e\x10'\"\x04\b/\x105\"\x04\b>\x10@\"\x04\bG\x10O\"\x04\bU\x10c*l\n" +
 	"\rModelRoleKind\x12\x1a\n" +
 	"\x16MODEL_ROLE_UNSPECIFIED\x10\x00\x12\x14\n" +
 	"\x10MODEL_ROLE_QUILT\x10\x01\x12\x14\n" +
-	"\x10MODEL_ROLE_CLAIM\x10\x02*b\n" +
+	"\x10MODEL_ROLE_CLAIM\x10\x02\x12\x13\n" +
+	"\x0fMODEL_ROLE_PART\x10\x03*b\n" +
 	"\x0eAttachmentKind\x12\x1a\n" +
 	"\x16ATTACHMENT_UNSPECIFIED\x10\x00\x12\x18\n" +
 	"\x14ATTACHMENT_BOTH_STOP\x10\x01\x12\x1a\n" +

@@ -1,13 +1,13 @@
-/* Bodies side panel (body-panel.js / body-panel-markup.js / body-palette.js).
- * The panel frame — #body-panel, its header, .panel-body, .panel-close — is
- * styled by each app's shared side-panel rules; this file carries the palette
- * and the body rows.
+/* The BOM (body-panel.js / body-panel-markup.js / body-palette.js). The frame and the
+ * size of a row are model-panel.css's, which Claims has too; this file carries the
+ * palette and the body rows.
  * The palette rules moved here unchanged from webai's style.css. */
 
 #palette-strip {
+    flex: none;
     display: flex;
     gap: 2px;
-    margin-bottom: 10px;
+    margin: 0 10px 6px;
 }
 
 #palette-popup {
@@ -104,27 +104,19 @@
  * document has finished. The name and the surface share one line and are cut
  * short rather than wrapped, so a long name cannot widen the panel. */
 #body-rows {
-    max-height: 160px;
+    flex: 1;
+    min-height: 0;
     overflow-y: auto;
-    margin-bottom: 8px;
 }
 
 .body-row {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    padding: 3px 4px;
-    border-radius: 4px;
-    cursor: pointer;
+    gap: 7px;
 }
 
-.body-row:hover {
-    background: #222;
-}
-
+/* The name is what the list is for, so it is the material that gives way to it. */
 .body-name {
-    flex: 1 1 auto;
-    min-width: 0;
+    flex: 1 0 auto;
+    max-width: 70%;
     color: #d1d1d1;
     white-space: nowrap;
     overflow: hidden;
@@ -134,13 +126,22 @@
 
 .body-surface {
     flex: 0 1 auto;
+    min-width: 0;
     max-width: 50%;
+    margin-left: auto;
     color: #777;
-    font-family: 'Roboto Mono', monospace;
-    font-size: 10px;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
+}
+
+/* What a fastener is bought as, which is worth reading in full. */
+.body-surface.body-bought {
+    flex: none;
+    max-width: none;
+    color: #b0b0b0;
 }
 
 /* The default a body has when its document sets none: shown, but as implied. */
@@ -169,8 +170,8 @@
     -webkit-appearance: none;
     -moz-appearance: none;
     appearance: none;
-    width: 22px;
-    height: 22px;
+    width: var(--swatch);
+    height: var(--swatch);
     flex-shrink: 0;
     cursor: pointer;
     background: transparent;
@@ -237,8 +238,9 @@
 /* The body's surface, drawn from the swatch sheet (material-grid.js's
  * paintSwatch). An empty slot keeps the names in line. */
 .body-thumb {
-    width: 22px;
-    height: 22px;
+    box-sizing: border-box;
+    width: var(--swatch);
+    height: var(--swatch);
     flex-shrink: 0;
     border: 1px solid transparent;
     border-radius: 4px;
@@ -254,12 +256,4 @@
 .body-thumb[data-kind="finish"] {
     border-style: dashed;
     border-color: #4a4a4a;
-}
-
-.body-row input[type="checkbox"] {
-    width: 14px;
-    height: 14px;
-    margin: 0;
-    cursor: pointer;
-    flex-shrink: 0;
 }

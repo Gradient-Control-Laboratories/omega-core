@@ -1,4 +1,4 @@
-// The Bodies side panel: every body the document returns, with its
+// The BOM, in the model panel: every body the document returns, with its
 // visibility, its colour and its surface. The one selected here is the one the
 // Materials panel (material-grid.js) changes; this file sets that panel up.
 //
@@ -54,7 +54,7 @@ const hidden = new Set();
 
 // The row's thumbnail of the body's surface, in pixels: the swatch grid's own
 // cell, scaled to sit in a row beside the colour chip.
-const THUMB_PX = 22;
+const THUMB_PX = 18;
 
 // The material a body has when its document sets none (material.gsl's
 // @finish standard, the viewer's default record).
@@ -62,23 +62,18 @@ const DEFAULT_SURFACE = "material.standard";
 
 export { materialVariables } from "./material-grid.js";
 
+// refreshBodies reads the document again, which may have been edited by hand since the
+// last compile reported its shapes. Opening the panel is the moment for it.
+export function refreshBodies() {
+    if (bodies.length > 0) drawRows();
+}
+
 export function initBodyPanel(options) {
     deps = options || {};
     panelEl = document.getElementById("body-panel");
     if (!panelEl) return;
     if (!panelEl.innerHTML.trim()) panelEl.innerHTML = BODY_PANEL_MARKUP;
     rowsEl = panelEl.querySelector("#body-rows");
-
-    // Opening the panel is also the moment to re-read the document, which may
-    // have been edited by hand since the last compile reported its shapes.
-    panelEl.querySelector("#body-panel-header").addEventListener("click", (e) => {
-        if (e.target.classList.contains("panel-close")) {
-            panelEl.classList.remove("open");
-            return;
-        }
-        panelEl.classList.add("open");
-        drawRows();
-    });
 
     initBodyPalette({
         stripEl: panelEl.querySelector("#palette-strip"),
@@ -110,6 +105,15 @@ export function initBodyPanel(options) {
     });
 }
 
+// What a part is bought as, such as "hex bolt M12 × 80", by its name, or "".
+let partLabelOf = () => "";
+
+// setPartLabels gives the panel that, from the document's interface model.
+export function setPartLabels(labelOf) {
+    partLabelOf = labelOf;
+    if (bodies.length > 0) drawRows();
+}
+
 // setBodies gives the panel the document's returns, newest compile wins. Names
 // come from program.OperandName (the wgsl agent's). A program that returns
 // meshes also has the server's returns ([{ name, slots, mesh }], the canvas's
@@ -123,7 +127,7 @@ export function setBodies(names, returns = null) {
         : (names || []).map((name, i) => ({ index: i + 1, name: name || `Shape ${i + 1}`, slots: [i + 1], mesh: false }));
     if (!panelEl) return;
     if (bodies.length === 0) {
-        panelEl.classList.remove("visible", "open");
+        panelEl.classList.remove("visible");
         materialPanelEl?.classList.remove("visible", "open");
         selectedBody = 0;
         return;
@@ -342,6 +346,14 @@ function rowEl(source, body) {
         : layered
             ? `${body.name}.material = ${given.surface}: ${surfaceName} under ${stack.layers.map((l) => l.op).join(", ")}`
             : `${body.name}.material = ${given.surface}`;
+
+    // A fastener is told by its size, and its material by its swatch.
+    const bought = partLabelOf(body.name);
+    if (bought) {
+        surface.textContent = bought;
+        surface.classList.remove("implicit");
+        surface.classList.add("body-bought");
+    }
 
     row.append(vis, chip, thumb, name, surface);
     row.addEventListener("click", (e) => {

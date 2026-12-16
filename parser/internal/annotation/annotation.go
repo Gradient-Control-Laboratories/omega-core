@@ -38,12 +38,13 @@ const (
 	// changes.
 	Deprecated = "deprecated"
 
-	// Quilt and Claim give a top-level variable its place in an interface model
-	// (Assignment.ModelRole): a nominal surface, and a part made of sides of
-	// surfaces. Nothing is lowered for them: they are what the Claims panel reads
-	// and edits.
+	// Quilt, Claim and Part give a top-level variable its place in an interface
+	// model (Assignment.ModelRole): a nominal surface, one made of others, and a
+	// part. Nothing is lowered for them: they are what the Claims panel reads and
+	// edits.
 	Quilt = "quilt"
 	Claim = "claim"
+	Part  = "part"
 )
 
 // Target represents the syntactic element an annotation is attached to.
@@ -80,7 +81,7 @@ func (t Target) String() string {
 func IsSupported(name string) bool {
 	switch name {
 	case Range, Values, Point, Transform, Spline, Scene, Material, Finish, Color, Direction, Frame, Surface, Deprecated,
-		Quilt, Claim:
+		Quilt, Claim, Part:
 		return true
 	default:
 		return false
@@ -128,6 +129,8 @@ func ModelRoleKind(name string) (program.ModelRoleKind, bool) {
 		return program.ModelRoleKind_MODEL_ROLE_QUILT, true
 	case Claim:
 		return program.ModelRoleKind_MODEL_ROLE_CLAIM, true
+	case Part:
+		return program.ModelRoleKind_MODEL_ROLE_PART, true
 	default:
 		return program.ModelRoleKind_MODEL_ROLE_UNSPECIFIED, false
 	}

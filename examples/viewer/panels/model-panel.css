@@ -1,0 +1,121 @@
+/* The model panel (model-panel.js): Claims over the BOM, down the whole left side.
+ * The two halves are the same height and their rows the same size, between what each
+ * had when it was a panel of its own. */
+
+#model-panel {
+    --row: 24px;
+    --swatch: 18px;
+    --edge: 10px;
+    display: none;
+    justify-self: start;
+    pointer-events: auto;
+    cursor: default;
+    background: #171717;
+    border-radius: 8px;
+    color: #d1d1d1;
+    font-family: 'Public Sans', sans-serif;
+    font-size: 12px;
+}
+
+#model-panel:has(> .visible) {
+    display: block;
+}
+
+#model-panel.open:has(> .visible) {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    width: 330px;
+    height: 100%;
+    overflow: hidden;
+}
+
+/* Closed, it is the one line that opens it. */
+#model-panel-header {
+    padding: 8px 10px;
+    border-radius: 8px;
+    cursor: pointer;
+    user-select: none;
+}
+
+#model-panel-header:hover {
+    background: #2d2d2d;
+    color: #fff;
+}
+
+#model-panel.open #model-panel-header,
+#model-panel:not(.open) #model-panel-close,
+#model-panel:not(.open) > .model-half,
+.model-half:not(.visible) {
+    display: none;
+}
+
+#model-panel-close {
+    position: absolute;
+    top: 9px;
+    right: 10px;
+    display: block;
+}
+
+.model-half {
+    flex: 1 1 0;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+.model-half.visible ~ .model-half.visible {
+    border-top: 1px solid #333;
+}
+
+.model-half > .panel-body {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    padding: 0 0 8px;
+}
+
+#claim-panel-header,
+#body-panel-header {
+    flex: none;
+    padding: 8px var(--edge) 6px;
+    color: #bababa;
+    font-weight: bold;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+}
+
+/* A row of either half: its checkbox first, all of them in one column. */
+.claim-node,
+.body-row {
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    height: var(--row);
+    padding: 0 var(--edge);
+    font-size: 12px;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.claim-node:hover,
+.body-row:hover {
+    background: #2a2a2a;
+}
+
+.claim-box {
+    flex: none;
+    display: flex;
+    width: 13px;
+    margin-right: 7px;
+}
+
+#model-panel .claim-node input[type="checkbox"],
+#model-panel .body-row input[type="checkbox"] {
+    flex: none;
+    width: 13px;
+    height: 13px;
+    margin: 0;
+    cursor: pointer;
+}

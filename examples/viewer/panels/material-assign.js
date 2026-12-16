@@ -535,7 +535,7 @@ export function adjustedColorOf(source, body, adjust) {
 
 // assignAdjustedColor writes `rgb` as the literal of the colour variable
 // `name` declares, keeping its annotation, so an adjusted body's coat colour
-// can be picked from the Bodies chip as well as the Parameters panel.
+// can be picked from the BOM chip as well as the Parameters panel.
 export function assignAdjustedColor(source, name, rgb) {
     const lines = source.split("\n");
     const at = lines.findIndex((line) => declarationRE(name).test(line));

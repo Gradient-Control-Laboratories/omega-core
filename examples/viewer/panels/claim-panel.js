@@ -1,7 +1,7 @@
 // The Claims side panel: a document's interface model as a tree, with the
 // selected quilt, attachment, row or edge below it to change.
 //
-// The document is the truth, as for the Bodies and Materials panels: an edit goes
+// The document is the truth, as for the BOM and Materials panels: an edit goes
 // to the host, which writes the claim's GSL again, and the panel shows what the
 // next compile reads back. Nothing is kept here but what is open, hidden and
 // selected.
@@ -10,7 +10,7 @@
 //   getSource() / setSource(next)   raw GSL in and out of the editor
 //   recompile()                     re-run the normal compile path
 //   editClaims({ source, edits })   the host's edit, answering { source }
-//   showClaims({ visible, lit, marks })  what the viewer draws of the model
+//   showClaims({ visible, lit, marks, stopping })  what the viewer draws of the model
 //   showLine(line)                  optional, go to a line of the source
 //   readOnly                        true when the document cannot be written
 //
@@ -20,8 +20,8 @@
 import { CLAIM_PANEL_MARKUP } from "./claim-panel-markup.js";
 import { CURVE_COLOR, QUILT_COLORS } from "../render/gsl-claims.js";
 import {
-    attachmentNamed, blendLabel, blendOf, claimNamed, curveShown, drawnWhere, edgeLabel, edgeOf, exists, keyOf, marksOf, meetLabel, named, offsetLabel,
-    operatorNamed, outline, partsWith, pickedChoices, same, sideName, stopChoices, stopOf, tidy,
+    attachmentNamed, blendLabel, blendOf, claimNamed, curveShown, datumsOf, drawnWhere, edgeLabel, edgeOf, exists, fastenerNamed, headLabel, keyOf, marksOf, meetLabel, named, offsetLabel,
+    operatorNamed, outline, partLabel, partsWith, pickedChoices, quiltsOf, same, sideName, sizeLabel, stopChoices, stopOf, tidy, usesOf,
 } from "./claim-model.js";
 
 let deps = {};
@@ -31,8 +31,9 @@ let returned = [];          // the document's returns, by body index less one
 let layout = null;          // where the tree shows each thing: claim-model.js's outline
 let selection = [];         // the selected things, all of one type
 let lastPick = null;        // the choices of the last click, and which was taken
-const open = new Set();     // the claims open in the tree, by name
+const open = new Set();     // the claims and quilts open in the tree, by name
 const met = new Set();      // the ones that have been in it, which open the first time
+const OPEN_AT_FIRST = 4;    // as many parts as open by themselves
 const drawn = new Map();    // the quilts and attachments whose box has been ticked or cleared
 let editing = false;
 
@@ -44,27 +45,22 @@ export function initClaimPanel(options) {
     treeEl = panelEl.querySelector("#claim-tree");
     inspectorEl = panelEl.querySelector("#claim-inspector");
     statusEl = panelEl.querySelector("#claim-status");
-    panelEl.querySelector("#claim-panel-header").addEventListener("click", (e) => {
-        panelEl.classList.toggle("open", !e.target.classList.contains("panel-close"));
-    });
 }
 
 // setClaimModel shows one compile's model; null for a document without one.
 export function setClaimModel(next, shapeNames = []) {
     if (!panelEl) return;
-    const first = !model;
     model = next;
     returned = shapeNames;
     layout = model && outline(model, returned);
     panelEl.classList.toggle("visible", !!model);
     if (!model) {
         selection = [];
-        panelEl.classList.remove("open");
         return;
     }
-    if (first) panelEl.classList.add("open");
-    for (const name of [...layout.parts, ...layout.quilts]) {
-        if (claimNamed(model, name) && !met.has(name)) open.add(name);
+    const quilts = model.quilts.map((q) => q.name);
+    for (const name of [...layout.parts, ...quilts]) {
+        if (!met.has(name) && (quilts.includes(name) || layout.parts.length <= OPEN_AT_FIRST)) open.add(name);
         met.add(name);
     }
     selection = selection.filter((s) => exists(model, s));
@@ -118,13 +114,18 @@ const isWanted = (a) => curveShown(model, a, isDrawn, selection);
 const isCurveDrawn = (a) => (drawn.get(a.name) ?? true) && isWanted(a);
 
 function showInView() {
+    // What is selected is drawn whatever its box says, and lit, which puts it on top. Where
+    // a selected fastener goes shows with it.
+    const chosen = new Set([...quiltsOf(model, layout, selection), ...datumsOf(model, selection)]);
+    const shown = (name) => isDrawn(name) || chosen.has(name);
     // A quilt's sheet is a body too, numbered down from -1 (gsl-claims.js).
     const bodies = [...returned.map((name, i) => ({ name, shape: i + 1 })),
-        ...model.quilts.map((q, i) => ({ name: q.name, shape: -i - 1 })).filter((q) => isDrawn(q.name))];
+        ...model.quilts.map((q, i) => ({ name: q.name, shape: -i - 1 })).filter((q) => shown(q.name))];
     deps.showClaims?.({
-        visible: new Set([...model.quilts.map((q) => q.name).filter(isDrawn), ...model.attachments.filter(isCurveDrawn).map((a) => a.name)]),
-        lit: new Set(selection.filter((s) => s.type === "quilt" || s.type === "attachment").map((s) => s.name)),
+        visible: new Set([...model.quilts.map((q) => q.name).filter(shown), ...model.attachments.filter(isCurveDrawn).map((a) => a.name)]),
+        lit: new Set([...chosen, ...selection.filter((s) => s.type === "attachment").map((s) => s.name)]),
         marks: selection.flatMap((s) => marksOf(model, s, bodies)),
+        stopping: new Map(model.attachments.map((a) => [a.name, drawnWhere(a).filter((s) => s.limit).map((s) => s.name)])),
     });
 }
 
@@ -146,24 +147,27 @@ const quiltColor = (name) => {
 function drawTree() {
     const scroll = treeEl.scrollTop;
     treeEl.replaceChildren();
-    for (const name of layout.parts) treeEl.append(...claimNodes(name));
-    if (layout.shared.length) {
-        treeEl.append(el("div", "claim-group", "Shared"));
-        for (const name of layout.shared) treeEl.append(...claimNodes(name));
-    }
-    if (layout.quilts.length) {
-        treeEl.append(el("div", "claim-group", "Quilts"));
-        for (const name of layout.quilts) treeEl.append(...quiltNodes(name));
+    const group = (title, names, nodes) => {
+        if (names.length) treeEl.append(el("div", "claim-group", title), ...names.flatMap(nodes));
+    };
+    group("Parts", layout.parts, claimNodes);
+    group("Shared", layout.shared, claimNodes);
+    group("Claims", layout.claims, quiltNodes);
+    group("Quilts", layout.quilts, quiltNodes);
+    if (model.fasteners.length) {
+        treeEl.append(el("div", "claim-group", "Fasteners"));
+        for (const f of model.fasteners) {
+            treeEl.append(node({ type: "fastener", name: f.name }, 0, { name: f.name, note: headLabel(f.head), value: sizeLabel(f) }));
+        }
     }
     if (model.attachments.length) {
         treeEl.append(el("div", "claim-group", "Attachments"));
         for (const a of model.attachments) {
             const n = node({ type: "attachment", name: a.name }, 0, {
-                name: meetLabel(a), note: a.operator ?? "", value: blendOf(model, a) ? blendLabel(model, a) : "", dot: rgb(CURVE_COLOR),
+                name: meetLabel(a), note: a.operator ?? "", value: blendOf(model, a) ? blendLabel(model, a) : "", dot: rgb(CURVE_COLOR), curve: true,
+                box: eye(a.name, "Draw the curve where these meet, when either of them is drawn", drawn.get(a.name) ?? true),
             });
-            n.querySelector(".claim-dot").classList.add("curve");
             n.dataset.curve = a.name;
-            n.append(eye(a.name, "Draw the curve where these meet, when either of them is drawn", drawn.get(a.name) ?? true));
             treeEl.append(n);
         }
     }
@@ -176,18 +180,22 @@ function dimCurves() {
     for (const n of treeEl.querySelectorAll("[data-curve]")) n.classList.toggle("waiting", !isWanted(attachmentNamed(model, n.dataset.curve)));
 }
 
-// node is one line of the tree, which selects s. It is lit for the surface at
-// home there too, which has no other line. twist is the claim it opens, and away
-// one that is elsewhere in the tree.
-function node(s, depth, { name, note = "", value = "", dot = "", twist = "", away = "", home = "" }) {
+// node is one line of the tree, which selects s, or with none goes to a line of the
+// source. It is lit for the surface at home there too, which has no other line. twist is
+// the claim or quilt it opens, and away one that is elsewhere in the tree. box is its
+// checkbox, in a column of their own down the left.
+function node(s, depth, { name, note = "", value = "", dot = "", curve = false, twist = "", away = "", home = "", box = null, line = 0 }) {
     const row = el("div", "claim-node");
     row.setAttribute("role", "treeitem");
-    row.style.paddingLeft = `${6 + depth * 14}px`;
-    const keys = [keyOf(s), ...(home ? [keyOf(named(model, home))] : [])];
+    row.style.setProperty("--depth", depth);
+    const keys = [...(s ? [keyOf(s)] : []), ...(home ? [keyOf(named(model, home))] : [])];
     row.dataset.keys = keys.join("\n");
     const selected = selection.some((x) => keys.includes(keyOf(x)));
     row.classList.toggle("selected", selected);
     row.setAttribute("aria-selected", selected);
+    const slot = el("span", "claim-box");
+    if (box) slot.append(box);
+    row.append(slot);
     const arrow = el("span", "claim-twist", twist ? (open.has(twist) ? "▾" : "▸") : away ? "↗" : "");
     if (away) arrow.title = `Go to ${away}`;
     if (twist || away) {
@@ -202,21 +210,26 @@ function node(s, depth, { name, note = "", value = "", dot = "", twist = "", awa
     if (dot) {
         const d = el("span", "claim-dot");
         d.style.background = dot;
+        d.classList.toggle("curve", curve);
         row.append(d);
     }
     row.append(el("span", "claim-name", name), el("span", "claim-note", note), el("span", "claim-value", value));
-    row.addEventListener("click", (e) => choose(s, e.shiftKey || e.metaKey || e.ctrlKey));
+    row.addEventListener("click", (e) => (s ? choose(s, e.shiftKey || e.metaKey || e.ctrlKey) : deps.showLine?.(line)));
     return row;
 }
 
-const joins = (claim) => (claim.op === "all" ? "inside all of" : "inside any of");
+const joins = (claim) => {
+    const [row] = claim.rows;
+    if (claim.rows.length === 1 && row.role) return `${row.role} of ${row.surface}`;
+    return claim.op === "all" ? "inside all of" : "inside any of";
+};
 
 // claimNodes is a claim of the top level, with what is open of it.
 function claimNodes(name) {
     const claim = claimNamed(model, name);
     const root = node({ type: "claim", name }, 0, {
         name, note: joins(claim), twist: name,
-        value: returned.includes(name) ? "part" : claim.usedBy.length ? "" : "unused",
+        value: returned.includes(name) ? partLabel(model, name) : claim.usedBy.length ? "" : "not returned",
     });
     root.classList.add("claim-root");
     return [root, ...rowNodes(claim, 1)];
@@ -224,11 +237,25 @@ function claimNodes(name) {
 
 function quiltNodes(name) {
     const claim = claimNamed(model, name);
+    const used = usesOf(model, name).length > 0;
     const n = node({ type: "quilt", name }, 0, {
-        name, note: claim ? joins(claim) : model.quilts.find((q) => q.name === name).text, dot: quiltColor(name), twist: claim ? name : "",
+        name, note: claim ? joins(claim) : model.quilts.find((q) => q.name === name).text, dot: quiltColor(name), twist: claim || used ? name : "", box: eye(name),
     });
-    n.append(eye(name));
-    return [n, ...(claim ? rowNodes(claim, 1) : [])];
+    if (!claim) return [n, ...useNodes(name, 1)];
+    // What it is made of comes first.
+    return [n, ...rowNodes(claim, 1), ...(used && open.has(name) ? [el("div", "claim-uses", "Used in"), ...useNodes(name, 1)] : [])];
+}
+
+// useNodes are the places an open quilt is used, but for the row of claim it is under.
+function useNodes(name, depth, claim = "", row = -1) {
+    if (!open.has(name)) return [];
+    const elsewhere = ({ select: s }) => !(s?.type === "row" && s.claim === claim && s.row === row);
+    return usesOf(model, name).filter(elsewhere).map((u) => {
+        const n = node(u.select, depth, { ...u, dot: u.curve ? rgb(CURVE_COLOR) : "" });
+        n.classList.add("claim-use");
+        n.title = `Line ${u.line}`;
+        return n;
+    });
 }
 
 // rowNodes is an open claim's rows and edges. What is at home in it opens at the
@@ -239,13 +266,18 @@ function rowNodes(claim, depth) {
     claim.rows.forEach((row, i) => {
         const made = row.kind === "made";
         const home = layout.home.get(row.surface) === claim.name && claim.rows.findIndex((r) => r.surface === row.surface) === i;
+        const quilt = home && model.quilts.some((q) => q.name === row.surface);
+        const uses = quilt ? useNodes(row.surface, depth + 1, claim.name, i) : [];
+        const used = quilt && usesOf(model, row.surface).length > 1;
         const n = node({ type: "row", claim: claim.name, row: i }, depth, {
-            name: row.surface, note: row.kind === "other" ? "as written" : sideName(row), value: offsetLabel(row), dot: quiltColor(row.surface),
-            twist: made && home ? row.surface : "", away: made && !home ? row.surface : "", home: home ? row.surface : "",
+            name: row.surface, note: row.kind === "other" ? "as written" : row.role || sideName(row),
+            value: row.role ? sizeLabel(fastenerNamed(model, row.surface)) : offsetLabel(row), dot: quiltColor(row.surface),
+            twist: home && (made || used) ? row.surface : "", away: made && !home ? row.surface : "", home: home ? row.surface : "",
+            box: quilt ? eye(row.surface) : null,
         });
-        if (home && model.quilts.some((q) => q.name === row.surface)) n.append(eye(row.surface));
         out.push(n);
         if (made && home) out.push(...rowNodes(claimNamed(model, row.surface), depth + 1));
+        out.push(...uses);
     });
     for (const e of claim.edges) {
         const n = node({ type: "edge", claim: claim.name, a: e.a, b: e.b }, depth, {
@@ -297,7 +329,7 @@ function drawInspector() {
         inspectorEl.append(el("div", "claim-hint", "Click a face, an edge or a quilt, here or in the view. Click again to go into what it is made of; shift-click adds to the selection."));
         return;
     }
-    const draws = { quilt: inspectQuilt, attachment: inspectAttachment, claim: inspectClaim, row: inspectRows, edge: inspectEdges };
+    const draws = { quilt: inspectQuilt, attachment: inspectAttachment, fastener: inspectFastener, claim: inspectClaim, row: inspectRows, edge: inspectEdges };
     draws[selection[0].type]();
 }
 
@@ -415,7 +447,6 @@ function inspectQuilt() {
     lineLink(q.line);
     inspectorEl.append(el("div", "claim-code", q.text));
     drawnOf(q.name);
-    usedBy(q.usedBy);
 }
 
 // drawnOf says where a quilt is drawn, and which attachment stops it there.
@@ -472,14 +503,42 @@ function inspectAttachment() {
     usedBy([...new Set(all.flatMap((a) => a.usedBy))], "Taken by");
 }
 
+// inspectFastener shows what a fastener comes to, and the parts by what they are to it.
+// Its size is the standard one nearest its datum's, and the rest follows from the faces.
+function inspectFastener() {
+    const all = selection.map((s) => fastenerNamed(model, s.name));
+    title(all.length > 1 ? `${all.length} fasteners` : all[0].name, all.length > 1 ? "" : all[0].kind === "bolt" ? "through, with a nut" : "screw");
+    if (all.length === 1) lineLink(all[0].line);
+    fastenerFields(all);
+    if (all.length > 1) return;
+    const [f] = all;
+    const faces = el("div", "claim-code", `seat ${f.seat}\n${f.kind === "bolt" ? "nut" : "thread"} ${f.face}`);
+    inspectorEl.append(faces);
+    for (const role of [...new Set(f.roles.map((r) => r.role))]) usedBy(f.roles.filter((r) => r.role === role).map((r) => r.claim), `${role[0].toUpperCase()}${role.slice(1)}`);
+}
+
+function fastenerFields(all) {
+    const edit = (change) => apply(all.map((f) => ({ do: "fastener", fastener: f.name, ...change })));
+    const heads = ["joint.socketHead", "joint.flatHead", "joint.hexHead"];
+    const head = same(all.map((f) => f.head));
+    field("Head", choice(heads.map((h) => [h, headLabel(h)]), heads.includes(head) ? head : null, (h) => edit({ head: h }), { empty: head === null ? "varies" : "as written" }));
+    if (all.every((f) => f.about)) {
+        const size = same(all.map((f) => f.size.value));
+        field("About", ...numberInput(all.map((f) => f.about), (text) => edit({ text })), el("span", "claim-note", size ? `M${tidy(size)}` : ""))
+            .title = "The datum cylinder's diameter: the fastener is the standard size nearest it";
+    }
+    const grip = same(all.map((f) => f.grip.value)), length = same(all.map((f) => f.length.value));
+    field("Grip", el("span", "claim-where", grip === null || grip === undefined ? "varies" : tidy(grip)), el("span", "claim-note", length ? `length ${tidy(length)}` : ""));
+}
+
 function inspectClaim() {
-    if (selection.length > 1) return title(`${selection.length} claims`);
+    if (selection.length > 1) return title(`${selection.length} parts`);
     const claim = claimNamed(model, selection[0].name);
-    title(claim.name, `${claim.role === "claim" ? "" : `${claim.role}, `}${joins(claim)} its rows`);
+    title(claim.name, `${claim.role}, ${joins(claim)}${claim.rows.length === 1 && claim.rows[0].role ? "" : " its rows"}`);
     lineLink(claim.line);
-    if (claim.role === "quilt") drawnOf(claim.name);
+    if (claim.role === "claim") drawnOf(claim.name);
     // A row can name any surface declared before the claim that is not made of it.
-    const before = [...model.quilts, ...model.claims.filter((c) => c.role !== "quilt")].filter((x) => x.line < claim.line && x.name !== claim.name);
+    const before = [...model.quilts, ...model.claims.filter((c) => c.role !== "claim")].filter((x) => x.line < claim.line && x.name !== claim.name);
     if (!deps.readOnly && before.length) {
         const surface = choice(before.map((x) => [x.name, x.name]), before[0].name, () => {});
         const side = choice([["", "inside"], ["1", "outside"]], "", () => {});
@@ -488,13 +547,13 @@ function inspectClaim() {
         add.addEventListener("click", () => apply([{ do: "addRow", claim: claim.name, surface: surface.value, flip: side.value === "1", text: "0" }]));
         field("Row", surface, side, add);
     }
-    usedBy(claim.usedBy);
+    if (claim.role !== "claim") usedBy(claim.usedBy);
 }
 
 // changes names the parts an edit to a surface's own rows or edges reaches, which
 // may be more than the one that was clicked.
 function changes(claims) {
-    const own = [...new Set(claims.filter((c) => c.role !== "claim").flatMap((c) => partsWith(model, layout.parts, c.name)))];
+    const own = [...new Set(claims.filter((c) => c.role !== "part").flatMap((c) => partsWith(model, layout.parts, c.name)))];
     if (own.length) usedBy(own, "Changes");
 }
 
@@ -502,7 +561,18 @@ function inspectRows() {
     const all = selection.map((s) => ({ s, claim: claimNamed(model, s.claim), row: claimNamed(model, s.claim).rows[s.row] }));
     const [{ claim, row, s }] = all;
     title(all.length > 1 ? `${all.length} rows` : `${claim.name} › ${row.surface}`);
-    if (all.some((x) => x.row.kind === "other")) {
+    if (all.every((x) => x.row.kind === "role")) {
+        const { role } = row;
+        if (all.length === 1) field("Role", el("span", "claim-where", role));
+        fastenerFields([...new Set(all.map((x) => x.row.surface))].map((name) => fastenerNamed(model, name)));
+        if (all.length > 1) return;
+        const go = el("button", "claim-link", `Go to ${row.surface}`);
+        go.type = "button";
+        go.addEventListener("click", () => goTo(row.surface));
+        inspectorEl.append(go);
+        return;
+    }
+    if (all.some((x) => x.row.kind === "other" || x.row.kind === "role")) {
         inspectorEl.append(el("div", "claim-hint", "This is an expression the panel does not take apart. Make it a quilt to edit it here."));
         return;
     }

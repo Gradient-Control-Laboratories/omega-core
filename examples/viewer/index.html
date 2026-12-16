@@ -55,11 +55,14 @@
             <div id="canvas-column" style="flex: 1; display: flex; flex-direction: column; overflow: hidden; min-width: 0;">
                 <div id="canvas-container">
                     <div id="canvas-top">
-                        <!-- What the document is made of: Claims (panels/claim-panel.js) and
-                             Bodies (panels/body-panel.js) inject their markup at init. -->
-                        <div id="canvas-left-panels">
-                            <div id="claim-panel"></div>
-                            <div id="body-panel"></div>
+                        <!-- What the document is made of (panels/model-panel.js): Claims
+                             (panels/claim-panel.js) and BOM (panels/body-panel.js) inject
+                             their markup at init. -->
+                        <div id="model-panel">
+                            <div id="model-panel-header">BOM</div>
+                            <span id="model-panel-close" class="panel-close" title="Close">&#x2715;</span>
+                            <div id="claim-panel" class="model-half"></div>
+                            <div id="body-panel" class="model-half"></div>
                         </div>
                         <div id="canvas-tools">
                             <div id="btn-fullscreen" class="btn-icon" title="Fullscreen"><img src="icons/fullscreen.svg" alt="Fullscreen"></div>
@@ -140,6 +143,11 @@
                                         <button class="resolution-btn active" type="button" data-rest-tier="standard" aria-pressed="true" title="At rest: the full-quality frame">Standard</button>
                                         <button class="resolution-btn" type="button" data-rest-tier="progressive" aria-pressed="false" title="At rest: path tracing that refines while the view is still (shadows, bounce light, antialiasing)">Progressive</button>
                                     </div>
+                                </div>
+                                <div class="field-panel-row" id="render-show">
+                                    <label>Show</label>
+                                    <button class="render-chip active" type="button" id="chip-parts" aria-pressed="true" data-on="Parts on" data-off="Parts off" title="Parts: the ones BOM shows. Off, none is drawn, so the quilts stand alone; BOM's boxes and what is exported stay as they are">Parts on</button>
+                                    <button class="render-chip active" type="button" id="chip-quilts" hidden aria-pressed="true" data-on="Quilts on" data-off="Quilts off" title="Quilts: the sheets and curves the Claims panel shows. Off, only a selected one is drawn">Quilts on</button>
                                 </div>
                                 <div class="field-panel-row">
                                     <label>Field of view</label>

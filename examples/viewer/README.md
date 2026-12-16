@@ -51,17 +51,22 @@ in your default WebGPU-capable browser (Chrome 113+, Edge 113+, or Safari 18+ on
     implicit SDFs.
   - **Scene**: The bounding box size and grid spacing in mm; a document's `@scene` directive sets
     them, and the Section ranges follow the size.
-  - **Render**: Select viewer resolution, rest rendering tier, environment preset, detail threshold,
-    and high-sample PNG render jobs.
+  - **Render**: Select viewer resolution, rest rendering tier, whether parts and quilts are drawn,
+    environment preset, detail threshold, and high-sample PNG render jobs.
   - **Section**: Slice the SDF field along an arbitrary plane with isolevel contours and
     adjustable model/section opacity.
-  - **Bodies**: Every body the document returns with its visibility, color and surface; picking a
+  - **Claims and BOM**: One panel down the left side (`panels/model-panel.js`), open for a document
+    with an interface model and closed to one line otherwise. Claims, its upper half, is there for a
+    document that annotates one (`@quilt`, `@claim`, `@part`, `@edge`, `@attachment`): each part
+    with the surfaces it is made of, and each quilt with every place it is used. A selected quilt is
+    drawn on top of the design.
+  - **BOM**: Every part the document returns with its visibility, color and surface, and a fastener's size; picking a
     color or a swatch from the material catalog writes the `.color` / `.material` lines into the
     GSL source, and the palette strip sets the viewer's default colors.
   - **Export**: Server-side Dual Contouring / Marching Cubes export (`POST /api/mesh`) with live
-    stage progress, as 3MF (each body an object in its Bodies-panel color), GLB (each body a node in
-    its Bodies-panel color) or STL (a zip of one STL per body when several are shown). Only the bodies
-    the Bodies panel shows are exported. `Image (PNG)` path traces the view in the background or,
+    stage progress, as 3MF (each body an object in its BOM-panel color), GLB (each body a node in
+    its BOM-panel color) or STL (a zip of one STL per body when several are shown). Only the bodies
+    the BOM panel shows are exported. `Image (PNG)` path traces the view in the background or,
     with Render `As drawn`, saves it at once as the viewer draws it, captions included. `Video (MP4)`
     draws the view in the browser from time 0 to the document's `@duration`, or to the end time
     without one, at 1/4, 1/2 or 1× the view's size and 30 frames a second, with its captions and
@@ -108,7 +113,7 @@ editor shows it, saved or not (`POST /api/export`). Unzip it onto a web server.
 - `panels/`: Inspector panel controllers and styles (`slider-panel`, `mesh-import`, `export-panel`,
   `detail-slider`, `body-panel` with `body-palette`, `material-grid`, `material-assign` and
   `finish-tint`).
-- `materials/`: The swatch catalog the Bodies panel reads (`catalog.json`, the swatch sheet, and the
+- `materials/`: The swatch catalog the BOM panel reads (`catalog.json`, the swatch sheet, and the
   large previews), generated from the `@material` / `@finish` annotations in `stdlib/`.
 - `ui/`: Shared UI widgets (`event-manager`, `notification`, `error`, `progress-bar`, `panel-resize`,
   `tooltip`).

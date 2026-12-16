@@ -402,6 +402,10 @@ let renderScale = 1;
 
 const gsl_shapeColors = new Map();
 const shapeVisibles = new Map();
+// What the BOM panel shows, by shader slot, which the uniforms above follow while the
+// Render panel's Parts is on.
+const shapeWanted = new Map();
+let partsShown = true;
 const selectedShapeVec = new THREE.Vector2(0, 0);
 const hoveredShapeVec = new THREE.Vector2(0, 0);
 const compositePixelSizeVec = new THREE.Vector2();
@@ -1142,8 +1146,7 @@ function updateShader(wgslCode, shapeCount = 1, shapeNames = [], meshSdfBindings
     getVisibilityFlags() {
       const flags = new Float32Array(this.shapeCount);
       for (let i = 1; i <= this.shapeCount; i++) {
-        const u = shapeVisibles.get(i);
-        flags[i - 1] = u && u.value > 0.5 ? 1.0 : 0.0;
+        flags[i - 1] = shapeWanted.get(i) ? 1.0 : 0.0;
       }
       return flags;
     },
@@ -1166,13 +1169,15 @@ function updateShader(wgslCode, shapeCount = 1, shapeNames = [], meshSdfBindings
   // a recompile can renumber shapes, and stale hidden indices would hide the
   // wrong body while the body list showed everything as visible.
   shapeVisibles.clear();
+  shapeWanted.clear();
   hiddenMeshShapes.clear();
   const visUniforms = {};
   const visParamsWGSL = [];
   const visArgsWGSL = [];
   for (let i = 1; i <= currentShapeCount; i++) {
-    const u = uniform(1.0);
+    const u = uniform(partsShown ? 1.0 : 0.0);
     shapeVisibles.set(i, u);
+    shapeWanted.set(i, true);
     visUniforms[`vis${i}`] = u;
     visParamsWGSL.push(`vis${i}: f32`);
     visArgsWGSL.push(`vis${i}`);
@@ -1188,8 +1193,9 @@ function updateShader(wgslCode, shapeCount = 1, shapeNames = [], meshSdfBindings
   const sectionField = gsl_sectionShape
     ? `gsl_sectionShape(hitPoint, time, fieldRelief, fieldBuild${extraArgsWGSL})`
     : "sdShape(hitPoint, time)";
-  // Color mode's cut: inside ANY visible shape, colored by the one it is deepest
-  // in. The union (gsl_min) cannot say: it keeps the nearest crossing, |d|, so
+  // The cut: inside ANY visible shape, and the one it is deepest in. Color mode
+  // draws by it alone, union mode where the union has only an outside. The
+  // union (gsl_min) cannot say: it keeps the nearest crossing, |d|, so
   // where two returns overlap -- a screw in a tapped hole -- a point deep in the
   // screw reads the plate's small positive distance to its bore, and the cut
   // vanished there. Each shape is sampled alone (gsl_fieldFilterIdx), as the
@@ -1407,7 +1413,16 @@ function updateShader(wgslCode, shapeCount = 1, shapeNames = [], meshSdfBindings
                 // Union mode: take the SDF union, draw with opaque gray background.
                 // Alpha channel encodes depth for fieldHit detection in composite.
                 gsl_fieldFilterIdx = 0u;
-                let sd = ${sectionField};
+                var sd = ${sectionField};
+                if (sd.distance > 0.0) {
+                    // The nearest crossing is some shape's from outside, but the point may
+                    // still be in another: beside a face two bodies share it is as far into
+                    // one as out of the other.
+                    var cut = gsl_shape(1e9, 0u);
+                    ${colorCutShapes.join("")}
+                    gsl_fieldFilterIdx = 0u;
+                    if (cut.distance < 0.0) { sd = cut; }
+                }
                 let shapeRGB = gsl_shapeColor(sd.shapeIndex, ${colorArgsWGSL.join(", ")});
                 let drawn = gsl_drawField(sd.distance, vec4<f32>(shapeRGB, 1.0),
                     vec4<f32>(bgColor, 1.0), max(fieldInterval, 1e-4), fieldFade, fieldExternal);
@@ -2849,6 +2864,8 @@ bindFieldOfView((deg) => {
   cameraRig.applyLens();
 });
 const focusToolButton = bindRenderControls({
+  onParts: showParts,
+  onQuilts: showQuilts,
   onAperture: () => scheduleRender(),
   onFocusTool: (on) => {
     focusToolOn = on;
@@ -2997,10 +3014,25 @@ export function setShapeColor(shapeIndex, r, g, b) {
 
 // setSlotVisible shows or hides one shader slot, and setMeshShapeVisible the
 // mesh() placements of one return: a program that returns meshes numbers the
-// two differently, so the Bodies panel's per-return rows drive each apart.
+// two differently, so the BOM panel's per-return rows drive each apart.
 export function setSlotVisible(slot, visible) {
+  wantSlot(slot, visible);
+  scheduleRender();
+}
+
+function wantSlot(slot, visible) {
   const u = shapeVisibles.get(slot);
-  if (u) u.value = visible ? 1.0 : 0.0;
+  if (!u) return;
+  shapeWanted.set(slot, visible);
+  u.value = visible && partsShown ? 1.0 : 0.0;
+}
+
+// showParts draws the parts the BOM panel shows, or none of them: the Render panel's
+// Parts. It changes only the view; an exported mesh still has the ones BOM shows.
+function showParts(on) {
+  partsShown = on;
+  for (const [slot, visible] of shapeWanted) wantSlot(slot, visible);
+  refreshMeshVisibility();
   scheduleRender();
 }
 
@@ -3010,8 +3042,7 @@ export function setMeshShapeVisible(shapeIndex, visible) {
 }
 
 export function setShapeVisible(shapeIndex, visible) {
-  const u = shapeVisibles.get(shapeIndex);
-  if (u) u.value = visible ? 1.0 : 0.0;
+  wantSlot(shapeIndex, visible);
   // A mesh() return owns a shape slot and gets its own checkbox, but it is
   // rasterized in a separate three.js scene that never reads the shader's
   // visibility uniforms — so hiding it has to happen here too, or the checkbox
@@ -3029,14 +3060,14 @@ function applyMeshVisibility(shapeIndex, visible) {
   if (visible) hiddenMeshShapes.delete(shapeIndex);
   else hiddenMeshShapes.add(shapeIndex);
   for (const inst of meshInstances) {
-    if (inst.shapeIndex === shapeIndex) inst.mesh.visible = visible;
+    if (inst.shapeIndex === shapeIndex) inst.mesh.visible = visible && partsShown;
   }
 }
 
 // Re-apply the remembered visibility to whatever instances exist now.
 function refreshMeshVisibility() {
   for (const inst of meshInstances) {
-    inst.mesh.visible = !hiddenMeshShapes.has(inst.shapeIndex);
+    inst.mesh.visible = partsShown && !hiddenMeshShapes.has(inst.shapeIndex);
   }
 }
 
@@ -3063,18 +3094,45 @@ export function setClaimsOverlay(overlay, shapeNames = []) {
   claimsOverlay.set({
     overlay,
     shapeOf: (name) => shapeNames.indexOf(name) + 1,
+    shownOf: (name) => shapeVisibles.get(shapeNames.indexOf(name) + 1) ?? uniform(1),
     live: liveUniformsByParam,
     shapeTexture: shapeTarget.texture,
   });
   scheduleRender({ keepAccum: true });
 }
 
+// What showClaims was last given, which is drawn while the Render panel's Quilts is on.
+let claimsWanted = null;
+let quiltsShown = true;
+
 // showClaims says which quilts and attachments are drawn and which are lit (sets of
-// names), and which faces and edges of the bodies and the sheets are: ClaimsOverlay's marks.
-export function showClaims({ visible, lit, marks }) {
-  if (!claimsOverlay) return;
-  claimsOverlay.show(visible, lit);
+// names), which faces and edges of the bodies and the sheets are (ClaimsOverlay's marks),
+// and the quilts that stop at each attachment.
+export function showClaims(claims) {
+  claimsWanted = claims;
+  drawClaims();
+}
+
+// showQuilts draws the quilts and the curves the Claims panel shows, or only the
+// selected ones: the Render panel's Quilts.
+function showQuilts(on) {
+  quiltsShown = on;
+  drawClaims();
+}
+
+function drawClaims() {
+  if (!claimsOverlay || !claimsWanted) return;
+  const { visible, lit, marks, stopping } = claimsWanted;
+  claimsOverlay.show(quiltsShown ? visible : new Set([...visible].filter((name) => lit.has(name))), lit, stopping);
   claimsOverlay.mark(marks);
+  scheduleRender({ keepAccum: true });
+}
+
+// setViewCovered says how much of the view's left a panel is over, in pixels, which the
+// view cube keeps clear of.
+export function setViewCovered(pixels) {
+  if (!orthoViewHelper || orthoViewHelper.left === pixels) return;
+  orthoViewHelper.left = pixels;
   scheduleRender({ keepAccum: true });
 }
 

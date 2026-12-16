@@ -2,28 +2,33 @@ package claims
 
 import (
 	"fmt"
+	"regexp"
+	"slices"
 	"strings"
 
 	"github.com/Gradient-Control-Laboratories/omega-core/assembler"
 )
 
-// The overlay is a second document made from the first: its returns are the
-// quilts, and its colour fields carry numbers for the viewer's overlay pass
+// The overlay is a second document made from the first: its returns are at a distance
+// nothing reaches, and their colour fields carry numbers for the viewer's overlay pass
 // rather than colours. It has a shader of its own, so the document's is the one
 // it would have without a model.
 //
-//   - A quilt's colour is [trim, item, 0]: it is drawn where trim is negative, and
-//     item is which of its rows or edges is there (see Row.ID), 0 for a quilt that
-//     is not made of others.
-//   - After the quilts comes one return per claim the document returns, at a
-//     distance nothing reaches. Its colour is [item, edge, distance]: the claim's
-//     item that makes the part's surface there (see Row.ID), and the nearest sharp
-//     edge's ID with how far it is, for picking an edge that has no area.
+//   - A quilt's colour is [distance, 0, 0], its own field and nothing else, since the
+//     pass finds each quilt by itself.
+//   - After the quilts comes one return per claim the document returns. Its colour is
+//     [item, edge, distance]: the claim's item that makes the part's surface there (see
+//     Row.ID), and the nearest sharp edge's ID with how far it is, for picking an edge
+//     that has no area.
 //   - Then one more per claim, in the same order, whose colour is [distance, 0, 0]:
 //     the claim itself, for finding its surface where the model's pass has lost it.
 //   - Then one per attachment, whose colour is [a, b, trim]: its two fields, which
 //     are both zero on the curve where the surfaces meet, drawn where trim is
 //     negative.
+//   - Then one more per quilt, whose colour is [trim, item, stop]: it is drawn where trim
+//     is negative, item is which of its rows or edges is there (see Row.ID), 0 for a
+//     quilt that is not made of others, and stop is the attachment it stops at nearest
+//     there, from 1, or 0 for one that nothing stops.
 
 // far is a distance nothing is at. It reads p, as a lone edge's ID does, because a
 // colour's constants are held to 0..1, and these are not colours.
@@ -39,9 +44,11 @@ const untrimmed = "-" + far
 const ownerTolerance = "0.0005"
 
 // Returns are the names of what an overlay's returns stand for, in order: the
-// quilts, the claims twice over, and the attachments.
+// quilts, the claims twice over, the attachments, and the quilts again.
 type Returns struct {
 	Quilts, Claims, Attachments []string
+	// Flat are the quilts that are planes, as far as their text shows it.
+	Flat []string
 }
 
 // Overlay is the second document. returned are the names the document returns.
@@ -51,13 +58,13 @@ func Overlay(source string, g *Graph, returned []string) (overlay string, names 
 	if !found {
 		return "", names, false
 	}
-	names = Returns{Quilts: []string{}, Claims: []string{}, Attachments: []string{}}
+	names = Returns{Quilts: []string{}, Claims: []string{}, Attachments: []string{}, Flat: g.flat(statementsOf(blank))}
 	var b strings.Builder
 	b.WriteString(source[:start])
 	// The text before the return is as it was, so a slider keeps the place its
 	// uniform is named by.
 	b.WriteString("\n")
-	var returns, bodies []string
+	var returns, bodies, trims []string
 	for _, c := range g.Claims {
 		fmt.Fprintf(&b, "overlayItem_%s = %s;\n", c.Name, g.itemText(c))
 	}
@@ -66,9 +73,12 @@ func Overlay(source string, g *Graph, returned []string) (overlay string, names 
 		if g.claim(q.Name) != nil {
 			item = "overlayItem_" + q.Name
 		}
-		fmt.Fprintf(&b, "%s = %s + 0.0;\n%s.color = [%s, %s, 0.0];\n", name, q.Name, name, g.trimText(q.Name), item)
+		fmt.Fprintf(&b, "%s = %s;\n%s.color = [%s, 0.0, 0.0];\n", name, far, name, q.Name)
+		trim := fmt.Sprintf("overlayTrim%d", i+1)
+		fmt.Fprintf(&b, "%s = %s;\n%s.color = [%s, %s, %s];\n", trim, far, trim, g.trimText(q.Name), item, g.stopText(q.Name))
 		names.Quilts = append(names.Quilts, q.Name)
 		returns = append(returns, name)
+		trims = append(trims, trim)
 	}
 	for i, name := range returned {
 		c := g.claim(name)
@@ -91,6 +101,7 @@ func Overlay(source string, g *Graph, returned []string) (overlay string, names 
 		names.Attachments = append(names.Attachments, a.Name)
 		returns = append(returns, curve)
 	}
+	returns = append(returns, trims...)
 	if len(returns) == 0 {
 		return "", names, false
 	}
@@ -99,9 +110,66 @@ func Overlay(source string, g *Graph, returned []string) (overlay string, names 
 	return b.String(), names, true
 }
 
+// flat are the quilts that are planes: a sum of one or more of p's coordinates and of
+// what does not read p.
+func (g *Graph) flat(all []statement) []string {
+	made := map[string]string{}
+	for _, s := range all {
+		for _, name := range s.names {
+			made[name] = s.text
+		}
+	}
+	reads := map[string]bool{"p": true}
+	var readsPoint func(text string) bool
+	readsPoint = func(text string) bool {
+		for _, name := range word.FindAllString(text, -1) {
+			known, seen := reads[name]
+			if !seen {
+				reads[name] = false // for a name that comes round to itself
+				known = readsPoint(made[name])
+				reads[name] = known
+			}
+			if known {
+				return true
+			}
+		}
+		return false
+	}
+	out := []string{}
+	for _, q := range g.Quilts {
+		if !slices.ContainsFunc(termsOf(q.Text), func(t term) bool { return !coordinate.MatchString(t.text) && readsPoint(t.text) }) && readsPoint(q.Text) {
+			out = append(out, q.Name)
+		}
+	}
+	return out
+}
+
+var coordinate = regexp.MustCompile(`^p\s*\.\s*[xyz]$`)
+
 // trimText is a field that is negative where a quilt is drawn: where every field
 // an attachment stops it at is, as the annotations have them (Quilt.Stops).
 func (g *Graph) trimText(quilt string) string { return insideText(g.stopsAt(quilt, nil)) }
+
+// stopText is the number of the attachment whose field is the nearest to stopping a quilt,
+// which at its edge is the one it stops at.
+func (g *Graph) stopText(quilt string) string {
+	text, field := "0.0", ""
+	for n, a := range g.Attachments {
+		for i, s := range a.Surfaces {
+			if s.Name != quilt || !a.stops(i) {
+				continue
+			}
+			other := a.Surfaces[1-i].Field
+			if field == "" {
+				text, field = fmt.Sprintf("(p.x * 0.0 + %d.0)", n+1), other
+				continue
+			}
+			text = fmt.Sprintf("((%s) > (%s) ? %d.0 : %s)", other, field, n+1, text)
+			field = insideText([]string{field, other})
+		}
+	}
+	return text
+}
 
 // curveTrimText is a field that is negative where an attachment's curve is drawn:
 // on both surfaces, as far as whatever else stops them.
@@ -210,9 +278,15 @@ func (g *Graph) Evaluate(source string, opts ...assembler.Option) error {
 	for _, a := range g.Attachments {
 		blend(a.Own)
 	}
+	for _, f := range g.Fasteners {
+		numbers = append(numbers, &f.Size, &f.Grip, &f.Length)
+		if f.About != nil {
+			numbers = append(numbers, f.About)
+		}
+	}
 	for _, c := range g.Claims {
 		for i := range c.Rows {
-			if c.Rows[i].Kind != kindOther {
+			if c.Rows[i].isSurface() {
 				numbers = append(numbers, &c.Rows[i].Offset)
 			}
 		}

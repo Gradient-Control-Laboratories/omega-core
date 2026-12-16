@@ -342,7 +342,7 @@ func buildSurfaceDeclaration(
 	}
 }
 
-// buildModelDeclaration validates @quilt or @claim on a top-level variable and
+// buildModelDeclaration validates @quilt, @claim or @part on a top-level variable and
 // attaches the ModelRole directly to the built Assignment. An annotation inside
 // the declaration (@quilt @range(...) x = ...) is not accepted: a declaration
 // takes one.

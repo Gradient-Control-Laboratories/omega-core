@@ -270,7 +270,7 @@ message Assignment {
     // Recorded here, never lowered: the assignment compiles identically.
     Surface surface = 6;
 
-    // Optional interface-model annotation (@quilt or @claim on a top-level
+    // Optional interface-model annotation (@quilt, @claim or @part on a top-level
     // variable). Recorded here, never lowered: the assignment compiles
     // identically.
     ModelRole modelRole = 7;
@@ -280,10 +280,11 @@ enum ModelRoleKind {
     MODEL_ROLE_UNSPECIFIED = 0;
     MODEL_ROLE_QUILT       = 1;
     MODEL_ROLE_CLAIM       = 2;
+    MODEL_ROLE_PART        = 3;
 }
 
 // What a top-level variable is in an interface model: a nominal surface
-// (@quilt), or a part made of sides of surfaces (@claim).
+// (@quilt), one made of others (@claim), or a part (@part).
 message ModelRole {
     // Source span of the annotation (from '@' through the name).
     Location      start = 1;

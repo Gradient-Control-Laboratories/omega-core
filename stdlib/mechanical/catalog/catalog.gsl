@@ -98,6 +98,20 @@ onRow(key, rowKey, tol) {
   return 1.0 - clamp(sign(abs(key - rowKey) - tol), 0.0, 1.0);
 }
 
+// The first-choice diameters of ISO 261 that have fasteners, for nearest.
+firstChoice = [1.6, 2.0, 2.5, 3.0, 4.0, 5.0, 6.0, 8.0, 10.0, 12.0, 16.0, 20.0, 24.0, 30.0, 36.0, 42.0, 48.0, 56.0, 64.0];
+
+/// The standard size nearest to `dia`, among ISO 261's first-choice diameters from M1.6
+/// to M64: catalog.nearest(5.7) is 6. For a design drawn at about the right size before
+/// its hardware is picked; every other function here takes the size itself and answers
+/// nothing for a diameter between two. Halfway between two it is the larger.
+nearest(dia) {
+  found = reduce([1000000.0, 0.0], (best, size) {
+    return abs(size - dia) <= best.x ? [abs(size - dia), size] : best;
+  }, firstChoice);
+  return found.y;
+}
+
 // THE TOLERANCE IS 0.0001, written out at each accessor below. It is float
 // slack, not a blend width, so it only has to be larger than the drift a
 // caller's own arithmetic can introduce (a few parts in 10^7 at these

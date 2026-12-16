@@ -85,7 +85,7 @@
 //                           slots, meshDecls, color}], for the dual-contour
 //                           export to mesh each apart (one tape per implicit
 //                           body), and for each body's color in a 3MF (the
-//                           Bodies panel's "#rrggbb"). Without it that export
+//                           BOM panel's "#rrggbb"). Without it that export
 //                           meshes the tape whole, and a 3MF takes the palette.
 //   getDocument()           optional; the open document's name, so the
 //                           Browser MC export resolves its imports.
@@ -397,7 +397,7 @@ async function runPlanExport({ resolution, source, onProgress }) {
         bodies = bodies.filter((b) => keep.has(b.shapeIndex));
         if (bodies.length === 0) throw new Error("nothing to export — every body is hidden");
     }
-    // Each body by the name the Bodies panel shows, as Browser DC names it:
+    // Each body by the name the BOM panel shows, as Browser DC names it:
     // the plan calls an unnamed return body-<n>.
     const listed = deps.getExportBodies?.();
     for (const b of bodies) b.name = listed?.find((l) => l.index === b.shapeIndex)?.name || b.name;
@@ -696,7 +696,7 @@ async function cleanBodies(bodies) {
     return { bodies: out, refused };
 }
 
-// threeMfBody is a body as a 3MF object: named and colored as the Bodies
+// threeMfBody is a body as a 3MF object: named and colored as the BOM
 // panel shows it (the plan names an unnamed return body-<n>), found by return
 // index and then by name, with the palette's color when the app cannot say.
 function threeMfBody(body, listed) {

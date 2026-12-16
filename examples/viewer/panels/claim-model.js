@@ -4,15 +4,16 @@
 //
 // A selection is one of
 //   { type: "quilt", name }, { type: "attachment", name }, { type: "claim", name },
-//   { type: "row", claim, row }, { type: "edge", claim, a, b }
-// "claims" are all that is made of surfaces: the parts, the quilts made of others
-// and the pieces of either, by their role. A row or an edge belongs to the one
+//   { type: "fastener", name }, { type: "row", claim, row }, { type: "edge", claim, a, b }
+// "claims" are all that is made of surfaces, by their role: the parts ("part"), the
+// compound quilts ("claim") and the pieces of either. A row or an edge belongs to the one
 // that has it, wherever that one is used.
 
 export const keyOf = (s) => [s.type, s.name ?? s.claim, s.row ?? "", s.a ?? "", s.b ?? ""].join("|");
 
 export const claimNamed = (model, name) => model?.claims.find((c) => c.name === name) ?? null;
 export const attachmentNamed = (model, name) => model?.attachments.find((a) => a.name === name) ?? null;
+export const fastenerNamed = (model, name) => model?.fasteners?.find((f) => f.name === name) ?? null;
 export const operatorNamed = (model, name) => model?.operators.find((o) => o.name === name) ?? null;
 export const edgeOf = (claim, a, b) => claim?.edges.find((e) => e.a === a && e.b === b) ?? null;
 
@@ -22,6 +23,7 @@ export function exists(model, s) {
         case "quilt": return model.quilts.some((q) => q.name === s.name);
         case "attachment": return !!attachmentNamed(model, s.name);
         case "claim": return !!claimNamed(model, s.name);
+        case "fastener": return !!fastenerNamed(model, s.name);
         case "row": return !!claimNamed(model, s.claim)?.rows[s.row];
         case "edge": return !!edgeOf(claimNamed(model, s.claim), s.a, s.b);
     }
@@ -51,15 +53,15 @@ export function itemPath(model, claimName, n) {
 
 // marksOf is where a selection shows on the bodies: for each body whose claim has
 // it, at any depth, the range of items it is, and the sharp edge it is.
-// bodies is [{ name, shape }], what is drawn of the model: the claims the document
-// returns and the quilts made of others.
+// bodies is [{ name, shape }], what is drawn of the model: the parts and the compound
+// quilts.
 export function marksOf(model, selection, bodies) {
     const marks = [];
     const visit = (claim, base, shape) => {
         claim.rows.forEach((row, i) => {
             const inner = row.kind === "made" ? claimNamed(model, row.surface) : null;
             const is = (selection.type === "row" && selection.claim === claim.name && selection.row === i)
-                || ((selection.type === "quilt" || selection.type === "claim") && selection.name === row.surface);
+                || (["quilt", "claim", "fastener"].includes(selection.type) && selection.name === row.surface);
             if (is) marks.push({ shape, first: base + row.id, last: base + row.id + (inner?.items ?? 0), edge: 0 });
             else if (inner) visit(inner, base + row.id, shape);
         });
@@ -102,7 +104,7 @@ export function pickedChoices(model, { claim, item, edge, edgePixels, quilt, qui
 // rowLabel is a row in a few words: its surface, the side, the offset.
 export const sideName = (row) => (row.flip ? "outside" : "inside");
 export function offsetLabel(row) {
-    if (row.kind === "other" || row.offset.text === "0") return "";
+    if (row.kind === "other" || row.kind === "role" || row.offset.text === "0") return "";
     return numberLabel(row.offset);
 }
 
@@ -163,18 +165,22 @@ export function leavesOf(model, name) {
 }
 
 // curveShown says whether an attachment's curve is wanted in the view: when a quilt
-// that meets there is drawn, or the edge of a part that takes it is selected.
+// that meets there is drawn, or the edge of a part that takes it is selected. What runs
+// through there counts only as a quilt itself, not for what it is made of: a face that
+// stops at the part that has it is not there to see when that part's others are.
 // isDrawn says which quilts are drawn.
 export function curveShown(model, a, isDrawn, selection) {
-    return a.surfaces.some((s) => leavesOf(model, s.name).some(isDrawn))
+    const counts = (s, i) => a.kind === "edge" || i === 0 || model.quilts.some((q) => q.name === s.name);
+    return a.surfaces.filter(counts).some((s) => leavesOf(model, s.name).some(isDrawn))
         || selection.some((s) => (s.type === "attachment" && s.name === a.name)
             || (s.type === "edge" && edgeOf(claimNamed(model, s.claim), s.a, s.b)?.attachment === a.name));
 }
 
 // outline is where the panel shows each thing, so that each is there once:
-//   parts   the claims the document returns, and those nothing names yet
-//   quilts  the quilts of the design
-//   shared  any other claim or piece that more than one of those has
+//   parts   the parts the document returns, and those nothing names yet
+//   claims  the compound quilts
+//   quilts  the others
+//   shared  any other part or piece that more than one of those has
 //   home    by name, what everything else is inside. A quilt used in one place is
 //           there, and one used in more is at the top: being attached to a quilt made
 //           of others is a use beside that quilt. A piece is in the smallest thing that
@@ -186,10 +192,10 @@ export function outline(model, returned) {
         for (let at = name; at; at = home.get(at)) path.unshift(at);
         return path;
     };
-    const isPart = (c) => c.role === "claim" && (returned.includes(c.name) || c.usedBy.length === 0);
+    const isPart = (c) => c.role === "part" && (returned.includes(c.name) || c.usedBy.length === 0);
     const beside = (name) => model.attachments.some(({ surfaces }) => {
         const other = surfaces.find((x) => x.name !== name)?.name;
-        return surfaces.some((x) => x.name === name) && claimNamed(model, other)?.role === "quilt" && !home.has(other);
+        return surfaces.some((x) => x.name === name) && claimNamed(model, other)?.role === "claim" && !home.has(other);
     });
     const place = ({ name, usedBy }, isQuilt) => {
         if (isQuilt && (usedBy.length !== 1 || beside(name))) return;
@@ -203,15 +209,16 @@ export function outline(model, returned) {
         if (path.length) home.set(name, path.at(-1));
     };
     // What uses a surface is declared after it, so its place is known first.
-    for (const c of model.claims.toReversed()) if (!isPart(c)) place(c, c.role === "quilt");
+    for (const c of model.claims.toReversed()) if (!isPart(c)) place(c, c.role === "claim");
     for (const q of model.quilts) if (!claimNamed(model, q.name)) place(q, true);
     const top = (x) => !home.has(x.name);
     const parts = model.claims.filter(isPart);
     return {
         home,
         parts: [...returned.filter((name) => parts.some((c) => c.name === name)), ...parts.filter((c) => !returned.includes(c.name)).map((c) => c.name)],
-        quilts: model.quilts.filter(top).map((q) => q.name),
-        shared: model.claims.filter((c) => c.role !== "quilt" && !isPart(c) && top(c)).map((c) => c.name),
+        claims: model.quilts.filter((q) => top(q) && claimNamed(model, q.name)).map((q) => q.name),
+        quilts: model.quilts.filter((q) => top(q) && !claimNamed(model, q.name)).map((q) => q.name),
+        shared: model.claims.filter((c) => c.role !== "claim" && !isPart(c) && top(c)).map((c) => c.name),
     };
 }
 
@@ -221,8 +228,78 @@ export function partsWith(model, parts, name) {
     return parts.filter(has);
 }
 
-// named is the selection of a surface or a claim by its name.
-export const named = (model, name) => ({ type: model.quilts.some((q) => q.name === name) ? "quilt" : "claim", name });
+// named is the selection of a surface, a claim or a fastener by its name.
+export const named = (model, name) => ({ type: model.quilts.some((q) => q.name === name) ? "quilt" : fastenerNamed(model, name) ? "fastener" : "claim", name });
+
+// sizeLabel is a fastener's size as it is bought: M12 × 80.
+export function sizeLabel(f) {
+    if (f.size.value === undefined) return "";
+    return `M${tidy(f.size.value)}${f.length.value === undefined ? "" : ` × ${tidy(f.length.value)}`}`;
+}
+
+// partLabel is what a part is bought as, when it is a fastener's: "hex bolt M12 × 80".
+export function partLabel(model, name) {
+    const rows = claimNamed(model, name)?.rows ?? [];
+    const f = rows.length === 1 && rows[0].kind === "role" ? fastenerNamed(model, rows[0].surface) : null;
+    if (!f) return "";
+    const size = f.size.value === undefined ? "" : ` M${tidy(f.size.value)}`;
+    if (rows[0].role === "washer") return `washer${size}`;
+    if (rows[0].role === "nut") return `hex nut${size}`;
+    return `${{ "joint.hexHead": "hex bolt", "joint.flatHead": "flat head", "joint.socketHead": "cap screw" }[f.head] ?? "screw"} ${sizeLabel(f)}`.trim();
+}
+
+// headLabel is a head's name in words: joint.hexHead is "hex head".
+export const headLabel = (head) => head.replace(/^.*\./, "").replace(/([A-Z])/g, " $1").toLowerCase();
+
+// datumsOf is the quilts that show where the selected fasteners go.
+export function datumsOf(model, selection) {
+    const named = selection.map((s) => {
+        if (s.type === "fastener") return s.name;
+        const row = s.type === "row" ? claimNamed(model, s.claim)?.rows[s.row] : null;
+        return row?.kind === "role" ? row.surface : null;
+    });
+    return (model.fasteners ?? []).filter((f) => named.includes(f.name)).flatMap((f) => f.quilts);
+}
+
+// quiltsOf is the quilts that are selected: by name, or by the row a quilt is at home in,
+// which is its only line in the tree. layout is outline's.
+export function quiltsOf(model, layout, selection) {
+    return selection.flatMap((s) => {
+        if (s.type === "quilt") return [s.name];
+        const rows = s.type === "row" ? claimNamed(model, s.claim)?.rows ?? [] : [];
+        const name = rows[s.row]?.surface;
+        const here = name && layout.home.get(name) === s.claim && rows.findIndex((r) => r.surface === name) === s.row;
+        return here && model.quilts.some((q) => q.name === name) ? [name] : [];
+    });
+}
+
+// usesOf is the places a quilt is used, in the order the document has them, each as a line
+// of the tree: { name, note, value, line }, with select for what it selects there, where
+// the model has that, and curve for an attachment. A claim has a line for each row it has
+// of the quilt.
+export function usesOf(model, name) {
+    const reads = (text) => new RegExp(`\\b${name}\\b`).test(text);
+    const quilt = model.quilts.find((q) => q.name === name);
+    return (quilt?.uses ?? []).flatMap((u) => {
+        const { line } = u;
+        const claim = claimNamed(model, u.name);
+        if (claim) {
+            const rows = claim.rows.flatMap((row, i) => (row.surface === name && row.kind !== "other"
+                ? [{ select: { type: "row", claim: claim.name, row: i }, name: claim.name, note: sideName(row), value: offsetLabel(row), line }] : []));
+            return rows.length ? rows : [{ select: named(model, claim.name), name: claim.name, note: "in an expression", value: "", line }];
+        }
+        const a = u.kind === "attachment" ? attachmentNamed(model, u.name) : null;
+        if (a) return [{ select: { type: "attachment", name: a.name }, name: meetLabel(a), note: a.operator ?? "", value: "", line, curve: true }];
+        const f = fastenerNamed(model, u.name);
+        if (f) {
+            const as = [f.quilts.includes(name) && "datum", reads(f.seat) && "seat", reads(f.face) && (f.kind === "bolt" ? "nut" : "thread")];
+            return [{ select: { type: "fastener", name: f.name }, name: f.name, note: as.filter(Boolean).join(", "), value: sizeLabel(f), line }];
+        }
+        // A step the model has not, and what comes of it; a property says whose it is.
+        const into = (u.into ?? []).filter((n) => !u.name.startsWith(`${n}.`));
+        return [{ select: null, name: u.name, note: into.length ? `in ${into.join(", ")}` : "", value: `line ${line}`, line }];
+    });
+}
 
 // same is the value every x gives, or "varies".
 export function same(values) {

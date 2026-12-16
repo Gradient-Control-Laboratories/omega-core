@@ -19,6 +19,7 @@ import {
     setShapeColor,
     setSelectedShape,
     setClaimsOverlay,
+    setViewCovered,
     showClaims,
     setFieldEnabled,
     setFieldHeight,
@@ -100,7 +101,9 @@ import { initSliderPanel, renderSliderPanel, sliderAnimTick, stepSliders, previe
 import { initMeshImport, useBrowserMeshing as useImportMeshing } from "./panels/mesh-import.js";
 import { initExportPanel, setAudioAvailable, setVideoAvailable, useBrowserMeshing as useExportMeshing } from "./panels/export-panel.js";
 import { initClaimPanel, setClaimModel, pickClaim } from "./panels/claim-panel.js";
-import { initBodyPanel, setBodies, pickBody, materialVariables, getVisibleBodies, getBodyStates } from "./panels/body-panel.js";
+import { initModelPanel, showModelPanel } from "./panels/model-panel.js";
+import { partLabel } from "./panels/claim-model.js";
+import { initBodyPanel, refreshBodies, setBodies, setPartLabels, pickBody, materialVariables, getVisibleBodies, getBodyStates } from "./panels/body-panel.js";
 
 const clientId = (typeof crypto !== "undefined" && crypto.randomUUID)
     ? crypto.randomUUID()
@@ -391,7 +394,7 @@ eventManager.addListener("shape/picked", (event) => {
     const shapeIndex = event.shapeIndex;
     setSelectedShape(shapeIndex);
 
-    // Select the picked body in the Bodies panel, without opening it.
+    // Select the picked body in the BOM panel, without opening it.
     pickBody(shapeIndex);
     // And what of it was clicked, or the quilt in front, in the Claims panel.
     pickClaim(currentShapeNames[shapeIndex - 1] || "", event.claim, event.additive);
@@ -444,6 +447,9 @@ eventManager.addListener("canvas/update-shader", (event) => {
         currentShapeNames = event.shapeNames || [];
         setClaimsOverlay(event.model?.overlay || null, currentShapeNames);
         setClaimModel(event.model || null, currentShapeNames);
+        showModelPanel({ claims: !!event.model });
+        document.getElementById("chip-quilts")?.toggleAttribute("hidden", !event.model);
+        setPartLabels((name) => (event.model ? partLabel(event.model, name) : ""));
         markCompileResolved();
         hasActiveError = false;
         clearPendingError();
@@ -583,7 +589,7 @@ async function compileGsl(source) {
 }
 
 // requestStlExport asks the server to mesh the source by algo: "mdc" (the Export panel's Server DC), "mdc-repair"
-// (Server DC + repair) or "marching-cubes" (Server MC), and to write it as format ("3mf", "glb" or "stl"). Each body the Bodies panel shows
+// (Server DC + repair) or "marching-cubes" (Server MC), and to write it as format ("3mf", "glb" or "stl"). Each body the BOM panel shows
 // is meshed apart, in the color it shows; an STL of several comes back as a zip of one STL each.
 // DISPLACE_MARGIN is how far, in mm, a measured box is grown for an export with
 // coatings or relief on: the box holds the field as built, and a material's
@@ -1210,7 +1216,7 @@ if (host.editable) initMeshImport({
 let previewBodies = null;
 let lastMeshDecls = [];
 
-// The bodies an export should mesh: the Bodies panel's visible ones, by 1-based return index, or
+// The bodies an export should mesh: the BOM panel's visible ones, by 1-based return index, or
 // null when none is hidden and the export takes every body.
 function visibleExportShapes() {
     const visible = getVisibleBodies().map((b) => b.index);
@@ -1302,7 +1308,7 @@ if (host.editable && (host.meshPlans || host.bodyTapes)) {
     useImportMeshing(meshing);
 }
 
-// ── Bodies Panel ──
+// ── BOM Panel ──
 // The body list, its colours and the swatch grid live in panels/body-panel.js;
 // main.js wires the editor's source in and out, the viewer's per-body colour
 // and visibility, and the body list from shapes/detected. Picking a body in
@@ -1336,7 +1342,7 @@ initBodyPanel({
 });
 
 // ── Claims Panel ──
-// The document's interface model (@quilt, @attachment, @claim): panels/claim-panel.js
+// The document's interface model (@quilt, @claim, @part and what joins them): panels/claim-panel.js
 // lists it and edits it through the host, and the viewer draws its quilts and the
 // faces and edges selected there (render/gsl-claims.js).
 
@@ -1361,6 +1367,9 @@ initClaimPanel({
     showLine: (line) => highlightSpans([{ startLine: line, startColumn: 1, endLine: line + 1, endColumn: 1 }]),
     readOnly: !host.editable,
 });
+
+// Claims and BOM share the panel down the left, which the view cube stands clear of.
+initModelPanel({ opened: refreshBodies, covers: (pixels) => setViewCovered(pixels ? pixels + 10 : 0) });
 
 eventManager.addListener("shapes/detected", (event) => {
     const names = event.names || [];

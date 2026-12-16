@@ -26,13 +26,13 @@
 // negative inside the edge: intersectRound(3), intersectChamfer(2), or one of your
 // own. It is an ordinary variable, and a part takes the edge by calling it:
 //
-//   @claim
+//   @part
 //   block = corner([wall, deck]);
 //
 // The part on the other side of that edge is everything else, which is the union of
 // the two other sides with the same blend:
 //
-//   @claim
+//   @part
 //   frame = claim.unionBlend([-wall, -deck], corner);
 //
 // WHERE AN @edge'S PART STANDS OFF ITS SURFACES, the blend goes with it. This block

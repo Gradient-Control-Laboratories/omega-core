@@ -18,6 +18,7 @@ const (
 	doRemoveRow = "removeRow" // Claim, Row
 	doStops     = "stops"     // Attachment, Kind; Surface, the one that stops when only one does
 	doKeeps     = "keeps"     // Attachment, Surface, Flip: the side of Surface that what stops at it is kept on
+	doFastener  = "fastener"  // Fastener; Head, or Text, about what size its datum is
 )
 
 // An Edit is one change to the model. Rows are named by their index in the
@@ -36,7 +37,15 @@ type Edit struct {
 	Surface    string   `json:"surface,omitempty"`
 	Attachment string   `json:"attachment,omitempty"`
 	Operator   string   `json:"operator,omitempty"`
+	Fastener   string   `json:"fastener,omitempty"`
+	Head       string   `json:"head,omitempty"`
 	Kind       string   `json:"kind,omitempty"`
+}
+
+// A span is a part of the source, and the text to put in its place.
+type span struct {
+	start, end int
+	text       string
 }
 
 // Apply makes edits to the document's model and returns its new source. A
@@ -54,7 +63,16 @@ func Apply(source string, edits []Edit) (string, error) {
 	attachments := map[*Attachment]bool{}
 	operators := map[*Operator]bool{}
 	removed := map[*Claim]map[int]bool{}
+	var spans []span
 	for _, e := range edits {
+		if e.Do == doFastener {
+			changes, err := g.editFastener(e)
+			if err != nil {
+				return "", err
+			}
+			spans = append(spans, changes...)
+			continue
+		}
 		if e.Do == doBlend && e.Operator != "" {
 			o := g.operator(e.Operator)
 			if o == nil || o.end == 0 {
@@ -95,11 +113,6 @@ func Apply(source string, edits []Edit) (string, error) {
 		}
 	}
 
-	type span struct {
-		start, end int
-		text       string
-	}
-	var spans []span
 	for c := range changed {
 		spans = append(spans, span{c.start, c.end, c.Name + " = " + c.text()})
 	}
@@ -161,7 +174,7 @@ func (g *Graph) editClaim(c *Claim, e Edit, removed map[*Claim]map[int]bool) err
 		if err != nil {
 			return err
 		}
-		if r.Kind == kindOther {
+		if !r.isSurface() {
 			return fmt.Errorf("%s is not a quilt or a claim, so it has no offset to set", r.Surface)
 		}
 		if err := checkNumber(e.Text); err != nil {
@@ -348,6 +361,9 @@ func rowText(r Row) string { return fieldText(r, r.offset) }
 // fieldText writes a row's side of its surface with offset added.
 func fieldText(r Row, offset []term) string {
 	surface := r.Surface
+	if r.Kind == kindRole {
+		surface = r.call
+	}
 	if r.Kind == kindOther && (r.Flip || len(offset) > 0) {
 		surface = "(" + surface + ")"
 	}

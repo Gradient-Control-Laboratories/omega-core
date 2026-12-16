@@ -1,5 +1,6 @@
 /// ISO 68-1 thread profiles, standard pitches, male and female threads from one
-/// definition, relief, engagement and ISO 965-1 tolerance positions.
+/// definition, relief, engagement and ISO 965-1 tolerance positions; and the Acme
+/// thread of a lead screw and its nut.
 
 // Thread: profiles and standard sizes
 //
@@ -391,6 +392,117 @@ femaleSin(major, pitch) {
 ///   shank.color = color.mixOklab(steel, dark, thread.stripe(6.0, 1.0));
 stripe(major, pitch) {
   return helixPhase(pitch);
+}
+
+// =========================================================
+// Acme
+// =========================================================
+//
+// THE THREAD THAT MOVES THINGS: a vise's screw, a jack's, a lathe's cross slide.
+// ASME B1.5's General Purpose Acme, 29 degrees between its flanks where a fastener
+// has 60, so it pushes along its axis and hardly bursts its nut. The basic thread is
+// P/2 deep and as wide as its groove at the pitch diameter, which leaves both crests
+// flat for 0.3707 P.
+//
+// THE SAME TWO REGIONS AS ABOVE, and the same field: the screw is a cylinder at the
+// major diameter with a convex helical groove taken out of it, an intersection of
+// half-planes, and the nut's ridge is that groove again. The two share their FLANKS,
+// where a lead screw bears and centres. What they do not share is the crests and
+// roots: B1.5 cuts the screw's root and the nut's 0.010 in deeper than the other's
+// crest reaches, 0.005 in for pitches finer than 10 per inch, so that no crest ever
+// bottoms. So acmeMale and acmeFemale are two fields, not one.
+//
+// The flanks are at basic, in contact with nothing to spare, as male's and female's
+// are. A running pair's play is the class's pitch diameter allowance, 0.008 in times
+// the root of the diameter in inches for 2G: build the screw at acmeMale of a
+// diameter that much smaller.
+//
+// The sizes are inch sizes, so the table is keyed in inches, as the Unified one is,
+// and everything else here takes millimetres: 1 inch at 5 threads per inch is
+// thread.acmeMale(25.4, thread.acmePitch(1.0)).
+//
+// REFERENCE: ANSI/ASME B1.5-1997 (R2014) as Machinery's Handbook, 31st edition,
+// prints it, pages 2054 to 2061: Table 1 (the heights and flats), Table 2a (the
+// diameters' formulas) and Tables 2b and 2c (the sizes),
+// https://online.flippingbook.com/view/954046886/687
+
+// General Purpose Acme sizes: nominal diameter in inches, threads per inch.
+acmeTable = [[0.2500, 16], [0.3125, 14], [0.3750, 12], [0.4375, 12], [0.5000, 10], [0.6250, 8], [0.7500, 6], [0.8750, 6],
+             [1.0000, 5], [1.1250, 5], [1.2500, 5], [1.3750, 4], [1.5000, 4], [1.7500, 4], [2.0000, 4],
+             [2.2500, 3], [2.5000, 3], [2.7500, 3], [3.0000, 2], [3.5000, 2], [4.0000, 2], [4.5000, 2], [5.0000, 2]];
+
+/// The pitch in millimetres of a General Purpose Acme thread of the given nominal
+/// diameter in INCHES: thread.acmePitch(0.75) is the 6-per-inch pitch of a 3/4-6
+/// Acme, 4.2333. Zero for a diameter ASME B1.5 does not list.
+acmePitch(nominalInch) {
+  k = nominalInch;
+  return reduce((acc, v) { return acc + v; },
+                map((r) { return 25.4 / r[1] * catalog.onRow(k, r[0], 0.0001); }, acmeTable));
+}
+
+// acmeClearance: how far each root is cut past the other thread's crest, B1.5's
+// 0.010 in of radius for 10 threads per inch and coarser and 0.005 for finer.
+acmeClearance(pitch) {
+  return pitch > 2.539 ? 0.254 : 0.127;
+}
+
+/// The minor diameter of an Acme NUT, the bore it is threaded in: the major diameter
+/// less the pitch, twice the basic thread height.
+acmeMinorDia(major, pitch) {
+  return major - pitch;
+}
+
+/// The minor diameter of an Acme SCREW, the floor of its groove, which stands clear of
+/// the nut's crest.
+acmeRootDia(major, pitch) {
+  return major - pitch - 2.0 * acmeClearance(pitch);
+}
+
+/// The pitch diameter of an Acme thread, where its ridge and its groove are as wide as
+/// each other.
+acmePitchDia(major, pitch) {
+  return major - 0.5 * pitch;
+}
+
+// acmeGroove: the helical groove, every point above the floor at floorR and between two
+// flanks 14.5 degrees off square to the axis, a quarter of a pitch either side of its
+// middle at the pitch diameter. Convex, as groove is, and the flank alone is scaled for
+// the lead as flankScale does it: the reference is 0.41 of a pitch and a third of the
+// clearance under the screw's floor, where the flank's half-plane gives way to the
+// floor's, so the field never runs faster than a distance.
+acmeGroove(major, pitch, floorR) {
+  rad = length(p.xy);
+  clear = acmeClearance(pitch);
+  reference = max((major - pitch) / 2.0 - 1.34 * clear - 0.41 * pitch, 0.01);
+  lead = reference / length([reference, pitch / (2.0 * pi)]);
+  flank = rootOffset(pitch) - pitch / 4.0 - (rad - acmePitchDia(major, pitch) / 2.0) * 0.2586176;
+  return max(floorR - rad, flank * 0.9681476 / length([0.9681476 / lead, 0.2503800]));
+}
+
+// acmeForm: a thread `dia` across with its groove down to floorR, with the stand-in at
+// the pitch diameter that basicForm has.
+acmeForm(major, pitch, dia, floorR) {
+  form = max(length(p.xy) - dia / 2.0, -acmeGroove(major, pitch, floorR));
+  form.simple = length(p.xy) - acmePitchDia(major, pitch) / 2.0;
+  form.featureSize = 8.0 * pitch / 2.0;
+  return form;
+}
+
+/// The surface of an Acme SCREW of the given major diameter and pitch, in millimetres:
+/// negative inside the metal, a true distance, unbounded along z. ASME B1.5 General
+/// Purpose, a crest on +x at z = 0 as every thread here has. shaft.acme is the same
+/// thread as a segment of a shaft.
+acmeMale(major, pitch) {
+  return acmeForm(major, pitch, major, acmeRootDia(major, pitch) / 2.0);
+}
+
+/// The void of an Acme NUT, negative inside the hole: what to cut from a block for a
+/// screw of that size to run in. It meets acmeMale on its flanks and stands clear of it
+/// at its crests and roots.
+///
+///   nut = max(block, -thread.acmeFemale(25.4, thread.acmePitch(1.0)));
+acmeFemale(major, pitch) {
+  return acmeForm(major, pitch, major + 2.0 * acmeClearance(pitch), acmeMinorDia(major, pitch) / 2.0);
 }
 
 // =========================================================
