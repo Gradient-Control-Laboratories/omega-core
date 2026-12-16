@@ -1,0 +1,409 @@
+@scene(300)
+
+// BIPOD STRUT MOUNT — a short cylinder held above a base plate by 3 to 6
+// bipod struts. Each strut has ONE apex flange under the cylinder and TWO
+// feet on the base plate, whose top face is the XY plane. Every flange is
+// bolted with two ISO 4762 screws, and the bolt size sets the flange shape.
+//
+// A flange is a stadium (a rounded rectangle with full-radius ends): two bolt
+// holes `spacingN` bolt diameters apart, 1.5 diameters of boss round each
+// hole so the boss is 3 diameters across, `flangeN` diameters thick. The leg
+// meets the flange at its middle, between the two bolts. The legs are hollow
+// tubes from the apex flange to each foot.
+//
+// Every slider below is a dial; the cylinder's tilt is the @direction arrow.
+// Sizes that belong to the bolt are in bolt diameters, so they follow it.
+//
+// THE DIALS CANNOT MAKE PARTS COLLIDE. Their ranges keep the legs clear of
+// the bolt heads, and where the room a part needs depends on the bolt, a dial
+// has a floor: the ring radius, foot radius, cylinder radius, cylinder height
+// and centre height each grow to the smallest value that fits (see Derived).
+// The splay closes up rather than cross a neighbour, and the tilt stops at 25
+// degrees.
+//
+// THE JOINTS ARE DECLARED AT TOP LEVEL, one line each, so verifyJoints finds
+// and proves all 36. There are always six struts: strut i sits at i/count of
+// a turn, so with fewer than six the extra ones land exactly on the first
+// ones and add nothing.
+
+// ---------------------------------------------------------------
+// Dials
+// ---------------------------------------------------------------
+
+// Bolt nominal size, snapped to an ISO 4762 size: 3, 4, 5, 6, 8, 10 or 12.
+@range(3, 12) boltD = 6;
+
+// Number of struts, rounded to 3, 4, 5 or 6.
+@range(3, 6) count = 3;
+
+// Angle between the two legs of one strut, in degrees, seen from above.
+@range(20, 50) splayDeg = 40;
+
+// Bolt spacing within a flange, in bolt diameters.
+@range(4, 6) spacingN = 4;
+
+// Flange thickness, in bolt diameters.
+@range(1, 2) flangeN = 1;
+
+// Leg tube outer radius and wall, in bolt diameters.
+@range(0.3, 0.6) legRoN = 0.5;
+@range(0.1, 0.25) legWallN = 0.2;
+
+// Radius of the ring of apex flanges under the cylinder (mm).
+@range(10, 150) ringR = 30;
+
+// Radius of the circle of feet on the base (mm).
+@range(40, 400) baseR = 90;
+
+// Cylinder: centre height, height and radius (mm).
+@range(40, 400) H = 80;
+@range(10, 80) hc = 20;
+@range(20, 200) Rc = 45;
+
+// Cylinder orientation: drag the arrow to tilt the cylinder's axis.
+@direction tilt = [0.0, 0.0, 1.0];
+
+// ---------------------------------------------------------------
+// Derived: the dials, held to what fits
+// ---------------------------------------------------------------
+
+d = boltD < 3.5 ? 3.0 : (boltD < 4.5 ? 4.0 : (boltD < 5.5 ? 5.0 : (boltD < 7.0 ? 6.0 : (boltD < 9.0 ? 8.0 : (boltD < 11.0 ? 10.0 : 12.0)))));
+fit = fastener.fitMedium;
+cnt = floor(count + 0.5);
+sector = 2.0 * pi / cnt;
+
+s = spacingN * d;                 // bolt spacing within one flange
+halfW = 1.5 * d;                  // half-width: the boss is 3 d across
+halfLen = s * 0.5 + halfW;        // half-length, boss included
+grip = flangeN * d;               // flange thickness is the bolt's grip
+room = 2.0 * halfLen + 0.5 * d;   // centre distance two flanges need to clear
+legRo = legRoN * d;
+legRi = legRo - legWallN * d;
+
+// What a tapped part needs behind the flange: the screw's reach past the
+// grip, three pitches of runout and a little floor.
+tapDepth = joint.boltedLength(d, grip) + 3.0 * thread.metricPitch(d) - grip + 2.0;
+
+// The apex flanges sit tangent to their ring, so neighbours need `room`
+// between centres; the feet the same, from their strut's other foot and from
+// the next strut's. The feet stay 2.5 ring radii out, which keeps each leg
+// clear of the apex bolts beside it.
+ringREff = max(ringR, room / (2.0 * sin(pi / cnt)));
+baseREff = max(max(baseR, 2.5 * ringREff), room / (2.0 * sin(min(sector * 0.25, 25.0 * pi / 180.0))));
+sepMin = 2.0 * asin(room / (2.0 * baseREff));
+splay = max(sepMin, min(min(splayDeg, 50.0) * pi / 180.0, sector - sepMin));
+
+// The cylinder covers its flanges and is tall enough for their threads.
+RcEff = max(Rc, sqrt((ringREff + halfW) * (ringREff + halfW) + halfLen * halfLen) + 1.0);
+hcEff = max(hc, tapDepth);
+plateT = tapDepth;
+plateR = baseREff + halfLen + d;
+
+// The axis, no further than 25 degrees from vertical.
+tiltH = sqrt(tilt.x * tilt.x + tilt.y * tilt.y);
+ax = normalize([tilt.x, tilt.y, max(max(tilt.z, tiltH * 2.1445), 0.001)]);
+e1 = normalize(cross([0.0, 1.0, 0.0], ax));
+e2 = cross(ax, e1);
+sinTilt = sqrt(ax.x * ax.x + ax.y * ax.y);
+
+// High enough that the legs come down at 25 degrees or steeper.
+HEff = max(H, hcEff * 0.5 + RcEff * sinTilt + 2.0 * grip + 0.5 * baseREff);
+
+// The centre of the cylinder's underside; the apex flanges hang below it.
+C0 = [0.0, 0.0, HEff] - ax * (hcEff * 0.5);
+
+up = [0.0, 0.0, 1.0];
+down = [0.0, 0.0, -1.0];
+
+aluminumMat, aluminumColor = metal.aluminum();
+steelMat, steelColor = metal.steel();
+
+// ---------------------------------------------------------------
+// Where things are
+// ---------------------------------------------------------------
+
+// Strut i's apex flange: its centre on the cylinder's underside, the
+// direction outward from the axis, and the tangent its two bolts lie along.
+apexRad(i) {
+  return e1 * cos(sector * i) + e2 * sin(sector * i);
+}
+apexTan(i) {
+  return e2 * cos(sector * i) - e1 * sin(sector * i);
+}
+apexPt(i) {
+  return C0 + apexRad(i) * ringREff;
+}
+
+// Strut i's foot on side sg (+1 or -1): its centre on the base, and the axis
+// its two bolts lie along, square to the leg as seen from above so the leg
+// comes down between them.
+footPt(i, sg) {
+  ang = sector * i + sg * splay * 0.5;
+  return [baseREff * cos(ang), baseREff * sin(ang), 0.0];
+}
+footAxis(i, sg) {
+  run = apexPt(i) - ax * grip - footPt(i, sg);
+  u = normalize([run.x, run.y, 0.0]);
+  return [0.0 - u.y, u.x, 0.0];
+}
+
+// ---------------------------------------------------------------
+// Shapes
+// ---------------------------------------------------------------
+
+// A stadium flange at o: long axis ta, width axis va, from z0 to z1 along na.
+flangeBody(o, ta, va, na, z0, z1) {
+  lu = dot(p - o, ta);
+  lv = dot(p - o, va);
+  lw = dot(p - o, na);
+  a = halfLen - halfW;
+  eu = lu - max(min(lu, a), 0.0 - a);
+  return max(sqrt(eu * eu + lv * lv) - halfW, max(z0 - lw, lw - z1));
+}
+
+// Strut i's leg on side sg: a tube from the middle of the foot's top face to
+// the middle of the apex flange's lower face, cut flush with both.
+leg(i, sg) {
+  top = apexPt(i) - ax * grip;
+  bottom = footPt(i, sg) + up * grip;
+  along = normalize(top - bottom) * (4.0 * legRo);
+  tube = max(cylinderCapped(bottom - along, top + along, legRo),
+             0.0 - cylinderCapped(bottom - along * 2.0, top + along * 2.0, legRi));
+  return max(tube, max(grip - p.z, dot(p - top, ax)));
+}
+
+cyl0 = cylinderCapped(C0, C0 + ax * hcEff, RcEff);
+plate0 = cylinderCapped([0.0, 0.0, 0.0 - plateT], [0.0, 0.0, 0.0], plateR);
+
+// ---------------------------------------------------------------
+// The struts. Each is an apex flange with two screws up into the cylinder,
+// and two feet with two screws each down into the base plate. Every joint
+// hands the cylinder or the plate on to the next with its tapped hole cut.
+// ---------------------------------------------------------------
+
+// Strut 0
+apex0 = apexPt(0.0);
+apexT0 = apexTan(0.0);
+apexBody0 = flangeBody(apex0, apexT0, apexRad(0.0), ax, 0.0 - grip, 0.0);
+apexSeat0a = apex0 - ax * grip + apexT0 * (s * 0.5);
+apexSeat0b = apex0 - ax * grip - apexT0 * (s * 0.5);
+apexScrew0a, apexHeld0, cyl1 = joint.bolted(apexBody0, cyl0, apexSeat0a, ax, d, grip, fit);
+apexScrew0b, apexFlange0, cyl2 = joint.bolted(apexHeld0, cyl1, apexSeat0b, ax, d, grip, fit);
+apexFlange0.material = aluminumMat;
+apexFlange0.color = aluminumColor;
+foot0L = footPt(0.0, 1.0);
+footU0L = footAxis(0.0, 1.0);
+footBody0L = flangeBody(foot0L, footU0L, cross(up, footU0L), up, 0.0, grip);
+footSeat0La = foot0L + up * grip + footU0L * (s * 0.5);
+footSeat0Lb = foot0L + up * grip - footU0L * (s * 0.5);
+footScrew0La, footHeld0L, plate1 = joint.bolted(footBody0L, plate0, footSeat0La, down, d, grip, fit);
+footScrew0Lb, footFlange0L, plate2 = joint.bolted(footHeld0L, plate1, footSeat0Lb, down, d, grip, fit);
+footFlange0L.material = aluminumMat;
+footFlange0L.color = aluminumColor;
+leg0L = leg(0.0, 1.0);
+leg0L.material = steelMat;
+leg0L.color = steelColor;
+foot0R = footPt(0.0, 0.0 - 1.0);
+footU0R = footAxis(0.0, 0.0 - 1.0);
+footBody0R = flangeBody(foot0R, footU0R, cross(up, footU0R), up, 0.0, grip);
+footSeat0Ra = foot0R + up * grip + footU0R * (s * 0.5);
+footSeat0Rb = foot0R + up * grip - footU0R * (s * 0.5);
+footScrew0Ra, footHeld0R, plate3 = joint.bolted(footBody0R, plate2, footSeat0Ra, down, d, grip, fit);
+footScrew0Rb, footFlange0R, plate4 = joint.bolted(footHeld0R, plate3, footSeat0Rb, down, d, grip, fit);
+footFlange0R.material = aluminumMat;
+footFlange0R.color = aluminumColor;
+leg0R = leg(0.0, 0.0 - 1.0);
+leg0R.material = steelMat;
+leg0R.color = steelColor;
+
+// Strut 1
+apex1 = apexPt(1.0);
+apexT1 = apexTan(1.0);
+apexBody1 = flangeBody(apex1, apexT1, apexRad(1.0), ax, 0.0 - grip, 0.0);
+apexSeat1a = apex1 - ax * grip + apexT1 * (s * 0.5);
+apexSeat1b = apex1 - ax * grip - apexT1 * (s * 0.5);
+apexScrew1a, apexHeld1, cyl3 = joint.bolted(apexBody1, cyl2, apexSeat1a, ax, d, grip, fit);
+apexScrew1b, apexFlange1, cyl4 = joint.bolted(apexHeld1, cyl3, apexSeat1b, ax, d, grip, fit);
+apexFlange1.material = aluminumMat;
+apexFlange1.color = aluminumColor;
+foot1L = footPt(1.0, 1.0);
+footU1L = footAxis(1.0, 1.0);
+footBody1L = flangeBody(foot1L, footU1L, cross(up, footU1L), up, 0.0, grip);
+footSeat1La = foot1L + up * grip + footU1L * (s * 0.5);
+footSeat1Lb = foot1L + up * grip - footU1L * (s * 0.5);
+footScrew1La, footHeld1L, plate5 = joint.bolted(footBody1L, plate4, footSeat1La, down, d, grip, fit);
+footScrew1Lb, footFlange1L, plate6 = joint.bolted(footHeld1L, plate5, footSeat1Lb, down, d, grip, fit);
+footFlange1L.material = aluminumMat;
+footFlange1L.color = aluminumColor;
+leg1L = leg(1.0, 1.0);
+leg1L.material = steelMat;
+leg1L.color = steelColor;
+foot1R = footPt(1.0, 0.0 - 1.0);
+footU1R = footAxis(1.0, 0.0 - 1.0);
+footBody1R = flangeBody(foot1R, footU1R, cross(up, footU1R), up, 0.0, grip);
+footSeat1Ra = foot1R + up * grip + footU1R * (s * 0.5);
+footSeat1Rb = foot1R + up * grip - footU1R * (s * 0.5);
+footScrew1Ra, footHeld1R, plate7 = joint.bolted(footBody1R, plate6, footSeat1Ra, down, d, grip, fit);
+footScrew1Rb, footFlange1R, plate8 = joint.bolted(footHeld1R, plate7, footSeat1Rb, down, d, grip, fit);
+footFlange1R.material = aluminumMat;
+footFlange1R.color = aluminumColor;
+leg1R = leg(1.0, 0.0 - 1.0);
+leg1R.material = steelMat;
+leg1R.color = steelColor;
+
+// Strut 2
+apex2 = apexPt(2.0);
+apexT2 = apexTan(2.0);
+apexBody2 = flangeBody(apex2, apexT2, apexRad(2.0), ax, 0.0 - grip, 0.0);
+apexSeat2a = apex2 - ax * grip + apexT2 * (s * 0.5);
+apexSeat2b = apex2 - ax * grip - apexT2 * (s * 0.5);
+apexScrew2a, apexHeld2, cyl5 = joint.bolted(apexBody2, cyl4, apexSeat2a, ax, d, grip, fit);
+apexScrew2b, apexFlange2, cyl6 = joint.bolted(apexHeld2, cyl5, apexSeat2b, ax, d, grip, fit);
+apexFlange2.material = aluminumMat;
+apexFlange2.color = aluminumColor;
+foot2L = footPt(2.0, 1.0);
+footU2L = footAxis(2.0, 1.0);
+footBody2L = flangeBody(foot2L, footU2L, cross(up, footU2L), up, 0.0, grip);
+footSeat2La = foot2L + up * grip + footU2L * (s * 0.5);
+footSeat2Lb = foot2L + up * grip - footU2L * (s * 0.5);
+footScrew2La, footHeld2L, plate9 = joint.bolted(footBody2L, plate8, footSeat2La, down, d, grip, fit);
+footScrew2Lb, footFlange2L, plate10 = joint.bolted(footHeld2L, plate9, footSeat2Lb, down, d, grip, fit);
+footFlange2L.material = aluminumMat;
+footFlange2L.color = aluminumColor;
+leg2L = leg(2.0, 1.0);
+leg2L.material = steelMat;
+leg2L.color = steelColor;
+foot2R = footPt(2.0, 0.0 - 1.0);
+footU2R = footAxis(2.0, 0.0 - 1.0);
+footBody2R = flangeBody(foot2R, footU2R, cross(up, footU2R), up, 0.0, grip);
+footSeat2Ra = foot2R + up * grip + footU2R * (s * 0.5);
+footSeat2Rb = foot2R + up * grip - footU2R * (s * 0.5);
+footScrew2Ra, footHeld2R, plate11 = joint.bolted(footBody2R, plate10, footSeat2Ra, down, d, grip, fit);
+footScrew2Rb, footFlange2R, plate12 = joint.bolted(footHeld2R, plate11, footSeat2Rb, down, d, grip, fit);
+footFlange2R.material = aluminumMat;
+footFlange2R.color = aluminumColor;
+leg2R = leg(2.0, 0.0 - 1.0);
+leg2R.material = steelMat;
+leg2R.color = steelColor;
+
+// Strut 3
+apex3 = apexPt(3.0);
+apexT3 = apexTan(3.0);
+apexBody3 = flangeBody(apex3, apexT3, apexRad(3.0), ax, 0.0 - grip, 0.0);
+apexSeat3a = apex3 - ax * grip + apexT3 * (s * 0.5);
+apexSeat3b = apex3 - ax * grip - apexT3 * (s * 0.5);
+apexScrew3a, apexHeld3, cyl7 = joint.bolted(apexBody3, cyl6, apexSeat3a, ax, d, grip, fit);
+apexScrew3b, apexFlange3, cyl8 = joint.bolted(apexHeld3, cyl7, apexSeat3b, ax, d, grip, fit);
+apexFlange3.material = aluminumMat;
+apexFlange3.color = aluminumColor;
+foot3L = footPt(3.0, 1.0);
+footU3L = footAxis(3.0, 1.0);
+footBody3L = flangeBody(foot3L, footU3L, cross(up, footU3L), up, 0.0, grip);
+footSeat3La = foot3L + up * grip + footU3L * (s * 0.5);
+footSeat3Lb = foot3L + up * grip - footU3L * (s * 0.5);
+footScrew3La, footHeld3L, plate13 = joint.bolted(footBody3L, plate12, footSeat3La, down, d, grip, fit);
+footScrew3Lb, footFlange3L, plate14 = joint.bolted(footHeld3L, plate13, footSeat3Lb, down, d, grip, fit);
+footFlange3L.material = aluminumMat;
+footFlange3L.color = aluminumColor;
+leg3L = leg(3.0, 1.0);
+leg3L.material = steelMat;
+leg3L.color = steelColor;
+foot3R = footPt(3.0, 0.0 - 1.0);
+footU3R = footAxis(3.0, 0.0 - 1.0);
+footBody3R = flangeBody(foot3R, footU3R, cross(up, footU3R), up, 0.0, grip);
+footSeat3Ra = foot3R + up * grip + footU3R * (s * 0.5);
+footSeat3Rb = foot3R + up * grip - footU3R * (s * 0.5);
+footScrew3Ra, footHeld3R, plate15 = joint.bolted(footBody3R, plate14, footSeat3Ra, down, d, grip, fit);
+footScrew3Rb, footFlange3R, plate16 = joint.bolted(footHeld3R, plate15, footSeat3Rb, down, d, grip, fit);
+footFlange3R.material = aluminumMat;
+footFlange3R.color = aluminumColor;
+leg3R = leg(3.0, 0.0 - 1.0);
+leg3R.material = steelMat;
+leg3R.color = steelColor;
+
+// Strut 4
+apex4 = apexPt(4.0);
+apexT4 = apexTan(4.0);
+apexBody4 = flangeBody(apex4, apexT4, apexRad(4.0), ax, 0.0 - grip, 0.0);
+apexSeat4a = apex4 - ax * grip + apexT4 * (s * 0.5);
+apexSeat4b = apex4 - ax * grip - apexT4 * (s * 0.5);
+apexScrew4a, apexHeld4, cyl9 = joint.bolted(apexBody4, cyl8, apexSeat4a, ax, d, grip, fit);
+apexScrew4b, apexFlange4, cyl10 = joint.bolted(apexHeld4, cyl9, apexSeat4b, ax, d, grip, fit);
+apexFlange4.material = aluminumMat;
+apexFlange4.color = aluminumColor;
+foot4L = footPt(4.0, 1.0);
+footU4L = footAxis(4.0, 1.0);
+footBody4L = flangeBody(foot4L, footU4L, cross(up, footU4L), up, 0.0, grip);
+footSeat4La = foot4L + up * grip + footU4L * (s * 0.5);
+footSeat4Lb = foot4L + up * grip - footU4L * (s * 0.5);
+footScrew4La, footHeld4L, plate17 = joint.bolted(footBody4L, plate16, footSeat4La, down, d, grip, fit);
+footScrew4Lb, footFlange4L, plate18 = joint.bolted(footHeld4L, plate17, footSeat4Lb, down, d, grip, fit);
+footFlange4L.material = aluminumMat;
+footFlange4L.color = aluminumColor;
+leg4L = leg(4.0, 1.0);
+leg4L.material = steelMat;
+leg4L.color = steelColor;
+foot4R = footPt(4.0, 0.0 - 1.0);
+footU4R = footAxis(4.0, 0.0 - 1.0);
+footBody4R = flangeBody(foot4R, footU4R, cross(up, footU4R), up, 0.0, grip);
+footSeat4Ra = foot4R + up * grip + footU4R * (s * 0.5);
+footSeat4Rb = foot4R + up * grip - footU4R * (s * 0.5);
+footScrew4Ra, footHeld4R, plate19 = joint.bolted(footBody4R, plate18, footSeat4Ra, down, d, grip, fit);
+footScrew4Rb, footFlange4R, plate20 = joint.bolted(footHeld4R, plate19, footSeat4Rb, down, d, grip, fit);
+footFlange4R.material = aluminumMat;
+footFlange4R.color = aluminumColor;
+leg4R = leg(4.0, 0.0 - 1.0);
+leg4R.material = steelMat;
+leg4R.color = steelColor;
+
+// Strut 5
+apex5 = apexPt(5.0);
+apexT5 = apexTan(5.0);
+apexBody5 = flangeBody(apex5, apexT5, apexRad(5.0), ax, 0.0 - grip, 0.0);
+apexSeat5a = apex5 - ax * grip + apexT5 * (s * 0.5);
+apexSeat5b = apex5 - ax * grip - apexT5 * (s * 0.5);
+apexScrew5a, apexHeld5, cyl11 = joint.bolted(apexBody5, cyl10, apexSeat5a, ax, d, grip, fit);
+apexScrew5b, apexFlange5, cyl12 = joint.bolted(apexHeld5, cyl11, apexSeat5b, ax, d, grip, fit);
+apexFlange5.material = aluminumMat;
+apexFlange5.color = aluminumColor;
+foot5L = footPt(5.0, 1.0);
+footU5L = footAxis(5.0, 1.0);
+footBody5L = flangeBody(foot5L, footU5L, cross(up, footU5L), up, 0.0, grip);
+footSeat5La = foot5L + up * grip + footU5L * (s * 0.5);
+footSeat5Lb = foot5L + up * grip - footU5L * (s * 0.5);
+footScrew5La, footHeld5L, plate21 = joint.bolted(footBody5L, plate20, footSeat5La, down, d, grip, fit);
+footScrew5Lb, footFlange5L, plate22 = joint.bolted(footHeld5L, plate21, footSeat5Lb, down, d, grip, fit);
+footFlange5L.material = aluminumMat;
+footFlange5L.color = aluminumColor;
+leg5L = leg(5.0, 1.0);
+leg5L.material = steelMat;
+leg5L.color = steelColor;
+foot5R = footPt(5.0, 0.0 - 1.0);
+footU5R = footAxis(5.0, 0.0 - 1.0);
+footBody5R = flangeBody(foot5R, footU5R, cross(up, footU5R), up, 0.0, grip);
+footSeat5Ra = foot5R + up * grip + footU5R * (s * 0.5);
+footSeat5Rb = foot5R + up * grip - footU5R * (s * 0.5);
+footScrew5Ra, footHeld5R, plate23 = joint.bolted(footBody5R, plate22, footSeat5Ra, down, d, grip, fit);
+footScrew5Rb, footFlange5R, plate24 = joint.bolted(footHeld5R, plate23, footSeat5Rb, down, d, grip, fit);
+footFlange5R.material = aluminumMat;
+footFlange5R.color = aluminumColor;
+leg5R = leg(5.0, 0.0 - 1.0);
+leg5R.material = steelMat;
+leg5R.color = steelColor;
+
+// ---------------------------------------------------------------
+// Assembly
+// ---------------------------------------------------------------
+
+cylinder = cyl12;
+cylinder.material = aluminumMat;
+cylinder.color = aluminumColor;
+
+basePlate = plate24;
+basePlate.material = steelMat;
+basePlate.color = [0.30, 0.32, 0.36];
+
+return min(apexScrew0a, apexScrew0b, footScrew0La, footScrew0Lb, footScrew0Ra, footScrew0Rb, apexScrew1a, apexScrew1b, footScrew1La, footScrew1Lb, footScrew1Ra, footScrew1Rb, apexScrew2a, apexScrew2b, footScrew2La, footScrew2Lb, footScrew2Ra, footScrew2Rb, apexScrew3a, apexScrew3b, footScrew3La, footScrew3Lb, footScrew3Ra, footScrew3Rb, apexScrew4a, apexScrew4b, footScrew4La, footScrew4Lb, footScrew4Ra, footScrew4Rb, apexScrew5a, apexScrew5b, footScrew5La, footScrew5Lb, footScrew5Ra, footScrew5Rb),
+       min(apexFlange0, footFlange0L, footFlange0R, apexFlange1, footFlange1L, footFlange1R, apexFlange2, footFlange2L, footFlange2R, apexFlange3, footFlange3L, footFlange3R, apexFlange4, footFlange4L, footFlange4R, apexFlange5, footFlange5L, footFlange5R),
+       min(leg0L, leg0R, leg1L, leg1R, leg2L, leg2R, leg3L, leg3R, leg4L, leg4R, leg5L, leg5R),
+       cylinder, basePlate;
