@@ -161,6 +161,35 @@ func CloneSurface(surf *Surface) *Surface {
 	}
 }
 
+// CloneModelRole returns a deep copy of ModelRole.
+func CloneModelRole(role *ModelRole) *ModelRole {
+	if role == nil {
+		return nil
+	}
+	return &ModelRole{
+		Start: CloneLocation(role.Start),
+		End:   CloneLocation(role.End),
+		Kind:  role.Kind,
+	}
+}
+
+// CloneAttachment returns a deep copy of Attachment.
+func CloneAttachment(a *Attachment) *Attachment {
+	if a == nil {
+		return nil
+	}
+	clone := &Attachment{
+		Start: CloneLocation(a.Start),
+		End:   CloneLocation(a.End),
+		Kind:  a.Kind,
+		Blend: CloneOperand(a.Blend),
+	}
+	for _, surface := range a.Surfaces {
+		clone.Surfaces = append(clone.Surfaces, CloneOperand(surface))
+	}
+	return clone
+}
+
 // CloneParameter returns a copy of Parameter.
 func CloneParameter(param *Parameter) *Parameter {
 	if param == nil {
@@ -232,6 +261,7 @@ func CloneAssignment(assign *Assignment) *Assignment {
 		Expression: CloneOperand(assign.Expression),
 		Range:      CloneRangeAnnotation(assign.Range),
 		Surface:    CloneSurface(assign.Surface),
+		ModelRole:  CloneModelRole(assign.ModelRole),
 	}
 }
 
@@ -443,6 +473,13 @@ func ClonePackageFile(file *PackageFile) *PackageFile {
 			toleranceReturns[i] = CloneOperand(ret)
 		}
 	}
+	var attachments []*Attachment
+	if len(file.Attachments) > 0 {
+		attachments = make([]*Attachment, len(file.Attachments))
+		for i, a := range file.Attachments {
+			attachments[i] = CloneAttachment(a)
+		}
+	}
 	return &PackageFile{
 		Path:             file.Path,
 		Source:           file.Source,
@@ -458,6 +495,7 @@ func ClonePackageFile(file *PackageFile) *PackageFile {
 		GradientReturns:  gradientReturns,
 		DisplacedReturns: displacedReturns,
 		ToleranceReturns: toleranceReturns,
+		Attachments:      attachments,
 	}
 }
 

@@ -18,6 +18,8 @@ import {
     makeExportSdfContext,
     setShapeColor,
     setSelectedShape,
+    setClaimsOverlay,
+    showClaims,
     setFieldEnabled,
     setFieldHeight,
     setFieldNormal,
@@ -97,6 +99,7 @@ import { initHelpPanel } from "./docs/help-panel.js";
 import { initSliderPanel, renderSliderPanel, sliderAnimTick, stepSliders, previewColor } from "./panels/slider-panel.js";
 import { initMeshImport, useBrowserMeshing as useImportMeshing } from "./panels/mesh-import.js";
 import { initExportPanel, setAudioAvailable, setVideoAvailable, useBrowserMeshing as useExportMeshing } from "./panels/export-panel.js";
+import { initClaimPanel, setClaimModel, pickClaim } from "./panels/claim-panel.js";
 import { initBodyPanel, setBodies, pickBody, materialVariables, getVisibleBodies, getBodyStates } from "./panels/body-panel.js";
 
 const clientId = (typeof crypto !== "undefined" && crypto.randomUUID)
@@ -114,6 +117,8 @@ let currentWGSL = "";
 let gslSource = "";
 let previousTab = "GSL";
 let currentShapeLocations = [];
+// The names of the document's returns, by shader slot less one.
+let currentShapeNames = [];
 let currentExampleName = "";
 let suppressDirty = false;
 let isDirty = false;
@@ -388,6 +393,8 @@ eventManager.addListener("shape/picked", (event) => {
 
     // Select the picked body in the Bodies panel, without opening it.
     pickBody(shapeIndex);
+    // And what of it was clicked, or the quilt in front, in the Claims panel.
+    pickClaim(currentShapeNames[shapeIndex - 1] || "", event.claim, event.additive);
 
     if (shapeIndex === 0) {
         clearHighlights();
@@ -434,6 +441,9 @@ eventManager.addListener("canvas/update-shader", (event) => {
             event.sliders || [],
             event.uiControls || [],
         );
+        currentShapeNames = event.shapeNames || [];
+        setClaimsOverlay(event.model?.overlay || null, currentShapeNames);
+        setClaimModel(event.model || null, currentShapeNames);
         markCompileResolved();
         hasActiveError = false;
         clearPendingError();
@@ -1322,6 +1332,33 @@ initBodyPanel({
     previewColor,
     selectShape: setSelectedShape,
     popupParent: document.getElementById("canvas-container"),
+    readOnly: !host.editable,
+});
+
+// ── Claims Panel ──
+// The document's interface model (@quilt, @attachment, @claim): panels/claim-panel.js
+// lists it and edits it through the host, and the viewer draws its quilts and the
+// faces and edges selected there (render/gsl-claims.js).
+
+initClaimPanel({
+    getSource: getGslSourceForServer,
+    setSource: (next) => {
+        if (currentTab !== "GSL") selectTab("GSL");
+        suppressDirty = true;
+        setContent(next);
+        suppressDirty = false;
+        gslSource = next;
+        currentGSL = next;
+        markDirty();
+    },
+    recompile: () => {
+        const source = getGslSourceForServer();
+        if (!source || source.trim() === "") return;
+        compileGsl(source);
+    },
+    editClaims: host.editClaims,
+    showClaims,
+    showLine: (line) => highlightSpans([{ startLine: line, startColumn: 1, endLine: line + 1, endColumn: 1 }]),
     readOnly: !host.editable,
 });
 

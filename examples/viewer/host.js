@@ -77,6 +77,17 @@ export async function compile(request) {
     return { ok: res.ok, status: res.status, data: await res.json() };
 }
 
+// editClaims makes request's edits ([{ do, claim, ... }]) to the interface model of its source
+// and answers { source }, the document with the claims and attachments they change written again.
+// What an edit can do is listed where the server reads it, in assembler/claims/edit.go.
+export async function editClaims(request) {
+    return jsonOrThrow(await fetch("/api/claims", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(request),
+    }));
+}
+
 // mesh meshes request's source on the server and answers the HTTP response, whose body is the
 // file and whose Content-Type names its format.
 export function mesh(request) {

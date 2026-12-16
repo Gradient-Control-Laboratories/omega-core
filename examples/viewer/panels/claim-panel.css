@@ -1,0 +1,209 @@
+/* Claims side panel (claim-panel.js / claim-panel-markup.js). The panel frame is
+ * style.css's, shared by every side panel; this file carries the tree and the
+ * inspector. */
+
+#claim-panel .panel-body {
+    padding: 0 0 8px 0;
+}
+
+#claim-tree {
+    max-height: 340px;
+    overflow-y: auto;
+    border-bottom: 1px solid #333;
+    padding-bottom: 6px;
+}
+
+.claim-group {
+    color: #777;
+    font-size: 11px;
+    padding: 8px 10px 2px;
+}
+
+.claim-node {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    padding: 2px 10px 2px 6px;
+    font-size: 12px;
+    line-height: 18px;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.claim-node:hover {
+    background: #2a2a2a;
+}
+
+.claim-node.selected {
+    background: #4a3a10;
+}
+
+.claim-root > .claim-name {
+    font-weight: 500;
+    color: #fff;
+}
+
+.claim-node.waiting > :not(.claim-eye) {
+    opacity: 0.5;
+}
+.claim-edge > .claim-name {
+    color: #c9b98a;
+}
+
+.claim-twist {
+    width: 10px;
+    flex: none;
+    color: #888;
+}
+
+.claim-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 2px;
+    flex: none;
+}
+
+/* An attachment is drawn as a curve. */
+.claim-dot.curve {
+    height: 2px;
+}
+
+.claim-note {
+    color: #888;
+    font-size: 11px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.claim-value {
+    margin-left: auto;
+    padding-left: 8px;
+    color: #b8b8b8;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    flex: none;
+    max-width: 55%;
+}
+
+.claim-eye {
+    margin: 0;
+    flex: none;
+}
+
+#claim-inspector {
+    padding: 8px 10px 0;
+}
+
+.claim-title {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    color: #fff;
+    font-size: 13px;
+    margin-bottom: 8px;
+}
+
+.claim-field label:first-child {
+    min-width: 46px;
+    text-transform: capitalize;
+}
+
+.claim-of-name label:first-child {
+    text-transform: none;
+}
+
+.claim-field label:first-child:empty {
+    display: none;
+}
+
+.claim-field .claim-radio,
+.claim-field .claim-radio:first-child {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    color: #d1d1d1;
+    min-width: 64px;
+    text-transform: none;
+    cursor: pointer;
+}
+
+.claim-radios {
+    display: flex;
+    gap: 12px;
+}
+
+.claim-number {
+    width: 110px;
+    background: #1a1a1a;
+    color: #eee;
+    border: 1px solid #444;
+    border-radius: 3px;
+    padding: 2px 5px;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12px;
+}
+
+.claim-number:focus {
+    border-color: #999;
+    outline: none;
+}
+
+.claim-choice {
+    background: #1a1a1a;
+    color: #eee;
+    border: 1px solid #444;
+    border-radius: 3px;
+    font-size: 12px;
+    padding: 2px;
+}
+
+.claim-hint,
+.claim-used {
+    color: #888;
+    font-size: 11px;
+    line-height: 15px;
+    margin-bottom: 8px;
+}
+
+.claim-code {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    color: #b8b8b8;
+    overflow-wrap: anywhere;
+    margin-bottom: 8px;
+}
+
+.claim-hint.warned,
+.claim-node.warned .claim-value {
+    color: #ffcc66;
+}
+
+.claim-where {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+}
+
+.claim-link {
+    background: none;
+    border: none;
+    color: #8ab4f8;
+    font-size: 11px;
+    padding: 0 6px 0 0;
+    cursor: pointer;
+}
+
+.claim-link:hover {
+    text-decoration: underline;
+}
+
+#claim-status {
+    padding: 0 10px;
+    font-size: 11px;
+    color: #888;
+}
+
+#claim-status.error {
+    color: #ff8a80;
+}

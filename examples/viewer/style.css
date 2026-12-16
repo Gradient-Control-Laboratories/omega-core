@@ -3,6 +3,7 @@
 @import "./panels/slider-panel.css";
 @import "./panels/mesh-import.css";
 @import "./panels/body-panel.css";
+@import "./panels/claim-panel.css";
 @import "./panels/material-grid.css";
 @import "./ui/progress-bar.css";
 @import "./ui/notification.css";
@@ -756,6 +757,7 @@ body.resizing #stl-canvas-container {
 #field-panel,
 #stl-bounds-panel,
 #mesh-import-panel,
+#claim-panel,
 #body-panel,
 #material-panel,
 #slider-panel {
@@ -770,6 +772,7 @@ body.resizing #stl-canvas-container {
 #field-panel-header,
 #stl-bounds-header,
 #mesh-import-header,
+#claim-panel-header,
 #body-panel-header,
 #material-panel-header,
 #slider-panel-header {
@@ -788,6 +791,7 @@ body.resizing #stl-canvas-container {
 #field-panel-header:hover,
 #stl-bounds-header:hover,
 #mesh-import-header:hover,
+#claim-panel-header:hover,
 #body-panel-header:hover,
 #material-panel-header:hover,
 #slider-panel-header:hover {
@@ -800,6 +804,7 @@ body.resizing #stl-canvas-container {
 #field-panel.open #field-panel-header,
 #stl-bounds-panel.open #stl-bounds-header,
 #mesh-import-panel.open #mesh-import-header,
+#claim-panel.open #claim-panel-header,
 #body-panel.open #body-panel-header,
 #material-panel.open #material-panel-header,
 #slider-panel.open #slider-panel-header {
@@ -817,6 +822,7 @@ body.resizing #stl-canvas-container {
 #field-panel.open #field-panel-header:hover,
 #stl-bounds-panel.open #stl-bounds-header:hover,
 #mesh-import-panel.open #mesh-import-header:hover,
+#claim-panel.open #claim-panel-header:hover,
 #body-panel.open #body-panel-header:hover,
 #material-panel.open #material-panel-header:hover,
 #slider-panel.open #slider-panel-header:hover {
@@ -849,6 +855,7 @@ body.resizing #stl-canvas-container {
 #field-panel.open .panel-close,
 #stl-bounds-panel.open .panel-close,
 #mesh-import-panel.open .panel-close,
+#claim-panel.open .panel-close,
 #body-panel.open .panel-close,
 #material-panel.open .panel-close,
 #slider-panel.open .panel-close {
@@ -866,6 +873,7 @@ body.resizing #stl-canvas-container {
 #field-panel.open .panel-body,
 #stl-bounds-panel.open .panel-body,
 #mesh-import-panel.open .panel-body,
+#claim-panel.open .panel-body,
 #body-panel.open .panel-body,
 #material-panel.open .panel-body,
 #slider-panel.open .panel-body {
@@ -1212,12 +1220,15 @@ body.resizing #stl-canvas-container {
 
 /* Bodies is only shown once the document has bodies. The rows and the
  * palette are in panels/body-panel.css, and Materials, on the same
- * terms, is panels/material-grid.css. */
+ * terms, is panels/material-grid.css. Claims is shown for a document with an
+ * interface model (panels/claim-panel.css). */
+#claim-panel,
 #body-panel,
 #material-panel {
     display: none;
 }
 
+#claim-panel.visible,
 #body-panel.visible,
 #material-panel.visible {
     display: block;
@@ -1226,6 +1237,10 @@ body.resizing #stl-canvas-container {
 #body-panel.open,
 #material-panel.open {
     min-width: 180px;
+}
+
+#claim-panel.open {
+    width: 300px;
 }
 
 /* A page `gsl export` wrote compiles nothing (host-static.js), so what changes

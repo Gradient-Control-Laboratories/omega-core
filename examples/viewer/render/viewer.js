@@ -15,6 +15,7 @@ import { buildRenderJob, RenderJob, resolveSumToPng } from "./gsl-render-job.js"
 import { encodeVideo, VIDEO_FPS } from "./gsl-video.js";
 import { showNotification } from "../ui/notification.js";
 import { buildRenderGraph, gsl_shape, gsl_material, gsl_fieldFilterNode } from "./gsl-render-graph.js";
+import { ClaimsOverlay } from "./gsl-claims.js";
 import { GSL_SHADING_WGSL, GSL_MATERIAL_STRUCT_WGSL, shadingKnobsU, glassKnobsU, surfaceKnobsU, renderKnobsU, BACK_FACE_DIM, onShadingChange, srgbEncode, detailKnobsU, detailKnobs2U } from "./gsl-shading.js";
 import { bindDetailSlider, showPartSizes } from "../panels/detail-slider.js";
 import { createPartBoxes, partSizesPx } from "./part-view.js";
@@ -327,6 +328,9 @@ const accumResU = uniform(new THREE.Vector2(1, 1));
 let fieldScene, fieldCam, fieldTarget, fieldMaterial;
 let meshScene, meshZUpWorld, meshTarget;
 let compositeScene, compositeCamera;
+// The interface model's quilts and selected faces, over the composite
+// (gsl-claims.js); made with the first document that has a model.
+let claimsOverlay = null;
 
 const meshGeometries = new Map(); // index -> { geometry, label } (uploaded, not in scene)
 let nextMeshIndex = 0;             // monotonic per-session counter; removed slots stay vacant
@@ -1624,6 +1628,9 @@ function render(allowDraft = false, useAccum = true) {
   // Composite: compare depths, output final pixel
   if (compositeScene) {
     renderer.render(compositeScene, compositeCamera);
+  }
+  if (claimsOverlay?.worthDrawing()) {
+    claimsOverlay.draw(renderer, compositeCamera, shapeTexNode.value);
   }
   if (!videoExport) {
     gslUiControls?.render(renderer);
@@ -2932,8 +2939,13 @@ renderer.domElement.addEventListener("click", async (event) => {
 
   const pixelBuffer = await readShapePixel(coords.x, coords.y);
   const shapeIndex = Math.floor(pixelBuffer[3]);
+  const at = { x: (coords.x + 0.5) / shapeTarget.width, y: (coords.y + 0.5) / shapeTarget.height };
+  // What the last frame drew, a draft while the button was down, since its
+  // depths are the ones the camera's uniforms are for.
+  const claim = gpuMissing || !claimsOverlay ? null
+    : await claimsOverlay.pick(renderer, compositeCamera, at, shapeTexNode.value);
 
-  eventManager.dispatchEvent("shape/picked", { shapeIndex });
+  eventManager.dispatchEvent("shape/picked", { shapeIndex, claim, additive: event.shiftKey });
   scheduleRender({ keepAccum: true });
 });
 
@@ -3026,6 +3038,44 @@ function refreshMeshVisibility() {
   for (const inst of meshInstances) {
     inst.mesh.visible = !hiddenMeshShapes.has(inst.shapeIndex);
   }
+}
+
+// setClaimsOverlay gives the viewer the overlay of the document updateShader was
+// last called with (its compile's model.overlay), or null for none. shapeNames are
+// its returns' names.
+export function setClaimsOverlay(overlay, shapeNames = []) {
+  if (!overlay && !claimsOverlay) return;
+  claimsOverlay ??= new ClaimsOverlay({
+    camPosZUp: camPosZUpU,
+    camRight: camRightZUpU,
+    camUp: camUpZUpU,
+    camFwd: camFwdZUpU,
+    camTanFov: camTanFovU,
+    camOrtho: camOrthoU,
+    nearFar: nearFarU,
+    pixelScale: pixelScaleU,
+    time: timeU,
+    fieldActive: fieldEnabledU,
+    fieldNormal: fieldNormalU,
+    fieldHeight: fieldHeightU,
+    worldExtent: worldExtentU,
+  });
+  claimsOverlay.set({
+    overlay,
+    shapeOf: (name) => shapeNames.indexOf(name) + 1,
+    live: liveUniformsByParam,
+    shapeTexture: shapeTarget.texture,
+  });
+  scheduleRender({ keepAccum: true });
+}
+
+// showClaims says which quilts and attachments are drawn and which are lit (sets of
+// names), and which faces and edges of the bodies and the sheets are: ClaimsOverlay's marks.
+export function showClaims({ visible, lit, marks }) {
+  if (!claimsOverlay) return;
+  claimsOverlay.show(visible, lit);
+  claimsOverlay.mark(marks);
+  scheduleRender({ keepAccum: true });
 }
 
 export function setSelectedShape(shapeIndex) {

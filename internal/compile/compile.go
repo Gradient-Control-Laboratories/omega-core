@@ -94,6 +94,10 @@ type Response struct {
 	// request asked for AnalyticNormals.
 	GradientNotes []GradientNote `json:"gradientNotes,omitempty"`
 
+	// Model is the document's interface model (@quilt, @edge, @attachment, @claim),
+	// when it annotates one.
+	Model *Model `json:"model,omitempty"`
+
 	// UsesTime is false when the animation clock changes nothing the document
 	// shows, and the viewer hides its Time slider and transport. It is always
 	// written, so a bundle without it (an older export) still shows them.
@@ -217,6 +221,10 @@ func Process(req Request, sourcePaths []string, progressFn ProgressFunc) *Respon
 		}
 	}
 
+	resp.Model = readModel(req.Source, sourcePaths, resp.ShapeNames)
+	if resp.Model != nil {
+		resp.Warnings = append(resp.Warnings, resp.Model.Warnings(req.Source)...)
+	}
 	resp.UsesTime = asmRes.UsesTime
 	return resp
 }

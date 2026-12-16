@@ -108,6 +108,8 @@ func isCompleteDeclaration(decl Declaration) bool {
 		return d.EndPos.Line > 0 && isCompleteDeclaration(d.Declaration)
 	case *CaptionDirective:
 		return d.EndPos.Line > 0
+	case *AttachmentDirective:
+		return d.EndPos.Line > 0
 	default:
 		return false
 	}

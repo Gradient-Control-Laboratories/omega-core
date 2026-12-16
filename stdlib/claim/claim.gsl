@@ -1,0 +1,76 @@
+/// Edges a part takes from its interfaces: the blend where quilts meet, and how it
+/// moves when the part stands off them.
+
+// Claim Library (claim)
+//
+// A part is a CLAIM on the space its interfaces divide: for each nominal surface
+// (a @quilt) it names, which side of it the part is on and how far the part stands
+// off it. Where two of those surfaces meet there is an edge a part can take. An
+// annotation says which edges those are, and the operator that blends them:
+//
+//   corner = intersectRound(3);
+//
+//   @quilt
+//   wall = p.x;
+//   @quilt
+//   deck = p.z;
+//
+//   // Each stops at the other: the edge of what is inside both.
+//   @edge(wall, deck, corner)
+//
+//   // Or the first stops at the second, which runs through: an edge on either side
+//   // of the first, inside the second.
+//   @attachment(wall, deck, corner)
+//
+// A BLEND IS AN OPERATOR on the list of fields that meet there, which are all
+// negative inside the edge: intersectRound(3), intersectChamfer(2), or one of your
+// own. It is an ordinary variable, and a part takes the edge by calling it:
+//
+//   @claim
+//   block = corner([wall, deck]);
+//
+// The part on the other side of that edge is everything else, which is the union of
+// the two other sides with the same blend:
+//
+//   @claim
+//   frame = claim.unionBlend([-wall, -deck], corner);
+//
+// WHERE AN @edge'S PART STANDS OFF ITS SURFACES, the blend goes with it. This block
+// is 0.5 off that frame, round the corner too:
+//
+//   block = claim.intersectBlend([wall, deck], [0.5, 0.5], corner);
+//
+// The rule is here and nowhere else, so that it can change in one place: the blended
+// edge is offset as one surface, by the average of the offsets, and what is left of
+// each goes to its own side first. With equal offsets that is the edge's true
+// offset, whatever the blend. Round 3 and offset by 0.5 is round 2.5, or 3.5 for the
+// part on the other side.
+//
+// An @attachment's parts do not need it. Each has an edge of its own there, so its
+// blend is the one named: corner([wall + 0.5, deck]).
+
+/// Inside all of `fields`, each with its one of `offsets` added, with the edges between
+/// them made by `blend` and offset along with them. `blend` is an operator on a list of
+/// fields, such as intersectRound(2). Each field is negative inside, and a positive
+/// offset takes material off.
+intersectBlend(fields, offsets, blend) {
+  tally = reduce([0, 0], (sum, offset) { return sum + [offset, 1]; }, offsets);
+  average = tally.x / tally.y;
+  return blend(map((field, index) { return field + offsets[index] - average; }, fields)) + average;
+}
+
+/// Inside any of `fields`, with the edges between them made by `blend`: the part on the
+/// other side of the edge that `blend` gives the opposite sides. `blend` is the same
+/// operator that part has, an intersection such as intersectRound(2).
+unionBlend(fields, blend) {
+  return -blend(map((field) { return -field; }, fields));
+}
+
+/// Inside any of `fields`, each with its one of `offsets` added, with the edges between
+/// them made by `blend`, as for unionBlend(fields, blend), and offset along with them.
+/// Each field is negative inside, and a positive offset takes material off.
+unionBlend(fields, offsets, blend) {
+  tally = reduce([0, 0], (sum, offset) { return sum + [offset, 1]; }, offsets);
+  average = tally.x / tally.y;
+  return average - blend(map((field, index) { return average - field - offsets[index]; }, fields));
+}

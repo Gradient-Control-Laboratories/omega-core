@@ -37,6 +37,13 @@ const (
 	// package is reported as a warning; nothing about what it compiles to
 	// changes.
 	Deprecated = "deprecated"
+
+	// Quilt and Claim give a top-level variable its place in an interface model
+	// (Assignment.ModelRole): a nominal surface, and a part made of sides of
+	// surfaces. Nothing is lowered for them: they are what the Claims panel reads
+	// and edits.
+	Quilt = "quilt"
+	Claim = "claim"
 )
 
 // Target represents the syntactic element an annotation is attached to.
@@ -72,7 +79,8 @@ func (t Target) String() string {
 // IsSupported returns true if the given identifier is a recognized annotation.
 func IsSupported(name string) bool {
 	switch name {
-	case Range, Values, Point, Transform, Spline, Scene, Material, Finish, Color, Direction, Frame, Surface, Deprecated:
+	case Range, Values, Point, Transform, Spline, Scene, Material, Finish, Color, Direction, Frame, Surface, Deprecated,
+		Quilt, Claim:
 		return true
 	default:
 		return false
@@ -110,6 +118,18 @@ func SurfaceKind(name string) (program.SurfaceKind, bool) {
 		return program.SurfaceKind_SURFACE_PRESET, true
 	default:
 		return program.SurfaceKind_SURFACE_UNSPECIFIED, false
+	}
+}
+
+// ModelRoleKind maps an interface-model annotation name to its protobuf enum value.
+func ModelRoleKind(name string) (program.ModelRoleKind, bool) {
+	switch name {
+	case Quilt:
+		return program.ModelRoleKind_MODEL_ROLE_QUILT, true
+	case Claim:
+		return program.ModelRoleKind_MODEL_ROLE_CLAIM, true
+	default:
+		return program.ModelRoleKind_MODEL_ROLE_UNSPECIFIED, false
 	}
 }
 
