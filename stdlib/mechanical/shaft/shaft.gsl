@@ -19,7 +19,8 @@
 //
 // THE VOCABULARY. Segments: shaft.diameter, taper, section (any 2D field),
 // hex, dFlat, doubleD, spline, gear (spur or helical), bevel (a bevel gear,
-// placed by its pitch apex and flat faces), thread (ISO 68-1), eccentric (a
+// placed by its pitch apex and flat faces), thread (ISO 68-1), acme (a lead
+// screw's thread, ASME B1.5), eccentric (a
 // crank pin) and web (a crank web, with a counterweight if given one). Ends, on spline, gear and
 // thread: shaft.planeEnd, runout (a cutter's), chamferEnd and threadRunout.
 // Joints, listed between two segments: shaft.fillet and shaft.chamfer. The
@@ -754,6 +755,36 @@ thread(major, pitch, from, to, bottomEnd, topEnd) {
   return seg;
 }
 
+/// An external General Purpose Acme thread of `major` diameter and pitch `pitch`, cut
+/// from z = `from` to z = `to`: thread.acmeMale as a prism segment, for a lead screw.
+/// Its helix is phased from z = 0, so it meshes with a nut cut with thread.acmeFemale on
+/// the same axis.
+///
+///   shaft.acme(25.4, thread.acmePitch(1.0), 0.0, 180.0)
+acme(major, pitch, from, to) {
+  seg(eDown, eUp, want) {
+    return want > 11.5 && want < 12.5 ? q1(0.0) : want > 0.5 && want < 2.5 ? q1(want < 1.5 ? from : to)
+         : (want > 4.5 ? q1(want > 5.5 ? nothing : major / 2.0)
+                      : (want > 3.5 ? prismQuad(length(p.xy) - major / 2.0, from, to)
+                                    : (want > 2.5 ? q1(nothing) : prismQuad(isoThread.acmeMale(major, pitch), from, to))));
+  }
+  return seg;
+}
+
+/// The same thread with its two ends named, `bottomEnd` at `from` and `topEnd` at
+/// `to`, each shaft.planeEnd(), shaft.chamferEnd(size), shaft.threadRunout(length) or
+/// shaft.runout(cutterDia).
+///
+///   shaft.acme(25.4, 5.08, 0.0, 180.0, shaft.chamferEnd(3.0), shaft.threadRunout(5.0))
+acme(major, pitch, from, to, bottomEnd, topEnd) {
+  seg(eDown, eUp, want) {
+    return want > 11.5 && want < 12.5 ? q1(0.0) : want > 0.5 && want < 2.5 ? q1(want < 1.5 ? from : to)
+         : (want > 4.5 ? q1(want > 5.5 ? nothing : major / 2.0)
+         : (want > 3.5 ? prismQuad(length(p.xy) - major / 2.0, from, to) : acmeSegment(major, pitch, from, to, want, bottomEnd, topEnd)));
+  }
+  return seg;
+}
+
 /// A knurl rolled on a round `dia` across, from z = `from` to z = `to`: ISO
 /// 13444's 90-degree teeth `pitch` apart (0.5, 0.6, 0.8, 1.0, 1.2 or 1.6)
 /// and pitch / 2 deep, in a `pattern`: shaft.knurlStraight,
@@ -1273,6 +1304,24 @@ threadedSegment(major, pitch, from, to, want, bottomEnd, topEnd) {
                           min(max(machined.z, flank), min(gTopE, gBot0)),
                           min(max(machined.w, flank), min(gTopE, gBotE))]
                        : machined);
+}
+
+// An Acme thread whose ends are named: threadedSegment for thread.acmeMale, between the
+// major diameter and the screw's own root, without the ISO undercuts.
+acmeSegment(major, pitch, from, to, want, bottomEnd, topEnd) {
+  section = isoThread.acmeMale(major, pitch);
+  majorR = major / 2.0;
+  rootR = isoThread.acmeRootDia(major, pitch) / 2.0;
+  machined = machinedSegment(section, majorR, rootR, from, to, want,
+                             [bottomEnd.x > 2.5 ? 0.0 : bottomEnd.x, bottomEnd.y],
+                             [topEnd.x > 2.5 ? 0.0 : topEnd.x, topEnd.y]);
+  r = length(p.xy);
+  depth = majorR - rootR;
+  bottomLine = (depth * (from - p.z) - (r - rootR) * bottomEnd.y) / length([depth, bottomEnd.y]);
+  topLine = (depth * (p.z - to) - (r - rootR) * topEnd.y) / length([depth, topEnd.y]);
+  reachBottom = max(bottomLine, p.z - from, r - majorR, bottomEnd.x > 2.5 ? -nothing : nothing);
+  reachTop = max(topLine, to - p.z, r - majorR, topEnd.x > 2.5 ? -nothing : nothing);
+  return want > 2.5 ? q1(min(machined.x, max(-section, min(reachBottom, reachTop)))) : machined;
 }
 
 // A DIN 76 thread undercut's flank, as a half-space positive outside it: the

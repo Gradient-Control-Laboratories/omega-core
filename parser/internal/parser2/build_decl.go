@@ -39,6 +39,8 @@ func buildDeclaration(buildScope scope.BuilderScope, declNode Declaration) error
 		// takeCaptions lifts every top-level @caption out before the build,
 		// so one reaching here stands in a function body.
 		return participle.Errorf(decl.Pos, "@caption is a top-level directive and cannot appear inside a function")
+	case *AttachmentDirective:
+		return buildAttachment(buildScope, decl)
 	default:
 		return fmt.Errorf("unhandled declaration type: %T", declNode)
 	}

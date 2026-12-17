@@ -24,6 +24,9 @@ func buildAnnotatedDeclaration(buildScope scope.BuilderScope, decl *AnnotatedDec
 	if surfKind, ok := annotation.SurfaceKind(annotName); ok {
 		return buildSurfaceDeclaration(buildScope, annotName, surfKind, decl)
 	}
+	if roleKind, ok := annotation.ModelRoleKind(annotName); ok {
+		return buildModelDeclaration(buildScope, annotName, roleKind, decl)
+	}
 
 	assign, ok := decl.Declaration.(*Assignment)
 	if !ok {
@@ -337,6 +340,53 @@ func buildSurfaceDeclaration(
 			Msg: fmt.Sprintf("@%s can only annotate a variable assignment or a function declaration", annotName),
 		}
 	}
+}
+
+// buildModelDeclaration validates @quilt, @claim or @part on a top-level variable and
+// attaches the ModelRole directly to the built Assignment. An annotation inside
+// the declaration (@quilt @range(...) x = ...) is not accepted: a declaration
+// takes one.
+func buildModelDeclaration(
+	buildScope scope.BuilderScope,
+	annotName string,
+	kind program.ModelRoleKind,
+	decl *AnnotatedDeclaration,
+) error {
+	pkgFileScope, ok := unwrapScope(buildScope).(*scope.PkgFileScope)
+	if !ok {
+		return &participle.ParseError{
+			Pos: decl.Pos,
+			Msg: fmt.Sprintf("@%s can only annotate a top-level declaration", annotName),
+		}
+	}
+	assign, ok := decl.Declaration.(*Assignment)
+	if !ok {
+		return &participle.ParseError{
+			Pos: decl.Pos,
+			Msg: fmt.Sprintf("@%s annotation can only be applied to variable assignments", annotName),
+		}
+	}
+	if len(assign.Names.Names) != 1 {
+		return &participle.ParseError{
+			Pos: decl.Pos,
+			Msg: fmt.Sprintf("@%s annotates a single name, got %d", annotName, len(assign.Names.Names)),
+		}
+	}
+	if err := annotation.ValidateArgCount(annotName, len(decl.Annotation.Args)); err != nil {
+		return &participle.ParseError{Pos: decl.Annotation.Pos, Msg: err.Error()}
+	}
+	if err := buildAssignment(buildScope, assign, nil); err != nil {
+		return err
+	}
+	// Invariant: buildAssignment succeeded on pkgFileScope and appended the
+	// new Assignment at the tail of pkgFileScope.File.Assignments.
+	assigns := pkgFileScope.File.Assignments
+	assigns[len(assigns)-1].ModelRole = &program.ModelRole{
+		Start: posToLocation(decl.Annotation.Pos),
+		End:   posToLocation(decl.Annotation.EndPos),
+		Kind:  kind,
+	}
+	return nil
 }
 
 func makeSurface(atPos, symbolPos lexer.Position, symbol string, kind program.SurfaceKind) *program.Surface {

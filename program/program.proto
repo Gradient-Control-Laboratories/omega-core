@@ -269,6 +269,50 @@ message Assignment {
     // Optional surface catalog annotation (@finish on a top-level constant).
     // Recorded here, never lowered: the assignment compiles identically.
     Surface surface = 6;
+
+    // Optional interface-model annotation (@quilt, @claim or @part on a top-level
+    // variable). Recorded here, never lowered: the assignment compiles
+    // identically.
+    ModelRole modelRole = 7;
+}
+
+enum ModelRoleKind {
+    MODEL_ROLE_UNSPECIFIED = 0;
+    MODEL_ROLE_QUILT       = 1;
+    MODEL_ROLE_CLAIM       = 2;
+    MODEL_ROLE_PART        = 3;
+}
+
+// What a top-level variable is in an interface model: a nominal surface
+// (@quilt), one made of others (@claim), or a part (@part).
+message ModelRole {
+    // Source span of the annotation (from '@' through the name).
+    Location      start = 1;
+    Location      end   = 2;
+    ModelRoleKind kind  = 3;
+}
+
+enum AttachmentKind {
+    ATTACHMENT_UNSPECIFIED = 0;
+    ATTACHMENT_BOTH_STOP   = 1; // @edge(a, b): each stops at the other
+    ATTACHMENT_FIRST_STOPS = 2; // @attachment(a, b): a stops at b, which runs through
+}
+
+// Where two surfaces of an interface model meet, written @edge(a, b[, blend]) or
+// @attachment(a, b[, blend]) among the top-level declarations. Recorded here,
+// never lowered.
+message Attachment {
+    Location       start = 1; // the '@'
+    Location       end   = 2; // past the closing ')'
+    AttachmentKind kind  = 3;
+
+    // The two fields that meet, each negative on the side of it that is kept of a
+    // surface that stops there.
+    repeated Operand surfaces = 4;
+
+    // The operator on a list of fields that blends an edge there, such as
+    // intersectRound(2) or a variable that is one. Unset for none.
+    Operand blend = 5;
 }
 
 message Variable {
@@ -525,6 +569,9 @@ message PackageFile {
     // (x.tolerance). Set only when the document declares one; render only, for
     // a viewer to draw the part at its most or least material.
     repeated Operand      toleranceReturns = 15;
+
+    // Where surfaces of the file's interface model meet, in source order
+    repeated Attachment   attachments = 16;
 }
 
 enum MeshSdfKind {

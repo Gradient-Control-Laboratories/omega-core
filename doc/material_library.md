@@ -506,7 +506,7 @@ Which families carry which:
 ## Stand-ins
 
 A value's stand-in (`.simple`) is what it draws as below the Detail slider's
-Textures rung, and the Bodies chip's colour comes from the same idea: the
+Textures rung, and the BOM chip's colour comes from the same idea: the
 flat look a texture settles to. Every point-dependent texture declares one;
 a value's stand-in is itself until declared and is not inherited through
 arithmetic or function results, so a texture built from another's output
@@ -543,7 +543,7 @@ knows.
 
 **What the chip needs.** The catalog's `colors` are read off the colour field
 unlit over the sphere, one colour for a uniform texture and a spread for a
-mottled one (`colors.go`), because the Bodies panel cannot evaluate a field. An
+mottled one (`colors.go`), because the BOM panel cannot evaluate a field. An
 adjusted body's chip reads its `@color` declaration instead (`coat.go`), so a
 preset with one colour parameter keeps a live chip and one with none or
 several shows the manifest's. A wrapped body still reads document-coloured

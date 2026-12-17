@@ -63,6 +63,7 @@ func (s *Server) registerRoutes() {
 	s.mux.HandleFunc("GET /api/example", s.handleExample)
 	s.mux.HandleFunc("POST /api/save", s.handleSave)
 	s.mux.HandleFunc("POST /api/compile", s.handleCompile)
+	s.mux.HandleFunc("POST /api/claims", s.handleClaims)
 	s.mux.HandleFunc("POST /api/mesh", s.handleMesh)
 	s.mux.HandleFunc("POST /api/render-lit", s.handleRenderLit)
 	s.mux.HandleFunc("POST /api/tape", s.handleTape)

@@ -24,7 +24,7 @@ import (
 // material/bulk/metal) while excluding '_'-prefixed helper directories such as
 // text/_tools/ so offline font generation assets do not bloat compiled binaries.
 //
-//go:embed builtin color domain draft ease lattice material matrix mechanical noise pattern synth text transform vector
+//go:embed builtin claim color domain draft ease lattice material matrix mechanical noise pattern synth text transform vector
 var stdlibFS embed.FS
 
 // curatedImportPaths defines the canonical order in which standard library
@@ -35,6 +35,7 @@ var curatedImportPaths = []string{
 	"domain",
 	"transform",
 	"draft",
+	"claim",
 	"lattice",
 	"lattice/beam",
 	"lattice/honeycomb",

@@ -70,6 +70,10 @@ function unavailable(what) {
     return Promise.reject(new Error(`${what} needs gsl viewer; this page was exported and has no server`));
 }
 
+export function editClaims() {
+    return unavailable("Editing a claim");
+}
+
 export function saveExample() {
     return unavailable("Saving");
 }

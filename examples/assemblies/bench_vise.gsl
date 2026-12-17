@@ -1,0 +1,485 @@
+@scene(620, 25)
+
+// A BENCH VISE, bolted to a maple bench top: an engineer's vise with 100 mm jaws, on a
+// swivel base.
+//
+// DESIGNED FROM ITS INTERFACES, as Box Claims is. The faces its parts meet on come first,
+// then the cylinders its fasteners and its screw stand on, each drawn at about the right
+// size and endless until a face stops it. Every fastener is worked out from its cylinder
+// and the two faces it runs between: the nearest standard size, the grip, and the length.
+// Each part then takes the part it has in that fastener, the hole it is clamped by or the
+// one it is threaded by. Change a thickness or a datum's size and the screws, the holes and
+// the nuts all follow.
+//
+// HOW IT WORKS. The lead screw is a 3/4-6 Acme, trapped in the moving jaw between its own
+// shoulder and a collar, and it runs in a bronze nut bolted inside the fixed jaw. So turning
+// the handle slides the moving jaw, one pitch a turn, and here opening the jaws turns the
+// handle. The fixed jaw swivels on its base and is locked by two bolts whose heads ride in
+// a T-slot round it.
+//
+// The Claims panel shows what each part is made of, the faces and the fasteners, and BOM
+// lists the parts. Hide one there to see inside, or cut them all with Section.
+
+// How far the jaws are open.
+@range(0, 100) opening = 34;
+
+// Where the three castings are cut open, across the vise: what is past this y is left off
+// them, so the works show. 90 leaves them whole.
+@range(-90, 90) sectionY = 0;
+cutaway = p.y - sectionY;
+
+jawWidth = 100;
+jawTop = 180;        // above the bench
+plateThickness = 9;  // the jaw plates'
+screwZ = 96;         // the lead screw's height
+screwDia = 0.75 * inch;
+lead = thread.acmePitch(0.75);
+journalDia = 22;     // the lead screw's, where it turns in the moving jaw
+benchThickness = 45;
+baseX = -84;         // the swivel's axis, back from the fixed jaw's face
+
+// ------------------------------------------------------------ the faces
+
+// Each is flat and full size, as a drawing has it. The castings round over between them.
+
+onBase = p - [baseX, 0, 0];
+radial = length(onBase.xy);
+
+// The base: the bench it stands on, the face the fixed jaw turns on, and what it turns round.
+@quilt
+bench = p.z;
+@quilt
+swivelFace = p.z - 24;
+@quilt
+pivot = radial - 30;
+@quilt
+baseRim = radial - 78;
+@quilt
+footRim = radial - 66;
+
+// The jaws: where they grip, their top and sides, and the step the jaw plates stand on. The
+// plates and both castings are made to these.
+@quilt
+fixedGrip = p.x;
+@quilt
+movingGrip = p.x - opening;
+@quilt
+jawCrown = p.z - jawTop;
+@quilt
+jawSides = abs(p.y) - jawWidth / 2;
+@quilt
+plateFloor = p.z - 148;
+
+// The fixed jaw's body behind its grip, with the anvil on top, and the end of the moving one.
+@quilt
+bodySides = abs(p.y) - 36;
+@quilt
+bodyBack = -p.x - 152;
+@quilt
+bodyRoof = p.z - 132;
+@quilt
+bodyFloor = 58 - p.z;
+@quilt
+anvilFace = p.z - 143;
+@quilt
+apronFace = p.x - opening - 46;
+
+// THE SLIDE, the box the moving jaw runs in: 46 by 48, and the channel `running` larger all
+// round.
+running = 0.2;
+guide = joint.prismatic([0, 0, screwZ], vector.dirX, vector.dirZ, 46, 48, running);
+@quilt
+slideway = joint.envelope(guide);
+
+// What the lead screw pushes on, either side of the moving jaw: the face its shoulder bears
+// on through a washer to close the jaws, and the one its collar bears on to open them.
+thrustAt = 62;
+collarAt = 10;
+@quilt
+thrustFace = p.x - opening - thrustAt;
+@quilt
+collarFace = p.x - opening - collarAt;
+
+// ------------------------------------------------------------ the cylinders
+
+// Where each fastener goes, which way, and about how big.
+medium = fastener.fitMedium;
+benchAxis = joint.cylindrical([92, 0, 0], -vector.dirZ, 12, medium);
+jawAxis = joint.cylindrical([0, 30, 164], -vector.dirX, 6, medium);
+nutAxis = joint.cylindrical([-53, 0, 0], vector.dirZ, 6, medium);
+lockAxis = joint.cylindrical([0, 54, 0], vector.dirZ, 10, medium);
+screwAxis = joint.cylindrical([0, 0, screwZ], vector.dirX, screwDia, medium);
+
+// PATTERNS. Each turns the point and none mirrors it, so every thread stays right-handed.
+aroundBase = remap(domain.repeatPolarXY(4), domain.rotateAxis(onBase, [0, 0, 0], vector.dirZ, -pi / 4));
+sideY = p.y < 0 ? -1 : 1;
+jawPair = [p.x, sideY * p.y, 164 + sideY * (p.z - 164)];
+facing = [opening - p.x, -p.y, p.z];        // the moving jaw, turned to face the fixed one
+facingPair = [opening - p.x, sideY * p.y, 164 + sideY * (p.z - 164)];
+lockPair = [sideY * (p.x - baseX), sideY * p.y, p.z];
+sideX = p.x > -44 ? -1 : 1;
+nutPair = [-44 + sideX * (p.x + 44), sideX * p.y, p.z];
+
+@quilt
+benchBolt = remap(joint.datum(benchAxis), aroundBase);
+@quilt
+fixedPlateScrew = remap(joint.datum(jawAxis), jawPair);
+@quilt
+movingPlateScrew = remap(joint.datum(jawAxis), facingPair);
+@quilt
+nutScrew = remap(joint.datum(nutAxis), nutPair);
+@quilt
+lockBolt = remap(joint.datum(lockAxis), lockPair);
+@quilt
+leadScrew = joint.datum(screwAxis);
+
+// Each stops at the faces it runs between.
+@attachment(benchBolt, bench - 17)
+@attachment(benchBolt, -bench - benchThickness)
+@attachment(fixedPlateScrew, fixedGrip + 1.2)
+@attachment(fixedPlateScrew, -fixedGrip - 20)
+@attachment(movingPlateScrew, -movingGrip + 1.2)
+@attachment(movingPlateScrew, movingGrip - 20)
+@attachment(nutScrew, -bench + 61)
+@attachment(nutScrew, bench - 81)
+@attachment(lockBolt, -bench + 16)
+@attachment(lockBolt, bench - 56)
+@attachment(leadScrew, -movingGrip - 162)
+@attachment(leadScrew, movingGrip - 64)
+
+// THE FASTENERS. The bench bolts go right through, to a washer and a nut under the bench.
+// The jaw plates' flat heads seat 1.2 below their teeth and thread into the castings behind.
+// The nut's screws come up through the channel's floor, and the lock bolts up through the
+// fixed jaw's foot, into the levers.
+channelFloor = bench - 71.8;
+benchHold = joint.boltThrough(benchAxis, joint.hexHead, bench - 17, bench + benchThickness);
+jawHold = joint.screwInto(jawAxis, joint.flatHead, fixedGrip + 1.2, fixedGrip + plateThickness);
+nutHold = joint.screwInto(nutAxis, joint.socketHead, bench - 61, channelFloor);
+lockHold = joint.screwInto(lockAxis, joint.hexHead, bench - 16, bench - 40);
+
+// ------------------------------------------------------------ the bench
+
+benchBlank = intersectRound([bench, -bench - benchThickness, abs(p.x + 114) - 112, abs(p.y) - 190], 3);
+@part
+benchTop = max(benchBlank, -joint.clearanceHole(benchHold, aroundBase));
+
+// ------------------------------------------------------------ the swivel base
+
+// A disc with four ears, each with a boss for its bolt, 3 proud of the ear and faced flat.
+// The T-slot is for the lock bolts' heads, and the scale is every 5 degrees, longer every 15.
+//
+// THE ORDER OF THE BLENDS is what lets them differ. The ears join the disc in plan first,
+// with a wide sweep. Then the ears are cut to their height, their top edge broken, and only
+// the corner where that top meets the disc's wall is filled, with a small one. What that
+// fills outside the plan, where the two walls are one, the plan cuts off again.
+fromBolt = length(aroundBase.xy - [92, 0]);
+plan = unionRound(baseRim, fromBolt - 16, 28);
+boss = intersectChamfer(fromBolt - 14, p.z - 17, 0.6);
+ears = unionRound(intersectRound(plan, p.z - 14, 2), boss, 1.5);
+baseCast = max(intersectRound(max(plan, unionRound(baseRim, ears, 7)), swivelFace, 3), -bench);
+// The cutter that faces a boss clears the fillet beside it too.
+spotFace = max(fromBolt - 14.5, 17 - p.z);
+tSlot = min(max(abs(radial - 54) - 5.5, 10 - p.z), max(abs(radial - 54) - 9.5, abs(p.z - 12) - 4));
+tick = remap(domain.repeatPolarXY(72), onBase);
+longTick = remap(domain.repeatPolarXY(24), onBase);
+ticks = min(max(abs(tick.y) - 0.35, abs(tick.x - 71) - 1.8), max(abs(longTick.y) - 0.45, abs(longTick.x - 70.5) - 3.2));
+@part
+base = max(baseCast, cutaway, -pivot, -tSlot, -spotFace, -max(ticks, 23.5 - p.z),
+           -joint.clearanceHole(benchHold, aroundBase));
+
+// ------------------------------------------------------------ the fixed jaw
+
+// THE CASTINGS ROLL OVER toward the sides away from the jaws. All of a casting's faces meet
+// in one Lp blend of 3, fuller than a round and with no line where it starts, and its width
+// grows from `near` at the jaw, where the casting has to match the plate, to `far` a `depth`
+// behind it.
+roll(behind, depth, near, far) {
+  t = clamp(behind / depth, 0, 1);
+  return near + (far - near) * t * t;
+}
+
+// Both castings' jaws have shoulders that widen to the plate, and a back, `behind` the grip,
+// that slopes away under it.
+jawFlare = max(jawSides, (bodySides - 0.5 * (p.z - 112)) / 1.118);
+jawBack(behind, slope) { return unionRound(behind - 42, (behind - 42 - slope * (152 - p.z)) / sqrt(1 + slope * slope), 16); }
+fixedHead = intersectLp([jawFlare, jawBack(-fixedGrip, 1.2), jawCrown, 104 - p.z], roll(-fixedGrip - plateThickness, 33, 5, 40), 3);
+// The corner its jaw plate sits in.
+fixedSeat = max(-fixedGrip - plateThickness, -plateFloor);
+
+// The foot is round, however near its edge the neck stands. So the neck is blended into the
+// foot's top as if that had no edge, and the two are turned to the foot's outline after.
+neck = max(rectangleXYCentered([-79, 0], [114, 66], intersectRound(16)), p.z - 70);
+footEdge = intersectRound(footRim, -swivelFace, 3);
+foot = intersectRound(unionRound(p.z - 38, neck, 9), footEdge, 3);
+housing = intersectLp([bodySides, bodyRoof, bodyFloor, bodyBack], roll(-fixedGrip - 100, 52, 10, 30), 3);
+anvil = intersectRound([anvilFace, abs(p.y) - 28, 118 - p.z, abs(p.x + 113.5) - 29.5], 2.5);
+trunk = unionRound(foot, housing, 9);
+top = unionRound(fixedHead, anvil, 7);
+fixedCast = unionRound(trunk, top, 9);
+lettering = remap(text.center("OMEGA", [0, 0], 13, 0.1, 0.34), [p.y > 0 ? -p.x - 96 : p.x + 96, p.z - 90, 0]);
+raised = max(lettering, bodySides - 1.2, -bodySides - 6);
+// What it turns on, in the base's bore, and the hollow the nut's screws are reached from.
+spigot = intersectRound([pivot + 0.3, 10 - p.z, p.z - 40], 1);
+core = min(box([-126, -23, 34], [-32, 23, 55], intersectRound(6)), cylinderCapped([baseX, 0, 0], [baseX, 0, 45], 22, intersectRound(1)));
+fixedShell = max(fixedCast, -swivelFace);
+fixedBody = min(fixedShell, spigot, raised);
+@part
+fixedJaw = max(fixedBody, cutaway, fixedGrip + 2, -fixedSeat, -slideway + running, -core,
+               -joint.tappedHole(jawHold, jawPair), -joint.clearanceHole(nutHold, nutPair),
+               -joint.clearanceHole(lockHold, lockPair));
+
+// ------------------------------------------------------------ the moving jaw
+
+// Its casting ends 2 behind the plate's face, and its slide, open underneath, runs on back
+// through the fixed jaw and over the nut.
+movingHead = intersectLp([jawFlare, jawBack(movingGrip, 0.3), jawCrown, 104 - p.z], roll(movingGrip - plateThickness, 33, 5, 40), 3);
+movingSeat = max(movingGrip - plateThickness, -plateFloor);
+apron = intersectLp([bodySides + 1, bodyFloor + 5, p.z - 150, apronFace], roll(movingGrip, 46, 10, 40), 3);
+screwBoss = intersectRound([leadScrew - 23 + screwDia / 2, thrustFace, 20 - movingGrip], 3);
+movingTop = unionRound(movingHead, apron, 9);
+movingCast = unionRound(movingTop, screwBoss, 7);
+slideCorners = (abs(p.y) + abs(p.z - screwZ) - 45.5) / sqrt(2);
+slide = max(intersectChamfer([slideway, movingGrip - 12, -movingGrip - 158], 1.5), slideCorners);
+cavity = intersectRound([collarFace, abs(p.y) - 14, 40 - p.z, p.z - 110], 3);
+// The screw's journal, its bore here 0.3 larger all round, and the face round that bore's
+// inner end, cut square for the collar to bear on.
+journal = leadScrew - (journalDia - screwDia) / 2;
+collarRoom = max(collarFace, leadScrew - 14.5 + screwDia / 2, -movingGrip - 8);
+movingShell = max(movingCast, -movingGrip + 2, -movingSeat);
+movingBody = min(movingShell, slide);
+@part
+movingJaw = max(movingBody, cutaway, -cavity, -journal + 0.3, -collarRoom,
+                -joint.tappedHole(jawHold, facingPair));
+
+// ------------------------------------------------------------ the jaw plates
+
+// Ground plates with a crossed cut of 90-degree grooves, 3.2 apart and 1 deep.
+grooves = min(domain.triangleDistance((p.y + p.z) / sqrt(2), 3.2), domain.triangleDistance((p.y - p.z) / sqrt(2), 3.2));
+broken = intersectChamfer(0.6);
+fixedBlank = broken([fixedGrip, -fixedGrip - plateThickness, jawSides, jawCrown, -plateFloor + 0.3]);
+movingBlank = broken([-movingGrip, movingGrip - plateThickness, jawSides, jawCrown, -plateFloor + 0.3]);
+@part
+fixedPlate = max(fixedBlank, (fixedGrip + 1 - grooves) / sqrt(2), -joint.clearanceHole(jawHold, jawPair));
+@part
+movingPlate = max(movingBlank, (-movingGrip + 1 - grooves) / sqrt(2), -joint.clearanceHole(jawHold, facingPair));
+
+// THE FACES SHOW WHERE THE PARTS HAVE THEM, with the castings whole: a section does not cut them.
+@attachment(bench, benchTop - 1)
+@attachment(baseRim, swivelFace)
+@attachment(baseRim, -bench)
+@attachment(swivelFace, footRim)
+@attachment(swivelFace, -pivot)
+@attachment(pivot, swivelFace)
+@attachment(pivot, -bench + 10)
+@attachment(footRim, -swivelFace)
+@attachment(footRim, swivelFace - 14)
+
+@attachment(fixedGrip, fixedBlank - 1)
+@attachment(movingGrip, movingBlank - 1)
+fixedEnd = max(fixedHead, fixedGrip);
+movingEnd = max(movingHead, -movingGrip);
+jaws = min(fixedEnd, movingEnd);
+@attachment(jawCrown, jaws - 1)
+@attachment(jawSides, jaws - 1)
+fixedStep = max(fixedGrip, -fixedGrip - plateThickness);
+movingStep = max(-movingGrip, movingGrip - plateThickness);
+steps = min(fixedStep, movingStep);
+@attachment(plateFloor, steps)
+@attachment(plateFloor, jawSides)
+
+body = max(housing, fixedGrip);
+@attachment(bodySides, body - 1)
+@attachment(bodyBack, body - 1)
+@attachment(bodyRoof, body - 1)
+@attachment(bodyFloor, body - 1)
+@attachment(anvilFace, anvil - 1)
+@attachment(apronFace, apron - 1)
+
+@attachment(slideway, movingGrip - 12)
+@attachment(slideway, -movingGrip - 158)
+@attachment(thrustFace, leadScrew - 23 + screwDia / 2)
+@attachment(thrustFace, -journal)
+@attachment(collarFace, leadScrew - 14.5 + screwDia / 2)
+@attachment(collarFace, -journal)
+
+// ------------------------------------------------------------ the lead screw
+
+// In its own frame, +z toward the handle from the moving jaw's face. It turns once for every
+// pitch it moves, so its thread stays in the nut's.
+turn = 2 * pi * opening / lead;
+handleAngle = radians(25);
+// THE COLLAR'S SEAT is the plain length past the thread, as large as the thread so that the
+// collar passes over it, and it ends at the journal's shoulder. The collar is pushed up to
+// that shoulder, which leaves it `collarGap` off the jaw however hard it is pushed, and its set
+// screw's cone point sits in a spot drilled in the seat, which takes the pull when the jaws
+// are opened.
+collarGap = 1;
+collarTo = collarAt - collarGap;
+collarFrom = collarTo - 9.5;
+collarMiddle = (collarFrom + collarTo) / 2;
+collarDia = 27;
+collarSpot = shaft.crossVoid(drill.blind(4.4, 0.05), screwDia, collarMiddle, 0);
+screwFrame = domain.rotateAxis(domain.axisAt([opening, 0, screwZ], vector.dirX), [0, 0, 0], vector.dirZ, -turn);
+spindleForm = max(shaft.body([shaft.acme(screwDia, lead, -162, -8, shaft.chamferEnd(2.2), shaft.threadRunout(4)),
+                              shaft.diameter(screwDia, -8, collarTo), shaft.fillet(0.4),
+                              shaft.diameter(journalDia, collarTo, thrustAt + 2.4), shaft.diameter(36, thrustAt + 2.4, 69), shaft.fillet(2),
+                              shaft.diameter(30, 69, 100), shaft.taper(30, 24, 100, 103)],
+                             drill.centerHole(3.15, 6.7, 8), drill.centerHole(3.15, 6.7, 8)),
+                  -shaft.crossVoid(drill.thru(13.2), 30, 85, handleAngle), -collarSpot);
+@part
+spindle = remap(spindleForm, screwFrame);
+// The handle slides in its hole, and hangs by its longer end.
+alongHandle(distance) { return [distance * cos(handleAngle), distance * sin(handleAngle), 85]; }
+handleForm = min(cylinderCapped(alongHandle(-68), alongHandle(118), 6.35, intersectRound(1)),
+                 cylinderCapped(alongHandle(-76), alongHandle(-60), 10.5, intersectRound(5)),
+                 cylinderCapped(alongHandle(110), alongHandle(126), 10.5, intersectRound(5)));
+@part
+handle = remap(handleForm, screwFrame);
+
+// The shoulder bears on a washer outside the jaw, and a collar inside holds the screw in.
+@part
+thrustWasher = max(leadScrew - 8, -journal + 0.3, -thrustFace, thrustFace - 2.3);
+collarBlank = intersectChamfer([leadScrew - collarDia / 2 + screwDia / 2, collarFace + collarGap, -collarFace - collarGap - 9.5], 0.8);
+collarTap = shaft.crossVoid(drill.blind(thread.minorDia(4, thread.metricPitch(4)), 5), collarDia, collarMiddle, 0);
+// Its bore's chamfers, which clear the fillet at the shoulder.
+collarMouth = (leadScrew - 0.6 + min(movingGrip - collarFrom, collarTo - movingGrip)) / sqrt(2);
+@part
+collar = max(collarBlank, -leadScrew, -collarMouth, -remap(collarTap, screwFrame));
+
+// The nut, its bore threaded with the void that fits the screw and chamfered at both ends.
+nutBlock = box([-66, -13, 71.8], [-22, 13, 108.5], intersectChamfer(1));
+nutMouth = (leadScrew - 1 + min(p.x + 66, -22 - p.x)) / sqrt(2);
+@part
+leadNut = max(nutBlock, -remap(thread.acmeFemale(screwDia, lead), domain.axisAt([0, 0, screwZ], vector.dirX)), -nutMouth,
+              -joint.tappedHole(nutHold, nutPair));
+
+// ------------------------------------------------------------ the swivel locks
+
+leverForm = min(unionRound(cylinderCapped([0, 54, 40], [0, 54, 65], 11, intersectRound(3)), cylinderRounded([0, 54, 58], [58, 54, 72], 4), 4),
+                length(p - [62, 54, 73]) - 7);
+@part
+levers = max(remap(leverForm, lockPair), -joint.tappedHole(lockHold, lockPair));
+
+// ------------------------------------------------------------ the hardware
+
+zincMat, zincColor = plated.zincPlatedSteel();
+steelMat, steelColor = metal.steel();
+blackMat, blackColor, blackHeight, blackSlope = coating.blackOxide(steelMat, 1);
+@part
+benchBolts = joint.screw(benchHold, zincMat, aroundBase);
+@part
+benchWashers = joint.washer(benchHold, zincMat, aroundBase);
+@part
+benchNuts = joint.nut(benchHold, zincMat, aroundBase);
+@part
+fixedPlateScrews = joint.screw(jawHold, blackMat, jawPair);
+@part
+movingPlateScrews = joint.screw(jawHold, blackMat, facingPair);
+@part
+nutScrews = joint.screw(nutHold, blackMat, nutPair);
+@part
+lockBolts = joint.screw(lockHold, zincMat, lockPair);
+@part
+lockWashers = remap(fastener.washer(joint.size(lockHold)), lockPair - [0, 54, 38]);
+@part
+collarScrew = remap(shaft.crossPlace(fastener.setScrew(4, 5, fastener.pointCone), collarDia, collarMiddle, 0), screwFrame);
+
+// ------------------------------------------------------------ the finishes
+
+// Hammered enamel on the castings, with the working faces ground through it.
+ironMat, ironColor = metal.castIron();
+enamelMat, enamelColor, enamelHeight, enamelSlope = coating.hammertone([0.07, 0.2, 0.36], 3.5);
+groundMat, groundColor, groundHeight, groundSlope = machined.ground(ironMat, ironColor, vector.dirX, 0.4);
+facedMat, facedColor, facedHeight, facedSlope = machined.faced(ironMat, ironColor, [baseX, 0, 0], vector.dirZ, 0.2, 0.8);
+white = [0.92, 0.9, 0.84];
+
+// The base keeps its enamel only round the outside. Everything cut is bare iron: the face and
+// the bore the jaw turns on, the T-slot, the bosses, the holes, and the underside, where it
+// sits on the bench. The scale is filled black. A section's face is bare too.
+sectioned = cutaway > -0.05;
+baseBare = sectioned || radial < 70 || p.z < 0.05 || p.z > 23.95 || (fromBolt < 14.6 && p.z > 16.95)
+           || joint.clearanceHole(benchHold, aroundBase) < 0.05 ? 1 : 0;
+base.material = material.blend(enamelMat, facedMat, baseBare);
+base.color = p.z > 23.3 && ticks < 0.05 ? [0.02, 0.02, 0.02] : (baseBare > 0.5 ? facedColor : enamelColor);
+
+// So are the faces of the jaw that meet it, the underside of its foot and its spigot, and the
+// holes that open there.
+footBare = (p.z < 24.05 && radial > 22.5) || min(joint.clearanceHole(nutHold, nutPair), joint.clearanceHole(lockHold, lockPair)) < 0.05;
+fixedGround = sectioned || footBare || p.x > -2.05 || (p.z > 142.9 && p.x < -80) || (abs(p.y) < 23.4 && p.z > 71.5 && p.z < 120.5) ? 1 : 0;
+marked = (abs(p.y) > 36.9 && lettering < 0.1 && p.z < 106) || (abs(p.y) < 0.6 && p.x > baseX + 60 && p.z < 38.5);
+fixedJaw.material = material.blend(enamelMat, groundMat, fixedGround);
+fixedJaw.color = fixedGround > 0.5 ? groundColor : (marked ? white : enamelColor);
+
+movingGround = sectioned || movingGrip < 2.05 || movingGrip > 61.95 || (leadScrew < 5.05 && movingGrip > 0) ? 1 : 0;
+movingJaw.material = material.blend(enamelMat, groundMat, movingGround);
+movingJaw.color = movingGround > 0.5 ? groundColor : enamelColor;
+
+fixedPlate.material = blackMat;
+fixedPlate.color = blackColor;
+movingPlate.material = blackMat;
+movingPlate.color = blackColor;
+collar.material = blackMat;
+collar.color = blackColor;
+collarScrew.material = blackMat;
+collarScrew.color = blackColor;
+
+turnedMat, turnedColor, turnedHeight, turnedSlope = machined.turned(steelMat, steelColor, [0, 0, screwZ], vector.dirX, 0.2, 0.8);
+spindle.material = turnedMat;
+spindle.color = turnedColor;
+chromeMat, chromeColor = plated.chromePlatedSteel();
+handle.material = chromeMat;
+handle.color = chromeColor;
+bronzeMat, bronzeColor = alloy.bronze();
+leadNut.material = bronzeMat;
+leadNut.color = bronzeColor;
+thrustWasher.material = bronzeMat;
+thrustWasher.color = bronzeColor;
+levers.material = material.make(0.35, 0, 1.5);
+levers.color = [0.05, 0.05, 0.055];
+lockWashers.material = zincMat;
+lockWashers.color = zincColor;
+fixedPlateScrews.color = blackColor;
+movingPlateScrews.color = blackColor;
+nutScrews.color = blackColor;
+
+// THE BENCH is hard maple glued up on edge: staves 44 wide with their grain along it, each
+// from a board of its own, so its rings stand upright and no two match. Sanded, with a
+// satin water-based finish.
+stave = floor((p.x + 2) / 44);
+chance = fract(sin([stave * 12.99, stave * 78.23, stave * 37.72]) * 43758.5453);
+pith = [(stave + 0.5) * 44 - 2 + (chance.z > 0.5 ? 1 : -1) * (90 + 90 * chance.y), 0, -22 + 50 * (chance.x - 0.5)];
+grain = normalize([0.02 * (chance.z - 0.5), 1, 0.03 * (chance.x - 0.5)]);
+glueLine = p.x < -4 && p.x > -224 && 22 - abs(p.x + 2 - 44 * stave - 22) < 0.12;
+benchNormal = benchBlank.dp;
+sandedTo = wood.sanded(220);
+finish = wood.waterPolyurethane(30);
+benchTop.material = wood.speciesMaterial(wood.sugarMapleNumber, pith, grain, wood.defaultLook, 0, benchNormal, sandedTo, finish);
+benchTop.color = wood.speciesColor(wood.sugarMapleNumber, pith, grain, wood.defaultLook, 0, 400, benchNormal, sandedTo, wood.noStain, finish)
+                 * (glueLine ? 0.6 : 1);
+
+// ------------------------------------------------------------ the bounds
+
+// Where each part is, so the rest of the view never has to ask it. A part that a pattern or
+// a frame places has none of its own. The fasteners' have room for a size or two more.
+base.box = [[baseX - 82, -82, 0], [baseX + 82, 82, 24]];
+fixedJaw.box = [[-152, -68, 10], [-2, 68, jawTop]];
+movingJaw.box = [[opening - 158, -50, 62], [opening + 62, 50, jawTop]];
+movingPlate.box = [[opening, -50, 148], [opening + plateThickness, 50, jawTop]];
+spindle.box = [[opening - 162, -18, screwZ - 18], [opening + 103, 18, screwZ + 18]];
+handle.box = [[opening + 74, -128, screwZ - 128], [opening + 96, 128, screwZ + 128]];
+thrustWasher.box = [[opening + 61, -18, screwZ - 18], [opening + 65, 18, screwZ + 18]];
+collar.box = [[opening - 2, -14, screwZ - 14], [opening + 10, 14, screwZ + 14]];
+collarScrew.box = [[opening - 2, -14, screwZ - 14], [opening + 10, 14, screwZ + 14]];
+leadNut.box = [[-66, -13, 71.8], [-22, 13, 108.5]];
+levers.box = [[baseX - 70, -66, 39], [baseX + 70, 66, 81]];
+benchBolts.box = [[baseX - 85, -85, -100], [baseX + 85, 85, 32]];
+benchWashers.box = [[baseX - 88, -88, -50], [baseX + 88, 88, -44]];
+benchNuts.box = [[baseX - 85, -85, -72], [baseX + 85, 85, -44]];
+fixedPlateScrews.box = [[-45, -45, 149], [8, 45, 179]];
+movingPlateScrews.box = [[opening - 8, -45, 149], [opening + 45, 45, 179]];
+nutScrews.box = [[-64, -9, 48], [-24, 9, 96]];
+lockBolts.box = [[baseX - 16, -70, 5], [baseX + 16, 70, 75]];
+lockWashers.box = [[baseX - 18, -72, 38], [baseX + 18, 72, 42]];
+
+return benchTop, base, fixedJaw, movingJaw, fixedPlate, movingPlate, spindle, handle, thrustWasher, collar, collarScrew, leadNut,
+       levers, benchBolts, benchWashers, benchNuts, fixedPlateScrews, movingPlateScrews, nutScrews, lockBolts, lockWashers;

@@ -199,6 +199,7 @@ export class OrthoViewHelper {
     this.pickables = [];
     this.hover = null;
     this.down = false;
+    this.left = 0; // how far in from the left it starts, clear of a panel there
 
     this.build();
     this.onPointerMove = (e) => this.pointerMove(e);
@@ -277,7 +278,7 @@ export class OrthoViewHelper {
     renderer.clearDepth();
     renderer.getViewport(viewport);
     const y = renderer.isWebGPURenderer ? this.dom.offsetHeight - SIZE - MARGIN : MARGIN;
-    renderer.setViewport(MARGIN, y, SIZE, SIZE);
+    renderer.setViewport(this.left + MARGIN, y, SIZE, SIZE);
     renderer.render(this.scene, this.helperCamera);
     renderer.setViewport(viewport.x, viewport.y, viewport.z, viewport.w);
     renderer.autoClear = autoClear;
@@ -359,8 +360,8 @@ export class OrthoViewHelper {
   bounds() {
     const r = this.dom.getBoundingClientRect();
     return {
-      left: r.left + MARGIN,
-      right: r.left + MARGIN + SIZE,
+      left: r.left + this.left + MARGIN,
+      right: r.left + this.left + MARGIN + SIZE,
       top: r.bottom - MARGIN - SIZE,
       bottom: r.bottom - MARGIN,
     };

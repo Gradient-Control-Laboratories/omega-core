@@ -1,6 +1,6 @@
 /* Colour rows in the Parameters panel (slider-panel.js): a top-level @color
  * variable gets a chip where a slider row has its range, and the hex where
- * the row has its number. The chip is the Bodies panel's (body-panel.css),
+ * the row has its number. The chip is the BOM panel's (body-panel.css),
  * so a colour reads the same wherever it is picked. */
 .slider-row.color-row input[type="color"] {
     -webkit-appearance: none;

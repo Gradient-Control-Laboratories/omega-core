@@ -1,5 +1,5 @@
 // Markup for the Materials side panel, injected by material-grid.js when the
-// app's #material-panel is empty, as the Bodies panel's is.
+// app's #material-panel is empty, as the BOM panel's is.
 
 export const MATERIAL_PANEL_MARKUP = `
 <div id="material-panel-header">Materials<span class="panel-close">&#x2715;</span></div>
