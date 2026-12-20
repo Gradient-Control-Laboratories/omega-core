@@ -285,19 +285,19 @@ edgeVerdict(e, n1, n2, sharp, residual) {
   x2 = dot(e, n2);
   w1 = (d * x1 - b * x2) / det;
   w2 = (a * x2 - b * x1) / det;
-  // Only outside the intersection can p be nearest its edge; there the
-  // distance to it is at least either field's, and at most sharp / sin(φ/2),
-  // φ the angle between the faces, |normal1 + normal2| / 2 = sin(φ/2): from a
-  // point far from the edge the steps can reach another point of it where the
-  // distance along it is stationary (the far side of a circular edge), whose
-  // normals also hold p - c, and this bound, with room for curvature, rejects it.
-  plausible = length(e) * length(n1 + n2) / 2 <= 1.5 * sharp + 0.001;
-  // And c must lie on both faces, which must make an edge: where they are
+  // No bound on |e| against sharp is needed: where p is nearest a face, not
+  // the edge, the foot test of edgeDistanceAt has already returned (the
+  // nearest face is the larger field's, and its foot lies in the
+  // intersection), so the steps' point is not judged there, far side of a
+  // circular edge or not. A bound would reject the true point instead, where
+  // faces curving away from p make |e| sin(φ/2) / sharp approach 2: the thin
+  // neck of a rounded union, along the plane where the fields are equal.
+  // c must lie on both faces, which must make an edge: where they are
   // parallel, or within about 0.6 degrees of it, there is none, the steps stop
   // wherever the trust region does, and c is no point of it.
   solved = residual <= 0.1 * length(e) + 0.001;
   edged = a * d - b * b >= 0.0001 * a * d;
-  return min(w1, w2, sharp) > 0 && plausible && solved && edged ? max(length(e), sharp) : sharp;
+  return min(w1, w2, sharp) > 0 && solved && edged ? max(length(e), sharp) : sharp;
 }
 
 /// The point nearest c on both fields' tangent planes at c: one Newton step
@@ -334,8 +334,55 @@ edgeNewtonStep(field1, field2, c) {
 /// costs about iterations + 1 times the sharp one. The exact rounds that take a
 /// step count are built on it.
 ///
+/// Where the foot of p on the face of the larger field already lies inside
+/// the other, that foot is the intersection's nearest point and the field is
+/// the sharp intersection, with no edge tried: the faces need not meet at all.
+///
 /// From the author's unit-gradient-field work: https://www.blakecourter.com/ugfs/.
 edgeDistance(a, b, iterations) {
+  return edgeDistanceAt(a, b, edgeSolve(a, b, iterations));
+}
+
+// Whether the foot of p on the face of the larger of two fields lies inside
+// the other: one step along that field's gradient, by its value, reaches its
+// face, and there the other field is not positive. The step starts from the
+// Newton steps' first point, a hair off p, whose values and gradients the
+// compiler then shares with the first step. The foot is
+// then a point of the intersection as near p as the larger field says, so the
+// sharp intersection is the distance. It needs no tolerance, so it holds where
+// the faces do not meet and the Newton steps toward an edge reach no point of
+// either (#282).
+//
+// Test proposed by @ChristophNa, with its prototype, in #282.
+faceFootInside(a, b) {
+  s0 = p + [0.0001, 0.00007, 0.00003];
+  va = remap(a, s0);
+  vb = remap(b, s0);
+  first = va >= vb;
+  larger = first ? va : vb;
+  normal = first ? remap(a.dp, s0) : remap(b.dp, s0);
+  foot = s0 - larger * normal / max(dot(normal, normal), 0.000000000001);
+  return (first ? remap(b, foot) : remap(a, foot)) <= 0;
+}
+
+// edgeDistance from the point c of the edge {a = 0, b = 0} the steps
+// reached: the sharp intersection where the foot test settles it, else the
+// verdict on c.
+edgeDistanceAt(a, b, c) {
+  return faceFootInside(a, b)
+    ? max(a, b)
+    : edgeVerdict(
+        p - c,
+        remap(a.dp, c),
+        remap(b.dp, c),
+        max(a, b),
+        max(abs(remap(a, c)), abs(remap(b, c))));
+}
+
+// The point of the edge {a = 0, b = 0} nearest p that `iterations` Newton
+// steps from p reach (1 to 8): edgeNewtonStep's steps, the last only
+// projecting.
+edgeSolve(a, b, iterations) {
   // Start a hair off p: where every point of the edge is equally near (on the
   // axis of a circular edge), a gradient at p may be undefined and no step
   // would pick a direction; from beside p the steps reach one of those points.
@@ -347,7 +394,7 @@ edgeDistance(a, b, iterations) {
   s5 = edgeNewtonStep(a, b, s4);
   s6 = edgeNewtonStep(a, b, s5);
   s7 = edgeNewtonStep(a, b, s6);
-  c = iterations >= 8 ? edgeProject(a, b, s7)
+  return iterations >= 8 ? edgeProject(a, b, s7)
     : iterations >= 7 ? edgeProject(a, b, s6)
     : iterations >= 6 ? edgeProject(a, b, s5)
     : iterations >= 5 ? edgeProject(a, b, s4)
@@ -355,12 +402,6 @@ edgeDistance(a, b, iterations) {
     : iterations >= 3 ? edgeProject(a, b, s2)
     : iterations >= 2 ? edgeProject(a, b, s1)
     : edgeProject(a, b, s0);
-  return edgeVerdict(
-    p - c,
-    remap(a.dp, c),
-    remap(b.dp, c),
-    max(a, b),
-    max(abs(remap(a, c)), abs(remap(b, c))));
 }
 
 // The Newton step toward the corner {field1 = 0, field2 = 0, field3 = 0}
@@ -437,13 +478,37 @@ cornerDistance(field1, field2, field3, iterations) {
     : iterations >= 3 ? s3
     : iterations >= 2 ? s2
     : s1;
-  return cornerVerdict(
-    p - c,
-    remap(field1.dp, c),
-    remap(field2.dp, c),
-    remap(field3.dp, c),
-    max(field1, field2, field3),
-    max(abs(remap(field1, c)), abs(remap(field2, c)), abs(remap(field3, c))));
+  return faceFootInside(field1, field2, field3)
+    ? max(field1, field2, field3)
+    : cornerVerdict(
+        p - c,
+        remap(field1.dp, c),
+        remap(field2.dp, c),
+        remap(field3.dp, c),
+        max(field1, field2, field3),
+        max(abs(remap(field1, c)), abs(remap(field2, c)), abs(remap(field3, c))));
+}
+
+// Whether the foot of p on the face of the largest of three fields lies
+// inside the other two, as the two-field faceFootInside, from the corner
+// steps' first point: the sharp intersection is then the distance, and no
+// corner is tried.
+faceFootInside(field1, field2, field3) {
+  s0 = p + [0.0001, 0.00007, 0.00003];
+  v1 = remap(field1, s0);
+  v2 = remap(field2, s0);
+  v3 = remap(field3, s0);
+  first = v1 >= v2 && v1 >= v3;
+  second = !first && v2 >= v3;
+  largest = first ? v1 : (second ? v2 : v3);
+  normal = first ? remap(field1.dp, s0) : (second ? remap(field2.dp, s0) : remap(field3.dp, s0));
+  foot = s0 - largest * normal / max(dot(normal, normal), 0.000000000001);
+  others = first
+    ? max(remap(field2, foot), remap(field3, foot))
+    : (second
+      ? max(remap(field1, foot), remap(field3, foot))
+      : max(remap(field1, foot), remap(field2, foot)));
+  return others <= 0;
 }
 
 /// Exact distance to the sharp intersection of three fields whose faces may
@@ -452,24 +517,38 @@ cornerDistance(field1, field2, field3, iterations) {
 /// none is more than the distance; and where the intersection is convex the
 /// point of it nearest p touches at most three faces, so one of them is the
 /// distance itself. Where it is not convex this holds near its edges and
-/// corner, as for two fields. Pass `iterations` as a constant.
+/// corner, as for two fields. Where p is nearest an edge whose point already
+/// lies inside the third field, that point is the intersection's nearest and
+/// no corner is tried: the three faces need not meet at one. Pass `iterations`
+/// as a constant.
 ///
 /// From the author's unit-gradient-field work: https://www.blakecourter.com/ugfs/.
 intersectDistance(a, b, c, iterations) {
-  return max(
-    edgeDistance(a, b, iterations),
-    edgeDistance(a, c, iterations),
-    edgeDistance(b, c, iterations),
-    cornerDistance(a, b, c, iterations));
+  ab = edgeSolve(a, b, iterations);
+  ac = edgeSolve(a, c, iterations);
+  bc = edgeSolve(b, c, iterations);
+  distanceAB = edgeDistanceAt(a, b, ab);
+  distanceAC = edgeDistanceAt(a, c, ac);
+  distanceBC = edgeDistanceAt(b, c, bc);
+  edges = max(distanceAB, distanceAC, distanceBC);
+  sharp = max(a, b, c);
+  // The farthest edge is the one p is nearest, where its verdict found it
+  // (above the sharp intersection). If its point is inside the third field,
+  // it is a point of the intersection, and the corner steps, which reach no
+  // point of the three faces where they do not meet, are not taken (#282).
+  inside = distanceAB >= edges ? remap(c, ab) <= 0
+    : (distanceAC >= edges ? remap(b, ac) <= 0 : remap(a, bc) <= 0);
+  return max(edges, inside && edges > sharp ? sharp : cornerDistance(a, b, c, iterations));
 }
 
 /// Exact distance to the sharp intersection of a list of fields, each first
 /// taken as sign * field + offset: the largest of every pair's edgeDistance and
-/// every three's cornerDistance, as the three-field intersectDistance. The sign
-/// and offset are applied inside the folds, so the folds are over the list
-/// passed in, whose elements the compiler binds and differentiates. N fields
-/// cost N(N-1)/2 edges and N(N-1)(N-2)/6 corners, each `iterations` steps.
-/// Pass `iterations` as a constant.
+/// every three's three-field intersectDistance, whose edges tell when its
+/// corner is needed. The sign and offset are applied inside the folds, so the
+/// folds are over the list passed in, whose elements the compiler binds and
+/// differentiates. N fields cost N(N-1)/2 edges and N(N-1)(N-2)/6 corners, each
+/// `iterations` steps, and each corner its three edges again where the
+/// compiler does not share them. Pass `iterations` as a constant.
 ///
 /// From the author's unit-gradient-field work: https://www.blakecourter.com/ugfs/.
 offsetIntersectDistance(fields, sign, offset, iterations) {
@@ -486,7 +565,7 @@ offsetIntersectDistance(fields, sign, offset, iterations) {
     return intersectSharp(map((fieldJ, j) {
       return intersectSharp(map((fieldK, k) {
         return k > j && j > i
-          ? cornerDistance(sign * fieldI + offset, sign * fieldJ + offset, sign * fieldK + offset, iterations)
+          ? intersectDistance(sign * fieldI + offset, sign * fieldJ + offset, sign * fieldK + offset, iterations)
           : sign * fieldI + offset;
       }, fields));
     }, fields));
@@ -552,19 +631,19 @@ intersectRoundExactSteps(radius, steps) {
   return (fields) { return intersectRoundExactSteps(fields, radius, steps); };
 }
 
-/// intersectRoundExactSteps(a, b, radius, 4).
+/// intersectRoundExactSteps(a, b, radius, 6).
 intersectRoundExact(a, b, radius) {
-  return intersectRoundExactSteps(a, b, radius, 4);
+  return intersectRoundExactSteps(a, b, radius, 6);
 }
 
-/// intersectRoundExactSteps(a, b, c, radius, 4).
+/// intersectRoundExactSteps(a, b, c, radius, 6).
 intersectRoundExact(a, b, c, radius) {
-  return intersectRoundExactSteps(a, b, c, radius, 4);
+  return intersectRoundExactSteps(a, b, c, radius, 6);
 }
 
-/// intersectRoundExactSteps(fields, radius, 4).
+/// intersectRoundExactSteps(fields, radius, 6).
 intersectRoundExact(fields, radius) {
-  return intersectRoundExactSteps(fields, radius, 4);
+  return intersectRoundExactSteps(fields, radius, 6);
 }
 
 /// Partial application of intersectRoundExact: binds the fillet radius and
@@ -604,19 +683,19 @@ unionRoundExactSteps(radius, steps) {
   return (fields) { return unionRoundExactSteps(fields, radius, steps); };
 }
 
-/// unionRoundExactSteps(a, b, radius, 4).
+/// unionRoundExactSteps(a, b, radius, 6).
 unionRoundExact(a, b, radius) {
-  return unionRoundExactSteps(a, b, radius, 4);
+  return unionRoundExactSteps(a, b, radius, 6);
 }
 
-/// unionRoundExactSteps(a, b, c, radius, 4).
+/// unionRoundExactSteps(a, b, c, radius, 6).
 unionRoundExact(a, b, c, radius) {
-  return unionRoundExactSteps(a, b, c, radius, 4);
+  return unionRoundExactSteps(a, b, c, radius, 6);
 }
 
-/// unionRoundExactSteps(fields, radius, 4).
+/// unionRoundExactSteps(fields, radius, 6).
 unionRoundExact(fields, radius) {
-  return unionRoundExactSteps(fields, radius, 4);
+  return unionRoundExactSteps(fields, radius, 6);
 }
 
 /// Partial application of unionRoundExact: binds the fillet radius and returns

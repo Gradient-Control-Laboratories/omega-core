@@ -750,7 +750,10 @@ func (r *rewriter) rewrite(op *program.Operand) (*program.Operand, error) {
 			}
 			operands[i] = rr
 		}
-		return &program.Operand{Start: op.Start, End: op.End, T: &program.Operand_Expression{
+		// A rebuilt operand keeps its UI marker (@point, @transform, ...), or
+		// the viewer loses the handle of every control in a document that
+		// differentiates.
+		return &program.Operand{Start: op.Start, End: op.End, UiControl: op.UiControl, T: &program.Operand_Expression{
 			Expression: &program.Expression{Operation: expr.Operation, Operands: operands},
 		}}, nil
 
@@ -778,7 +781,7 @@ func (r *rewriter) rewrite(op *program.Operand) (*program.Operand, error) {
 				return dep.call(ref.Prefix, ref.Name, args, r.deriv)
 			}
 		}
-		return &program.Operand{Start: op.Start, End: op.End, T: &program.Operand_FnCall{
+		return &program.Operand{Start: op.Start, End: op.End, UiControl: op.UiControl, T: &program.Operand_FnCall{
 			FnCall: &program.FnCall{
 				Reference: fc.Reference,
 				Arguments: args,

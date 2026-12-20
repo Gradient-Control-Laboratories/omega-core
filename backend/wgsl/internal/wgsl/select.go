@@ -34,7 +34,10 @@ func NewSelect2(
 		wResultType = wTrueExpr.WGSLType()
 	}
 
-	if !wTrueExpr.WGSLType().Equal(wFalseExpr.WGSLType()) {
+	// Arms of two types meet as numbers. So do bool arms of a numeric select: the select takes
+	// the program's numeric type, so its value must be a number too, or a select over it (the
+	// outer arm of a nested ternary) would mix a bool with an f32.
+	if !wTrueExpr.WGSLType().Equal(wFalseExpr.WGSLType()) || isBoolKind(wTrueExpr.WGSLType()) && !isBoolKind(wResultType) {
 		wTrueExpr = wTrueExpr.ToNum()
 		wFalseExpr = wFalseExpr.ToNum()
 	}
@@ -203,3 +206,8 @@ const GslSelect3Vec4Src = `
 fn gsl_select3_vec4(v : vec4<f32>, a : vec4<f32>, b : vec4<f32>, c : vec4<f32>) -> vec4<f32> {
   return vec4(gsl_select3(v.x, a.x, b.x, c.x), gsl_select3(v.y, a.y, b.y, c.y), gsl_select3(v.z, a.z, b.z, c.z), gsl_select3(v.w, a.w, b.w, c.w));
 }`
+
+// isBoolKind reports whether t is a bool scalar or a bool vector.
+func isBoolKind(t TypeInfo) bool {
+	return t.IsBoolScalar() || t.IsBoolVector()
+}
