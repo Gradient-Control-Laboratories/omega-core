@@ -1,40 +1,48 @@
-// The frame-rate governor: while the view moves, a viewer that cannot draw
-// FLOOR_FPS frames a second draws its moving frames smaller until it can.
+// The frame-rate governor: while the view moves, it sizes the moving frames,
+// and picks their quality, so the viewer draws at about the frame rate the
+// Render panel asks for (Frame rate).
 //
-// A moving frame is drawn into the draft target (gsl-render-tier.js), whose
-// size is a share of the shape target's. The governor owns that share, the
-// scale: 1 draws the moving frame as large as the still one (Moving: Full),
-// 0.5 is Draft, and below that is what the governor adds. The viewer reads
-// scale to size the draft target, and shows what was asked for (the Resolution
-// buttons, the Moving tier) next to what is happening, as the Draw on buttons
-// do for the device that drew the frame.
+// A moving frame is drawn into the draft target (gsl-render-tier.js) at a
+// share of the still frame's size, the scale, with the draft knobs: no
+// ambient occlusion, half the step budget, one sharp refraction. At full size
+// with time still in hand the governor asks for the still frame's own quality
+// instead (full). The viewer reads scale and full, and shows what is being
+// drawn beside the Resolution buttons.
+//
+// It works from both sides. A frame slower than the target is drawn smaller;
+// a frame with time to spare is drawn larger, and then better. So a light
+// document moves at full quality, and a heavy one at whatever size keeps it
+// answering.
 //
 // It is fed one call per frame drawn while the view moves (frame) and one when
-// the view comes to rest (rest). The rate is the time between frames drawn
-// back to back, so a lone frame (the still one that follows a drag) and a
-// long gap (the user paused) are not rates. A step down needs SLOW_RUN frames
-// in a row below the floor, so one hitch (a shader compile) does not trigger it.
-//
-// Stepping back up is a guess: the cost of a frame follows its pixel count, so
-// from the median of the last FAST_RUN frames the time at the next larger
-// scale is predicted, and the step is taken when that would still clear the
-// floor by RECOVER_MARGIN. A step down soon after a step up shows the guess
-// was wrong (the frame was not paying by the pixel), and the wait before the
-// next try doubles.
+// the view comes to rest (rest); a frame is one the GPU has finished, since
+// frames can be handed to it faster than it draws them. Every WINDOW frames
+// drawn back to back, or sooner when they are slow, it reads their median time; a lone frame and a long gap (the user paused) are
+// not rates. At draft quality the time follows the pixel count, so the scale
+// that would meet the target is scale * sqrt(target / time), taken in steps of
+// STEP between MIN_SCALE and 1. Full quality costs fullCost times draft at the
+// same size: a guess until it has been tried, then what was measured. A frame
+// held at the display's rate hides its real cost, so with time well in hand
+// full quality is tried once.
 
-export const FLOOR_FPS = 5;
+// The frame rates the Render panel offers, and the one a viewer starts with.
+export const TARGET_FPS_CHOICES = [5, 10, 15, 30, 60];
+export const DEFAULT_TARGET_FPS = 15;
 
-// The scales a moving frame can be drawn at, as a share of the still frame's
-// size, from largest to smallest.
-export const MOVE_SCALES = [1, 0.5, 0.25, 0.125];
+// The smallest moving frame, as a share of the still frame's size.
+export const MIN_SCALE = 0.125;
 
-const SLOW_RUN = 4;
-const FAST_RUN = 8;
+const STEP = 0.0625;
+const WINDOW = 6;
+const SETTLE = 2;          // frames skipped after a change: the resize's own hitch
 const GAP_MS = 1000;
-const RECOVER_MARGIN = 1.5;
-const HOLD_MS = 3000;
-const MAX_HOLD_MS = 30000;
-const FLAP_MS = 10000;
+const UP_MARGIN = 0.9;     // go up when the predicted time is within this share of the target
+const DOWN_MARGIN = 1.15;  // come down when the measured time is this much over it
+const FULL_COST = 3;
+const SLOW_SPAN = 3;       // how many target frames of slow frames are evidence enough,
+const EARLY_MIN = 3;       // from at least this many frames
+const NUDGE = 0.75;        // one step up is tried when a frame takes this share of the target or less
+const TRY_FULL = 0.6;      // try full quality once when a draft frame takes this share of the target or less
 
 function median(values) {
   const s = [...values].sort((a, b) => a - b);
@@ -42,35 +50,30 @@ function median(values) {
 }
 
 export class FrameGovernor {
-  // onChange(scale) runs when the scale changes. baseline is the scale the
-  // user asked for with Moving (0.5 for Draft, 1 for Full); the governor never
-  // goes above it.
-  constructor(onChange, baseline = 1, floorFps = FLOOR_FPS) {
+  // onChange(scale, full) runs when either changes.
+  constructor(onChange, targetFps = DEFAULT_TARGET_FPS) {
     this.onChange = onChange;
-    this.floorFps = floorFps;
-    this.slowMs = 1000 / floorFps;
-    this.baseline = baseline;
-    this.scale = baseline;
-    this.holdMs = HOLD_MS;
-    this.holdUntil = 0;
-    this.recoveredAt = -Infinity;
-    this.rest();
+    this.scale = 0.5;
+    this.full = false;
+    this.draftMs = 0;
+    this.setTarget(targetFps);
   }
 
-  // setBaseline records a new Moving choice. The scale follows it when it was
-  // at the old one, and is cut down to it when it would be above it.
-  setBaseline(baseline) {
-    const was = this.baseline;
-    this.baseline = baseline;
-    const next = this.scale === was ? baseline : Math.min(this.scale, baseline);
-    this.holdMs = HOLD_MS;
-    this.set(next);
+  // setTarget takes a new frame rate. What was learnt about full quality was
+  // learnt against the old one, so it is tried afresh.
+  setTarget(fps) {
+    this.targetFps = fps;
+    this.targetMs = 1000 / fps;
+    this.fullCost = FULL_COST;
+    this.triedFull = false;
+    this.rest();
   }
 
   // rest is called when the view comes to rest: the next frame starts a new run.
   rest() {
     this.last = null;
     this.gaps = [];
+    this.skip = 0;
   }
 
   // frame is called with the time, in ms, of each frame drawn while the view
@@ -82,37 +85,46 @@ export class FrameGovernor {
       this.gaps = [];
       return;
     }
+    if (this.skip > 0) {
+      this.skip--;
+      return;
+    }
     this.gaps.push(now - prev);
-    if (this.gaps.length > FAST_RUN) this.gaps.shift();
+    // A decision reads WINDOW frames, or fewer once they add up to SLOW_SPAN
+    // target frames: slow frames are not waited on six at a time.
+    const span = this.gaps.reduce((a, b) => a + b, 0);
+    if (this.gaps.length < WINDOW && (this.gaps.length < EARLY_MIN || span < this.targetMs * SLOW_SPAN)) return;
+    const ms = median(this.gaps);
+    this.gaps = [];
 
-    const recent = this.gaps.slice(-SLOW_RUN);
-    if (recent.length === SLOW_RUN && recent.every((g) => g > this.slowMs)) {
-      this.stepDown(now);
-    } else if (this.scale < this.baseline && this.gaps.length === FAST_RUN && now >= this.holdUntil) {
-      const up = MOVE_SCALES[MOVE_SCALES.indexOf(this.scale) - 1];
-      const predicted = median(this.gaps) * (up / this.scale) ** 2;
-      if (predicted <= this.slowMs / RECOVER_MARGIN) this.stepUp(now, up);
+    if (this.full) {
+      if (this.draftMs > 0) this.fullCost = Math.max(1, ms / this.draftMs);
+      if (ms > this.targetMs * DOWN_MARGIN) this.apply(1, false);
+      return;
+    }
+    if (ms > this.targetMs * DOWN_MARGIN) {
+      const want = Math.floor(this.scale * Math.sqrt(this.targetMs / ms) / STEP) * STEP;
+      this.apply(Math.max(MIN_SCALE, Math.min(want, this.scale - STEP)), false);
+    } else if (this.scale < 1) {
+      // By the pixel count, or one step where that predicts no room but the
+      // frame is well inside the target: a small frame costs more than its
+      // pixels.
+      const want = Math.floor(this.scale * Math.sqrt(this.targetMs * UP_MARGIN / ms) / STEP) * STEP;
+      if (want > this.scale) this.apply(Math.min(1, want), false);
+      else if (ms <= this.targetMs * NUDGE) this.apply(Math.min(1, this.scale + STEP), false);
+    } else if (ms * this.fullCost <= this.targetMs * UP_MARGIN || (!this.triedFull && ms <= this.targetMs * TRY_FULL)) {
+      this.draftMs = ms;
+      this.triedFull = true;
+      this.apply(1, true);
     }
   }
 
-  stepDown(now) {
-    const i = MOVE_SCALES.indexOf(this.scale);
-    this.rest();
-    if (i < 0 || i === MOVE_SCALES.length - 1) return;
-    if (now - this.recoveredAt < FLAP_MS) this.holdMs = Math.min(this.holdMs * 2, MAX_HOLD_MS);
-    this.holdUntil = now + this.holdMs;
-    this.set(MOVE_SCALES[i + 1]);
-  }
-
-  stepUp(now, up) {
-    this.rest();
-    this.recoveredAt = now;
-    this.set(up);
-  }
-
-  set(scale) {
-    if (scale === this.scale) return;
+  apply(scale, full) {
+    if (scale === this.scale && full === this.full) return;
     this.scale = scale;
-    this.onChange?.(scale);
+    this.full = full;
+    this.skip = SETTLE;
+    this.gaps = [];
+    this.onChange?.(scale, full);
   }
 }

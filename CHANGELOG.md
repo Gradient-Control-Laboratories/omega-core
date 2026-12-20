@@ -24,6 +24,25 @@ from `1.0.0` onward).
   example, `shaft/bearings`) draws up to twice as slowly. In the viewer it is a choice,
   Render > Advanced > Compile: Fast, remembered between visits; Standard is the default.
 
+### Changed
+
+- **The viewer draws a still frame a tile at a time**: one full-resolution draw of a heavy document ran for
+  seconds in a single command buffer, and at Retina sizes the system's GPU watchdog reset the device (the
+  CoreXY printer at 8.7 megapixels). The shape pass at rest now goes to the GPU in tiles, by the shape
+  target's scissor, in batches that are awaited and sized to about one frame at the chosen frame rate; a
+  tile that alone runs long is quartered. The shader and uniforms are the single draw's and the picture is
+  identical. A view that starts to move is answered within a batch, and the rest of the still frame is
+  dropped. The last moving frame stays up until the still one is whole. It costs time: 35 to 50% more for
+  the whole frame (the printer at 2.2 megapixels, 1.1 s to 1.6 s). Progressive samples and the image and
+  video exports are still single draws.
+- **Render > Advanced > Target fps replaces Moving: Draft / Full**: while the view moves, the frame-rate
+  governor now holds a frame rate from both sides (5, 10, 15, 30 or 60 frames a second; 15 to start). A
+  frame slower than the target is drawn smaller, down to an eighth of the still frame's size as before; a
+  frame with time to spare is drawn larger, and at full size with time still in hand at the still frame's
+  quality. So a light document moves at full quality and a heavy one at the size that keeps it answering
+  (the CoreXY printer: 44% at 5, 31% at 10, 25% at 15). Frames are timed when the GPU finishes them. The
+  saved Moving choice (`gsl.movingTier`) is no longer read.
+
 ## [0.3.0] - 2026-12-17
 
 ### Breaking
