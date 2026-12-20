@@ -114,6 +114,14 @@ func isTextureType(t string) bool {
 // Host wraps res.WGSL as described above. extent is half the width of the box
 // a host marches, which the step budget is measured against.
 func Host(res *Result, extent float64) (*HostModule, error) {
+	return host(res, extent, func([]HostUniform) (string, error) {
+		return fmt.Sprintf("@group(0) @binding(0) var<uniform> %s: %s;\n", HostBlockVar, HostBlockType), nil
+	})
+}
+
+// host is Host with the declaration of the block's variable written by
+// declare, from the block's members.
+func host(res *Result, extent float64, declare func([]HostUniform) (string, error)) (*HostModule, error) {
 	if !(extent > 0) {
 		return nil, fmt.Errorf("wgsl host: the march box's half-width must be positive, got %g", extent)
 	}
@@ -163,7 +171,11 @@ func Host(res *Result, extent float64) (*HostModule, error) {
 	for _, u := range uniforms {
 		fmt.Fprintf(&b, "    %s: %s,\n", u.Name, u.Type)
 	}
-	fmt.Fprintf(&b, "}\n@group(0) @binding(0) var<uniform> %s: %s;\n", HostBlockVar, HostBlockType)
+	decl, err := declare(uniforms)
+	if err != nil {
+		return nil, err
+	}
+	fmt.Fprintf(&b, "}\n%s", decl)
 	for _, t := range out.Textures {
 		fmt.Fprintf(&b, "@group(0) @binding(%d) var %s: %s;\n", t.Binding, t.Name, t.Type)
 	}

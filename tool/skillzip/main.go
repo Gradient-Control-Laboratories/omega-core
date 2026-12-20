@@ -1,0 +1,452 @@
+// skillzip builds the gsl Agent Skill from the skill's folder (skill/gsl) and a manylinux x86_64 omega-core wheel,
+// whose gsl and compile it carries gzipped. It writes two zips of the same skill: gsl-skill-VERSION.zip, the bare
+// skill the Claude API takes, and omega-plugin-VERSION.zip, the omega plugin holding it, which claude.ai and Claude
+// Code take and name the skill omega:gsl in. The code execution sandboxes those surfaces run are Linux x86_64; on
+// any other machine the skill's scripts/gsl runs the gsl on PATH.
+//
+// usage: skillzip -wheel WHEEL [-skill skill/gsl] [-example examples/mechanical/gears.gsl] [-dir dist] [-smoke]
+//
+// It refuses a skill the surfaces would refuse: a name or description out of bounds, or more than 30 MB
+// unpacked. -smoke then unpacks the bare skill's zip and runs it as a sandbox would, with no gsl on PATH: gsl's
+// version, every gsl block in SKILL.md and every example checked, a still rendered, and a viewer page written.
+// -smoke runs only on Linux x86_64.
+package main
+
+import (
+	"archive/zip"
+	"bytes"
+	"compress/gzip"
+	"encoding/json"
+	"errors"
+	"flag"
+	"fmt"
+	"io"
+	"io/fs"
+	"os"
+	"path"
+	"path/filepath"
+	"regexp"
+	"runtime"
+	"strings"
+	"time"
+)
+
+// The bounds the surfaces set: claude.ai takes descriptions of at most 200 characters, the API 1024; the API takes
+// a skill of under 30 MB unpacked.
+const (
+	maxName        = 64
+	maxDescription = 200
+	maxUnpacked    = 30_000_000
+	wheelTag       = "manylinux_2_28_x86_64"
+)
+
+// The programs the wheel carries, by their path in it.
+const wheelBin = "omega_core/_bin/"
+
+var wheelPrograms = []string{"gsl", "compile"}
+
+// The plugin that holds the skill on claude.ai and in Claude Code, where the skill is plugin:skill (omega:gsl).
+const (
+	pluginName        = "omega"
+	pluginDescription = "omega-core's GSL: model parts as implicit distance fields, then check, render, view live and mesh them."
+)
+
+// pluginManifest is the plugin's .claude-plugin/plugin.json.
+type pluginManifest struct {
+	Name        string `json:"name"`
+	Version     string `json:"version"`
+	Description string `json:"description"`
+}
+
+// zipTime is every entry's time, so one wheel and one folder make the same zip.
+var zipTime = time.Date(2020, 2, 2, 0, 0, 0, 0, time.UTC)
+
+type stringList []string
+
+func (l *stringList) String() string     { return strings.Join(*l, ",") }
+func (l *stringList) Set(v string) error { *l = append(*l, v); return nil }
+
+func main() {
+	wheel := flag.String("wheel", "", "the manylinux x86_64 omega-core wheel")
+	skill := flag.String("skill", "skill/gsl", "the skill's folder")
+	dir := flag.String("dir", "dist", "the folder to write gsl-skill-VERSION.zip and omega-plugin-VERSION.zip in")
+	smoke := flag.Bool("smoke", false, "unpack the skill's zip and run it, as a sandbox would")
+	var examples stringList
+	flag.Var(&examples, "example", "a .gsl file to ship in examples/ (repeatable; default examples/mechanical/gears.gsl)")
+	flag.Parse()
+	if *wheel == "" || flag.NArg() > 0 {
+		flag.Usage()
+		os.Exit(2)
+	}
+	if len(examples) == 0 {
+		examples = stringList{"examples/mechanical/gears.gsl"}
+	}
+	skillZip, _, err := build(*wheel, *skill, examples, *dir)
+	if err == nil && *smoke {
+		err = smokeTest(skillZip)
+	}
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "skillzip:", err)
+		os.Exit(1)
+	}
+}
+
+// frontmatter is what SKILL.md says of itself.
+type frontmatter struct {
+	Name        string
+	Description string
+}
+
+var (
+	skillName = regexp.MustCompile(`^[a-z0-9-]+$`)
+	field     = regexp.MustCompile(`^([a-z]+):\s*(.*)$`)
+)
+
+// readFrontmatter reads SKILL.md's frontmatter and holds it to the surfaces' bounds.
+func readFrontmatter(text string) (frontmatter, error) {
+	var fm frontmatter
+	lines := strings.Split(text, "\n")
+	if len(lines) == 0 || strings.TrimSpace(lines[0]) != "---" {
+		return fm, errors.New("SKILL.md does not open with --- frontmatter")
+	}
+	closed := false
+	for _, line := range lines[1:] {
+		if strings.TrimSpace(line) == "---" {
+			closed = true
+			break
+		}
+		m := field.FindStringSubmatch(line)
+		if m == nil {
+			return fm, fmt.Errorf("SKILL.md frontmatter line %q is not a one-line key: value", line)
+		}
+		switch m[1] {
+		case "name":
+			fm.Name = strings.TrimSpace(m[2])
+		case "description":
+			fm.Description = strings.TrimSpace(m[2])
+		}
+	}
+	switch {
+	case !closed:
+		return fm, errors.New("SKILL.md frontmatter has no closing ---")
+	case fm.Name == "" || len(fm.Name) > maxName || !skillName.MatchString(fm.Name):
+		return fm, fmt.Errorf("skill name %q must be 1 to %d lowercase letters, digits and hyphens", fm.Name, maxName)
+	case strings.Contains(fm.Name, "anthropic") || strings.Contains(fm.Name, "claude"):
+		return fm, fmt.Errorf("skill name %q may not contain anthropic or claude", fm.Name)
+	case fm.Description == "":
+		return fm, errors.New("SKILL.md has no description")
+	case len([]rune(fm.Description)) > maxDescription:
+		return fm, fmt.Errorf("the description is %d characters; claude.ai takes at most %d", len([]rune(fm.Description)), maxDescription)
+	case strings.ContainsAny(fm.Description, "<>"):
+		return fm, errors.New("the description may not hold < or >")
+	}
+	return fm, nil
+}
+
+// manifest is the wheel's _bin/manifest.json.
+type manifest struct {
+	Version string `json:"version"`
+	Tag     string `json:"tag"`
+}
+
+// entry is one file of the zip, by its path under the skill's folder.
+type entry struct {
+	name string
+	data []byte
+	mode fs.FileMode
+}
+
+// build writes the skill's two zips in dir and returns their paths: the bare skill's and the plugin's.
+func build(wheelPath, skillDir string, examples []string, dir string) (skillZip, pluginZip string, err error) {
+	skillText, err := os.ReadFile(filepath.Join(skillDir, "SKILL.md"))
+	if err != nil {
+		return "", "", err
+	}
+	fm, err := readFrontmatter(string(skillText))
+	if err != nil {
+		return "", "", err
+	}
+	bin, m, err := readWheel(wheelPath)
+	if err != nil {
+		return "", "", err
+	}
+
+	var entries []entry
+	err = filepath.WalkDir(skillDir, func(p string, d fs.DirEntry, err error) error {
+		if err != nil || d.IsDir() {
+			return err
+		}
+		rel, err := filepath.Rel(skillDir, p)
+		if err != nil {
+			return err
+		}
+		rel = filepath.ToSlash(rel)
+		if strings.HasPrefix(rel, "bin/") || strings.HasPrefix(rel, "examples/") {
+			return fmt.Errorf("%s: bin/ and examples/ are skillzip's to write", p)
+		}
+		if strings.HasPrefix(path.Base(rel), ".") {
+			return nil
+		}
+		data, err := os.ReadFile(p)
+		if err != nil {
+			return err
+		}
+		mode := fs.FileMode(0o644)
+		if strings.HasPrefix(rel, "scripts/") {
+			mode = 0o755
+		}
+		entries = append(entries, entry{rel, data, mode})
+		return nil
+	})
+	if err != nil {
+		return "", "", err
+	}
+	for _, name := range wheelPrograms {
+		entries = append(entries, entry{"bin/" + name + ".gz", bin[name], 0o644})
+	}
+	entries = append(entries, entry{"bin/manifest.json", bin["manifest.json"], 0o644})
+	for _, ex := range examples {
+		data, err := os.ReadFile(ex)
+		if err != nil {
+			return "", "", err
+		}
+		entries = append(entries, entry{"examples/" + filepath.Base(ex), data, 0o644})
+	}
+
+	unpacked := 0
+	for _, e := range entries {
+		unpacked += len(e.data)
+	}
+	if unpacked >= maxUnpacked {
+		return "", "", fmt.Errorf("the skill is %d bytes unpacked; the API takes under %d", unpacked, maxUnpacked)
+	}
+
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		return "", "", err
+	}
+	// The folder at the zip's root is the skill's name, as claude.ai asks.
+	skillZip = filepath.Join(dir, "gsl-skill-"+m.Version+".zip")
+	if err := writeZip(skillZip, fm.Name+"/", entries); err != nil {
+		return "", "", err
+	}
+	fmt.Printf("wrote %s: gsl %s, %d files, %.1f MB unpacked\n", skillZip, m.Version, len(entries), float64(unpacked)/1e6)
+
+	// The plugin holds the same files under skills/NAME, beside its manifest.
+	manifestJSON, err := json.MarshalIndent(pluginManifest{pluginName, m.Version, pluginDescription}, "", "  ")
+	if err != nil {
+		return "", "", err
+	}
+	plugin := []entry{{".claude-plugin/plugin.json", append(manifestJSON, '\n'), 0o644}}
+	for _, e := range entries {
+		plugin = append(plugin, entry{"skills/" + fm.Name + "/" + e.name, e.data, e.mode})
+	}
+	pluginZip = filepath.Join(dir, pluginName+"-plugin-"+m.Version+".zip")
+	if err := writeZip(pluginZip, pluginName+"/", plugin); err != nil {
+		return "", "", err
+	}
+	fmt.Printf("wrote %s: the plugin %s, its skill %s:%s\n", pluginZip, pluginName, pluginName, fm.Name)
+	return skillZip, pluginZip, nil
+}
+
+// writeZip writes the entries to a zip at p, each under root.
+func writeZip(p, root string, entries []entry) error {
+	var buf bytes.Buffer
+	zw := zip.NewWriter(&buf)
+	for _, e := range entries {
+		h := &zip.FileHeader{Name: root + e.name, Method: zip.Deflate, Modified: zipTime}
+		h.SetMode(e.mode)
+		w, err := zw.CreateHeader(h)
+		if err != nil {
+			return err
+		}
+		if _, err := w.Write(e.data); err != nil {
+			return err
+		}
+	}
+	if err := zw.Close(); err != nil {
+		return err
+	}
+	return os.WriteFile(p, buf.Bytes(), 0o644)
+}
+
+// readWheel returns the wheel's programs gzipped, by name, and its manifest, which must be the Linux x86_64 build's.
+func readWheel(wheelPath string) (map[string][]byte, manifest, error) {
+	var m manifest
+	zr, err := zip.OpenReader(wheelPath)
+	if err != nil {
+		return nil, m, err
+	}
+	defer zr.Close()
+	read := func(name string) ([]byte, error) {
+		f, err := zr.Open(wheelBin + name)
+		if err != nil {
+			return nil, fmt.Errorf("%s has no %s%s", wheelPath, wheelBin, name)
+		}
+		defer f.Close()
+		return io.ReadAll(f)
+	}
+	out := map[string][]byte{}
+	raw, err := read("manifest.json")
+	if err != nil {
+		return nil, m, err
+	}
+	if err := json.Unmarshal(raw, &m); err != nil {
+		return nil, m, fmt.Errorf("%s: manifest.json: %w", wheelPath, err)
+	}
+	if m.Tag != wheelTag || m.Version == "" {
+		return nil, m, fmt.Errorf("%s is a %q wheel of version %q; the skill carries the %s build", wheelPath, m.Tag, m.Version, wheelTag)
+	}
+	out["manifest.json"] = raw
+	for _, name := range wheelPrograms {
+		data, err := read(name)
+		if err != nil {
+			return nil, m, err
+		}
+		var gz bytes.Buffer
+		w, err := gzip.NewWriterLevel(&gz, gzip.BestCompression)
+		if err != nil {
+			return nil, m, err
+		}
+		w.Name = name
+		w.ModTime = zipTime
+		if _, err := w.Write(data); err != nil {
+			return nil, m, err
+		}
+		if err := w.Close(); err != nil {
+			return nil, m, err
+		}
+		out[name] = gz.Bytes()
+	}
+	return out, m, nil
+}
+
+// gslBlocks are SKILL.md's ```gsl blocks.
+var gslBlocks = regexp.MustCompile("(?s)```gsl\n(.*?)```")
+
+// smokeTest unpacks the zip and runs the skill as a sandbox would: no gsl on PATH, so scripts/gsl unpacks its own.
+func smokeTest(zipPath string) error {
+	if runtime.GOOS != "linux" || runtime.GOARCH != "amd64" {
+		return fmt.Errorf("-smoke runs the skill's Linux x86_64 programs, so it runs only there, not on %s/%s", runtime.GOOS, runtime.GOARCH)
+	}
+	dir, err := os.MkdirTemp("", "skillzip-smoke-")
+	if err != nil {
+		return err
+	}
+	defer os.RemoveAll(dir)
+	root, err := unzip(zipPath, dir)
+	if err != nil {
+		return err
+	}
+	work := filepath.Join(dir, "work")
+	if err := os.MkdirAll(work, 0o755); err != nil {
+		return err
+	}
+	env := []string{"PATH=/usr/bin:/bin", "HOME=" + work, "TMPDIR=" + work}
+	run := func(args ...string) (string, error) {
+		return runIn(root, env, args...)
+	}
+
+	var m manifest
+	raw, err := os.ReadFile(filepath.Join(root, "bin", "manifest.json"))
+	if err != nil {
+		return err
+	}
+	if err := json.Unmarshal(raw, &m); err != nil {
+		return err
+	}
+	if got, err := run("scripts/gsl", "version"); err != nil || strings.TrimSpace(got) != "gsl "+m.Version {
+		return fmt.Errorf("scripts/gsl version said %q (%v), not gsl %s", strings.TrimSpace(got), err, m.Version)
+	}
+
+	skillText, err := os.ReadFile(filepath.Join(root, "SKILL.md"))
+	if err != nil {
+		return err
+	}
+	var checks []string
+	for i, b := range gslBlocks.FindAllStringSubmatch(string(skillText), -1) {
+		p := filepath.Join(work, fmt.Sprintf("skill-block-%d.gsl", i+1))
+		if err := os.WriteFile(p, []byte(b[1]), 0o644); err != nil {
+			return err
+		}
+		checks = append(checks, p)
+	}
+	if len(checks) == 0 {
+		return errors.New("SKILL.md has no ```gsl block to check")
+	}
+	examples, err := filepath.Glob(filepath.Join(root, "examples", "*.gsl"))
+	if err != nil {
+		return err
+	}
+	if len(examples) == 0 {
+		return errors.New("the skill has no examples")
+	}
+	checks = append(checks, examples...)
+	for _, p := range checks {
+		if _, err := run("scripts/gsl", "compile", "-t", "ast", "--no-meta", "-o", "/dev/null", p); err != nil {
+			return fmt.Errorf("check %s: %w", filepath.Base(p), err)
+		}
+	}
+
+	png := filepath.Join(work, "still.png")
+	if _, err := run("scripts/gsl", "render", "--views", "iso", "--size", "160x120", "-o", png, examples[0]); err != nil {
+		return fmt.Errorf("render: %w", err)
+	}
+	if data, err := os.ReadFile(png); err != nil || !bytes.HasPrefix(data, []byte("\x89PNG")) {
+		return fmt.Errorf("render wrote no PNG at %s (%v)", png, err)
+	}
+
+	page := filepath.Join(work, "view.html")
+	if _, err := run("scripts/viewer", examples[0], page); err != nil {
+		return fmt.Errorf("viewer: %w", err)
+	}
+	html, err := os.ReadFile(page)
+	if err != nil {
+		return err
+	}
+	for _, want := range []string{"fn gsl_march(", `"ok":true`} {
+		if !bytes.Contains(html, []byte(want)) {
+			return fmt.Errorf("the viewer page has no %s", want)
+		}
+	}
+	for _, gone := range []string{"GSL_SHADER_JSON", "GSL_TITLE"} {
+		if bytes.Contains(html, []byte(gone)) {
+			return fmt.Errorf("the viewer page still holds its placeholder %s", gone)
+		}
+	}
+	fmt.Printf("smoke: gsl %s ran; %d checked, a still rendered, a viewer page written\n", m.Version, len(checks))
+	return nil
+}
+
+// unzip writes the zip under dir and returns the skill's folder in it.
+func unzip(zipPath, dir string) (string, error) {
+	zr, err := zip.OpenReader(zipPath)
+	if err != nil {
+		return "", err
+	}
+	defer zr.Close()
+	root := ""
+	for _, f := range zr.File {
+		top, _, _ := strings.Cut(f.Name, "/")
+		root = filepath.Join(dir, top)
+		p := filepath.Join(dir, filepath.FromSlash(f.Name))
+		if !strings.HasPrefix(p, dir+string(filepath.Separator)) {
+			return "", fmt.Errorf("%s: entry %q leaves the folder", zipPath, f.Name)
+		}
+		if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
+			return "", err
+		}
+		r, err := f.Open()
+		if err != nil {
+			return "", err
+		}
+		data, err := io.ReadAll(r)
+		r.Close()
+		if err != nil {
+			return "", err
+		}
+		if err := os.WriteFile(p, data, f.Mode().Perm()); err != nil {
+			return "", err
+		}
+	}
+	return root, nil
+}

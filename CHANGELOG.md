@@ -49,6 +49,10 @@ from `1.0.0` onward).
 
 ### Added
 
+- **`examples/blends/three_spheres_animated.gsl`**: three spheres orbit, swell and line up while a three-field
+  `unionRoundExactSteps` joins them, its radius sweeping from separate balls through a ring of fillets to one
+  fused core, looping every 8 s with a stereo synth. The three-sphere case is the one Christoph (@ChristophNa)
+  reported in #282.
 - **musl Linux wheels (x86_64, aarch64)**: `pip install omega-core` on Alpine and other musl 1.2+ systems installs
   the musllinux_1_2 wheel. It is built in the musllinux_1_2 image, with `compile` linking libstdc++ in, so it loads
   only musl's libc and Alpine needs nothing installed (`tool/build-wheel.sh` checks this). The wheel's tests run
@@ -69,6 +73,13 @@ from `1.0.0` onward).
   in the Rust workspace) and exposed `wgsl.Validate` (standalone WGSL) and
   `wgsl.ValidateFragment` (GSL `sdShape` fragments wrapped via `wgsl.Host`) so tests can
   parse and type-check generated WGSL on CPU without a GPU or browser.
+- **The gsl Agent Skill** (`skill/gsl`, `tool/skillzip`): a skill for claude.ai and the Claude API that carries
+  the Linux x86_64 `gsl` and `compile`. Claude checks, renders, meshes and queries GSL designs in the code
+  execution sandbox, and writes a live WebGPU viewer page with a slider for each `@range` value (from `gsl eval`'s
+  `shader` op). It comes in two zips: `omega-plugin-VERSION.zip`, the `omega` plugin for claude.ai and Claude Code,
+  where the skill is `omega:gsl`, and `gsl-skill-VERSION.zip`, the bare skill for the API. The Linux x86_64 wheel
+  workflow builds and smoke-tests them on every pull request (`.github/workflows/_gsl-skill.yml`), and each release
+  attaches both to its GitHub release. See `skill/README.md`.
 - **`gsl fix -uicontrol`**: added a source/token-level fixer that rewrites legacy `uiPoint(...)`,
   `uiTransform(...)`, `uiDirection(...)`, `uiSpline(...)`, and `uiColor(...)` calls into `@point`,
   `@transform`, `@direction`, `@spline`, and `@color` annotations.
@@ -121,6 +132,30 @@ from `1.0.0` onward).
   directly from GCS (`gs://gcl-test-475901-omega-core-ci-artifacts/omega-core/`).
 ### Fixed
 
+- **Exact rounds no longer add stray solid where no ball touches every face (#282)**: `unionRoundExact`,
+  `intersectRoundExact` and their `Steps` forms (and `edgeDistance`, `cornerDistance`, `intersectDistance`)
+  accepted the point the Newton steps stopped at even where the faces never meet, as when a union's fillet
+  ball just misses bridging the gap, because the check on it grew with the distance from `p`. That filled
+  solid far outside both shapes (`-59.6` at a point 24.6 mm outside). Now, where the foot of `p` on the
+  larger field's face already lies inside the other field, the field is the sharp one, and a corner is
+  skipped where the point of the nearest edge lies inside the third field; neither test needs a tolerance.
+  Fillets that bridge are unchanged. The WGSL grows about 1.1x for two fields, 1.3x for three and 1.45x for
+  the list form. Test proposed by Christoph (@ChristophNa).
+- **Thin necks of exact rounded unions no longer break along a band**: where two shapes' fillet bridges by a
+  thin neck, the exact rounds read a band of it as empty, across the plane where the two fields are equal
+  (a field near 15 where it should be 0). A bound in `edgeVerdict` meant to reject the far side of a
+  circular edge rejected the true edge point instead, as faces curving away from `p` exceed it there. The
+  foot test above now settles every point nearest a face, so the bound is gone.
+- **Exact rounds take 6 Newton steps by default**: `unionRoundExact` and `intersectRoundExact` (two-field,
+  three-field and list forms) now call their `Steps` forms with 6 steps, not 4. Measured against closed forms
+  for two balls, 4 steps left points on the wrong side of unions and intersections and errors over 1% of the
+  radius near the surface; 6 leave none on the wrong side and cut those errors 3 to 6 times. 8 steps did worse
+  than 6 on intersections and differences. The WGSL grows about 11% for two fields and 16% for three; pass
+  `steps` to the `Steps` forms to choose.
+- **Viewer handles show in documents that differentiate**: a document using a derivative, directly
+  (`.dp`) or through a library function such as `unionRoundExact`, lost every `@point`, `@transform`,
+  `@direction`, `@color` and `@spline` control, so the viewer drew no handles. The property expansion
+  now keeps each operand's UI marker when it rebuilds it.
 - **`gsl` in the wheel no longer offers `gsl serve`**: where no `serve` program is installed beside `gsl` or on
   PATH, as in the wheel, `gsl --help` leaves `serve` out, and `gsl serve` says that `gsl viewer` opens the viewer
   instead of saying to run `./tool/build-cli.sh`.
@@ -151,6 +186,10 @@ from `1.0.0` onward).
   element type is itself a matrix or nested non-scalar list to `array<ElemType, N>` (e.g.,
   `array<mat4x4<f32>, 2>`) instead of flattening them to `mat2x4<f32>`, preventing invalid
   `cannot index into expression of type 'f32'` WGSL in `matrix_swapRows`.
+- **`gsl compile -t wgsl --standalone` writes a shader that compiles**: it had appended a harness that never
+  declared `gsl_shape` and called `sdShape` without the slider arguments the parameter lift added. Now it uses
+  `wgsl.Host`'s module and the viewer's march over the `@scene` box, with each slider and UI control at its
+  source value. A field that reads a texture is refused. A test validates the output with naga.
 - **Scalar calls to functions also called with vectors or matrices stay scalar (#246)**: added a
   `typespec` assembler pass that specializes type-directed functions once per argument operator
   class (scalar / vector / matrix / other) before lowering, so scalar callers (such as `mix` on
