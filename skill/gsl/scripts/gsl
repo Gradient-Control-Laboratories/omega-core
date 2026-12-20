@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+# gsl, for this skill: the gsl on PATH when it is the version the skill was built from, else the skill's own
+# Linux x86_64 build, unpacked once into a cache folder. Anywhere else it says what to install.
+set -euo pipefail
+
+skill="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+want="$(sed -n 's/^ *"version": *"\([^"]*\)".*/\1/p' "$skill/bin/manifest.json")"
+if [ -z "$want" ]; then
+  echo "gsl skill: no version in $skill/bin/manifest.json" >&2
+  exit 127
+fi
+
+if command -v gsl > /dev/null 2>&1 && [ "$(gsl version 2> /dev/null)" = "gsl $want" ]; then
+  exec gsl "$@"
+fi
+
+if [ "$(uname -s)/$(uname -m)" = Linux/x86_64 ]; then
+  cache="${TMPDIR:-/tmp}/gsl-skill-$want"
+  if [ ! -x "$cache/gsl" ] || [ ! -x "$cache/compile" ]; then
+    mkdir -p "$cache"
+    for program in compile gsl; do
+      # Unpack beside the final name and rename, so a second caller never runs half a file.
+      part="$(mktemp "$cache/.$program.XXXXXX")"
+      gzip -dc "$skill/bin/$program.gz" > "$part"
+      chmod 755 "$part"
+      mv -f "$part" "$cache/$program"
+    done
+  fi
+  exec "$cache/gsl" "$@"
+fi
+
+found="none"
+if command -v gsl > /dev/null 2>&1; then
+  found="$(gsl version 2> /dev/null || echo unknown)"
+fi
+echo "gsl skill: needs gsl $want (found: $found). Install it with: pip install omega-core==$want" >&2
+exit 127

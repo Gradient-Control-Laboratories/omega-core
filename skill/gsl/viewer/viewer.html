@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>
+GSL_TITLE
+</title>
+<style>
+  :root { color-scheme: dark; --fg: #e6e8ee; --muted: #9aa0ad; --panel: rgba(20, 22, 28, 0.82); }
+  html, body { margin: 0; height: 100%; background: #101217; color: var(--fg);
+    font: 13px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+  canvas:active { cursor: grabbing; }
+  #panel { position: fixed; top: 12px; left: 12px; max-width: 300px; padding: 10px 12px; border-radius: 8px;
+    background: var(--panel); }
+  #panel h1 { margin: 0 0 4px; font-size: 14px; font-weight: 600; }
+  #panel .hint { color: var(--muted); font-size: 12px; margin-bottom: 6px; }
+  #panel label { display: block; margin-top: 8px; }
+  #panel label span { display: flex; justify-content: space-between; }
+  #panel label output { color: var(--muted); font-variant-numeric: tabular-nums; }
+  #panel input[type=range] { width: 100%; }
+  #message { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; padding: 24px;
+    text-align: center; color: var(--muted); white-space: pre-wrap; }
+</style>
+</head>
+<body>
+<canvas id="view"></canvas>
+<div id="panel">
+  <h1 id="name"></h1>
+  <div class="hint">Drag to turn, wheel to zoom, double-click to reset.</div>
+  <div id="controls"></div>
+</div>
+<div id="message"></div>
+<script id="gsl-shader" type="application/json">
+GSL_SHADER_JSON
+</script>
+<script>
+"use strict";
+
+// The field is gsl eval's shader op: a WGSL library with gsl_field and gsl_march, a uniform block of time and
+// the sliders at @group(0) @binding(0), and the box to march. This page adds the entry points, a camera at
+// @group(1) @binding(0), and the shading.
+const shader = JSON.parse(document.getElementById("gsl-shader").textContent);
+
+const entryWGSL = `
+struct GslCamera {
+  eye: vec3<f32>, pixelScale: f32,
+  right: vec3<f32>, tanHalf: f32,
+  up: vec3<f32>, aspect: f32,
+  fwd: vec3<f32>, pad0: f32,
+  boxLo: vec3<f32>, pad1: f32,
+  boxHi: vec3<f32>, pad2: f32,
+};
+@group(1) @binding(0) var<uniform> gsl_camera: GslCamera;
+
+struct GslVertex {
+  @builtin(position) position: vec4<f32>,
+  @location(0) ndc: vec2<f32>,
+};
+
+@vertex
+fn gsl_vs(@builtin(vertex_index) i: u32) -> GslVertex {
+  let corners = array<vec2<f32>, 3>(vec2<f32>(-1.0, -1.0), vec2<f32>(3.0, -1.0), vec2<f32>(-1.0, 3.0));
+  var out: GslVertex;
+  out.position = vec4<f32>(corners[i], 0.0, 1.0);
+  out.ndc = corners[i];
+  return out;
+}
+
+const gsl_palette = array<vec3<f32>, 6>(
+  vec3<f32>(0.78, 0.80, 0.86), vec3<f32>(0.90, 0.62, 0.36), vec3<f32>(0.45, 0.68, 0.90),
+  vec3<f32>(0.55, 0.82, 0.55), vec3<f32>(0.86, 0.52, 0.70), vec3<f32>(0.92, 0.84, 0.45));
+
+@fragment
+fn gsl_fs(in: GslVertex) -> @location(0) vec4<f32> {
+  let c = gsl_camera;
+  let dir = normalize(c.fwd + c.right * (in.ndc.x * c.tanHalf * c.aspect) + c.up * (in.ndc.y * c.tanHalf));
+  let background = mix(vec3<f32>(0.035, 0.04, 0.05), vec3<f32>(0.11, 0.12, 0.15), in.ndc.y * 0.5 + 0.5);
+
+  // Where the ray enters and leaves the box.
+  let d = select(dir, vec3<f32>(1e-8), abs(dir) < vec3<f32>(1e-8));
+  let t0 = (c.boxLo - c.eye) / d;
+  let t1 = (c.boxHi - c.eye) / d;
+  let tNear = min(t0, t1);
+  let tFar = max(t0, t1);
+  let tEntry = max(max(tNear.x, tNear.y), tNear.z);
+  let tExit = min(min(tFar.x, tFar.y), tFar.z);
+
+  let hit = gsl_march(c.eye, dir, tEntry, tExit, c.pixelScale, 0.0, 1.0, vec4<f32>(0.0));
+  if (!hit.hit) {
+    return vec4<f32>(pow(background, vec3<f32>(1.0 / 2.2)), 1.0);
+  }
+  var n = normalize(hit.gradient);
+  if (dot(n, dir) > 0.0) { n = -n; }
+  let base = gsl_palette[(hit.shapeIndex - 1u) % 6u];
+  let key = normalize(vec3<f32>(0.45, -0.35, 0.82));
+  let fill = normalize(-c.fwd + c.up * 0.3);
+  let diffuse = max(dot(n, key), 0.0) * 0.75 + max(dot(n, fill), 0.0) * 0.3;
+  let sky = 0.5 + 0.5 * n.z;
+  let h = normalize(key - dir);
+  let specular = pow(max(dot(n, h), 0.0), 48.0) * 0.25;
+  let color = base * (0.18 + 0.12 * sky + diffuse) + vec3<f32>(specular);
+  return vec4<f32>(pow(clamp(color, vec3<f32>(0.0), vec3<f32>(1.0)), vec3<f32>(1.0 / 2.2)), 1.0);
+}
+`;
+
+const canvas = document.getElementById("view");
+const message = document.getElementById("message");
+
+function fail(text) {
+  message.textContent = text;
+  message.style.display = "flex";
+  canvas.style.display = "none";
+}
+
+document.getElementById("name").textContent = document.title.trim();
+
+// The camera: Z up, turned about the middle of the box, from the omega viewer's direction, far enough back that
+// a ball as wide as the box fills the view.
+const region = shader.region;
+const middle = [0, 1, 2].map((k) => (region[k] + region[k + 3]) / 2);
+const half = Math.max(...[0, 1, 2].map((k) => (region[k + 3] - region[k]) / 2));
+const fov = 50 * Math.PI / 180;
+const home = { yaw: Math.PI / 4, pitch: Math.atan(1 / Math.SQRT2), distance: half / Math.sin(fov / 2) };
+const view = { ...home };
+
+const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const normalize = (a) => { const l = Math.hypot(...a); return [a[0] / l, a[1] / l, a[2] / l]; };
+
+function cameraData() {
+  const cp = Math.cos(view.pitch);
+  const eye = [
+    middle[0] + view.distance * cp * Math.cos(view.yaw),
+    middle[1] + view.distance * cp * Math.sin(view.yaw),
+    middle[2] + view.distance * Math.sin(view.pitch),
+  ];
+  const fwd = normalize(sub(middle, eye));
+  const right = normalize(cross(fwd, [0, 0, 1]));
+  const up = cross(right, fwd);
+  const tanHalf = Math.tan(fov / 2);
+  const data = new Float32Array(24);
+  data.set([...eye, 2 * tanHalf / canvas.height], 0);
+  data.set([...right, tanHalf], 4);
+  data.set([...up, canvas.width / canvas.height], 8);
+  data.set([...fwd, 0], 12);
+  data.set([region[0], region[1], region[2], 0], 16);
+  data.set([region[3], region[4], region[5], 0], 20);
+  return data;
+}
+
+async function start() {
+  if (!navigator.gpu) {
+    fail("This page needs a browser with WebGPU.");
+    return;
+  }
+  const adapter = await navigator.gpu.requestAdapter();
+  if (!adapter) {
+    fail("This browser has WebGPU but no GPU adapter for it.");
+    return;
+  }
+  const device = await adapter.requestDevice();
+  device.lost.then((info) => fail("The GPU device was lost: " + info.message));
+  const context = canvas.getContext("webgpu");
+  const format = navigator.gpu.getPreferredCanvasFormat();
+  context.configure({ device, format, alphaMode: "opaque" });
+
+  const module = device.createShaderModule({ code: shader.code + "\n" + entryWGSL });
+  const info = await module.getCompilationInfo();
+  const errors = info.messages.filter((m) => m.type === "error");
+  if (errors.length) {
+    fail("The field's shader did not compile:\n" + errors.map((m) => `${m.lineNum}:${m.linePos} ${m.message}`).join("\n"));
+    return;
+  }
+  const pipeline = device.createRenderPipeline({
+    layout: "auto",
+    vertex: { module, entryPoint: "gsl_vs" },
+    fragment: { module, entryPoint: "gsl_fs", targets: [{ format }] },
+    primitive: { topology: "triangle-list" },
+  });
+
+  // The field's block: each uniform and slider at its offset.
+  const block = new ArrayBuffer(Math.max(shader.blockBytes, 16));
+  const floats = new Float32Array(block);
+  const timeOffset = (shader.uniforms || []).find((u) => u.name === "time")?.offset;
+  for (const u of shader.uniforms || []) {
+    u.value.forEach((v, k) => { floats[u.offset / 4 + k] = v; });
+  }
+  for (const s of shader.sliders || []) {
+    floats[s.offset / 4] = s.value;
+  }
+  const blockBuffer = device.createBuffer({ size: block.byteLength, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
+  const cameraBuffer = device.createBuffer({ size: 96, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
+  const groups = [
+    device.createBindGroup({ layout: pipeline.getBindGroupLayout(0), entries: [{ binding: 0, resource: { buffer: blockBuffer } }] }),
+    device.createBindGroup({ layout: pipeline.getBindGroupLayout(1), entries: [{ binding: 0, resource: { buffer: cameraBuffer } }] }),
+  ];
+
+  let pending = false;
+  let animate = false;
+  const started = performance.now();
+  function draw() {
+    pending = false;
+    if (animate && timeOffset !== undefined) {
+      floats[timeOffset / 4] = (performance.now() - started) / 1000;
+    }
+    device.queue.writeBuffer(blockBuffer, 0, block);
+    device.queue.writeBuffer(cameraBuffer, 0, cameraData());
+    const encoder = device.createCommandEncoder();
+    const pass = encoder.beginRenderPass({
+      colorAttachments: [{ view: context.getCurrentTexture().createView(), loadOp: "clear", storeOp: "store",
+        clearValue: { r: 0, g: 0, b: 0, a: 1 } }],
+    });
+    pass.setPipeline(pipeline);
+    pass.setBindGroup(0, groups[0]);
+    pass.setBindGroup(1, groups[1]);
+    pass.draw(3);
+    pass.end();
+    device.queue.submit([encoder.finish()]);
+    if (animate) redraw();
+  }
+  function redraw() {
+    if (!pending) {
+      pending = true;
+      requestAnimationFrame(draw);
+    }
+  }
+
+  // At most 1.5 device pixels a CSS pixel: each pixel is a whole march.
+  function resize() {
+    const scale = Math.min(window.devicePixelRatio || 1, 1.5);
+    canvas.width = Math.max(1, Math.round(canvas.clientWidth * scale));
+    canvas.height = Math.max(1, Math.round(canvas.clientHeight * scale));
+    redraw();
+  }
+  new ResizeObserver(resize).observe(canvas);
+
+  let drag = null;
+  canvas.addEventListener("pointerdown", (e) => {
+    drag = { x: e.clientX, y: e.clientY, yaw: view.yaw, pitch: view.pitch };
+    canvas.setPointerCapture(e.pointerId);
+  });
+  canvas.addEventListener("pointermove", (e) => {
+    if (!drag) return;
+    view.yaw = drag.yaw - (e.clientX - drag.x) * 0.008;
+    view.pitch = Math.max(-1.55, Math.min(1.55, drag.pitch + (e.clientY - drag.y) * 0.008));
+    redraw();
+  });
+  canvas.addEventListener("pointerup", () => { drag = null; });
+  canvas.addEventListener("pointercancel", () => { drag = null; });
+  canvas.addEventListener("wheel", (e) => {
+    e.preventDefault();
+    view.distance = Math.max(half * 0.05, Math.min(half * 20, view.distance * Math.exp(e.deltaY * 0.001)));
+    redraw();
+  }, { passive: false });
+  canvas.addEventListener("dblclick", () => { Object.assign(view, home); redraw(); });
+
+  // A slider for each @range value, and a switch for time when the field reads it.
+  const controls = document.getElementById("controls");
+  for (const s of shader.sliders || []) {
+    const label = document.createElement("label");
+    const head = document.createElement("span");
+    const name = document.createElement("b");
+    name.textContent = s.name;
+    const shown = document.createElement("output");
+    const input = document.createElement("input");
+    input.type = "range";
+    input.min = s.min;
+    input.max = s.max;
+    input.step = "any";
+    input.value = s.value;
+    const show = () => { shown.textContent = Number(input.value).toPrecision(4).replace(/\.?0+$/, ""); };
+    show();
+    input.addEventListener("input", () => {
+      floats[s.offset / 4] = Number(input.value);
+      show();
+      redraw();
+    });
+    head.append(name, shown);
+    label.append(head, input);
+    controls.append(label);
+  }
+  if (timeOffset !== undefined) {
+    const label = document.createElement("label");
+    const box = document.createElement("input");
+    box.type = "checkbox";
+    box.addEventListener("change", () => { animate = box.checked; redraw(); });
+    label.append(box, " Animate time");
+    controls.append(label);
+  }
+  resize();
+}
+
+start().catch((e) => fail(String(e && e.message || e)));
+</script>
+</body>
+</html>
