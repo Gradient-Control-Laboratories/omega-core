@@ -48,10 +48,9 @@ fn builtin_edgeVerdict(e: vec3<f32>, n1: vec3<f32>, n2: vec3<f32>, sharp: f32, r
   let det = max(a * d - b * b, 0.000001);
   let w1 = (d * x1 - b * x2) / det;
   let w2 = (a * x2 - b * x1) / det;
-  let plausible = length(e) * length(n1 + n2) / 2.0 <= 1.5 * sharp + 0.001;
   let solved = residual <= 0.1 * length(e) + 0.001;
   let edged = a * d - b * b >= 0.0001 * a * d;
-  return select(sharp, max(length(e), sharp), min(min(w1, w2), sharp) > 0.0 && plausible && solved && edged);
+  return select(sharp, max(length(e), sharp), min(min(w1, w2), sharp) > 0.0 && solved && edged);
 }
 
 fn gsl_remap_5(p: vec3<f32>) -> vec3<f32> {

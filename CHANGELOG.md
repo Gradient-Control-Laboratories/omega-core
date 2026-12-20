@@ -118,6 +118,11 @@ from `1.0.0` onward).
   skipped where the point of the nearest edge lies inside the third field; neither test needs a tolerance.
   Fillets that bridge are unchanged. The WGSL grows about 1.1x for two fields, 1.3x for three and 1.45x for
   the list form. Test proposed by Christoph (@ChristophNa).
+- **Thin necks of exact rounded unions no longer break along a band**: where two shapes' fillet bridges by a
+  thin neck, the exact rounds read a band of it as empty, across the plane where the two fields are equal
+  (a field near 15 where it should be 0). A bound in `edgeVerdict` meant to reject the far side of a
+  circular edge rejected the true edge point instead, as faces curving away from `p` exceed it there. The
+  foot test above now settles every point nearest a face, so the bound is gone.
 - **`gsl` in the wheel no longer offers `gsl serve`**: where no `serve` program is installed beside `gsl` or on
   PATH, as in the wheel, `gsl --help` leaves `serve` out, and `gsl serve` says that `gsl viewer` opens the viewer
   instead of saying to run `./tool/build-cli.sh`.
