@@ -57,6 +57,13 @@ from `1.0.0` onward).
   in the Rust workspace) and exposed `wgsl.Validate` (standalone WGSL) and
   `wgsl.ValidateFragment` (GSL `sdShape` fragments wrapped via `wgsl.Host`) so tests can
   parse and type-check generated WGSL on CPU without a GPU or browser.
+- **The gsl Agent Skill** (`skill/gsl`, `tool/skillzip`): a skill for claude.ai and the Claude API that carries
+  the Linux x86_64 `gsl` and `compile`. Claude checks, renders, meshes and queries GSL designs in the code
+  execution sandbox, and writes a live WebGPU viewer page with a slider for each `@range` value (from `gsl eval`'s
+  `shader` op). It comes in two zips: `omega-plugin-VERSION.zip`, the `omega` plugin for claude.ai and Claude Code,
+  where the skill is `omega:gsl`, and `gsl-skill-VERSION.zip`, the bare skill for the API. The Linux x86_64 wheel
+  workflow builds and smoke-tests them on every pull request (`.github/workflows/_gsl-skill.yml`), and each release
+  attaches both to its GitHub release. See `skill/README.md`.
 - **`gsl fix -uicontrol`**: added a source/token-level fixer that rewrites legacy `uiPoint(...)`,
   `uiTransform(...)`, `uiDirection(...)`, `uiSpline(...)`, and `uiColor(...)` calls into `@point`,
   `@transform`, `@direction`, `@spline`, and `@color` annotations.
@@ -139,6 +146,10 @@ from `1.0.0` onward).
   element type is itself a matrix or nested non-scalar list to `array<ElemType, N>` (e.g.,
   `array<mat4x4<f32>, 2>`) instead of flattening them to `mat2x4<f32>`, preventing invalid
   `cannot index into expression of type 'f32'` WGSL in `matrix_swapRows`.
+- **`gsl compile -t wgsl --standalone` writes a shader that compiles**: it had appended a harness that never
+  declared `gsl_shape` and called `sdShape` without the slider arguments the parameter lift added. Now it uses
+  `wgsl.Host`'s module and the viewer's march over the `@scene` box, with each slider and UI control at its
+  source value. A field that reads a texture is refused. A test validates the output with naga.
 - **Scalar calls to functions also called with vectors or matrices stay scalar (#246)**: added a
   `typespec` assembler pass that specializes type-directed functions once per argument operator
   class (scalar / vector / matrix / other) before lowering, so scalar callers (such as `mix` on

@@ -31,3 +31,9 @@ jobs:
         ${{ github.event_name == 'pull_request'
           && '{"include":[{"runner":"ubuntu-latest","python":"3.14"}]}'
           || '{"include":[{"runner":"ubuntu-24.04","python":"3.9"},{"runner":"ubuntu-latest","python":"3.14"}]}' }}
+
+  # The gsl Agent Skill carries this wheel's programs, so a change that breaks it fails here, before it merges.
+  skill:
+    name: Claude skill
+    needs: wheel
+    uses: ./.github/workflows/_gsl-skill.yml
