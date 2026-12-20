@@ -631,19 +631,19 @@ intersectRoundExactSteps(radius, steps) {
   return (fields) { return intersectRoundExactSteps(fields, radius, steps); };
 }
 
-/// intersectRoundExactSteps(a, b, radius, 4).
+/// intersectRoundExactSteps(a, b, radius, 6).
 intersectRoundExact(a, b, radius) {
-  return intersectRoundExactSteps(a, b, radius, 4);
+  return intersectRoundExactSteps(a, b, radius, 6);
 }
 
-/// intersectRoundExactSteps(a, b, c, radius, 4).
+/// intersectRoundExactSteps(a, b, c, radius, 6).
 intersectRoundExact(a, b, c, radius) {
-  return intersectRoundExactSteps(a, b, c, radius, 4);
+  return intersectRoundExactSteps(a, b, c, radius, 6);
 }
 
-/// intersectRoundExactSteps(fields, radius, 4).
+/// intersectRoundExactSteps(fields, radius, 6).
 intersectRoundExact(fields, radius) {
-  return intersectRoundExactSteps(fields, radius, 4);
+  return intersectRoundExactSteps(fields, radius, 6);
 }
 
 /// Partial application of intersectRoundExact: binds the fillet radius and
@@ -683,19 +683,19 @@ unionRoundExactSteps(radius, steps) {
   return (fields) { return unionRoundExactSteps(fields, radius, steps); };
 }
 
-/// unionRoundExactSteps(a, b, radius, 4).
+/// unionRoundExactSteps(a, b, radius, 6).
 unionRoundExact(a, b, radius) {
-  return unionRoundExactSteps(a, b, radius, 4);
+  return unionRoundExactSteps(a, b, radius, 6);
 }
 
-/// unionRoundExactSteps(a, b, c, radius, 4).
+/// unionRoundExactSteps(a, b, c, radius, 6).
 unionRoundExact(a, b, c, radius) {
-  return unionRoundExactSteps(a, b, c, radius, 4);
+  return unionRoundExactSteps(a, b, c, radius, 6);
 }
 
-/// unionRoundExactSteps(fields, radius, 4).
+/// unionRoundExactSteps(fields, radius, 6).
 unionRoundExact(fields, radius) {
-  return unionRoundExactSteps(fields, radius, 4);
+  return unionRoundExactSteps(fields, radius, 6);
 }
 
 /// Partial application of unionRoundExact: binds the fillet radius and returns

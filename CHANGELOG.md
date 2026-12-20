@@ -123,6 +123,12 @@ from `1.0.0` onward).
   (a field near 15 where it should be 0). A bound in `edgeVerdict` meant to reject the far side of a
   circular edge rejected the true edge point instead, as faces curving away from `p` exceed it there. The
   foot test above now settles every point nearest a face, so the bound is gone.
+- **Exact rounds take 6 Newton steps by default**: `unionRoundExact` and `intersectRoundExact` (two-field,
+  three-field and list forms) now call their `Steps` forms with 6 steps, not 4. Measured against closed forms
+  for two balls, 4 steps left points on the wrong side of unions and intersections and errors over 1% of the
+  radius near the surface; 6 leave none on the wrong side and cut those errors 3 to 6 times. 8 steps did worse
+  than 6 on intersections and differences. The WGSL grows about 11% for two fields and 16% for three; pass
+  `steps` to the `Steps` forms to choose.
 - **`gsl` in the wheel no longer offers `gsl serve`**: where no `serve` program is installed beside `gsl` or on
   PATH, as in the wheel, `gsl --help` leaves `serve` out, and `gsl serve` says that `gsl viewer` opens the viewer
   instead of saying to run `./tool/build-cli.sh`.
