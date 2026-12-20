@@ -109,6 +109,10 @@ from `1.0.0` onward).
   directly from GCS (`gs://gcl-test-475901-omega-core-ci-artifacts/omega-core/`).
 ### Fixed
 
+- **Viewer handles show in documents that differentiate**: a document using a derivative, directly
+  (`.dp`) or through a library function such as `unionRoundExact`, lost every `@point`, `@transform`,
+  `@direction`, `@color` and `@spline` control, so the viewer drew no handles. The property expansion
+  now keeps each operand's UI marker when it rebuilds it.
 - **`gsl` in the wheel no longer offers `gsl serve`**: where no `serve` program is installed beside `gsl` or on
   PATH, as in the wheel, `gsl --help` leaves `serve` out, and `gsl serve` says that `gsl viewer` opens the viewer
   instead of saying to run `./tool/build-cli.sh`.
