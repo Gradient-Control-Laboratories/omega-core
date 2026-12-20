@@ -109,6 +109,15 @@ from `1.0.0` onward).
   directly from GCS (`gs://gcl-test-475901-omega-core-ci-artifacts/omega-core/`).
 ### Fixed
 
+- **`cylinderCapped` measures the right distance past its caps (#251)**: its radial distance was from the
+  clamped axis segment, which past a cap already counts the distance along the axis, and the blend then
+  added that again, so outward offsets and rounds of a capped cylinder came out short near its rims (a 1 mm
+  offset read 0.013 to 0.055 mm off). It is now from the axis's whole line, and the frame's `.v` follows.
+- **`coneRounded` where one sphere holds the other (#256)**: when the radii differ by at least the distance
+  between the centers no cone touches both spheres, and points inside the larger sphere read as outside.
+  It is now the larger sphere.
+- **`matrix.determinant` of a matrix with a zero column (#255)**: it divided 0 by a zero pivot and returned
+  a non-finite value; it now returns 0.
 - **`gsl` in the wheel no longer offers `gsl serve`**: where no `serve` program is installed beside `gsl` or on
   PATH, as in the wheel, `gsl --help` leaves `serve` out, and `gsl serve` says that `gsl viewer` opens the viewer
   instead of saying to run `./tool/build-cli.sh`.
