@@ -37,6 +37,10 @@ from `1.0.0` onward).
 
 ### Added
 
+- **`examples/blends/three_spheres_animated.gsl`**: three spheres orbit, swell and line up while a three-field
+  `unionRoundExactSteps` joins them, its radius sweeping from separate balls through a ring of fillets to one
+  fused core, looping every 8 s with a stereo synth. The three-sphere case is the one Christoph (@ChristophNa)
+  reported in #282.
 - **musl Linux wheels (x86_64, aarch64)**: `pip install omega-core` on Alpine and other musl 1.2+ systems installs
   the musllinux_1_2 wheel. It is built in the musllinux_1_2 image, with `compile` linking libstdc++ in, so it loads
   only musl's libc and Alpine needs nothing installed (`tool/build-wheel.sh` checks this). The wheel's tests run
