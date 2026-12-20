@@ -1,0 +1,37 @@
+name: gsl Skill (Reusable)
+
+# The gsl Agent Skill (skill/README.md): tool/skillzip puts the Linux x86_64 wheel's gsl and compile in
+# gsl-skill-VERSION.zip, the bare skill the Claude API takes, and omega-plugin-VERSION.zip, the omega plugin
+# claude.ai and Claude Code take, then runs the skill as those sandboxes would, with no gsl on PATH. The calling
+# run must hold the wheel-manylinux_2_28_x86_64 artifact; both zips are uploaded as the gsl-skill artifact.
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  skill:
+    name: Build and run
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+          cache-dependency-path: go.sum
+      - uses: actions/download-artifact@v8
+        with:
+          name: wheel-manylinux_2_28_x86_64
+          path: wheel
+      - name: Build the skill and run it
+        run: go run ./tool/skillzip -wheel wheel/omega_core-*-manylinux_2_28_x86_64.whl -dir dist -smoke
+      - uses: actions/upload-artifact@v7
+        with:
+          name: gsl-skill
+          path: dist/*.zip
+          if-no-files-found: error

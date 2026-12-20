@@ -104,9 +104,14 @@ jobs:
       test_matrix: '{"include":[{"runner":"ubuntu-24.04-arm","python":"3.12"}]}'
       test_alpine: true
 
+  skill:
+    name: Claude skill
+    needs: linux_x86_64
+    uses: ./.github/workflows/_gsl-skill.yml
+
   publish:
     name: Publish to PyPI
-    needs: [linux_x86_64, linux_arm64, musllinux_x86_64, musllinux_arm64, macos_x86_64, macos_arm64, windows_x86_64]
+    needs: [linux_x86_64, linux_arm64, musllinux_x86_64, musllinux_arm64, macos_x86_64, macos_arm64, windows_x86_64, skill]
     if: >-
       startsWith(github.ref, 'refs/tags/v') ||
       (github.event_name == 'workflow_dispatch' && inputs.publish && github.ref == 'refs/heads/main')
@@ -147,3 +152,16 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh api "repos/$GITHUB_REPOSITORY/git/refs" -f "ref=refs/tags/v${{ steps.version.outputs.version }}" -f "sha=$GITHUB_SHA"
+      # The skill is not a wheel, so it goes to the tag's GitHub release rather than PyPI.
+      - uses: actions/download-artifact@v8
+        with:
+          name: gsl-skill
+          path: skill-dist
+      - name: Attach the gsl skill to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          v=${{ steps.version.outputs.version }}
+          gh release create "v$v" skill-dist/gsl-skill-$v.zip skill-dist/omega-plugin-$v.zip --verify-tag \
+            --title "v$v" \
+            --notes "omega-core $v is on PyPI. omega-plugin-$v.zip is the omega plugin for claude.ai and Claude Code, whose skill is omega:gsl; gsl-skill-$v.zip is the same skill for the Claude API (skill/README.md)."
