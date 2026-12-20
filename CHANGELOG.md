@@ -109,6 +109,15 @@ from `1.0.0` onward).
   directly from GCS (`gs://gcl-test-475901-omega-core-ci-artifacts/omega-core/`).
 ### Fixed
 
+- **Exact rounds no longer add stray solid where no ball touches every face (#282)**: `unionRoundExact`,
+  `intersectRoundExact` and their `Steps` forms (and `edgeDistance`, `cornerDistance`, `intersectDistance`)
+  accepted the point the Newton steps stopped at even where the faces never meet, as when a union's fillet
+  ball just misses bridging the gap, because the check on it grew with the distance from `p`. That filled
+  solid far outside both shapes (`-59.6` at a point 24.6 mm outside). Now, where the foot of `p` on the
+  larger field's face already lies inside the other field, the field is the sharp one, and a corner is
+  skipped where the point of the nearest edge lies inside the third field; neither test needs a tolerance.
+  Fillets that bridge are unchanged. The WGSL grows about 1.1x for two fields, 1.3x for three and 1.45x for
+  the list form. Test proposed by Christoph (@ChristophNa).
 - **`gsl` in the wheel no longer offers `gsl serve`**: where no `serve` program is installed beside `gsl` or on
   PATH, as in the wheel, `gsl --help` leaves `serve` out, and `gsl serve` says that `gsl viewer` opens the viewer
   instead of saying to run `./tool/build-cli.sh`.
