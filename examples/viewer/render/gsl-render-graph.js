@@ -14,12 +14,13 @@ import * as THREE from "three";
 import { wgslFn } from "three/tsl";
 import { GSL_SHAPE_STRUCT_WGSL, GSL_MIN_WGSL } from "./gsl-host.js";
 import { GSL_SHADING_WGSL, GSL_MATERIAL_STRUCT_WGSL, GSL_MATERIAL_DEFAULT_WGSL, partDetailWGSL, hasParts, hasSimpleValues, partDetailSetupWGSL } from "./gsl-shading.js";
-import { GSL_SECONDARY_HIT_STRUCT_WGSL, marchSecondaryWGSL, shadeGlassWGSL } from "./gsl-glass.js";
+import { GSL_SECONDARY_HIT_STRUCT_WGSL, GSL_SURFACE_OFFSET_WGSL, marchSecondaryWGSL, shadeGlassWGSL } from "./gsl-glass.js";
 import { displaceSampleWGSL, sdDisplacedWGSL, sectionShapeWGSL, renameToDisplaced, GSL_DISPLACE_STATE_WGSL,
          GSL_CLIP_STATE_WGSL, clipSdShapeWGSL, clipSetupWGSL, tolMovedWGSL } from "./gsl-displace.js";
 import { visArrayDeclWGSL, visAssignWGSL, isShapeVisibleWGSL } from "./gsl-visibility.js";
 import { traceSampleWGSL, GSL_TRACE_STATE_WGSL } from "./gsl-trace.js";
 import { simpleFragmentWGSL } from "./gsl-simple.js";
+import { oneCallFrameWGSL } from "./gsl-one-call.js";
 
 export const gsl_shape = new THREE.CodeNode(GSL_SHAPE_STRUCT_WGSL, [], "wgsl");
 
@@ -94,10 +95,16 @@ const NO_FIELD = Object.freeze({ active: false, paramsWGSL: "" });
 //                    Render panel's Pixel filter that scales it; the
 //                    fragments set both, gsl_pw at each hit. A viewer passes the one its other shaders
 //                    share; without one the graph declares its own.
+//   oneCall          true builds the standard frame with one call to the
+//                    field (gsl-one-call.js): the same picture, compiled far
+//                    faster where the distance field is most of the program
+//                    (a document of many parts) and drawn somewhat slower
+//                    for most others, so it is built only when asked for
 // The fragments take the per-shape colours as c1..cN (all but Simple, which
 // colours by return index) and the visibility flags as vis1..visN, after
 // their named parameters.
 export function buildRenderGraph({ wgslCode, shapeCount, extraParamsWGSL, extraArgsWGSL, fieldInfo = NO_FIELD, trace = true, materials = true,
+                                  oneCall = false,
                                   pixelWidthNode = new THREE.CodeNode("var<private> gsl_pw: f32 = 0.0;\nvar<private> gsl_pwScale: f32 = 1.0;", [], "wgsl") }) {
   // injectExtraArgs rewrites every sdShape(...) / gsl_calcNormal(...)
   // call site in a WGSL string to append the combined arguments in a
@@ -338,6 +345,44 @@ export function buildRenderGraph({ wgslCode, shapeCount, extraParamsWGSL, extraA
     : `let litColor = gsl_shadeSurface(hitPos, localNormal, viewDirWorld, baseColor, gsl_mat, aoFactor,
                                                 select(1.0, renderKnobs.z, facingAway), zUpToView, skyCol, groundCol, shadingKnobs);`;
 
+  // The one-call frame (gsl-one-call.js): the standard frame's marches and
+  // shading with a single call to the field, for a caller that asks for it
+  // because compiling a copy of the field per call site is what it waits for.
+  const oneCallBodyWGSL = oneCall
+    ? oneCallFrameWGSL({
+        parts,
+        displaceActive,
+        nearMargin: DISP_NEAR_MARGIN,
+        hasColorField,
+        hasMaterialField,
+        hasGradField,
+        fieldColorWGSL: fieldInfo.active ? `
+                        {
+                            let cUvw = (hitPos - fieldBMin) / fieldBSize;
+                            let cVal = textureSampleLevel(fieldTex, fieldSmp,
+                                clamp(cUvw, vec3<f32>(0.0), vec3<f32>(1.0)), 0.0).r;
+                            hitColor = gsl_fieldColor(cVal, fieldThr);
+                        }` : "",
+        colorArgs: colorArgsWGSL.join(", "),
+        extraArgsWGSL,
+        materialAt,
+        atScreenPw,
+        texturePw,
+        colorStmt,
+        setHitState,
+      })
+    : "";
+  const gsl_surfaceOffset = oneCall && hasMaterialField ? wgslFn(GSL_SURFACE_OFFSET_WGSL) : null;
+  // What the frame calls: without gsl_calcNormal, gsl_sdDisplaced and the
+  // glass functions when it takes their steps itself, so their copies of the
+  // field are not compiled.
+  const fragmentDeps = oneCall
+    ? [sdShape, gsl_material, gsl_shapeColor, gsl_shadeSurface,
+       ...(hasMaterialField ? [gsl_secondaryHit, gsl_surfaceOffset] : []),
+       ...(displaceActive ? [gsl_displaceSample, gsl_displaceState] : []),
+       ...partDetailDeps, gsl_isShapeVisible, gsl_clipState]
+    : [sdShape, gsl_material, gsl_calcNormal, gsl_shapeColor, gsl_shadeSurface, ...glassDeps, ...displaceDeps, ...partDetailDeps, gsl_isShapeVisible, gsl_clipState];
+
   // Full-screen quad raymarching fragment shader
   const wgslFragmentShader = wgslFn(
     injectExtraArgs(`
@@ -441,7 +486,7 @@ export function buildRenderGraph({ wgslCode, shapeCount, extraParamsWGSL, extraA
             let maxMarchSteps = u32(clamp(256.0 * boxPathScale, 256.0, 1024.0) * renderKnobs.y);
             // The AO loop runs 5 taps, or none when a draft frame turns it off.
             let aoTaps = select(0, 5, renderKnobs.x > 0.5);
-            var t = max(tStart, 0.0);
+            ${oneCall ? oneCallBodyWGSL : `var t = max(tStart, 0.0);
             var prev_t = t;
             var hitPos = vec3<f32>(0.0);
             var hitSd : gsl_shape;
@@ -719,12 +764,10 @@ export function buildRenderGraph({ wgslCode, shapeCount, extraParamsWGSL, extraA
                 return vec4<f32>(axisColor, clamp(aLinDepth, 0.001, 0.999));
             }
 
-            return vec4<f32>(0.0, 0.0, 0.0, 0.0);
+            return vec4<f32>(0.0, 0.0, 0.0, 0.0);`}
         }
     `),
-    fieldInfo.active
-      ? [sdShape, gsl_material, gsl_calcNormal, gsl_shapeColor, gsl_shadeSurface, ...glassDeps, ...displaceDeps, ...partDetailDeps, gsl_isShapeVisible, gsl_clipState, wgslFn(fieldInfo.rampWGSL)]
-      : [sdShape, gsl_material, gsl_calcNormal, gsl_shapeColor, gsl_shadeSurface, ...glassDeps, ...displaceDeps, ...partDetailDeps, gsl_isShapeVisible, gsl_clipState],
+    fieldInfo.active ? [...fragmentDeps, wgslFn(fieldInfo.rampWGSL)] : fragmentDeps,
   );
 
   // The progressive pass: one path per pixel, added to the previous sum.

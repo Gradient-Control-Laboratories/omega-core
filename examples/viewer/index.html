@@ -195,6 +195,13 @@
                                             <button class="resolution-btn" type="button" data-moving-tier="standard" aria-pressed="false" title="While the view moves: full quality">Full</button>
                                         </div>
                                     </div>
+                                    <div class="field-panel-row">
+                                        <label>Compile</label>
+                                        <div class="resolution-controls" role="group" aria-label="How the frame's shader is compiled">
+                                            <button class="resolution-btn active" type="button" data-frame-form="stock" aria-pressed="true" title="The standard frame: draws fastest. A document of many parts can take a long time to compile">Standard</button>
+                                            <button class="resolution-btn" type="button" data-frame-form="one-call" aria-pressed="false" title="The frame asks the shape through a single call: a document of many parts compiles many times faster, and most others draw 10 to 20% slower">Fast</button>
+                                        </div>
+                                    </div>
                                     <div class="field-panel-row draw-on-row" id="draw-on-row">
                                         <label>Draw on</label>
                                         <div class="resolution-controls" role="group" aria-label="What draws the frame at rest">

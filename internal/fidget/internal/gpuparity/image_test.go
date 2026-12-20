@@ -118,6 +118,45 @@ func TestGpuImageParity(t *testing.T) {
 	}
 }
 
+// TestGpuImageParityOneCall is TestGpuImageParity with the viewer's one-call
+// frame (examples/viewer/render/gsl-one-call.js, buildRenderGraph's oneCall)
+// in place of the stock one, for every example: the same marches, shading and
+// glass taken a step at a time through a single call to the field, held to
+// the same criteria.
+func TestGpuImageParityOneCall(t *testing.T) {
+	bin := filepath.Join(repoRoot, "target/release/gpu-eval")
+	if _, err := os.Stat(bin); err != nil {
+		t.Skipf("gpu-eval is not built (tool/build-fidget builds it): %v", err)
+	}
+	node, err := exec.LookPath("node")
+	if err != nil {
+		t.Skip("node is not installed; it builds the viewer's shader")
+	}
+
+	tile := noise.Bake()
+	noisePath := filepath.Join(t.TempDir(), "noise_tile.bin")
+	if err := os.WriteFile(noisePath, tile, 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	files, err := filepath.Glob(filepath.Join(repoRoot, "internal/testdata/example/*.gsl"))
+	if err != nil || len(files) == 0 {
+		t.Fatalf("no examples found: %v", err)
+	}
+	for _, file := range files {
+		name := strings.TrimSuffix(filepath.Base(file), ".gsl")
+		t.Run(name, func(t *testing.T) {
+			if why, ok := skipExamples[name]; ok {
+				t.Skip(why)
+			}
+			if why, ok := imageSkipExamples[name]; ok {
+				t.Skip(why)
+			}
+			checkImageFrame(t, bin, node, noisePath, file, name, true)
+		})
+	}
+}
+
 // imageCamera is litrender's default framing: from the corner (e, e, e) of
 // the scene box toward its center, Z up, a 50-degree vertical field of view.
 func imageCamera(e float64) eval.LitCamera {
@@ -142,6 +181,13 @@ func imageCamera(e float64) eval.LitCamera {
 }
 
 func checkImage(t *testing.T, bin, node, noisePath, file, name string) {
+	checkImageFrame(t, bin, node, noisePath, file, name, false)
+}
+
+// checkImageFrame is checkImage for either form of the viewer's frame: the
+// stock one, or with oneCall the one that asks the field through a single call
+// (examples/viewer/render/gsl-one-call.js).
+func checkImageFrame(t *testing.T, bin, node, noisePath, file, name string, oneCall bool) {
 	src, err := os.ReadFile(file)
 	if err != nil {
 		t.Fatal(err)
@@ -208,7 +254,7 @@ func checkImage(t *testing.T, bin, node, noisePath, file, name string) {
 	}
 
 	// GPU.
-	shader := standardFrame(t, node, goldenPath, n, cam, half, colors)
+	shader := standardFrame(t, node, goldenPath, n, cam, half, colors, oneCall)
 	pts := make([][3]float32, imageW*imageH)
 	for y := 0; y < imageH; y++ {
 		for x := 0; x < imageW; x++ {
@@ -256,8 +302,9 @@ func dumpImages(t *testing.T, dir, name string, cpu *eval.LitLinear, gpu []float
 // clamps depth / far to.
 func imageFar(half float64) float64 { return 8 * half }
 
-// standardFrame has js/standard-frame.mjs build the viewer's frame shader.
-func standardFrame(t *testing.T, node, goldenPath string, n int, cam eval.LitCamera, half float64, colors [][3]float64) string {
+// standardFrame has js/standard-frame.mjs build the viewer's frame shader: the
+// stock frame, or with oneCall the one-call frame.
+func standardFrame(t *testing.T, node, goldenPath string, n int, cam eval.LitCamera, half float64, colors [][3]float64, oneCall bool) string {
 	t.Helper()
 	bg, sky, ground := eval.LitEnvironment()
 	job := map[string]any{
@@ -274,6 +321,7 @@ func standardFrame(t *testing.T, node, goldenPath string, n int, cam eval.LitCam
 		"sky":         sky,
 		"ground":      ground,
 		"background":  bg,
+		"oneCall":     oneCall,
 	}
 	in, err := json.Marshal(job)
 	if err != nil {

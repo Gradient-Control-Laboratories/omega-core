@@ -10,6 +10,20 @@ from `1.0.0` onward).
 
 ## [Unreleased]
 
+### Added
+
+- **A viewer frame that asks the field through one call (`buildRenderGraph`'s `oneCall`)**: the GPU
+  compiler inlines the field at every call site, and the standard frame writes six (seven to ten copies with
+  the normal, displaced and glass functions), so a program whose distance field is large compiles that many
+  times over. With `oneCall: true` the frame is one loop that asks the field a point at a time
+  (`examples/viewer/render/gsl-one-call.js`): the same marches, shading and glass, in the same order, and
+  the same picture within the compiler's rounding. It is off by default because it is a trade. Measured on
+  an M4 Max: the frame of 2,000 cap screws compiles in 46 s where it took 14 minutes, 512 in 4 s where they
+  took 51 s and the CoreXY printer's in 1.0 s where it took 5 s, with frame time the same or lower; but
+  most examples compile only 1.2 to 2 times faster and draw 10 to 20% slower, and a cheap field (the glass
+  example, `shaft/bearings`) draws up to twice as slowly. In the viewer it is a choice,
+  Render > Advanced > Compile: Fast, remembered between visits; Standard is the default.
+
 ## [0.3.0] - 2026-12-17
 
 ### Breaking

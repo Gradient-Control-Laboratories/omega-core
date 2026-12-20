@@ -113,6 +113,51 @@ export function setDrawnBy(device) {
   syncDevices();
 }
 
+// How the standard frame's shader is written: "stock", or "one-call", which
+// asks the field through a single call (gsl-one-call.js). One call compiles a
+// document of many parts many times faster and draws most others somewhat
+// slower, so it is a choice (Render > Advanced > Compile) and stock is the
+// default.
+const FRAME_FORM_KEY = "gsl.frameForm";
+let frameForm = "stock";
+try {
+  if (localStorage.getItem(FRAME_FORM_KEY) === "one-call") frameForm = "one-call";
+} catch {
+  // Storage can be unavailable (private window, blocked site data).
+}
+
+export function getOneCallFrame() {
+  return frameForm === "one-call";
+}
+
+// bindFrameFormButtons wires the Compile buttons (data-frame-form). onChange
+// runs after a new choice, for the viewer to build its shaders again.
+export function bindFrameFormButtons(onChange) {
+  const buttons = document.querySelectorAll("[data-frame-form]");
+  const sync = () => {
+    buttons.forEach((b) => {
+      const active = b.dataset.frameForm === frameForm;
+      b.classList.toggle("active", active);
+      b.setAttribute("aria-pressed", active);
+    });
+  };
+  buttons.forEach((b) => {
+    b.addEventListener("click", () => {
+      const next = b.dataset.frameForm === "one-call" ? "one-call" : "stock";
+      if (next === frameForm) return;
+      frameForm = next;
+      try {
+        localStorage.setItem(FRAME_FORM_KEY, frameForm);
+      } catch {
+        // See above.
+      }
+      sync();
+      onChange();
+    });
+  });
+  sync();
+}
+
 export function getMovingTier() {
   return movingTier;
 }

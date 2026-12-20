@@ -157,6 +157,14 @@ ${parts ? `
 `;
 }
 
+// gsl_surfaceOffset, which shadeGlassWGSL defines after gsl_shadeGlass and
+// documents there, as its own text: the one-call frame (gsl-one-call.js)
+// takes the glass path a step at a time and declares it without gsl_shadeGlass.
+export const GSL_SURFACE_OFFSET_WGSL = `fn gsl_surfaceOffset(camDist: f32, pixelScale: f32, camOrtho: f32) -> f32 {
+    let pixelWorld = pixelScale * mix(max(camDist, 1.0), 1.0, camOrtho);
+    return 2.0 * max(0.001, pixelWorld * 0.5);
+}`;
+
 // shadeGlassWGSL returns the source of
 //
 //   fn gsl_shadeGlass(hitPos, localNormal, viewDirWorld, baseColor, mat,
@@ -329,9 +337,6 @@ fn gsl_shadeGlass(
 // distance within which the march declares a hit at this pixel footprint, so
 // the ray cannot re-find the interface it just left. Sub-pixel by
 // construction, which is also why a wall thinner than this is punched through.
-fn gsl_surfaceOffset(camDist: f32, pixelScale: f32, camOrtho: f32) -> f32 {
-    let pixelWorld = pixelScale * mix(max(camDist, 1.0), 1.0, camOrtho);
-    return 2.0 * max(0.001, pixelWorld * 0.5);
-}
+${GSL_SURFACE_OFFSET_WGSL}
 `;
 }

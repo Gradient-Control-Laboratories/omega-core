@@ -6,7 +6,7 @@ import { LineSegments2 } from "three/addons/lines/webgpu/LineSegments2.js";
 import { LineSegmentsGeometry } from "three/addons/lines/LineSegmentsGeometry.js";
 import { GslUiControls } from "./gsl-ui.js";
 import { OrthoViewHelper, ViewCameraRig, bindFieldOfView } from "./ortho-view-helper.js";
-import { DRAFT_SCALE, FrameRateMeter, MotionTracker, withDraftKnobs, bindTierButtons, getMovingTier, getRestTier, getRestDevice, setDrawnBy, setDrawStatus, getAperture, bindRenderControls } from "./gsl-render-tier.js";
+import { DRAFT_SCALE, FrameRateMeter, MotionTracker, withDraftKnobs, bindTierButtons, bindFrameFormButtons, getOneCallFrame, getMovingTier, getRestTier, getRestDevice, setDrawnBy, setDrawStatus, getAperture, bindRenderControls } from "./gsl-render-tier.js";
 import { FrameGovernor, FLOOR_FPS } from "./gsl-frame-governor.js";
 import { SIMPLE, srgbToLinear, simpleRay } from "./gsl-simple.js";
 import { fidgetGpuFrame } from "./fidget-gpu.js";
@@ -1024,7 +1024,12 @@ export function makeExportSdfContext(wgslCode, shapeCount) {
   };
 }
 
+// What updateShader was last called with, to build the shaders again when
+// the Compile choice changes (bindFrameFormButtons).
+let lastShaderArgs = null;
+
 function updateShader(wgslCode, shapeCount = 1, shapeNames = [], meshSdfBindings = [], sliders = [], uiControls = []) {
+  lastShaderArgs = [wgslCode, shapeCount, shapeNames, meshSdfBindings, sliders, uiControls];
   stopVideo("the document was compiled again");
   console.log("Updating shader WGSL... shapeCount:", shapeCount, "meshSdfSlots:", meshSdfBindings.length, "sliders:", sliders.length);
   currentWGSL = wgslCode;
@@ -1176,7 +1181,8 @@ function updateShader(wgslCode, shapeCount = 1, shapeNames = [], meshSdfBindings
 
   // The shaders around the compiled program (gsl-render-graph.js).
   const { sdShape, gsl_min, gsl_shapeColor, injectExtraArgs, colorParamsWGSL, colorArgsWGSL, wgslFragmentShader, ptFragment, simpleFragment, gsl_sectionShape } =
-    buildRenderGraph({ wgslCode, shapeCount: currentShapeCount, extraParamsWGSL, extraArgsWGSL, pixelWidthNode: gsl_pixelWidthNode });
+    buildRenderGraph({ wgslCode, shapeCount: currentShapeCount, extraParamsWGSL, extraArgsWGSL, pixelWidthNode: gsl_pixelWidthNode,
+                       oneCall: getOneCallFrame() });
   // The section's field: moved by the panel's Build and Relief toggles when the
   // program has a material field to move it by (gsl_sectionShape), else sdShape.
   // gsl_sectionShape's call carries its extra arguments itself, injectExtraArgs
@@ -1249,7 +1255,7 @@ function updateShader(wgslCode, shapeCount = 1, shapeNames = [], meshSdfBindings
   // material. Its pipeline compiles only once the tier is drawn.
   const { wgslFragmentShader: colorFragment } =
     buildRenderGraph({ wgslCode, shapeCount: currentShapeCount, extraParamsWGSL, extraArgsWGSL, trace: false, materials: false,
-                       pixelWidthNode: gsl_pixelWidthNode });
+                       pixelWidthNode: gsl_pixelWidthNode, oneCall: getOneCallFrame() });
 
   const fragmentParams = {
     uv: viewportUV,
@@ -2809,6 +2815,11 @@ document.querySelectorAll("[data-render-scale]").forEach((button) => {
 bindTierButtons(() => {
   governor.setBaseline(movingBaseline());
   scheduleRender();
+});
+// The Compile buttons choose how the standard frame is written; the shaders
+// are built again from the program on hand.
+bindFrameFormButtons(() => {
+  if (lastShaderArgs) updateShader(...lastShaderArgs);
 });
 bindEnvironmentControls();
 // The Detail slider sets the detail ladder's rungs (gsl-shading.js): what a
