@@ -1,0 +1,86 @@
+// Three spheres orbit, swell and briefly line up while an exact rounded union
+// joins them, its radius sweeping from separate balls through a ring of
+// fillets to one fused core. The loop is 8 s, with a stereo synth that follows
+// the blend radius, the first sphere's size and the orbit. The three-sphere
+// case is the one Christoph (@ChristophNa) reported in #282.
+
+@duration(8)
+
+@point centerA = [50, 0, 0];
+@point centerB = [-25, 25 * sqrt3, 0];
+@point centerC = [-25, -25 * sqrt3, 0];
+
+@range(0, 200) rad = 48.8;
+@range(0, 80) sph = 20;
+
+loopPeriod = 8.0;
+phase = tau * (time / loopPeriod);
+collinearAxis = [sqrt3 / 2, 0.5, 0];
+
+orbitCenter(baseCenter, ph, shift) {
+  breathe = 0.94 + 0.22 * cos(ph) + 0.08 * sin(2 * ph + shift);
+  sway = 0.30 * sin(ph + shift * 0.5);
+  cosA = cos(sway);
+  sinA = sin(sway);
+  bx = baseCenter.x * breathe;
+  by = baseCenter.y * breathe;
+  orbitPos = [
+    bx * cosA - by * sinA,
+    bx * sinA + by * cosA,
+    baseCenter.z + 10.0 * sin(2 * ph + shift)
+  ];
+  // Pull centers briefly toward a shared line around phase = pi / 2
+  collinearPull = pow(0.5 + 0.5 * cos(ph - pi / 2), 6.0);
+  along = dot(orbitPos, collinearAxis);
+  proj = collinearAxis * along;
+  perp = orbitPos - proj;
+  return proj * (1.0 + 0.16 * collinearPull) + perp * (1.0 - 0.88 * collinearPull);
+}
+
+posA = orbitCenter(centerA, phase, 0);
+posB = orbitCenter(centerB, phase, tau / 3);
+posC = orbitCenter(centerC, phase, 2 * tau / 3);
+
+// Sweep blend radius through separated spheres -> bridged ring -> fused core
+radAnim = clamp(rad - 46.0 * cos(phase), 2.0, 200.0);
+// Modulate sphere A radius at 2x loop rate for asymmetric topology transitions
+sphAnim = clamp(sph + 12.0 * sin(2 * phase), 4.0, 80.0);
+
+a = length(p - posA) - sphAnim;
+b = length(p - posB) - 20;
+c = length(p - posC) - 20;
+blended = unionRoundExactSteps(a, b, c, radAnim, 6);
+
+// Low-frequency periodic synth tied to the blend radius, sphere size, and orbit
+radNorm = ramp(radAnim, 0.0, 120.0, 0.0, 1.0);
+sphNorm = ramp(sphAnim, 4.0, 40.0, 0.0, 1.0);
+
+// Mean frequencies quantized to integer cycles over loopPeriod for click-free looping
+freqRadMean = round((48.0 + 0.32 * rad) * loopPeriod) / loopPeriod;
+phaseRad = tau * freqRadMean * time - 16.0 * loopPeriod * sin(phase);
+
+freqSphMean = round((72.0 + 0.50 * sph) * loopPeriod) / loopPeriod;
+phaseSph = tau * freqSphMean * time - 12.0 * (loopPeriod / 2.0) * (cos(2 * phase) - 1.0);
+
+phaseOrbit = tau * 110.0 * time - 8.0 * loopPeriod * (cos(phase + 0.7) - cos(0.7));
+
+toneRad = sin(phaseRad)
+  + (0.18 + 0.36 * radNorm) * sin(2 * phaseRad)
+  + (0.06 + 0.16 * radNorm) * sin(3 * phaseRad);
+
+toneSph = sin(phaseSph)
+  + (0.16 + 0.28 * sphNorm) * sin(2 * phaseSph);
+
+toneOrbit = sin(phaseOrbit) * (0.16 + 0.14 * radNorm);
+
+stereoMix = synth.pan(toneRad * 0.42, 0.30 * sin(phase))
+  + synth.pan(toneSph * 0.30, -0.35 * cos(phase))
+  + synth.pan(toneOrbit * 0.22, 0.45 * sin(2 * phase));
+
+leftSig = synth.softclip(stereoMix.x, 1.1);
+rightSig = synth.softclip(stereoMix.y, 1.1);
+
+blendedSurface, blendedSurfaceColor = physical.titaniumAnodized();
+blended.material = blendedSurface;
+blended.color = blendedSurfaceColor;
+return blended, audio(leftSig, rightSig);

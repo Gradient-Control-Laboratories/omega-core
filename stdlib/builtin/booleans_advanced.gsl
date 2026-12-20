@@ -285,19 +285,19 @@ edgeVerdict(e, n1, n2, sharp, residual) {
   x2 = dot(e, n2);
   w1 = (d * x1 - b * x2) / det;
   w2 = (a * x2 - b * x1) / det;
-  // Only outside the intersection can p be nearest its edge; there the
-  // distance to it is at least either field's, and at most sharp / sin(φ/2),
-  // φ the angle between the faces, |normal1 + normal2| / 2 = sin(φ/2): from a
-  // point far from the edge the steps can reach another point of it where the
-  // distance along it is stationary (the far side of a circular edge), whose
-  // normals also hold p - c, and this bound, with room for curvature, rejects it.
-  plausible = length(e) * length(n1 + n2) / 2 <= 1.5 * sharp + 0.001;
-  // And c must lie on both faces, which must make an edge: where they are
+  // No bound on |e| against sharp is needed: where p is nearest a face, not
+  // the edge, the foot test of edgeDistanceAt has already returned (the
+  // nearest face is the larger field's, and its foot lies in the
+  // intersection), so the steps' point is not judged there, far side of a
+  // circular edge or not. A bound would reject the true point instead, where
+  // faces curving away from p make |e| sin(φ/2) / sharp approach 2: the thin
+  // neck of a rounded union, along the plane where the fields are equal.
+  // c must lie on both faces, which must make an edge: where they are
   // parallel, or within about 0.6 degrees of it, there is none, the steps stop
   // wherever the trust region does, and c is no point of it.
   solved = residual <= 0.1 * length(e) + 0.001;
   edged = a * d - b * b >= 0.0001 * a * d;
-  return min(w1, w2, sharp) > 0 && plausible && solved && edged ? max(length(e), sharp) : sharp;
+  return min(w1, w2, sharp) > 0 && solved && edged ? max(length(e), sharp) : sharp;
 }
 
 /// The point nearest c on both fields' tangent planes at c: one Newton step
@@ -631,19 +631,19 @@ intersectRoundExactSteps(radius, steps) {
   return (fields) { return intersectRoundExactSteps(fields, radius, steps); };
 }
 
-/// intersectRoundExactSteps(a, b, radius, 4).
+/// intersectRoundExactSteps(a, b, radius, 6).
 intersectRoundExact(a, b, radius) {
-  return intersectRoundExactSteps(a, b, radius, 4);
+  return intersectRoundExactSteps(a, b, radius, 6);
 }
 
-/// intersectRoundExactSteps(a, b, c, radius, 4).
+/// intersectRoundExactSteps(a, b, c, radius, 6).
 intersectRoundExact(a, b, c, radius) {
-  return intersectRoundExactSteps(a, b, c, radius, 4);
+  return intersectRoundExactSteps(a, b, c, radius, 6);
 }
 
-/// intersectRoundExactSteps(fields, radius, 4).
+/// intersectRoundExactSteps(fields, radius, 6).
 intersectRoundExact(fields, radius) {
-  return intersectRoundExactSteps(fields, radius, 4);
+  return intersectRoundExactSteps(fields, radius, 6);
 }
 
 /// Partial application of intersectRoundExact: binds the fillet radius and
@@ -683,19 +683,19 @@ unionRoundExactSteps(radius, steps) {
   return (fields) { return unionRoundExactSteps(fields, radius, steps); };
 }
 
-/// unionRoundExactSteps(a, b, radius, 4).
+/// unionRoundExactSteps(a, b, radius, 6).
 unionRoundExact(a, b, radius) {
-  return unionRoundExactSteps(a, b, radius, 4);
+  return unionRoundExactSteps(a, b, radius, 6);
 }
 
-/// unionRoundExactSteps(a, b, c, radius, 4).
+/// unionRoundExactSteps(a, b, c, radius, 6).
 unionRoundExact(a, b, c, radius) {
-  return unionRoundExactSteps(a, b, c, radius, 4);
+  return unionRoundExactSteps(a, b, c, radius, 6);
 }
 
-/// unionRoundExactSteps(fields, radius, 4).
+/// unionRoundExactSteps(fields, radius, 6).
 unionRoundExact(fields, radius) {
-  return unionRoundExactSteps(fields, radius, 4);
+  return unionRoundExactSteps(fields, radius, 6);
 }
 
 /// Partial application of unionRoundExact: binds the fillet radius and returns

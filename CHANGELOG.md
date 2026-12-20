@@ -37,6 +37,10 @@ from `1.0.0` onward).
 
 ### Added
 
+- **`examples/blends/three_spheres_animated.gsl`**: three spheres orbit, swell and line up while a three-field
+  `unionRoundExactSteps` joins them, its radius sweeping from separate balls through a ring of fillets to one
+  fused core, looping every 8 s with a stereo synth. The three-sphere case is the one Christoph (@ChristophNa)
+  reported in #282.
 - **musl Linux wheels (x86_64, aarch64)**: `pip install omega-core` on Alpine and other musl 1.2+ systems installs
   the musllinux_1_2 wheel. It is built in the musllinux_1_2 image, with `compile` linking libstdc++ in, so it loads
   only musl's libc and Alpine needs nothing installed (`tool/build-wheel.sh` checks this). The wheel's tests run
@@ -125,6 +129,17 @@ from `1.0.0` onward).
   skipped where the point of the nearest edge lies inside the third field; neither test needs a tolerance.
   Fillets that bridge are unchanged. The WGSL grows about 1.1x for two fields, 1.3x for three and 1.45x for
   the list form. Test proposed by Christoph (@ChristophNa).
+- **Thin necks of exact rounded unions no longer break along a band**: where two shapes' fillet bridges by a
+  thin neck, the exact rounds read a band of it as empty, across the plane where the two fields are equal
+  (a field near 15 where it should be 0). A bound in `edgeVerdict` meant to reject the far side of a
+  circular edge rejected the true edge point instead, as faces curving away from `p` exceed it there. The
+  foot test above now settles every point nearest a face, so the bound is gone.
+- **Exact rounds take 6 Newton steps by default**: `unionRoundExact` and `intersectRoundExact` (two-field,
+  three-field and list forms) now call their `Steps` forms with 6 steps, not 4. Measured against closed forms
+  for two balls, 4 steps left points on the wrong side of unions and intersections and errors over 1% of the
+  radius near the surface; 6 leave none on the wrong side and cut those errors 3 to 6 times. 8 steps did worse
+  than 6 on intersections and differences. The WGSL grows about 11% for two fields and 16% for three; pass
+  `steps` to the `Steps` forms to choose.
 - **Viewer handles show in documents that differentiate**: a document using a derivative, directly
   (`.dp`) or through a library function such as `unionRoundExact`, lost every `@point`, `@transform`,
   `@direction`, `@color` and `@spline` control, so the viewer drew no handles. The property expansion

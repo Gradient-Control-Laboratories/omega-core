@@ -48,10 +48,9 @@ fn builtin_edgeVerdict(e: vec3<f32>, n1: vec3<f32>, n2: vec3<f32>, sharp: f32, r
   let det = max(a * d - b * b, 0.000001);
   let w1 = (d * x1 - b * x2) / det;
   let w2 = (a * x2 - b * x1) / det;
-  let plausible = length(e) * length(n1 + n2) / 2.0 <= 1.5 * sharp + 0.001;
   let solved = residual <= 0.1 * length(e) + 0.001;
   let edged = a * d - b * b >= 0.0001 * a * d;
-  return select(sharp, max(length(e), sharp), min(min(w1, w2), sharp) > 0.0 && plausible && solved && edged);
+  return select(sharp, max(length(e), sharp), min(min(w1, w2), sharp) > 0.0 && solved && edged);
 }
 
 fn gsl_remap_5(p: vec3<f32>) -> vec3<f32> {
@@ -80,16 +79,22 @@ fn gsl_remap_8(p: vec3<f32>) -> f32 {
 
 fn gsl_remap_9(p: vec3<f32>) -> f32 {
   let gsl_tmp_31 = p + vec3<f32>(0.0001, 0.00007, 0.00003);
-  let gsl_tmp_51 = gsl_remap_5(gsl_tmp_31);
-  let gsl_tmp_52 = gsl_remap_6(gsl_tmp_31);
-  let gsl_tmp_32 = builtin_edgeSlideFrom(p, builtin_edgeProjectFrom(gsl_remap_7(gsl_tmp_31), gsl_remap_8(gsl_tmp_31), gsl_tmp_51, gsl_tmp_52, gsl_tmp_31), gsl_tmp_51, gsl_tmp_52);
-  let gsl_tmp_53 = gsl_remap_5(gsl_tmp_32);
-  let gsl_tmp_54 = gsl_remap_6(gsl_tmp_32);
-  let gsl_tmp_33 = builtin_edgeSlideFrom(p, builtin_edgeProjectFrom(gsl_remap_7(gsl_tmp_32), gsl_remap_8(gsl_tmp_32), gsl_tmp_53, gsl_tmp_54, gsl_tmp_32), gsl_tmp_53, gsl_tmp_54);
-  let gsl_tmp_55 = gsl_remap_5(gsl_tmp_33);
-  let gsl_tmp_56 = gsl_remap_6(gsl_tmp_33);
-  let gsl_tmp_34 = builtin_edgeSlideFrom(p, builtin_edgeProjectFrom(gsl_remap_7(gsl_tmp_33), gsl_remap_8(gsl_tmp_33), gsl_tmp_55, gsl_tmp_56, gsl_tmp_33), gsl_tmp_55, gsl_tmp_56);
-  let gsl_tmp_38 = builtin_edgeProjectFrom(gsl_remap_7(gsl_tmp_34), gsl_remap_8(gsl_tmp_34), gsl_remap_5(gsl_tmp_34), gsl_remap_6(gsl_tmp_34), gsl_tmp_34);
+  let gsl_tmp_55 = gsl_remap_5(gsl_tmp_31);
+  let gsl_tmp_56 = gsl_remap_6(gsl_tmp_31);
+  let gsl_tmp_32 = builtin_edgeSlideFrom(p, builtin_edgeProjectFrom(gsl_remap_7(gsl_tmp_31), gsl_remap_8(gsl_tmp_31), gsl_tmp_55, gsl_tmp_56, gsl_tmp_31), gsl_tmp_55, gsl_tmp_56);
+  let gsl_tmp_57 = gsl_remap_5(gsl_tmp_32);
+  let gsl_tmp_58 = gsl_remap_6(gsl_tmp_32);
+  let gsl_tmp_33 = builtin_edgeSlideFrom(p, builtin_edgeProjectFrom(gsl_remap_7(gsl_tmp_32), gsl_remap_8(gsl_tmp_32), gsl_tmp_57, gsl_tmp_58, gsl_tmp_32), gsl_tmp_57, gsl_tmp_58);
+  let gsl_tmp_59 = gsl_remap_5(gsl_tmp_33);
+  let gsl_tmp_60 = gsl_remap_6(gsl_tmp_33);
+  let gsl_tmp_34 = builtin_edgeSlideFrom(p, builtin_edgeProjectFrom(gsl_remap_7(gsl_tmp_33), gsl_remap_8(gsl_tmp_33), gsl_tmp_59, gsl_tmp_60, gsl_tmp_33), gsl_tmp_59, gsl_tmp_60);
+  let gsl_tmp_61 = gsl_remap_5(gsl_tmp_34);
+  let gsl_tmp_62 = gsl_remap_6(gsl_tmp_34);
+  let gsl_tmp_35 = builtin_edgeSlideFrom(p, builtin_edgeProjectFrom(gsl_remap_7(gsl_tmp_34), gsl_remap_8(gsl_tmp_34), gsl_tmp_61, gsl_tmp_62, gsl_tmp_34), gsl_tmp_61, gsl_tmp_62);
+  let gsl_tmp_63 = gsl_remap_5(gsl_tmp_35);
+  let gsl_tmp_64 = gsl_remap_6(gsl_tmp_35);
+  let gsl_tmp_36 = builtin_edgeSlideFrom(p, builtin_edgeProjectFrom(gsl_remap_7(gsl_tmp_35), gsl_remap_8(gsl_tmp_35), gsl_tmp_63, gsl_tmp_64, gsl_tmp_35), gsl_tmp_63, gsl_tmp_64);
+  let gsl_tmp_38 = builtin_edgeProjectFrom(gsl_remap_7(gsl_tmp_36), gsl_remap_8(gsl_tmp_36), gsl_remap_5(gsl_tmp_36), gsl_remap_6(gsl_tmp_36), gsl_tmp_36);
   let gsl_tmp_9 = builtin_gcl_closure_boxCentered__lift1(p, vec3<f32>(0.0, 0.0, 0.0), vec3<f32>(0.8, 0.8, 0.8)) + 0.0;
   let gsl_tmp_10 = length(p - vec3<f32>(0.8, 0.0, 0.0)) - 1.0 + 0.0;
   let gsl_tmp_39 = p + vec3<f32>(0.0001, 0.00007, 0.00003);
@@ -137,7 +142,13 @@ fn sdShape(p: vec3<f32>, time: f32) -> gsl_shape {
   let gsl_tmp_49 = gsl_remap(gsl_tmp_19);
   let gsl_tmp_50 = gsl_remap_2(gsl_tmp_19);
   let gsl_tmp_20 = builtin_edgeSlideFrom(p, builtin_edgeProjectFrom(gsl_remap_3(gsl_tmp_19), gsl_remap_4(gsl_tmp_19), gsl_tmp_49, gsl_tmp_50, gsl_tmp_19), gsl_tmp_49, gsl_tmp_50);
-  let gsl_tmp_24 = builtin_edgeProjectFrom(gsl_remap_3(gsl_tmp_20), gsl_remap_4(gsl_tmp_20), gsl_remap(gsl_tmp_20), gsl_remap_2(gsl_tmp_20), gsl_tmp_20);
+  let gsl_tmp_51 = gsl_remap(gsl_tmp_20);
+  let gsl_tmp_52 = gsl_remap_2(gsl_tmp_20);
+  let gsl_tmp_21 = builtin_edgeSlideFrom(p, builtin_edgeProjectFrom(gsl_remap_3(gsl_tmp_20), gsl_remap_4(gsl_tmp_20), gsl_tmp_51, gsl_tmp_52, gsl_tmp_20), gsl_tmp_51, gsl_tmp_52);
+  let gsl_tmp_53 = gsl_remap(gsl_tmp_21);
+  let gsl_tmp_54 = gsl_remap_2(gsl_tmp_21);
+  let gsl_tmp_22 = builtin_edgeSlideFrom(p, builtin_edgeProjectFrom(gsl_remap_3(gsl_tmp_21), gsl_remap_4(gsl_tmp_21), gsl_tmp_53, gsl_tmp_54, gsl_tmp_21), gsl_tmp_53, gsl_tmp_54);
+  let gsl_tmp_24 = builtin_edgeProjectFrom(gsl_remap_3(gsl_tmp_22), gsl_remap_4(gsl_tmp_22), gsl_remap(gsl_tmp_22), gsl_remap_2(gsl_tmp_22), gsl_tmp_22);
   let gsl_tmp_1 = -(length(p - vec3<f32>(0.0, 0.0, 0.0)) - 1.0) + 0.0;
   let gsl_tmp_2 = -(length(p - vec3<f32>(1.2, 0.0, 0.0)) - 1.0) + 0.0;
   let gsl_tmp_25 = p + vec3<f32>(0.0001, 0.00007, 0.00003);
