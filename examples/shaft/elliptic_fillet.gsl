@@ -10,8 +10,8 @@
 // by about a third against the round fillet's. shaft.body puts `axial` along the
 // smaller diameter whether the step goes up or down. Lengths are in mm.
 
-@range(0.5, 3) filletRadial = 1.5;
-@range(0.5, 10) filletAxial = 5.0;
+@range(0.5, 9) filletRadial = 3.0;
+@range(0.5, 30) filletAxial = 10.0;
 
 roundShaft = shaft.body(
   [shaft.diameter(20.0, 0.0, 40.0),
