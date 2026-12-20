@@ -1,0 +1,35 @@
+@scene(140)
+
+// Round and elliptic shoulder fillets side by side, on two copies of one
+// stepped shaft: a 20 mm journal steps up to a 40 mm collar and back down.
+// shaft.fillet(r) rounds each corner with a quarter circle; shaft.fillet(radial,
+// axial) with a quarter ellipse that stands `radial` off the journal, as high
+// as the round one, and runs `axial` along it. A fillet that runs farther along
+// the stressed diameter concentrates less stress: at three and a half times
+// its height, a shoulder's stress concentration in tension or bending falls
+// by about a third against the round fillet's. shaft.body puts `axial` along the
+// smaller diameter whether the step goes up or down. Lengths are in mm.
+
+@range(0.5, 3) filletRadial = 1.5;
+@range(0.5, 10) filletAxial = 5.0;
+
+roundShaft = shaft.body(
+  [shaft.diameter(20.0, 0.0, 40.0),
+   shaft.fillet(filletRadial),
+   shaft.diameter(40.0, 40.0, 60.0),
+   shaft.fillet(filletRadial),
+   shaft.diameter(20.0, 60.0, 100.0)]);
+roundShaft.color = [0.58, 0.60, 0.64];
+
+ellipticShaft = shaft.body(
+  [shaft.diameter(20.0, 0.0, 40.0),
+   shaft.fillet(filletRadial, filletAxial),
+   shaft.diameter(40.0, 40.0, 60.0),
+   shaft.fillet(filletRadial, filletAxial),
+   shaft.diameter(20.0, 60.0, 100.0)]);
+ellipticShaft.color = [0.42, 0.56, 0.72];
+
+// Laid along X and centred, the round one at +y, the elliptic one at -y.
+laidRound = transform.translate(transform.rotateY(roundShaft, -pi / 2.0), [50.0, 25.0, 0.0]);
+laidElliptic = transform.translate(transform.rotateY(ellipticShaft, -pi / 2.0), [50.0, -25.0, 0.0]);
+return laidRound, laidElliptic;
