@@ -41,8 +41,9 @@ var options = []participle.Option{
 	// Lookahead 3 for distinguishing between qualified function calls and qualified references
 	participle.UseLookahead(3),
 	// CaptionDirective precedes AnnotatedDeclaration: both begin with '@', and
-	// a caption answers NextMatch for any other name.
-	participle.Union[Declaration](&NamedFunction{}, &PropertyAssignment{}, &Assignment{}, &CaptionDirective{}, &AnnotatedDeclaration{}),
+	// a caption answers NextMatch for any other name. AttachmentDirective does too,
+	// having names of its own.
+	participle.Union[Declaration](&NamedFunction{}, &PropertyAssignment{}, &Assignment{}, &CaptionDirective{}, &AttachmentDirective{}, &AnnotatedDeclaration{}),
 	// Order is important here. ImportRef is first so the `importStep`/`importMesh`
 	// keywords are matched before they could be consumed as a plain Reference.
 	participle.Union[Value](&ImportRef{}, &Number{}, &FunctionCall{}, &QualifiedRef{}, &Reference{}, &AnonCall{}, &SubExpression{}, &Collection{}, &String{}, &AnnotatedExpr{}),

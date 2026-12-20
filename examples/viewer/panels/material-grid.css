@@ -71,7 +71,6 @@
  * The width is six swatches across: six cells and the five gaps between them,
  * the panel's 10px padding either side, and room for the grid's scrollbar,
  * which is up to 16px where scrollbars are not overlaid. */
-#body-panel .panel-body,
 #material-panel .panel-body {
     width: var(--material-panel-width,
         calc(6 * var(--material-swatch-px, 40px) + 5 * 4px + 2 * 10px + 16px));

@@ -10,7 +10,7 @@
 // separate objects. Units are millimetres, the scenes' unit.
 //
 // writeThreeMf(bodies) takes [{ name, color, mesh }] and returns the .3mf
-// bytes. color is "#rrggbb" (sRGB, as the Bodies panel's chips hold it); mesh
+// bytes. color is "#rrggbb" (sRGB, as the BOM panel's chips hold it); mesh
 // is indexed, { positions: Float32Array xyz, indices: Uint32Array }. An STL
 // becomes one with weldStl.
 

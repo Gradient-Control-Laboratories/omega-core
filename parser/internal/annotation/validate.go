@@ -89,6 +89,13 @@ func ValidateTarget(name string, target Target) error {
 		}
 		return fmt.Errorf("@%s annotation can only be applied to function declarations", name)
 
+	case Quilt, Claim, Part:
+		// What has a place in the model is a named value of the document.
+		if target == TargetAssignment {
+			return nil
+		}
+		return fmt.Errorf("@%s annotation can only be applied to variable assignments", name)
+
 	case Scene:
 		return fmt.Errorf("@scene is a top-level package directive, not an element annotation")
 
@@ -100,7 +107,7 @@ func ValidateTarget(name string, target Target) error {
 // ValidateArgCount verifies the number of arguments passed to the annotation.
 func ValidateArgCount(name string, count int) error {
 	switch name {
-	case Point, Transform, Spline, Material, Finish, Color, Frame, Surface:
+	case Point, Transform, Spline, Material, Finish, Color, Frame, Surface, Quilt, Claim, Part:
 		if count > 0 {
 			return fmt.Errorf("@%s annotation does not take arguments", name)
 		}

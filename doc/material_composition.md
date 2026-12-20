@@ -603,7 +603,7 @@ What is deliberately left for later:
   panel already turns into a slider. Until then a preset is edited by hand, by
   replacing it with the constructor it names.
 - **Colour as a parameter.** A coating's colour is already separable — the
-  Bodies panel's colour chip replaces `.color` and keeps the coat's texture —
+  BOM panel's colour chip replaces `.color` and keeps the coat's texture —
   so the presets keep the examples' colours and are named by them. Once
   parameters arrive, a coat's colour is one more of them, and the colour-named
   presets may collapse into one per texture.
@@ -631,7 +631,7 @@ What is deliberately left for later:
 The swatches are drawn on a sphere 10 cm across (`tool/materialswatch`), since
 a preset's features are in mm: a 4 mm granite grain fills a sphere a
 millimetre across with one colour. A material whose colour varies records the
-colours that span it in the catalog, and the Bodies panel's chip shows them as
+colours that span it in the catalog, and the BOM panel's chip shows them as
 a gradient.
 
 ## Design: parameters on materials
@@ -654,7 +654,7 @@ needs one.
   calls (`parser/internal/annotation.TargetBuiltin`), and the wgsl build
   lifts each component to a shader uniform (`codegen/build.go`, `uiParams`),
   so a drag never recompiles.
-- There is no direction gizmo, and no colour control anywhere but the Bodies
+- There is no direction gizmo, and no colour control anywhere but the BOM
   panel's chip, which writes `body.color` alone.
 - `@point` and `@transform` on a *parameter* are refused by one case in
   `ValidateTarget` and one literal comparison in `parser2/parse.go` (the
@@ -695,7 +695,7 @@ the build lifts as uniforms like `uiPoint`'s, and which the compile result
 reports in `uiControls[]` with its kind and span. So a colour chip and a
 direction arrow are both live without a recompile, by the plumbing the point
 already has. A colour literal is sRGB-encoded, the `color` library's and the
-Bodies chip's convention; the chip row converts the same way.
+BOM chip's convention; the chip row converts the same way.
 
 ### How it flows
 
@@ -798,7 +798,7 @@ numbers where an author writes `[0, 0, 1]`, so `@direction` stays its own kind.
   and the `uiParams` extraction; `uiControls[]` carries the kind.
 - `examples/viewer/render/gsl-ui.js`: kind `direction` — an arrow, drag on a sphere, snap
   to axes, `formatVec` on commit. `examples/viewer/panels/slider-panel.js`: a chip row for
-  kind `color`, sharing the Bodies chip's widget and hex ↔ literal code.
+  kind `color`, sharing the BOM chip's widget and hex ↔ literal code.
 - `tool/materialswatch`: parameters and template per preset, read from the
   assembled program rather than the regex scan.
 - `examples/viewer/panels/material-grid.js` and `material-assign.js`: Adjust, and the

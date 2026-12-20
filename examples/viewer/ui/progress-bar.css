@@ -1,7 +1,7 @@
 /* ProgressBar component styles */
 .omega-progress-area {
     position: absolute;
-    top: 14px;
+    top: 52px; /* under the viewport's buttons */
     left: 50%;
     width: min(420px, calc(100% - 28px));
     min-height: 42px;

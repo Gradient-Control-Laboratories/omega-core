@@ -1,5 +1,5 @@
 // The Materials panel: pick a surface, and the document of the body selected in
-// the Bodies panel gets the lines an author would have written.
+// the BOM panel gets the lines an author would have written.
 //
 // The catalog is generated, not listed here. tool/materialswatch reads every
 // @material and @finish annotation out of the GSL libraries, renders a sphere
@@ -86,7 +86,7 @@ export function initMaterialGrid(root, options) {
     root.style.setProperty("--material-swatch-px", `${SWATCH_PX}px`);
 
     // Opening the panel is also the moment to re-read the document, as the
-    // Bodies panel does.
+    // BOM panel does.
     root.querySelector("#material-panel-header").addEventListener("click", (e) => {
         if (e.target.classList.contains("panel-close")) {
             root.classList.remove("open");
@@ -495,7 +495,7 @@ export function coatOf(source, body, given) {
     return null;
 }
 
-// refreshTint redraws the finishes in the selected body's colour; the Bodies
+// refreshTint redraws the finishes in the selected body's colour; the BOM
 // panel calls it when the selection or the colour changes. With no body
 // selected they go back to the stand-in grey they were rendered in.
 export function refreshTint() {
@@ -678,7 +678,7 @@ function showReadout(entry) {
 }
 
 // refreshReadout puts the idle readout back for the current selection; the
-// Bodies panel calls it when the selection changes, since whether there is
+// BOM panel calls it when the selection changes, since whether there is
 // anything to adjust, and what stack there is, depends on which body is
 // selected.
 export function refreshReadout() {
@@ -1001,7 +1001,7 @@ function expand({ body, entry, adjust }) {
 }
 
 // showGridStatus reports into the readout, which is where the user is already
-// looking: the line that named the swatch says what happened to it. The Bodies
+// looking: the line that named the swatch says what happened to it. The BOM
 // panel reports its colour edits here too.
 export function showGridStatus(msg, isError = false) {
     deps.setStatus?.(msg, isError);

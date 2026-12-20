@@ -275,7 +275,7 @@ function colorLabel(c) {
     return `color, line ${span.startLine}`;
 }
 
-// colorLiteral writes an sRGB colour the way the Bodies panel does
+// colorLiteral writes an sRGB colour the way the BOM panel does
 // (material-assign.js's colorLiteralText): three channels to three decimals,
 // which every 8-bit value survives, trailing zeros dropped.
 function colorLiteral(rgb) {

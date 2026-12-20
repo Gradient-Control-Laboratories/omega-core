@@ -4,7 +4,7 @@
 // environment, not about the part.
 //
 // The colours come from a cosine palette (a + b cos 2π(c t + d)), sampled at a
-// golden-ish step per body so neighbours differ. The strip in the Bodies panel
+// golden-ish step per body so neighbours differ. The strip in the BOM panel
 // header shows the current palette; clicking it opens the presets and the four
 // coefficients.
 
@@ -114,7 +114,7 @@ export function initBodyPalette({ stripEl, popupParent, changed }) {
     strip.addEventListener('click', (e) => {
         e.stopPropagation();
         const rect = strip.getBoundingClientRect();
-        popup.style.right = `${window.innerWidth - rect.right}px`;
+        popup.style.left = `${rect.left}px`;
         popup.style.top = `${rect.bottom + 6}px`;
         popup.classList.toggle('visible');
     });
