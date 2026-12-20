@@ -1,0 +1,47 @@
+#!/usr/bin/env bash
+# viewer F.gsl OUT.html: one self-contained HTML page that draws F.gsl live with WebGPU, with a slider for each
+# @range value. The field is gsl eval's shader op; the page is viewer/viewer.html with it written in.
+set -euo pipefail
+
+if [ $# -ne 2 ]; then
+  echo "usage: viewer F.gsl OUT.html" >&2
+  exit 2
+fi
+skill="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+src="$(cd "$(dirname "$1")" && pwd)/$(basename "$1")"
+out="$2"
+case "$src" in
+  *'"'* | *'\'*)
+    echo "viewer: the path $src has a quote or a backslash; copy the design to a plainer path" >&2
+    exit 2
+    ;;
+esac
+
+work="$(mktemp -d "${TMPDIR:-/tmp}/gsl-viewer.XXXXXX")"
+trap 'rm -rf "$work"' EXIT
+printf '{"op":"shader","source":"%s","target":"wgsl","outDir":"%s"}' "$src" "$work/textures" > "$work/request.json"
+if ! "$skill/scripts/gsl" eval "$work/request.json" > "$work/shader.json"; then
+  cat "$work/shader.json" >&2
+  exit 1
+fi
+if ! grep -q '"ok":true' "$work/shader.json"; then
+  cat "$work/shader.json" >&2
+  exit 1
+fi
+if ! grep -q '"textures":\[\]' "$work/shader.json"; then
+  echo "viewer: $1 reads a texture (noise or an imported mesh), which this page can't load yet; render stills instead" >&2
+  exit 3
+fi
+# The response sits inside a <script> element, which the text "</" would end early.
+if grep -q '</' "$work/shader.json"; then
+  echo "viewer: the compiled field holds the text \"</\", which can't sit inside the page" >&2
+  exit 1
+fi
+
+title="$(basename "$src" .gsl | sed -e 's/&/\&amp;/g' -e 's/</\&lt;/g' -e 's/>/\&gt;/g')"
+awk -v shader="$work/shader.json" -v title="$title" '
+  $0 == "GSL_SHADER_JSON" { while ((getline line < shader) > 0) print line; next }
+  $0 == "GSL_TITLE" { print title; next }
+  { print }
+' "$skill/viewer/viewer.html" > "$out"
+echo "wrote $out"
