@@ -12,6 +12,10 @@ from `1.0.0` onward).
 
 ### Added
 
+- **The announcement post's two demos as examples**: `assemblies/casting.gsl` (investment casting a drill
+  bit on a digital metal tree, in seventeen captioned steps cut to the `drum_machine.gsl` music) and
+  `assemblies/motorcycle_gearbox.gsl` (a four-speed motorcycle transmission shifting through its gears).
+  Both were previously only in the blog post.
 - **Elliptic fillets (`intersectElliptic`, `unionElliptic`, `differenceElliptic`)**: `builtin/booleans_advanced`
   blends two fields with a quarter ellipse instead of a quarter circle, the fillet meeting each face its own reach
   from the edge, as `intersectChamferSetbacks` measures setbacks; equal reaches give the round operators' field. For
