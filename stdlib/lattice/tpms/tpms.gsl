@@ -21,6 +21,7 @@
 // Doc convention follows builtin/base.gsl: `///` lines are public docs.
 
 import "lattice";
+import "domain";
 
 // Sum of a vec3's three components — TPMS fields collapse three axis terms.
 sum3(v) {
@@ -76,6 +77,38 @@ gyroid(period) {
   return gyroid(period, [1, 1, 1]);
 }
 
+/// First-order Gyroid: each sin and cos in the gyroid is replaced by the odd
+/// (sin-phased) or even (cos-phased) triangle wave of the same period, each
+/// with slope +/-1. The surface keeps the gyroid's symmetry but is made of
+/// quadric pieces that meet in creases on the planes where the waves kink, so
+/// no constant makes its gradient exactly unit: on the surface |grad| spans
+/// about sqrt(5/2) to sqrt(9/2) in quarter-period units (sampled). Scaling by
+/// their geometric mean, (45/4)^(1/4), keeps |grad| on the surface within
+/// about 16% of 1 and the field continuous. `period` is the vec3 cell size,
+/// `drop` per-axis anisotropy.
+gyroidFirstOrder(period, drop) {
+  quarter = period * 0.25;
+  half = period * 0.5;
+  s = [
+    domain.triangleWave(p.x, half.x),
+    domain.triangleWave(p.y, half.y),
+    domain.triangleWave(p.z, half.z)
+  ];
+  c = [
+    domain.triangleWave(p.x + quarter.x, half.x),
+    domain.triangleWave(p.y + quarter.y, half.y),
+    domain.triangleWave(p.z + quarter.z, half.z)
+  ];
+  cNext = [c.y, c.z, c.x];
+  cellSize = sum3(period) / 3;
+  return sum3(drop * s * cNext) * 4 / (cellSize * sqrt(sqrt(11.25)));
+}
+
+/// Isotropic first-order Gyroid (drop = [1, 1, 1]).
+gyroidFirstOrder(period) {
+  return gyroidFirstOrder(period, [1, 1, 1]);
+}
+
 /// Schwarz P morphed toward Gyroid. `gyroidBlend` 0 = Schwarz P (cos x + cos y
 /// + cos z), 1 = Gyroid.
 schwarz(period, drop, gyroidBlend) {
@@ -91,6 +124,31 @@ schwarz(period, drop, gyroidBlend) {
 /// Isotropic Schwarz P (drop = [1, 1, 1], no gyroid blend).
 schwarz(period) {
   return schwarz(period, [1, 1, 1], 0);
+}
+
+/// First-order Schwarz P: each cos in Schwarz P is replaced by the even
+/// (cos-phased) triangle wave of the same period, which has slope +/-1. The
+/// field is linear inside each half-cell, so the zero set is a polyhedral
+/// Schwarz P whose faces have normals (+/-1, +/-1, +/-1). Dividing by
+/// length(drop) makes the gradient exactly unit everywhere except on the
+/// kink planes: a unit gradient field, but not an exact SDF, since gradient
+/// lines bend at the kinks. `t` in thick/thin is therefore a length without
+/// normalizeField. Same sign as schwarz: negative inside the network around
+/// the cell centers.
+schwarzFirstOrder(period, drop) {
+  quarter = period * 0.25;
+  half = period * 0.5;
+  waves = [
+    domain.triangleWave(p.x + quarter.x, half.x),
+    domain.triangleWave(p.y + quarter.y, half.y),
+    domain.triangleWave(p.z + quarter.z, half.z)
+  ];
+  return -sum3(drop * waves) / length(drop);
+}
+
+/// Isotropic first-order Schwarz P (drop = [1, 1, 1]).
+schwarzFirstOrder(period) {
+  return schwarzFirstOrder(period, [1, 1, 1]);
 }
 
 /// Diamond (Schwarz D) morphed toward Gyroid. `gyroidBlend` 0 = Diamond, 1 =
