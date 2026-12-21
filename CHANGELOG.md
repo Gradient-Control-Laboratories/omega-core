@@ -274,6 +274,14 @@ from `1.0.0` onward).
   radius that can. Exact outside, and the body's box holds the swing radius. The six-argument `web`
   is unchanged. `examples/shaft/crank.gsl` now counterweights its webs, with `balance` and `margin`
   sliders.
+- Rounded counterweight corners: `shaft.web` takes two more arguments after the counterweight,
+  `unionBlend` for the two concave corners where the sector meets the web's main circle and
+  `intersectBlend` for its two outer corners, each a boolean over a list of two fields
+  (`unionRound(3.0)`, `intersectRound(3.0)`). The span is still solved for the sharp sector, so a
+  blend moves the balance a little; a round follows a rolling-ball fillet of the outline to about a
+  tenth of its radius near the surface and is not one, and rounds of radius 0 keep the outline's
+  exact distance. `examples/shaft/crank.gsl` gains a `corner` slider that rounds both webs'
+  counterweights (3 by default, 0 to 5).
 - The viewer's hosts export `saves`: a host that keeps no documents sets it false and the page
   hides Save As. `host.js` sets it true and `host-static.js` false, so `gsl serve`, `gsl viewer`
   and `gsl export` are unchanged (an exported page already hid Save As).

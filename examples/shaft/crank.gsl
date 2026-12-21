@@ -16,11 +16,18 @@
 // is half a circle), so a larger margin gives a narrower, longer one. Both webs
 // are 15 thick and take the same counterweight, which also balances the couple
 // because they stand equally far from the pin's centre plane.
+//
+// `corner` rounds each counterweight's four corners, the two where it meets the
+// web and the two at its outer edge, with a round of that radius; 0 leaves them
+// sharp. The span is solved for the sharp sector, so rounding moves the balance
+// a little: at the largest corner, 5, by about 0.4% of the bare throw's moment
+// on the shortest throw.
 
 @range(30, 50) crankThrow = 40.0;
 @range(0, 6.28) throwAngle = 0.0;
 @range(0, 1.5) balance = 1.0;
 @range(0, 20) margin = 6.0;
+@range(0, 5) corner = 3.0;
 
 counter = shaft.counterweight(
   shaft.minSwingRadius(25.0, 18.0, crankThrow, 40.0, 55.0, balance, 28.0, 30.0) + margin,
@@ -29,11 +36,11 @@ counter = shaft.counterweight(
 crank = shaft.body(
   [shaft.diameter(30.0, 0.0, 40.0),
    shaft.fillet(2.0),
-   shaft.web(25.0, 18.0, crankThrow, throwAngle, 40.0, 55.0, counter),
+   shaft.web(25.0, 18.0, crankThrow, throwAngle, 40.0, 55.0, counter, unionRound(corner), intersectRound(corner)),
    shaft.fillet(2.0),
    shaft.eccentric(28.0, crankThrow, throwAngle, 55.0, 85.0),
    shaft.fillet(2.0),
-   shaft.web(25.0, 18.0, crankThrow, throwAngle, 85.0, 100.0, counter),
+   shaft.web(25.0, 18.0, crankThrow, throwAngle, 85.0, 100.0, counter, unionRound(corner), intersectRound(corner)),
    shaft.fillet(2.0),
    shaft.diameter(30.0, 100.0, 140.0)],
   drill.centerHole(3.15, 6.7, 8.0),

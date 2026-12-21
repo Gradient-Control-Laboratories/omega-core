@@ -597,3 +597,117 @@ func TestShaftCounterweight_BoxHoldsTheSwing(t *testing.T) {
 		checkBox(t, "envelope", c)
 	}
 }
+
+// shortArc is n+1 points on the circle about (cx, cy) from angle a0 to a1, the
+// short way round.
+func shortArc(cx, cy, r, a0, a1 float64) [][2]float64 {
+	for a1-a0 > math.Pi {
+		a1 -= 2 * math.Pi
+	}
+	for a0-a1 > math.Pi {
+		a1 += 2 * math.Pi
+	}
+	pts := make([][2]float64, cwArcStep+1)
+	for i := range pts {
+		a := a0 + (a1-a0)*float64(i)/cwArcStep
+		pts[i] = [2]float64{cx + r*math.Cos(a), cy + r*math.Sin(a)}
+	}
+	return pts
+}
+
+// filletedOutline is the web with its counterweight as one closed outline, its
+// four counterweight corners rounded by true rolling-ball fillets: radius ru
+// where the sector's edges meet the main circle (they add material), radius ri
+// where they meet its outer arc (they take it away). It is built from tangent
+// points and arcs, not from any field, and turned to the throw's angle.
+func filletedOutline(mainR, pinR, swingR, half, ru, ri float64) poly2 {
+	d := crankThrow
+	b := math.Acos((mainR - pinR) / d)
+	thu := math.Pi - half // the sector's upper edge
+	du := math.Asin(ru / (mainR + ru))
+	di := math.Asin(ri / (swingR - ri))
+	var up [][2]float64
+	up = append(up, shortArc(d, 0, pinR, 0, b)...)
+	up = append(up, shortArc(0, 0, mainR, b, thu-du)...)
+	cu := [2]float64{(mainR + ru) * math.Cos(thu-du), (mainR + ru) * math.Sin(thu-du)}
+	t1 := math.Sqrt((mainR+ru)*(mainR+ru) - ru*ru)
+	t1p := [2]float64{t1 * math.Cos(thu), t1 * math.Sin(thu)}
+	up = append(up, shortArc(cu[0], cu[1], ru, thu-du+math.Pi, math.Atan2(t1p[1]-cu[1], t1p[0]-cu[0]))...)
+	ci := [2]float64{(swingR - ri) * math.Cos(thu+di), (swingR - ri) * math.Sin(thu+di)}
+	t1o := math.Sqrt((swingR-ri)*(swingR-ri) - ri*ri)
+	t1op := [2]float64{t1o * math.Cos(thu), t1o * math.Sin(thu)}
+	up = append(up, shortArc(ci[0], ci[1], ri, math.Atan2(t1op[1]-ci[1], t1op[0]-ci[0]), thu+di)...)
+	up = append(up, shortArc(0, 0, swingR, thu+di, math.Pi)...)
+	pts := append([][2]float64{}, up...)
+	for i := len(up) - 2; i >= 1; i-- { // the mirror image, back round to the start
+		pts = append(pts, [2]float64{up[i][0], -up[i][1]})
+	}
+	c, s := math.Cos(crankAngle), math.Sin(crankAngle)
+	out := make(poly2, len(pts))
+	for i, q := range pts {
+		out[i] = [2]float64{q[0]*c - q[1]*s, q[0]*s + q[1]*c}
+	}
+	return out
+}
+
+// blendedWebDoc is the counterweighted web of the throw above with the blends
+// appended as the web's eighth and ninth arguments ("" for none).
+func blendedWebDoc(swingR float64, blends string) string {
+	return fmt.Sprintf("@scene(200)\nsolid = shaft.body([shaft.web(25.0, 18.0, %v, %v, 0.0, 15.0, shaft.counterweight(%v, 1.0, 28.0, 30.0)%s)]);\nreturn solid;\n",
+		crankThrow, crankAngle, swingR, blends)
+}
+
+// Rounds of radius 0, as the eighth and ninth arguments, are the sharp outline
+// with its exact distance: within a millimetre of the surface, on both sides, the
+// field is the polygon's distance to a hundredth of a millimetre. (unionSharp and
+// intersectSharp, a min and a max, read under it beyond a convex corner.)
+func TestShaftCounterweight_ZeroRoundBlendsAreTheSharpOutline(t *testing.T) {
+	const mainR, pinR, swing, from, to = 25.0, 18.0, 55.7, 0.0, 15.0
+	half := weightHalfSpan(mainR, pinR, from, to, 30, swing, 1)
+	ref := filletedOutline(mainR, pinR, swing, half, 1e-9, 1e-9)
+	pts := cwGrid(7.5, 7.5, 0.8)
+	got := evalStdShaft(t, blendedWebDoc(swing, ", unionRound(0.0), intersectRound(0.0)"), pts)
+	worst, near := 0.0, 0
+	for i, q := range pts {
+		d := ref.distance([2]float64{q[0], q[1]})
+		if math.Abs(d) < 1 {
+			near++
+			worst = math.Max(worst, math.Abs(got[i]-d))
+		}
+	}
+	if near == 0 {
+		t.Fatal("no points near the surface")
+	}
+	if worst > 0.01 {
+		t.Errorf("zero rounds miss the sharp outline's distance by %.4f mm near the surface (%d points)", worst, near)
+	}
+}
+
+// A round blend of radius r follows the true rolling-ball fillet of the same
+// outline, built from tangent points and arcs rather than from any field, to
+// about a tenth of r within a millimetre of the surface. It is not exact: a
+// round boolean of the sector's disc and half-plane is not a rolling-ball
+// fillet of the outline.
+func TestShaftCounterweight_RoundBlendsFollowRollingBallFillets(t *testing.T) {
+	const mainR, pinR, swing, from, to = 25.0, 18.0, 55.7, 0.0, 15.0
+	half := weightHalfSpan(mainR, pinR, from, to, 30, swing, 1)
+	pts := cwGrid(7.5, 7.5, 0.8)
+	for _, r := range []float64{3, 5} {
+		got := evalStdShaft(t, blendedWebDoc(swing, fmt.Sprintf(", unionRound(%v), intersectRound(%v)", r, r)), pts)
+		ref := filletedOutline(mainR, pinR, swing, half, r, r)
+		worst, near := 0.0, 0
+		for i, q := range pts {
+			d := ref.distance([2]float64{q[0], q[1]})
+			if math.Abs(d) < 1 {
+				near++
+				worst = math.Max(worst, math.Abs(got[i]-d))
+			}
+		}
+		if near == 0 {
+			t.Fatalf("round %v: no points near the surface", r)
+		}
+		if worst > 0.1*r {
+			t.Errorf("round %v mm: worst miss %.3f mm against the rolling-ball fillet, want at most %.2f (%d points)", r, worst, 0.1*r, near)
+		}
+	}
+}

@@ -556,6 +556,30 @@ web(mainR, pinR, offset, angle, from, to, weight) {
   return seg;
 }
 
+/// A crank web with a counterweight, as above, with the counterweight's four
+/// corners blended by two booleans of the caller's. `unionBlend` blends where
+/// its edges meet the web's main circle, the two concave corners that add
+/// material, and `intersectBlend` its two outer corners, which take it away.
+/// Each is a boolean that takes the list of the two fields, such as
+/// unionRound(3.0) and intersectRound(3.0). The span is solved for the sharp
+/// sector, so a blend moves the counterweight's moment a little and `balance`
+/// is no longer met exactly; shaft.minSwingRadius still answers for the sharp
+/// sector. A round of radius r follows a rolling-ball fillet of the outline to
+/// about a tenth of r near the surface, but it is not one, and only a round of
+/// radius 0 keeps the outline's exact distance (unionSharp and intersectSharp,
+/// a min and a max, read under it beyond a convex corner). The segment's reach
+/// is the counterweight's swing radius whenever that is the greater, as above.
+///
+///   shaft.web(25.0, 18.0, 40.0, 0.0, 40.0, 55.0, shaft.counterweight(52.0, 1.0, 28.0, 30.0), unionRound(3.0), intersectRound(3.0))
+web(mainR, pinR, offset, angle, from, to, weight, unionBlend, intersectBlend) {
+  seg(eDown, eUp, want) {
+    return want > 0.5 && want < 2.5 ? q1(want < 1.5 ? from : to)
+         : (want > 4.5 ? q1(want > 5.5 ? nothing : max(max(mainR, abs(offset) + pinR), weight.x))
+                      : (want > 2.5 && want < 3.5 ? q1(nothing) : prismQuad(blendedWebSection(mainR, pinR, offset, angle, from, to, weight, unionBlend, intersectBlend), from, to)));
+  }
+  return seg;
+}
+
 /// The smallest swing radius at which a web's counterweight reaches `balance`,
 /// its sector then half a circle: a shaft.counterweight with a smaller `swingR`
 /// falls short. The arguments are the web's, as shaft.web takes them, and the
@@ -1053,14 +1077,41 @@ weightMoment(mainR, pinR, offset, from, to, balance, pinDia, pinLen) {
 weightedWebSection(mainR, pinR, offset, angle, from, to, weight) {
   swingR = weight.x;
   moment = weightMoment(mainR, pinR, offset, from, to, weight.y, weight.z, weight.w);
-  reach = swingR * swingR * swingR - mainR * mainR * mainR;
-  half = asin(min(1.5 * moment / ((to - from) * max(reach, 0.000000001)), weightSinMax(mainR, pinR, offset)));
+  half = weightHalfSpan(mainR, pinR, offset, from, to, weight);
   c = cos(angle);
   s = sin(angle);
   q = [-(p.x * c + p.y * s), abs(p.y * c - p.x * s)];
   e = [cos(half), sin(half)];
   pie = max(length(q) - swingR, length(q - e * clamp(dot(q, e), 0.0, swingR)) * sign(e.x * q.y - e.y * q.x));
   return min(webSection(mainR, pinR, offset, angle), max(pie, moment > 0.0 ? -nothing : nothing));
+}
+
+// The half-span of a counterweight's sector: the angle whose sine makes its
+// moment the one wanted, 3 moment / (2 t (swingR^3 - mainR^3)), at most the
+// widest the hull allows.
+weightHalfSpan(mainR, pinR, offset, from, to, weight) {
+  swingR = weight.x;
+  moment = weightMoment(mainR, pinR, offset, from, to, weight.y, weight.z, weight.w);
+  reach = swingR * swingR * swingR - mainR * mainR * mainR;
+  return asin(min(1.5 * moment / ((to - from) * max(reach, 0.000000001)), weightSinMax(mainR, pinR, offset)));
+}
+
+// weightedWebSection with its corners blended by the caller's operators. The
+// counterweight is the intersection of its disc, of radius swingR, and the
+// half-plane of its edge in the folded frame (a wedge, whose own corners meet
+// the disc at right angles), so intersectBlend rounds the two outer corners;
+// unionBlend joins it to the web, at the two concave corners where its edges
+// meet the main circle. Each takes the list of the two fields. The span is
+// solved for the sharp sector, because a blend is opaque to the solve.
+blendedWebSection(mainR, pinR, offset, angle, from, to, weight, unionBlend, intersectBlend) {
+  moment = weightMoment(mainR, pinR, offset, from, to, weight.y, weight.z, weight.w);
+  half = weightHalfSpan(mainR, pinR, offset, from, to, weight);
+  c = cos(angle);
+  s = sin(angle);
+  q = [-(p.x * c + p.y * s), abs(p.y * c - p.x * s)];
+  e = [cos(half), sin(half)];
+  pie = intersectBlend([length(q) - weight.x, e.x * q.y - e.y * q.x]);
+  return unionBlend([webSection(mainR, pinR, offset, angle), max(pie, moment > 0.0 ? -nothing : nothing)]);
 }
 
 // The hexagon's six corners, counterclockwise from 30 degrees, so its flats
