@@ -43,6 +43,20 @@ from `1.0.0` onward).
   (the CoreXY printer: 44% at 5, 31% at 10, 25% at 15). Frames are timed when the GPU finishes them. The
   saved Moving choice (`gsl.movingTier`) is no longer read.
 
+### Fixed
+
+- **The viewer draws documents of more than about a hundred returns**: WGSL caps a function at 255
+  parameters, and the fragments the viewer draws with took one per return's colour, one per return's
+  visibility and one per slider, beside some thirty of their own. A document of 120 returns and 120 sliders
+  failed with "function declares 388 parameters, maximum is 255". Each value is still the uniform it was, but
+  at the fragment's boundary they now travel four to a parameter, colours four to a `mat4x4` and the rest
+  four to a `vec4`, and the fragment unpacks them into the names it always used
+  (`examples/viewer/render/gsl-pack.js`); the same document takes 118. The standard, progressive, Simple
+  and section fragments are packed, and the render-job snapshot behind Export packs the values it bakes.
+  The picture is unchanged (the CoreXY printer is bit-identical). The plain WGSL helpers inside them still
+  take one parameter per colour and slider, so about 230 returns and sliders together remain the limit.
+  (#295)
+
 ## [0.3.0] - 2026-12-17
 
 ### Breaking

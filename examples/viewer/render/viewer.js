@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import eventManager from "../ui/event-manager.js";
 import { uniform, wgslFn, texture as tslTexture, texture3D, sampler as tslSampler, viewportUV } from "three/tsl";
+import { packedParams, packedArgs } from "./gsl-pack.js";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { LineSegments2 } from "three/addons/lines/webgpu/LineSegments2.js";
 import { LineSegmentsGeometry } from "three/addons/lines/LineSegmentsGeometry.js";
@@ -1185,7 +1186,7 @@ function updateShader(wgslCode, shapeCount = 1, shapeNames = [], meshSdfBindings
   }
 
   // The shaders around the compiled program (gsl-render-graph.js).
-  const { sdShape, gsl_min, gsl_shapeColor, injectExtraArgs, colorParamsWGSL, colorArgsWGSL, wgslFragmentShader, ptFragment, simpleFragment, gsl_sectionShape } =
+  const { packSpec, sdShape, gsl_min, gsl_shapeColor, injectExtraArgs, colorParamsWGSL, colorArgsWGSL, wgslFragmentShader, ptFragment, simpleFragment, gsl_sectionShape } =
     buildRenderGraph({ wgslCode, shapeCount: currentShapeCount, extraParamsWGSL, extraArgsWGSL, pixelWidthNode: gsl_pixelWidthNode,
                        oneCall: getOneCallFrame() });
   // The section's field: moved by the panel's Build and Relief toggles when the
@@ -1298,6 +1299,9 @@ function updateShader(wgslCode, shapeCount = 1, shapeNames = [], meshSdfBindings
     ...noiseTslParams,
     ...spinodoid.tslParams,
   };
+  // The fragments take the colours, visibility flags and sliders packed
+  // (gsl-pack.js): their packed arguments, built from the same uniforms.
+  Object.assign(fragmentParams, packedArgs(packSpec, fragmentParams));
 
   wgslShaderMaterial.fragmentNode = wgslFragmentShader(fragmentParams);
   wgslShaderMaterial.needsUpdate = true;
@@ -1344,6 +1348,8 @@ function updateShader(wgslCode, shapeCount = 1, shapeNames = [], meshSdfBindings
             }`);
   }
 
+  // The section's fragment takes the same packed arguments (gsl-pack.js).
+  const fieldPack = packedParams({ colors: colorArgsWGSL, scalars: visArgsWGSL, extraParamsWGSL });
   const fieldFragmentShader = wgslFn(
     injectExtraArgs(`
         fn gsl_fieldFragment(
@@ -1369,9 +1375,9 @@ function updateShader(wgslCode, shapeCount = 1, shapeNames = [], meshSdfBindings
             fieldBand: f32,
             surfaceKnobs: vec4<f32>,
             bgColor: vec3<f32>,
-            ${colorParamsWGSL.join(", ")},
-            ${visParamsWGSL.join(", ")}${extraParamsWGSL}
+            ${fieldPack.paramsWGSL}
         ) -> vec4<f32> {
+            ${fieldPack.unpackWGSL}
             ${visArgsWGSL.map((v, i) => visAssignWGSL(i, v)).join(" ")}
             let ndc = vec2<f32>(uv.x * 2.0 - 1.0, 1.0 - uv.y * 2.0);
             // Build the ray from the camera basis (O(1) vectors) — same as the
@@ -1456,7 +1462,7 @@ function updateShader(wgslCode, shapeCount = 1, shapeNames = [], meshSdfBindings
       new THREE.Mesh(new THREE.PlaneGeometry(2, 2), fieldMaterial),
     );
   }
-  fieldMaterial.fragmentNode = fieldFragmentShader({
+  const fieldParams = {
     uv: viewportUV,
     camPosZUp: camPosZUpU,
     camRight: camRightZUpU,
@@ -1485,7 +1491,9 @@ function updateShader(wgslCode, shapeCount = 1, shapeNames = [], meshSdfBindings
     ...sdfTslParams,
     ...noiseTslParams,
     ...spinodoid.tslParams,
-  });
+  };
+  Object.assign(fieldParams, packedArgs(fieldPack.spec, fieldParams));
+  fieldMaterial.fragmentNode = fieldFragmentShader(fieldParams);
   fieldMaterial.needsUpdate = true;
 
   renderDisabled = false;
