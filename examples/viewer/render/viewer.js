@@ -345,6 +345,14 @@ const identityMatrixArray = new THREE.Matrix4().elements.slice();
 const meshBodyXform = new Map();   // body index -> THREE.Matrix4
 
 let renderPending = false;
+// At most two moving frames are on the GPU at a time: a frame asked for while
+// two are still being drawn waits for the first (scheduleRender). Handed over a
+// display frame apart, frames slower than that queued up, seconds of them for a
+// heavy document, and what was on screen ran that far behind the mouse. Two
+// rather than one keep a light document at the display's rate: the next frame
+// is handed over while the last is drawn.
+let framesOnGpu = 0;
+let frameAfterGpu = false;
 let renderDisabled = false;
 let renderErrMsg = ""
 let lastFrameTime = 0;
@@ -1600,6 +1608,8 @@ async function runRestTiles(job) {
   }
   let edge = REST_TILE;
   let k = 1;
+  // What the tiles have cost so far, for the governor's first moving frame.
+  let spentMs = 0, drawnPx = 0;
   while (tiles.length > 0) {
     if (!live()) return;
     const batch = tiles.splice(0, k);
@@ -1614,6 +1624,9 @@ async function runRestTiles(job) {
     });
     await device.queue.onSubmittedWorkDone();
     const ms = performance.now() - t;
+    spentMs += ms;
+    drawnPx += batch.reduce((n, tile) => n + tile[2] * tile[3], 0);
+    governor.restCost(spentMs * (w * h) / drawnPx);
     if (batch.length === 1 && ms > budgetMs * 2.5 && edge > REST_TILE_MIN) {
       edge /= 2;
       tiles = tiles.flatMap(([x, y, tw, th]) => {
@@ -2047,22 +2060,45 @@ const frameRate = new FrameRateMeter(() => {
 function scheduleRender(opts) {
   if (!(opts && opts.keepAccum === true)) accumDirty = true;
   if (renderDisabled || renderPending || videoExport) return;
+  if (framesOnGpu >= 2 && !gpuMissing) {
+    frameAfterGpu = true;
+    return;
+  }
   renderPending = true;
   requestAnimationFrame(() => {
     renderPending = false;
+    // So does a frame scheduled before the second was handed over.
+    if (framesOnGpu >= 2 && !gpuMissing) {
+      frameAfterGpu = true;
+      return;
+    }
     if (!renderDisabled && !videoExport) {
       // A running clock is motion too: it draws moving frames, and the
       // standard frame follows once it pauses.
       if (!animPaused) motion.note();
+      if (motion.moving) governor.start();
       render(true);
       motion.frameDrawn();
       if (motion.moving) {
         // The governor times a moving frame when the GPU has finished it:
         // frames can be handed over faster than they are drawn, so the
-        // time between two handed over says little about their cost.
+        // time between two handed over says little about their cost. A
+        // frame held back meanwhile is handed over then.
         const device = gpuMissing ? null : renderer.backend?.device;
-        if (device) device.queue.onSubmittedWorkDone().then(() => governor.frame(performance.now()), () => {});
-        else governor.frame(performance.now());
+        if (device) {
+          framesOnGpu++;
+          device.queue.onSubmittedWorkDone()
+            .then(() => governor.frame(performance.now()), () => {})
+            .finally(() => {
+              framesOnGpu--;
+              if (frameAfterGpu) {
+                frameAfterGpu = false;
+                scheduleRender({ keepAccum: true });
+              }
+            });
+        } else {
+          governor.frame(performance.now());
+        }
       } else {
         governor.rest();
       }

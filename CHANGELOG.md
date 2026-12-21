@@ -167,6 +167,12 @@ from `1.0.0` onward).
 
 ### Fixed
 
+- **Viewer: moving frames no longer queue up on the GPU**: frames were handed over one per display frame
+  however long they took to draw, so a heavy document (120 parts) ran 3 s behind the mouse at the start of an
+  orbit and could trip the GPU watchdog. At most two moving frames are now on the GPU at a time, so it runs a
+  frame or two behind (about 150 ms at 12 fps), and a light one keeps its rate (gears: 48 fps, about 35 ms
+  behind, was 49 fps and 92 ms). The first moving frame is sized from what the tiles of the still frame cost,
+  not drawn at the size held and shrunk a frame at a time (120 parts: 130 ms, was 770 ms).
 - **The viewer draws documents of more than about a hundred returns**: WGSL caps a function at 255
   parameters, and the fragments the viewer draws with took one per return's colour, one per return's
   visibility and one per slider, beside some thirty of their own. A document of 120 returns and 120 sliders
