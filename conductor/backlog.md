@@ -14,11 +14,11 @@ predictably:
 - **Large Initiatives (`L1`–`L12`):** Multi-pass language, compiler, codegen, runtime, or CLI
   initiatives that warrant spinning off dedicated Conductor tracks (`spec.md` + `plan.md`) when
   scheduled.
-- **Medium Improvements (`M1`–`M32`):** Bounded feature completions, phased syntax retirements,
+- **Medium Improvements (`M1`–`M35`):** Bounded feature completions, phased syntax retirements,
   compiler hot-path optimizations, diagnostics enhancements, viewer capabilities, and developer
   tooling tasks that can either spin off focused tracks or execute as self-contained single-phase
   tracks.
-- **Small Targeted Cleanups (`S1`–`S40`):** Localized refactors, invariant tightening, dead-code
+- **Small Targeted Cleanups (`S1`–`S46`):** Localized refactors, invariant tightening, dead-code
   removals, public/internal API deduplication, and documentation/comment hygiene tasks suitable for
   direct execution or small cleanup batches.
 
@@ -32,17 +32,17 @@ and compiler/library backlog items have been completed.
 Recurring sources audited to populate this backlog. Re-run incremental sweeps from the recorded
 `Last Pulled` date and cursor to capture new items without duplicating earlier entries.
 
-| Source                           | Scope / Query                                         | Last Pulled | Cursor / Notes                         |
-| :------------------------------- | :---------------------------------------------------- | :---------- | :------------------------------------- |
-| `omega-core` GitHub Issues       | Open issues                                           | 2026-12-08  | Through `#244`                         |
-| `omega-core` GitHub PRs          | PR comments, reviews, and follow-up sections          | 2026-12-08  | Through PR `#243`                      |
-| `omega-core` Code `TODO`/`FIXME` | Repo-wide `git grep` (excluding generated/testdata)   | 2026-12-08  | All 15 active `TODO`s tracked          |
-| `omega` GitHub Issues            | Open `omega-core`/GSL-related issues                  | 2026-12-08  | Audited 17 open issues                 |
-| `omega` GitHub PRs               | PR comments, reviews, and follow-ups (`>=2026-06-08`) | 2026-12-08  | 393 PRs (`2026-06-08` to `2026-12-08`) |
-| `omega` Conductor Tracks         | `omega/conductor/tracks.md` open GSL tracks           | 2026-12-08  | All GSL tracks mirrored                |
-| `omega-release` GitHub Issues    | Open `omega-core`/GSL-related issues                  | 2026-12-08  | 0 open issues                          |
-| `omega-release` GitHub PRs       | PR comments, reviews, and follow-up sections          | 2026-12-08  | Through PR `#24`                       |
-| `omega-release` Conductor Tracks | `omega-release/conductor/tracks.md` open tracks       | 2026-12-08  | Audited 2 tracks (no core items)       |
+| Source                           | Scope / Query                                         | Last Pulled | Cursor / Notes                                                                 |
+| :------------------------------- | :---------------------------------------------------- | :---------- | :----------------------------------------------------------------------------- |
+| `omega-core` GitHub Issues       | Open issues                                           | 2026-12-21  | Through `#295` (5 open: `#244`, `#252`, `#253`, `#292`, `#295`)                |
+| `omega-core` GitHub PRs          | PR comments, reviews, and follow-up sections          | 2026-12-21  | Through PR `#298` (audited `#245`–`#298`)                                      |
+| `omega-core` Code `TODO`/`FIXME` | Repo-wide `git grep` (excluding generated/testdata)   | 2026-12-21  | All 13 active non-vendored `TODO`s tracked                                     |
+| `omega` GitHub Issues            | Open `omega-core`/GSL-related issues                  | 2026-12-21  | Audited 12 open issues (no new GSL issues since `2026-12-08`)                  |
+| `omega` GitHub PRs               | PR comments, reviews, and follow-ups (`>=2026-06-08`) | 2026-12-21  | 0 new PRs since `2026-12-08`                                                   |
+| `omega` Conductor Tracks         | `omega/conductor/tracks.md` open GSL tracks           | 2026-12-21  | All GSL tracks mirrored (no new PRs since `2026-12-08`)                        |
+| `omega-release` GitHub Issues    | Open `omega-core`/GSL-related issues                  | 2026-12-21  | 0 open issues                                                                  |
+| `omega-release` GitHub PRs       | PR comments, reviews, and follow-up sections          | 2026-12-21  | Through PR `#31` (audited `#25`–`#31`, no new core items)                      |
+| `omega-release` Conductor Tracks | `omega-release/conductor/tracks.md` open tracks       | 2026-12-21  | Audited 3 tracks (`update_omega_core_20261203` in progress; no new core items) |
 
 ## 3. Core Engineering Principles
 
@@ -85,19 +85,17 @@ defined in [README.md](../README.md):
 
 ## 5. Large Initiatives
 
-- [ ] **L1. First-Class AST Annotations & Unified UI Control Extraction**
-  - **Current State:** `@material`, `@finish`, and `@surface` are stored as structured `PackageFile`
-    annotations and `@range` populates `program.Range`, whereas `@point`, `@transform`, `@spline`,
-    `@color`, and `@direction` desugar in `parser/internal/parser2/build_annotation.go` into
-    synthetic `uiPoint`, `uiTransform`, `uiSpline`, `uiColor`, and `uiDirection` `FnCall` nodes.
-    Inline `@range(min, max) <literal>` validates and discards its range without registering a
-    slider, `Parameter.Range` is validated in `internal/assembler/propval` without surfacing to UI
-    consumers, and `assembler/slider` (`Result.Sliders`) runs separately from `assembler/ui`
-    (`Result.UIControls`).
+- [ ] **L1. Complete First-Class AST Annotations & Unified UI Control Extraction**
+  - **Current State:** `@deprecated` (`Function.deprecated`, PR `#258`), UI control annotations
+    (`@point`, `@transform`, `@spline`, `@color`, `@direction` via `Parameter.uiControl` /
+    `Operand.uiControl`, PRs `#261`/`#264`), and surface annotations (`@material`, `@finish`,
+    `@surface` via `Function.surface` / `Assignment.surface`, PR `#270`) are now native AST fields
+    in `program/program.proto`, and legacy `program.Annotation` / `ui*` desugaring has been removed.
+    However, inline `@range(min, max) <literal>` still validates and discards its range without
+    registering a slider, `Parameter.Range` is validated in `internal/assembler/propval` without
+    surfacing to UI consumers, and `assembler/slider` (`Result.Sliders`) still runs separately from
+    `assembler/ui` (`Result.UIControls`).
   - **Goals:**
-    - Represent all annotations natively as structured AST metadata in `program/program.proto`
-      across declarations, functions, parameters, and inline expressions (resolving the `TODO` in
-      `program/program.proto`: `"review how annotations are manifest in the program tree"`).
     - Register dynamic sliders for inline `@range` expressions and expose function-parameter
       `@range` metadata to callers.
     - Enforce literal-element constraints on `@point` (3 scalar literals) and `@transform` (4x4
@@ -210,9 +208,8 @@ defined in [README.md](../README.md):
     and `backend/mesh/manifold` returns bare `NULL` pointers without structured C++ failure reasons.
   - **Goals:**
     - Replace unchecked slice indexing and `.unwrap()` calls across
-      `internal/fidget/internal/rust/src/` with bounds-checked `Result` error propagation (including
-      both `&trees[*tree_index]` `TODO`s in `internal/fidget/internal/rust/src/lib.rs` inside
-      `canvas_render` and `canvas_mesh_stl_inner`).
+      `internal/rust/render/src/` with bounds-checked `Result` error propagation (including
+      the `&trees[*tree_index]` `TODO` in `internal/rust/render/src/lib.rs`).
     - Enforce configurable octree node/memory budgets inside Fidget meshing so runaway subdivisions
       return recoverable Go errors before triggering native OOM `abort()`.
     - Ensure all C++/Rust `mglue_*` FFI entry points in `backend/mesh/manifold` catch exceptions
@@ -556,15 +553,11 @@ defined in [README.md](../README.md):
     exported from Go, add 3MF import support, and export full GSL PBR materials to GLB
     (`metallic`/`roughness`, `KHR_materials_volume` for glass).
 
-- [ ] **M28. Windows Python Wheel Builds (`omega-core#20`)**
-  - Add Windows CI build and test support for the `omega-gsl` Python wheel once MinGW/MSVC builds
-    of OpenVDB and TBB are provisioned for cgo.
-
-- [ ] **M29. Preserve Property DAG Sharing & Add Operand-Identity CSE in WGSL Codegen (`omega#506`, `#587`)**
-  - Stop `flattenRemaps` (`internal/assembler/property/color.go`) from deep-copying shared
-    `*program.Operand` DAG nodes (measured 1.6×–5.2× duplication), and add operand-identity CSE in
-    `backend/wgsl/internal/codegen` so `.color`, `.material`, and `.second` share repeated
-    subexpressions instead of inflating WGSL output.
+- [ ] **M29. Add Operand-Identity CSE in WGSL Codegen (`omega#506`, `#587`)**
+  - `flattenRemaps` DAG sharing (`internal/assembler/property/color.go`) and `LowerReturnProperties`
+    hoisting landed in PR `#271`; add operand-identity CSE in `backend/wgsl/internal/codegen` so
+    `.color`, `.material`, and `.second` share repeated subexpressions instead of inflating WGSL
+    output.
 
 - [ ] **M30. Fix Flat Companion Namespace Capture & Inliner Lambda Scope Lookup (`omega#719`, `#723`)**
   - Isolate companion function resolution (`internal/assembler/property`) from user-package
@@ -590,6 +583,34 @@ defined in [README.md](../README.md):
     used by `domain.go`, `renames.go`, `texture.go`, `shadow.go`, and `omega_import.go`) — onto
     the single canonical scanner so the parser and `cmd/fix` stay in sync as new token rules
     (such as `S15`) are added.
+
+- [ ] **M33. Share Geometry Evaluation Across `sdShape`, `gsl_colorField`, and `gsl_materialField` (`omega-core#292`)**
+  - `gsl_colorField` and `gsl_materialField` (`backend/wgsl/internal/codegen/color.go`,
+    `codegenFieldCases`) currently re-derive every sub-body's distance under `p` without sharing
+    geometry with `sdShape`, roughly doubling WGSL size and shader compile time on multi-body parts
+    with per-body `.color`/`.material` (reported: 391 KB vs. 31 KB, 23.5 s vs. 6.1 s first frame on
+    a 40-part assembly).
+  - Emit a combined function returning distance alongside colour/material (or share evaluated
+    sub-body distances across `sdShape` and property fields), pairing naturally with the one-call
+    frame (`#289`).
+
+- [ ] **M34. Pass Viewer Sliders, Colours & Visibility via Uniform Buffers (`omega-core#295`, PR `#297`)**
+  - PR `#297` packs fragment boundary parameters 4-to-a-parameter (`mat4x4` / `vec4`), but internal
+    WGSL helpers (`gsl_shapeColor`, `gsl_shadeGlass`, `gsl_calcNormal`) and `sdShape` still take one
+    parameter per colour or slider, hitting WGSL's 255-parameter cap around ~230 combined returns
+    and sliders (especially with glass).
+  - Move sliders (as `backend/wgsl/host.go` already does), visibility flags, and per-shape colours
+    into uniform buffers/arrays across `backend/wgsl` and `examples/viewer/render/` (standard,
+    progressive, Simple, and section fragments).
+
+- [ ] **M35. Coplanar & Face-Touching Sharp CSG Zero-Thickness Sheets (`omega-core#252`, `#253`)**
+  - Face-touching `unionSharp` of two half-boxes produces 2,080 non-manifold edges in
+    `marching-cubes` where the field is 0 on the shared plane and negative on both sides (`#253`),
+    and coplanar `differenceSharp` leaves a `0`-field sheet outside the solid where `eval` `surface`
+    queries converge (`#252`).
+  - PR `#284` documented the modeling workaround (overlap shapes / extend cutters) in
+    `stdlib/builtin/booleans_basic.gsl`; investigate robust mesher/surface-query handling for
+    degenerate zero-thickness sheets without regressing sharp edges.
 
 ## 7. Small Targeted Cleanups
 
@@ -792,6 +813,36 @@ defined in [README.md](../README.md):
 - [ ] **S40. Restrict `program/refs` Mesh/Asset Collection to Call-Graph-Reachable Functions (`omega#392`)**
   - Narrow `program/refs` asset collection so assets referenced only by unused library functions
     are not slotted or required to exist at compile time.
+
+- [ ] **S41. Fix Multi-Size `matrix.determinant` Specialization Collision (PR `#284`)**
+  - Calling `matrix.determinant` on both a 2×2 and a 3×3 matrix in the same program fails to compile
+    with `index must be in range [0, 2), got 2` (reproduces since `0.2.0`); fix specialization of
+    any-size matrix functions when invoked with multiple distinct matrix sizes in one program.
+
+- [ ] **S42. Recognize Elliptic Combiners in `.second` Edge Property & Evaluate List/Partial Forms (PR `#286`)**
+  - Extend `internal/assembler/property/second.go` to recognize `intersectElliptic`,
+    `unionElliptic`, and `differenceElliptic`, and evaluate whether partial-application or
+    ellipsoidal multi-field forms should be added in `stdlib/builtin/booleans_advanced.gsl`.
+
+- [ ] **S43. Investigate 8-Step Newton Accuracy Regression on Exact-Round Intersections & Differences (PR `#288`)**
+  - In PR `#288`'s closed-form sweep, 6 Newton steps eliminated wrong-side points while 8 steps
+    regressed on intersections (9 wrong-side / 796 off >1%) and differences (79 off >1%); diagnose
+    the instability before recommending >6 steps in documentation.
+
+- [ ] **S44. Rescale Trigonometric `tpms.gyroid` & `tpms.schwarz` to Unit Gradient & Add First-Order TPMS Tests (PR `#291`)**
+  - Rescale trigonometric `tpms.gyroid` (currently ~1.5–1.8 gradient magnitude) and `tpms.schwarz`
+    (~0.5–0.9) to match their `~unit` header comment (with golden verification), and add automated
+    `eval` unit tests covering `tpms.schwarzFirstOrder` and `tpms.gyroidFirstOrder`.
+
+- [ ] **S45. Viewer Tiled Progressive/Export Draws & Hover-Redraw Still-Frame Preservation (PR `#289`)**
+  - Extend PR `#289`'s tiled still-frame rendering to progressive samples and image/video exports,
+    and avoid restarting a completed tiled still frame on lightweight hover-highlight redraws at
+    rest.
+
+- [ ] **S46. Regenerate `stdlib/transform/package.pb` for `transform.affine(shape, m, inverse)` (PR `#296`)**
+  - PR `#296` added `affine(shape, m, inverse)` to `stdlib/transform/transform.gsl` without
+    regenerating `stdlib/transform/package.pb`; run `./tool/build-stdlib.sh` and commit the updated
+    `.pb` so embedded stdlib consumers (`gsl` CLI and Python wheels) expose the new overload.
 
 ## 8. Open Design Questions
 
@@ -1072,3 +1123,9 @@ item IDs and historical measurements.
     `internal/meshfold`, `internal/assembler/{property,propval,warpfold}`, `backend/wgsl`,
     `tool/materialswatch`, and synthetic test fixtures to resolve imports directly from
     `prog.Dependencies`.
+
+- [x] **M28. Windows Python Wheel Builds (`omega-core#20`)** *(Completed in PR `#274`; musl Linux
+  wheels also added in PR `#279`)*
+  - Added Windows (`win_amd64`) Python wheel builds and CI tests via MinGW-w64 and Rust's GNU
+    target (statically linking libstdc++, libgcc, and winpthreads), wired into
+    `.github/workflows/wheel-windows-x86_64.yml` and `.github/workflows/wheels.yml`.
