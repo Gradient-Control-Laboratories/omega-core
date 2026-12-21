@@ -516,6 +516,15 @@ func (r *resolver) fieldOf(expr *program.Operand) (*program.Operand, error) {
 		levelDecls[u] = call(colorMarker, body, ref(program.PVarName))
 	}
 
+	unitSet := make(map[string]bool, len(units))
+	for _, u := range units {
+		unitSet[u] = true
+	}
+	exact := partitionsUnity(expr, unitSet, r.decls, 0)
+	if r.spec.rows == 0 && len(units) > channelPasses(exact) {
+		return r.channelBlend(expr, units, levelDecls, exact)
+	}
+
 	gs := make([]*program.Operand, len(units))
 	coords := map[string]*program.Operand{}
 	for i, u := range units {
@@ -534,12 +543,6 @@ func (r *resolver) fieldOf(expr *program.Operand) (*program.Operand, error) {
 	// remap functions existed only inside that zero. Skipping it here is not an
 	// optimization of the blend; it is declining to write down a term that
 	// cannot contribute.
-	unitSet := make(map[string]bool, len(units))
-	for _, u := range units {
-		unitSet[u] = true
-	}
-	exact := partitionsUnity(expr, unitSet, r.decls, 0)
-
 	// ds is the units' distances, for the fill's nearest-unit chain. When the
 	// fill is elided they are not built at all: the chain is the only thing
 	// that reads them.
@@ -560,7 +563,7 @@ func (r *resolver) fieldOf(expr *program.Operand) (*program.Operand, error) {
 			continue
 		}
 		d := ref(u)
-		if q, ok := coords[u]; ok {
+		if q, ok := coords[u]; ok && !isPVar(q) {
 			d = nary(program.Operation_REMAP, d, q) // the unit's distance in its own frame, for the nearest-unit fill
 		}
 		ds[i] = d
@@ -576,12 +579,7 @@ func (r *resolver) fieldOf(expr *program.Operand) (*program.Operand, error) {
 // coordinate was captured under a remap samples its value in its own frame:
 // the remap wraps the vector (or the indexed row), matching the distance in ds.
 func (r *resolver) blend(gs, cs, ds []*program.Operand, units []string, coords map[string]*program.Operand, exact bool) *program.Operand {
-	inFrame := func(v *program.Operand, u string) *program.Operand {
-		if q, ok := coords[u]; ok {
-			return nary(program.Operation_REMAP, v, q)
-		}
-		return v
-	}
+	inFrame := func(v *program.Operand, u string) *program.Operand { return inUnitFrame(v, u, coords) }
 	if r.spec.rows == 0 {
 		vals := make([]*program.Operand, len(units))
 		for i, u := range units {
@@ -609,6 +607,19 @@ func (r *resolver) blend(gs, cs, ds []*program.Operand, units []string, coords m
 		}
 	}
 	return nary(program.Operation_COLLECT, rows...)
+}
+
+// inUnitFrame is v sampled in unit u's frame: under a remap to the
+// coordinate the unit was probed at, or as it is when that coordinate is the
+// bare p. A REMAP to p changes no value, but the backend lowers each REMAP as a
+// function of its own that re-derives what it wraps: a unit's distance wrapped
+// that way rebuilt the unit's whole subtree once more for the nearest-unit
+// fill, where its name is already a let.
+func inUnitFrame(v *program.Operand, u string, coords map[string]*program.Operand) *program.Operand {
+	if q, ok := coords[u]; ok && !isPVar(q) {
+		return nary(program.Operation_REMAP, v, q)
+	}
+	return v
 }
 
 // exactBlend is gradientBlend for the case where the weights are known to sum
@@ -686,6 +697,73 @@ func partitionsUnity(op *program.Operand, units map[string]bool,
 	return false
 }
 
+// colorChannels is the number of components of a colour.
+const colorChannels = 3
+
+// channelPasses is how many derivative passes channelBlend takes: one per
+// colour channel, and one more for the sum of the weights unless they are known
+// to sum to 1.
+func channelPasses(exact bool) int {
+	if exact {
+		return colorChannels
+	}
+	return colorChannels + 1
+}
+
+// channelBlend is fieldOf's blend for a colour, with the weighted sums taken
+// directly. The blend reads the weights gᵤ = ∂D/∂dᵤ only through Σ gᵤ·cᵤ and
+// Σ gᵤ, and a forward derivative is linear in its seed: seeding each unit's
+// distance with one channel of its colour, rather than 1 on one unit and 0 on
+// the rest, gives that channel of Σ gᵤ·cᵤ in one pass, and seeding every unit
+// with 1 gives Σ gᵤ. So the blend takes channelPasses passes however many units
+// there are, where one pass per unit grew with their number, and through one
+// n-ary combiner with its square. The value is the same up to rounding: the
+// sums are added in another order.
+func (r *resolver) channelBlend(expr *program.Operand, units []string, levelDecls map[string]*program.Operand, exact bool) (*program.Operand, error) {
+	cs := make(map[string]*program.Operand, len(units))
+	for _, u := range units {
+		c, err := r.resolveField(u)
+		if err != nil {
+			return nil, err
+		}
+		if c == nil {
+			c = r.spec.fallback() // a unit always resolves; stay safe if not
+		}
+		cs[u] = c
+	}
+	coords := map[string]*program.Operand{}
+	pass := func(seedOf func(u string) *program.Operand) (*program.Operand, error) {
+		return seededGradient(expr, units, seedOf, levelDecls, r.multiDecls, r.overloads, r.imports, coords)
+	}
+	channels := make([]*program.Operand, colorChannels)
+	for k := range channels {
+		t, err := pass(func(u string) *program.Operand {
+			return nary(program.Operation_INDEX, inUnitFrame(cs[u], u, coords), num(float64(k)))
+		})
+		if err != nil {
+			return nil, err
+		}
+		channels[k] = t
+	}
+	numer := nary(program.Operation_COLLECT, channels...)
+	if exact {
+		return r.spec.clampRow(0, numer), nil
+	}
+	total, err := pass(func(string) *program.Operand { return num(1) })
+	if err != nil {
+		return nil, err
+	}
+	ds := make([]*program.Operand, len(units))
+	vals := make([]*program.Operand, len(units))
+	for i, u := range units {
+		ds[i] = inUnitFrame(ref(u), u, coords)
+		vals[i] = inUnitFrame(cs[u], u, coords)
+	}
+	rest := bin(program.Operation_MAX, sub(num(1), total), num(0))
+	blended := div(add(numer, mul(rest, nearestValue(ds, vals))), bin(program.Operation_MAX, total, num(1)))
+	return r.spec.clampRow(0, blended), nil
+}
+
 // shapeGradient computes ∂ret/∂(shape target) as a field of p, treating each
 // colored shape's whole field as an independent variable (seed 1 on target, 0 on
 // the others, 0 on p/time) and differentiating everything else — combiners
@@ -712,8 +790,39 @@ func shapeGradient(ret *program.Operand, target string, colored []string,
 			seed[name] = num(0)
 		}
 	}
+	return evalGradient(ret, seed, nil, coloredSet, decls, multiDecls, overloads, imports, coords)
+}
+
+// seededGradient is the derivative of ret with each colored shape's field
+// seeded by seedOf(name) (taken where the engine reaches the shape, so it can
+// read the coordinate the shape is sampled at in coords), rather than 1 on one
+// shape and 0 on the others: Σ ∂ret/∂dᵤ · seedOf(u).
+func seededGradient(ret *program.Operand, colored []string, seedOf func(string) *program.Operand,
+	decls map[string]*program.Operand, multiDecls map[string]multiBinding,
+	overloads map[string][]*program.Function, imports map[string]*namespace,
+	coords map[string]*program.Operand) (*program.Operand, error) {
+	seed := map[string]*program.Operand{
+		program.TimeVarName: num(0),
+		program.PVarName:    nary(program.Operation_COLLECT, num(0), num(0), num(0)),
+		program.XVarName:    num(0),
+		program.YVarName:    num(0),
+		program.ZVarName:    num(0),
+	}
+	coloredSet := make(map[string]bool, len(colored))
+	for _, name := range colored {
+		coloredSet[name] = true
+		// A destructured unit takes its seed from here, without a frame.
+		seed[name] = seedOf(name)
+	}
+	return evalGradient(ret, seed, seedOf, coloredSet, decls, multiDecls, overloads, imports, coords)
+}
+
+func evalGradient(ret *program.Operand, seed map[string]*program.Operand, seedOf func(string) *program.Operand,
+	coloredSet map[string]bool, decls map[string]*program.Operand, multiDecls map[string]multiBinding,
+	overloads map[string][]*program.Function, imports map[string]*namespace,
+	coords map[string]*program.Operand) (*program.Operand, error) {
 	deriv := &derivative{decls: decls, funcs: map[string][]*program.Function{}, imports: imports}
-	dom := &gradDomain{derivDomain: &derivDomain{d: deriv, seed: seed}, colored: coloredSet, coords: coords}
+	dom := &gradDomain{derivDomain: &derivDomain{d: deriv, seed: seed}, colored: coloredSet, coords: coords, seedOf: seedOf}
 	eng := &Engine{dom: dom, decls: decls, multiDecls: multiDecls, funcs: overloads, imports: imports}
 	v, err := eng.Eval(ret)
 	if err != nil {
@@ -738,6 +847,17 @@ type gradDomain struct {
 	colored map[string]bool
 	pending *program.Operand            // coordinate captured by the last colorMarker call
 	coords  map[string]*program.Operand // shape name -> the coordinate it is sampled at (after remap)
+	// seedOf, when set, is a colored shape's seed, built once its coordinate
+	// is known (seededGradient); otherwise the seed is derivDomain's.
+	seedOf func(name string) *program.Operand
+}
+
+// seedFor is the tangent a colored shape takes.
+func (g *gradDomain) seedFor(name string) *program.Operand {
+	if g.seedOf != nil {
+		return g.seedOf(name)
+	}
+	return g.derivDomain.seed[name]
 }
 
 // Call intercepts the colorMarker: it passes the distance through unchanged and
@@ -780,7 +900,7 @@ func (g *gradDomain) Unnamed(name string, value Value) Value {
 		g.coords[name] = g.pending
 		g.pending = nil
 	}
-	return dual{primal: d.primal, tangent: g.derivDomain.seed[name]}
+	return dual{primal: d.primal, tangent: g.seedFor(name)}
 }
 
 func (g *gradDomain) Named(name string, value Value) Value {
@@ -814,7 +934,7 @@ func (g *gradDomain) Named(name string, value Value) Value {
 			// name is the right distance rather than deciding anything.
 			primal = ref(name)
 		}
-		return dual{primal: primal, tangent: g.derivDomain.seed[name]}
+		return dual{primal: primal, tangent: g.seedFor(name)}
 	}
 	return dual{primal: ref(name), tangent: d.tangent}
 }

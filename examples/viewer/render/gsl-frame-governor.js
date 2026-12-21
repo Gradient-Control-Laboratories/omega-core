@@ -24,6 +24,11 @@
 // same size: a guess until it has been tried, then what was measured. A frame
 // held at the display's rate hides its real cost, so with time well in hand
 // full quality is tried once.
+//
+// The still frame is drawn in tiles that are timed (restCost), and from that
+// time the first frame of a run is sized (start): a heavy document's first
+// moving frames are not drawn at a size learnt on something lighter, and only
+// then made smaller, a frame at a time.
 
 // The frame rates the Render panel offers, and the one a viewer starts with.
 export const TARGET_FPS_CHOICES = [5, 10, 15, 30, 60];
@@ -56,6 +61,7 @@ export class FrameGovernor {
     this.scale = 0.5;
     this.full = false;
     this.draftMs = 0;
+    this.restMs = 0;
     this.setTarget(targetFps);
   }
 
@@ -74,6 +80,22 @@ export class FrameGovernor {
     this.last = null;
     this.gaps = [];
     this.skip = 0;
+  }
+
+  // restCost takes ms, what the still frame takes at full size, as its tiles
+  // have measured it so far.
+  restCost(ms) {
+    this.restMs = ms;
+  }
+
+  // start is called before each frame drawn while the view moves. Before the
+  // first of a run, the scale at which a draft frame would meet the target by
+  // the still frame's cost (a full-quality frame costs fullCost drafts) is
+  // taken when it is smaller than the scale held.
+  start() {
+    if (this.last !== null || this.full || !(this.restMs > 0)) return;
+    const want = Math.floor(Math.sqrt(this.targetMs * UP_MARGIN * this.fullCost / this.restMs) / STEP) * STEP;
+    if (want < this.scale) this.apply(Math.max(MIN_SCALE, want), false);
   }
 
   // frame is called with the time, in ms, of each frame drawn while the view

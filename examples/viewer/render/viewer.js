@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import eventManager from "../ui/event-manager.js";
 import { uniform, wgslFn, texture as tslTexture, texture3D, sampler as tslSampler, viewportUV } from "three/tsl";
+import { packedParams, packedArgs } from "./gsl-pack.js";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { LineSegments2 } from "three/addons/lines/webgpu/LineSegments2.js";
 import { LineSegmentsGeometry } from "three/addons/lines/LineSegmentsGeometry.js";
@@ -344,6 +345,14 @@ const identityMatrixArray = new THREE.Matrix4().elements.slice();
 const meshBodyXform = new Map();   // body index -> THREE.Matrix4
 
 let renderPending = false;
+// At most two moving frames are on the GPU at a time: a frame asked for while
+// two are still being drawn waits for the first (scheduleRender). Handed over a
+// display frame apart, frames slower than that queued up, seconds of them for a
+// heavy document, and what was on screen ran that far behind the mouse. Two
+// rather than one keep a light document at the display's rate: the next frame
+// is handed over while the last is drawn.
+let framesOnGpu = 0;
+let frameAfterGpu = false;
 let renderDisabled = false;
 let renderErrMsg = ""
 let lastFrameTime = 0;
@@ -1185,7 +1194,7 @@ function updateShader(wgslCode, shapeCount = 1, shapeNames = [], meshSdfBindings
   }
 
   // The shaders around the compiled program (gsl-render-graph.js).
-  const { sdShape, gsl_min, gsl_shapeColor, injectExtraArgs, colorParamsWGSL, colorArgsWGSL, wgslFragmentShader, ptFragment, simpleFragment, gsl_sectionShape } =
+  const { packSpec, sdShape, gsl_min, gsl_shapeColor, injectExtraArgs, colorParamsWGSL, colorArgsWGSL, wgslFragmentShader, ptFragment, simpleFragment, gsl_sectionShape } =
     buildRenderGraph({ wgslCode, shapeCount: currentShapeCount, extraParamsWGSL, extraArgsWGSL, pixelWidthNode: gsl_pixelWidthNode,
                        oneCall: getOneCallFrame() });
   // The section's field: moved by the panel's Build and Relief toggles when the
@@ -1298,6 +1307,9 @@ function updateShader(wgslCode, shapeCount = 1, shapeNames = [], meshSdfBindings
     ...noiseTslParams,
     ...spinodoid.tslParams,
   };
+  // The fragments take the colours, visibility flags and sliders packed
+  // (gsl-pack.js): their packed arguments, built from the same uniforms.
+  Object.assign(fragmentParams, packedArgs(packSpec, fragmentParams));
 
   wgslShaderMaterial.fragmentNode = wgslFragmentShader(fragmentParams);
   wgslShaderMaterial.needsUpdate = true;
@@ -1344,6 +1356,8 @@ function updateShader(wgslCode, shapeCount = 1, shapeNames = [], meshSdfBindings
             }`);
   }
 
+  // The section's fragment takes the same packed arguments (gsl-pack.js).
+  const fieldPack = packedParams({ colors: colorArgsWGSL, scalars: visArgsWGSL, extraParamsWGSL });
   const fieldFragmentShader = wgslFn(
     injectExtraArgs(`
         fn gsl_fieldFragment(
@@ -1369,9 +1383,9 @@ function updateShader(wgslCode, shapeCount = 1, shapeNames = [], meshSdfBindings
             fieldBand: f32,
             surfaceKnobs: vec4<f32>,
             bgColor: vec3<f32>,
-            ${colorParamsWGSL.join(", ")},
-            ${visParamsWGSL.join(", ")}${extraParamsWGSL}
+            ${fieldPack.paramsWGSL}
         ) -> vec4<f32> {
+            ${fieldPack.unpackWGSL}
             ${visArgsWGSL.map((v, i) => visAssignWGSL(i, v)).join(" ")}
             let ndc = vec2<f32>(uv.x * 2.0 - 1.0, 1.0 - uv.y * 2.0);
             // Build the ray from the camera basis (O(1) vectors) — same as the
@@ -1456,7 +1470,7 @@ function updateShader(wgslCode, shapeCount = 1, shapeNames = [], meshSdfBindings
       new THREE.Mesh(new THREE.PlaneGeometry(2, 2), fieldMaterial),
     );
   }
-  fieldMaterial.fragmentNode = fieldFragmentShader({
+  const fieldParams = {
     uv: viewportUV,
     camPosZUp: camPosZUpU,
     camRight: camRightZUpU,
@@ -1485,7 +1499,9 @@ function updateShader(wgslCode, shapeCount = 1, shapeNames = [], meshSdfBindings
     ...sdfTslParams,
     ...noiseTslParams,
     ...spinodoid.tslParams,
-  });
+  };
+  Object.assign(fieldParams, packedArgs(fieldPack.spec, fieldParams));
+  fieldMaterial.fragmentNode = fieldFragmentShader(fieldParams);
   fieldMaterial.needsUpdate = true;
 
   renderDisabled = false;
@@ -1592,6 +1608,8 @@ async function runRestTiles(job) {
   }
   let edge = REST_TILE;
   let k = 1;
+  // What the tiles have cost so far, for the governor's first moving frame.
+  let spentMs = 0, drawnPx = 0;
   while (tiles.length > 0) {
     if (!live()) return;
     const batch = tiles.splice(0, k);
@@ -1606,6 +1624,9 @@ async function runRestTiles(job) {
     });
     await device.queue.onSubmittedWorkDone();
     const ms = performance.now() - t;
+    spentMs += ms;
+    drawnPx += batch.reduce((n, tile) => n + tile[2] * tile[3], 0);
+    governor.restCost(spentMs * (w * h) / drawnPx);
     if (batch.length === 1 && ms > budgetMs * 2.5 && edge > REST_TILE_MIN) {
       edge /= 2;
       tiles = tiles.flatMap(([x, y, tw, th]) => {
@@ -2039,22 +2060,45 @@ const frameRate = new FrameRateMeter(() => {
 function scheduleRender(opts) {
   if (!(opts && opts.keepAccum === true)) accumDirty = true;
   if (renderDisabled || renderPending || videoExport) return;
+  if (framesOnGpu >= 2 && !gpuMissing) {
+    frameAfterGpu = true;
+    return;
+  }
   renderPending = true;
   requestAnimationFrame(() => {
     renderPending = false;
+    // So does a frame scheduled before the second was handed over.
+    if (framesOnGpu >= 2 && !gpuMissing) {
+      frameAfterGpu = true;
+      return;
+    }
     if (!renderDisabled && !videoExport) {
       // A running clock is motion too: it draws moving frames, and the
       // standard frame follows once it pauses.
       if (!animPaused) motion.note();
+      if (motion.moving) governor.start();
       render(true);
       motion.frameDrawn();
       if (motion.moving) {
         // The governor times a moving frame when the GPU has finished it:
         // frames can be handed over faster than they are drawn, so the
-        // time between two handed over says little about their cost.
+        // time between two handed over says little about their cost. A
+        // frame held back meanwhile is handed over then.
         const device = gpuMissing ? null : renderer.backend?.device;
-        if (device) device.queue.onSubmittedWorkDone().then(() => governor.frame(performance.now()), () => {});
-        else governor.frame(performance.now());
+        if (device) {
+          framesOnGpu++;
+          device.queue.onSubmittedWorkDone()
+            .then(() => governor.frame(performance.now()), () => {})
+            .finally(() => {
+              framesOnGpu--;
+              if (frameAfterGpu) {
+                frameAfterGpu = false;
+                scheduleRender({ keepAccum: true });
+              }
+            });
+        } else {
+          governor.frame(performance.now());
+        }
       } else {
         governor.rest();
       }

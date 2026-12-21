@@ -178,6 +178,31 @@ from `1.0.0` onward).
   and the viewer's shader take it. The tolerance was many times too coarse, so a refracted ray met the glass's
   own inner faces at once and the glass drew dark and metallic, with nothing seen through it. A perspective view
   is unchanged.
+- **Colour on many sub-bodies no longer multiplies the shader** (#292): a colour blend took one derivative
+  pass per coloured unit to find each one's weight, and through one combiner of n units that grew with n²
+  (16 coloured spheres in one union: 23.3 KB of WGSL, 3.0 KB without the colours). The blend reads the weights
+  only through Σ weight × colour and Σ weight, and a forward derivative is linear in its seed, so seeding each
+  unit with one channel of its colour gives a channel of the blend in one pass: a level with more units than
+  that takes four passes however many there are (8.8 KB). A unit sampled at p is also no longer wrapped in a
+  remap for the nearest-colour fill, which rebuilt its whole subtree in a helper (a chain of 16 rounded unions:
+  37.5 KB to 21.1 KB). Colours are the same up to rounding. Material keeps one pass per unit.
+- **Viewer: moving frames no longer queue up on the GPU**: frames were handed over one per display frame
+  however long they took to draw, so a heavy document (120 parts) ran 3 s behind the mouse at the start of an
+  orbit and could trip the GPU watchdog. At most two moving frames are now on the GPU at a time, so it runs a
+  frame or two behind (about 150 ms at 12 fps), and a light one keeps its rate (gears: 48 fps, about 35 ms
+  behind, was 49 fps and 92 ms). The first moving frame is sized from what the tiles of the still frame cost,
+  not drawn at the size held and shrunk a frame at a time (120 parts: 130 ms, was 770 ms).
+- **The viewer draws documents of more than about a hundred returns**: WGSL caps a function at 255
+  parameters, and the fragments the viewer draws with took one per return's colour, one per return's
+  visibility and one per slider, beside some thirty of their own. A document of 120 returns and 120 sliders
+  failed with "function declares 388 parameters, maximum is 255". Each value is still the uniform it was, but
+  at the fragment's boundary they now travel four to a parameter, colours four to a `mat4x4` and the rest
+  four to a `vec4`, and the fragment unpacks them into the names it always used
+  (`examples/viewer/render/gsl-pack.js`); the same document takes 118. The standard, progressive, Simple
+  and section fragments are packed, and the render-job snapshot behind Export packs the values it bakes.
+  The picture is unchanged (the CoreXY printer is bit-identical). The plain WGSL helpers inside them still
+  take one parameter per colour and slider, so about 230 returns and sliders together remain the limit.
+  (#295)
 - **Nested transforms no longer take exponential time to assemble**: a turned box reads each of the previous
   box's bounds several times, so a chain of turns reads the first box's bounds a number of times that grows
   by a factor each turn. The part box sharing pass (M17) copied, keyed and printed those bounds as trees and
