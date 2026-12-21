@@ -133,7 +133,12 @@ function fallbackSize() {
 // without one from the CPU frame on show, scaled to its size (all 0 with none,
 // or with one for a view the camera has left).
 async function readShapePixel(x, y) {
-  if (!gpuMissing) return renderer.readRenderTargetPixelsAsync(shapeTarget, x, y, 1, 1);
+  if (!gpuMissing) {
+    // Until the GPU has drawn into the target (a long compile, a resize) it
+    // holds no texture to read, and three.js throws reading its format.
+    if (!renderer.backend.get(shapeTarget.texture)?.textureDescriptorGPU) return [0, 0, 0, 0];
+    return renderer.readRenderTargetPixelsAsync(shapeTarget, x, y, 1, 1);
+  }
   const f = fallbackFrame;
   if (!f || cpuStale || !cpuShowing) return [0, 0, 0, 0];
   const fx = Math.min(f.width - 1, Math.floor((x * f.width) / shapeTarget.width));
