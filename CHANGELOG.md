@@ -12,6 +12,12 @@ from `1.0.0` onward).
 
 ### Added
 
+- **`transform.affine(shape, m, inverse)`**: carries a shape by an affine matrix whose inverse the caller already
+  has, instead of inverting `m` at every point. Where `m` is built from sliders nothing folds, so
+  `affine(shape, m)` inverted a matrix per point per pose; a pose built from a rotation and a move has its
+  inverse for the cost of building it (the rotation by the opposite angle and the opposite move, in the
+  opposite order). Three nested slider-driven poses: six inversions in the shader before, none now. Its box
+  is `affine(shape, m)`'s. (#293)
 - **The announcement post's two demos as examples**: `assemblies/casting.gsl` (investment casting a drill
   bit on a digital metal tree, in seventeen captioned steps cut to the `drum_machine.gsl` music) and
   `assemblies/motorcycle_gearbox.gsl` (a four-speed motorcycle transmission shifting through its gears).
@@ -25,6 +31,15 @@ from `1.0.0` onward).
 - **`shaft.fillet(radial, axial)`**: an elliptic shoulder fillet that stands `radial` off the smaller diameter and
   runs `axial` along it, at a step up or down, in `shaft.body` and `shaft.envelope`. `examples/shaft/elliptic_fillet.gsl`
   shows it beside `shaft.fillet(r)`.
+
+### Fixed
+
+- **Nested transforms no longer take exponential time to assemble**: a turned box reads each of the previous
+  box's bounds several times, so a chain of turns reads the first box's bounds a number of times that grows
+  by a factor each turn. The part box sharing pass (M17) copied, keyed and printed those bounds as trees and
+  so did that work once per copy; it now works on the graph the box domain builds, visiting each node once.
+  Three nested slider-driven `transform.affine` calls assembled in 3 minutes 12 s and now in about 1 s; five
+  nested `transform.rotateZ` calls in 45 s and now in about 1 s. The shader written is byte-identical. (#294)
 
 ## [0.3.0] - 2026-12-17
 

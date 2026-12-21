@@ -1327,7 +1327,9 @@ func (dd *boxDomain) QualifiedCall(path, name string, args []Value) (Value, bool
 		return rotated(shape, restOps[0], restOps[1], restOps[2]), true, nil
 	case name == "scale" && len(rest) == 1:
 		return scaledAbout(shape, restOps[0]), true, nil
-	case name == "affine" && len(rest) == 1:
+	case name == "affine" && (len(rest) == 1 || len(rest) == 2):
+		// affine(shape, m, inverse) carries the shape by m as affine(shape, m)
+		// does; its box is m's.
 		return carried(shape, restOps[0]), true, nil
 	}
 	return nil, false, nil

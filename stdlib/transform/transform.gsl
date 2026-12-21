@@ -58,3 +58,14 @@ scale(shape, factor) {
 affine(shape, m) {
   return remap(shape, vector.multiplyPoint(matrix.inverseAffine(m), p)) * matrix.minScale(m);
 }
+
+/// The shape carried by the 4×4 affine matrix `m`, given its inverse: as
+/// affine(shape, m), but `inverse` is used as it is instead of inverting m at
+/// every point. Where m is built from sliders nothing folds, and the inverse is
+/// then cheaper built alongside m from the same values: for a pose built from
+/// a rotation and a move, the rotation by the opposite angle and the opposite
+/// move, multiplied in the opposite order. It must be m's inverse, or the
+/// shape and its distance are wrong.
+affine(shape, m, inverse) {
+  return remap(shape, vector.multiplyPoint(inverse, p)) * matrix.minScale(m);
+}
