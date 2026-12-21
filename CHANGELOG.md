@@ -16,6 +16,15 @@ from `1.0.0` onward).
   bit on a digital metal tree, in seventeen captioned steps cut to the `drum_machine.gsl` music) and
   `assemblies/motorcycle_gearbox.gsl` (a four-speed motorcycle transmission shifting through its gears).
   Both were previously only in the blog post.
+- **Elliptic fillets (`intersectElliptic`, `unionElliptic`, `differenceElliptic`)**: `builtin/booleans_advanced`
+  blends two fields with a quarter ellipse instead of a quarter circle, the fillet meeting each face its own reach
+  from the edge, as `intersectChamferSetbacks` measures setbacks; equal reaches give the round operators' field. For
+  two perpendicular planes the field is the exact distance everywhere, inside and out. A fillet that runs farther
+  along the stressed face lowers a shoulder's stress concentration by about a third at three and a half times its
+  height. Their `.box` is read from their sides, as the round ones' is.
+- **`shaft.fillet(radial, axial)`**: an elliptic shoulder fillet that stands `radial` off the smaller diameter and
+  runs `axial` along it, at a step up or down, in `shaft.body` and `shaft.envelope`. `examples/shaft/elliptic_fillet.gsl`
+  shows it beside `shaft.fillet(r)`.
 
 ## [0.3.0] - 2026-12-17
 
@@ -127,6 +136,15 @@ from `1.0.0` onward).
   directly from GCS (`gs://gcl-test-475901-omega-core-ci-artifacts/omega-core/`).
 ### Fixed
 
+- **`cylinderCapped` measures the right distance past its caps (#251)**: its radial distance was from the
+  clamped axis segment, which past a cap already counts the distance along the axis, and the blend then
+  added that again, so outward offsets and rounds of a capped cylinder came out short near its rims (a 1 mm
+  offset read 0.013 to 0.055 mm off). It is now from the axis's whole line, and the frame's `.v` follows.
+- **`coneRounded` where one sphere holds the other (#256)**: when the radii differ by at least the distance
+  between the centers no cone touches both spheres, and points inside the larger sphere read as outside.
+  It is now the larger sphere.
+- **`matrix.determinant` of a matrix with a zero column (#255)**: it divided 0 by a zero pivot and returned
+  a non-finite value; it now returns 0.
 - **Exact rounds no longer add stray solid where no ball touches every face (#282)**: `unionRoundExact`,
   `intersectRoundExact` and their `Steps` forms (and `edgeDistance`, `cornerDistance`, `intersectDistance`)
   accepted the point the Newton steps stopped at even where the faces never meet, as when a union's fillet

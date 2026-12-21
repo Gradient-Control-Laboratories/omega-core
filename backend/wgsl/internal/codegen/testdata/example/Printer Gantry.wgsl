@@ -84,8 +84,7 @@ fn builtin_gcl_closure_cylinderCapped(p: vec3<f32>, pointA: vec3<f32>, pointB: v
   let ba = pointB - pointA;
   let paba = dot(pa, ba);
   let baba = dot(ba, ba);
-  let t = clamp(paba / baba, 0.0, 1.0);
-  let radialDistance = length(pa - ba * t) - radius;
+  let radialDistance = length(pa - ba * paba / baba) - radius;
   let axialDistance = (abs(paba - baba * 0.5) - baba * 0.5) / sqrt(baba);
   let form = builtin_gcl_closure_intersectRound_2(vec2<f32>(radialDistance, axialDistance));
   return form;

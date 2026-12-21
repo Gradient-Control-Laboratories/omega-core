@@ -22,7 +22,10 @@ intersectSharp(fields) {
     fields);
 }
 
-/// Sharp CSG union of two SDFs (logical OR of solid regions).
+/// Sharp CSG union of two SDFs (logical OR of solid regions). Where a face of
+/// one lies on a face of the other, the field is 0 across that shared face, not
+/// negative: a zero-thickness sheet inside the solid, which a mesher may keep as
+/// a surface. Overlap the shapes past the shared face when it should vanish.
 unionSharp(a, b) {
   return min(a, b);
 }
@@ -41,7 +44,11 @@ unionSharp(fields) {
     fields);
 }
 
-/// Sharp CSG difference: target minus tool.
+/// Sharp CSG difference: target minus tool. Where a face of the tool lies on a
+/// face of the target, the field is 0 on the part of that face the tool takes
+/// away, not positive: a zero-thickness sheet outside the solid, which a mesher
+/// or a surface search may take for a surface. Extend the tool past the
+/// target's faces when it should cut cleanly.
 differenceSharp(target, tool) {
   return max(target, -tool);
 }
