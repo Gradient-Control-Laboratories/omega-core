@@ -10,17 +10,6 @@ from `1.0.0` onward).
 
 ## [Unreleased]
 
-### Fixed
-
-- **Colour on many sub-bodies no longer multiplies the shader** (#292): a colour blend took one derivative
-  pass per coloured unit to find each one's weight, and through one combiner of n units that grew with n²
-  (16 coloured spheres in one union: 23.3 KB of WGSL, 3.0 KB without the colours). The blend reads the weights
-  only through Σ weight × colour and Σ weight, and a forward derivative is linear in its seed, so seeding each
-  unit with one channel of its colour gives a channel of the blend in one pass: a level with more units than
-  that takes four passes however many there are (8.8 KB). A unit sampled at p is also no longer wrapped in a
-  remap for the nearest-colour fill, which rebuilt its whole subtree in a helper (a chain of 16 rounded unions:
-  37.5 KB to 21.1 KB). Colours are the same up to rounding. Material keeps one pass per unit.
-
 ## [0.3.0] - 2026-12-22
 
 ### Breaking
@@ -178,6 +167,14 @@ from `1.0.0` onward).
 
 ### Fixed
 
+- **Colour on many sub-bodies no longer multiplies the shader** (#292): a colour blend took one derivative
+  pass per coloured unit to find each one's weight, and through one combiner of n units that grew with n²
+  (16 coloured spheres in one union: 23.3 KB of WGSL, 3.0 KB without the colours). The blend reads the weights
+  only through Σ weight × colour and Σ weight, and a forward derivative is linear in its seed, so seeding each
+  unit with one channel of its colour gives a channel of the blend in one pass: a level with more units than
+  that takes four passes however many there are (8.8 KB). A unit sampled at p is also no longer wrapped in a
+  remap for the nearest-colour fill, which rebuilt its whole subtree in a helper (a chain of 16 rounded unions:
+  37.5 KB to 21.1 KB). Colours are the same up to rounding. Material keeps one pass per unit.
 - **The viewer draws documents of more than about a hundred returns**: WGSL caps a function at 255
   parameters, and the fragments the viewer draws with took one per return's colour, one per return's
   visibility and one per slider, beside some thirty of their own. A document of 120 returns and 120 sliders
