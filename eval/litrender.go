@@ -755,6 +755,8 @@ func marchLit(
 		boxHalf:          boxHalf,
 		pixelScale:       pixelScale,
 		camPos:           camPos,
+		fwd:              fwd,
+		ortho:            ortho,
 		toView:           toView,
 		ground:           ground,
 		palette:          palette,
@@ -793,7 +795,7 @@ func marchLit(
 		} else if isHit[i] {
 			// shadeLit, with the radiance kept before it is tone-mapped.
 			radiance := shadeLitLinear(baseColor[i], hitNormal[i],
-				normalize3(sub3(camPos, hitPos[i])), matAt[i], aoFactor[i], toView, ground)
+				litViewDir(camPos, fwd, hitPos[i], ortho), matAt[i], aoFactor[i], toView, ground)
 			if dim[i] != 1 {
 				// gsl_shadeSurface's dimFactor: the radiance, not the display
 				// value, is scaled.
@@ -985,6 +987,18 @@ func litAppearance(
 		}
 	}
 	return colors, mats, nil
+}
+
+// litViewDir is the unit vector from a hit back toward the eye: toward the
+// camera for a perspective view, and for an orthographic one (ortho > 0), whose
+// rays are parallel, the same for every pixel, -fwd. A vector to the camera's
+// position would converge on the image centre and tilt toward the edges, and
+// the refracted ray of a glass hit leaves along it.
+func litViewDir(camPos, fwd, pos [3]float64, ortho float64) [3]float64 {
+	if ortho > 0 {
+		return normalize3(scale3(fwd, -1))
+	}
+	return normalize3(sub3(camPos, pos))
 }
 
 // shadeLit is gsl_shadeSurface: the tone-mapped colour for one hit. The viewer

@@ -630,7 +630,7 @@ export function oneCallFrameWGSL({ parts, displaceActive, nearMargin, hasColorFi
                     }
                     case ${u(P.FRONT_SHADE)}: {
                         aoFactor = clamp(1.0 - 3.0 * ao, 0.0, 1.0);
-                        viewDirWorld = normalize(camPosZUp - hitPos);
+                        viewDirWorld = -rayDir;
                         ${glassStart}
                     }
                     case ${u(P.BACK_NORMAL)}: {
@@ -647,7 +647,7 @@ export function oneCallFrameWGSL({ parts, displaceActive, nearMargin, hasColorFi
                     }
                     case ${u(P.BACK_SHADE)}: {
                         aoFactor = clamp(1.0 - 3.0 * ao, 0.0, 1.0);
-                        viewDirWorld = normalize(camPosZUp - backHitPos);
+                        viewDirWorld = -rayDir;
                         litColor = gsl_shadeSurface(backHitPos, localNormal, viewDirWorld, hitColor, hitMat, aoFactor,
                                                     renderKnobs.z, zUpToView, skyCol, groundCol, shadingKnobs);
                         let sLinDepth = dot(backHitPos - rayOrigin, camFwd) / nearFar.y;

@@ -167,6 +167,17 @@ from `1.0.0` onward).
 
 ### Fixed
 
+- An orthographic view shaded and refracted every pixel along the vector to the camera's position, which
+  converges on the image centre where an orthographic view's rays are parallel. The tilt grew toward the
+  edges: a pin seen through a glass block leaned off the view axis, more so the farther the block stood
+  from the centre, and highlights and Fresnel were off by the same angle. The view direction is now the
+  ray's own, the same for every pixel, in the viewer's shader, the CPU lit renderer (opaque and glass
+  hits) and the Fidget lighting pass. A perspective view is unchanged.
+- The CPU lit renderer's glass sized its hit tolerances and start offsets by the pixel's footprint at the camera
+  distance even in an orthographic view, where a pixel is the same size at every distance as the primary march
+  and the viewer's shader take it. The tolerance was many times too coarse, so a refracted ray met the glass's
+  own inner faces at once and the glass drew dark and metallic, with nothing seen through it. A perspective view
+  is unchanged.
 - **Colour on many sub-bodies no longer multiplies the shader** (#292): a colour blend took one derivative
   pass per coloured unit to find each one's weight, and through one combiner of n units that grew with n²
   (16 coloured spheres in one union: 23.3 KB of WGSL, 3.0 KB without the colours). The blend reads the weights
