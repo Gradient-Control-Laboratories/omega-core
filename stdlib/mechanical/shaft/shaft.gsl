@@ -67,8 +67,9 @@
 // at the diameter it ends with. seg(0, 0, 3) is its cut: nothing, unless an end
 // is a cutter runout. seg(e, e, 4) is its envelope, extended as its field is,
 // and seg(0, 0, 5) its reach from the axis. A joint answers seg(0, 0, 6) with a
-// fillet's radius and seg(0, 0, 7) with a chamfer's size, and everything else
-// so that the fold passes it unchanged. A segment whose material stands past
+// fillet's radius, seg(0, 0, 7) with a chamfer's size, seg(0, 0, 13) and
+// seg(0, 0, 14) with an elliptic fillet's radial and axial reaches, and
+// everything else so that the fold passes it unchanged. A segment whose material stands past
 // its own planes (a bevel's toe teeth) answers seg(0, 0, 8) with the lowest
 // point it reaches and seg(0, 0, 9) with the highest, negated, for the box;
 // every other segment, and every joint, answers nothing to both. Every question is a constant, so each
@@ -111,7 +112,8 @@ body(segments) {
   // dot-imported everywhere, a name of this package's would not be. The
   // extension length is written out for the same reason.
   //
-  // The accumulator is [the shaft so far, every run still open]. The open
+  // The accumulator is [the shaft so far, every run still open, the last
+  // segment's reach from the axis]. The open
   // runs are the runs that end at the previous segment, each the intersection
   // of its members with the last of them still unbounded above, pooled by min:
   // the bridges of all runs ending here are then max(open, this unbounded
@@ -126,20 +128,30 @@ body(segments) {
   // segments. Passing it, the fold changes nothing: it answers nothing capped
   // or extended one way and everything extended both ways, so the shaft and
   // the open runs carry straight through. At the segment after it, the fold
-  // asks the entry before, `prev`, for a fillet's radius and a chamfer's size,
-  // with constant arguments, so the question folds to a number; a segment
-  // answers nothing to both. A size it is told blends the shaft so far with
-  // this segment.
+  // asks the entry before, `prev`, for a fillet's radius, a chamfer's size and an
+  // elliptic fillet's two reaches, with constant arguments, so the question
+  // folds to a number; a segment answers nothing to each. A size it is told
+  // blends the shaft so far with this segment. An elliptic fillet's reaches go
+  // to the smaller side's surface and the larger side's face, so it compares
+  // this segment's reach with the last segment's, which the fold carries past
+  // joints (a joint reaches 0 from the axis).
   shaftSoFar = reduce((acc, seg, i, prev) {
     openRuns = acc.y;
     filletR = i < 0.5 ? nothing : prev(0.0, 0.0, 6.0).x;
     chamferC = i < 0.5 ? nothing : prev(0.0, 0.0, 7.0).x;
+    ellipseRadial = i < 0.5 ? nothing : prev(0.0, 0.0, 13.0).x;
+    ellipseAxial = i < 0.5 ? nothing : prev(0.0, 0.0, 14.0).x;
+    reachHere = seg(0.0, 0.0, 5.0).x;
+    smallerFirst = acc.z <= reachHere;
     q = seg(0.0, 0.0, 0.0);
     here = filletR < 50000.0 ? unionRound(acc.x, q.x, filletR)
-                             : (chamferC < 50000.0 ? unionChamfer(acc.x, q.x, chamferC) : q.x);
+         : (ellipseRadial < 50000.0 ? unionElliptic(acc.x, q.x, smallerFirst ? ellipseAxial : ellipseRadial,
+                                                    smallerFirst ? ellipseRadial : ellipseAxial)
+         : (chamferC < 50000.0 ? unionChamfer(acc.x, q.x, chamferC) : q.x));
     return [i < 0.5 ? here : min(acc.x, here, max(openRuns, q.y)),
-            i < 0.5 ? q.z : min(max(openRuns, q.w), q.z)];
-  }, segments, [100000.0, 100000.0]);
+            i < 0.5 ? q.z : min(max(openRuns, q.w), q.z),
+            reachHere > 0.0 ? reachHere : acc.z];
+  }, segments, [100000.0, 100000.0, 0.0]);
   // The runouts, cut after the fold: where a cutter runs out past a segment's
   // end, its gaps run on into the neighbour.
   cuts = reduce((c, seg) { return min(c, seg(0.0, 0.0, 3.0).x); }, segments, 100000.0);
@@ -168,12 +180,19 @@ body(segments) {
     openRuns = acc.y;
     filletR = i < 0.5 ? nothing : prev(0.0, 0.0, 6.0).x;
     chamferC = i < 0.5 ? nothing : prev(0.0, 0.0, 7.0).x;
+    ellipseRadial = i < 0.5 ? nothing : prev(0.0, 0.0, 13.0).x;
+    ellipseAxial = i < 0.5 ? nothing : prev(0.0, 0.0, 14.0).x;
+    reachHere = seg(0.0, 0.0, 5.0).x;
+    smallerFirst = acc.z <= reachHere;
     q = seg(0.0, 0.0, 4.0);
     here = filletR < 50000.0 ? unionRound(acc.x, q.x, filletR)
-                             : (chamferC < 50000.0 ? unionChamfer(acc.x, q.x, chamferC) : q.x);
+         : (ellipseRadial < 50000.0 ? unionElliptic(acc.x, q.x, smallerFirst ? ellipseAxial : ellipseRadial,
+                                                    smallerFirst ? ellipseRadial : ellipseAxial)
+         : (chamferC < 50000.0 ? unionChamfer(acc.x, q.x, chamferC) : q.x));
     return [i < 0.5 ? here : min(acc.x, here, max(openRuns, q.y)),
-            i < 0.5 ? q.z : min(max(openRuns, q.w), q.z)];
-  }, segments, [100000.0, 100000.0]);
+            i < 0.5 ? q.z : min(max(openRuns, q.w), q.z),
+            reachHere > 0.0 ? reachHere : acc.z];
+  }, segments, [100000.0, 100000.0, 0.0]);
   solid = max(shaftSoFar.x, -cuts);
   solid.box = [[-reach, -reach, extentLow < 50000.0 ? boxLow : bottomFace],
                [reach, reach, extentHigh < 50000.0 ? boxHigh : topFace]];
@@ -196,12 +215,19 @@ body(segments, bottomHole, topHole) {
     openRuns = acc.y;
     filletR = i < 0.5 ? nothing : prev(0.0, 0.0, 6.0).x;
     chamferC = i < 0.5 ? nothing : prev(0.0, 0.0, 7.0).x;
+    ellipseRadial = i < 0.5 ? nothing : prev(0.0, 0.0, 13.0).x;
+    ellipseAxial = i < 0.5 ? nothing : prev(0.0, 0.0, 14.0).x;
+    reachHere = seg(0.0, 0.0, 5.0).x;
+    smallerFirst = acc.z <= reachHere;
     q = seg(0.0, 0.0, 0.0);
     here = filletR < 50000.0 ? unionRound(acc.x, q.x, filletR)
-                             : (chamferC < 50000.0 ? unionChamfer(acc.x, q.x, chamferC) : q.x);
+         : (ellipseRadial < 50000.0 ? unionElliptic(acc.x, q.x, smallerFirst ? ellipseAxial : ellipseRadial,
+                                                    smallerFirst ? ellipseRadial : ellipseAxial)
+         : (chamferC < 50000.0 ? unionChamfer(acc.x, q.x, chamferC) : q.x));
     return [i < 0.5 ? here : min(acc.x, here, max(openRuns, q.y)),
-            i < 0.5 ? q.z : min(max(openRuns, q.w), q.z)];
-  }, segments, [100000.0, 100000.0]);
+            i < 0.5 ? q.z : min(max(openRuns, q.w), q.z),
+            reachHere > 0.0 ? reachHere : acc.z];
+  }, segments, [100000.0, 100000.0, 0.0]);
   cuts = reduce((c, seg) { return min(c, seg(0.0, 0.0, 3.0).x); }, segments, 100000.0);
   // The end faces, asked of the segments: the lowest starting plane and the
   // highest ending one.
@@ -226,12 +252,19 @@ body(segments, bottomHole, topHole) {
     openRuns = acc.y;
     filletR = i < 0.5 ? nothing : prev(0.0, 0.0, 6.0).x;
     chamferC = i < 0.5 ? nothing : prev(0.0, 0.0, 7.0).x;
+    ellipseRadial = i < 0.5 ? nothing : prev(0.0, 0.0, 13.0).x;
+    ellipseAxial = i < 0.5 ? nothing : prev(0.0, 0.0, 14.0).x;
+    reachHere = seg(0.0, 0.0, 5.0).x;
+    smallerFirst = acc.z <= reachHere;
     q = seg(0.0, 0.0, 4.0);
     here = filletR < 50000.0 ? unionRound(acc.x, q.x, filletR)
-                             : (chamferC < 50000.0 ? unionChamfer(acc.x, q.x, chamferC) : q.x);
+         : (ellipseRadial < 50000.0 ? unionElliptic(acc.x, q.x, smallerFirst ? ellipseAxial : ellipseRadial,
+                                                    smallerFirst ? ellipseRadial : ellipseAxial)
+         : (chamferC < 50000.0 ? unionChamfer(acc.x, q.x, chamferC) : q.x));
     return [i < 0.5 ? here : min(acc.x, here, max(openRuns, q.y)),
-            i < 0.5 ? q.z : min(max(openRuns, q.w), q.z)];
-  }, segments, [100000.0, 100000.0]);
+            i < 0.5 ? q.z : min(max(openRuns, q.w), q.z),
+            reachHere > 0.0 ? reachHere : acc.z];
+  }, segments, [100000.0, 100000.0, 0.0]);
   solid = max(shaftSoFar.x, -cuts, -topVoid, -bottomVoid);
   solid.box = [[-reach, -reach, extentLow < 50000.0 ? boxLow : bottomFace],
                [reach, reach, extentHigh < 50000.0 ? boxHigh : topFace]];
@@ -254,12 +287,19 @@ envelope(segments) {
     openRuns = acc.y;
     filletR = i < 0.5 ? nothing : prev(0.0, 0.0, 6.0).x;
     chamferC = i < 0.5 ? nothing : prev(0.0, 0.0, 7.0).x;
+    ellipseRadial = i < 0.5 ? nothing : prev(0.0, 0.0, 13.0).x;
+    ellipseAxial = i < 0.5 ? nothing : prev(0.0, 0.0, 14.0).x;
+    reachHere = seg(0.0, 0.0, 5.0).x;
+    smallerFirst = acc.z <= reachHere;
     q = seg(0.0, 0.0, 4.0);
     here = filletR < 50000.0 ? unionRound(acc.x, q.x, filletR)
-                             : (chamferC < 50000.0 ? unionChamfer(acc.x, q.x, chamferC) : q.x);
+         : (ellipseRadial < 50000.0 ? unionElliptic(acc.x, q.x, smallerFirst ? ellipseAxial : ellipseRadial,
+                                                    smallerFirst ? ellipseRadial : ellipseAxial)
+         : (chamferC < 50000.0 ? unionChamfer(acc.x, q.x, chamferC) : q.x));
     return [i < 0.5 ? here : min(acc.x, here, max(openRuns, q.y)),
-            i < 0.5 ? q.z : min(max(openRuns, q.w), q.z)];
-  }, segments, [100000.0, 100000.0]);
+            i < 0.5 ? q.z : min(max(openRuns, q.w), q.z),
+            reachHere > 0.0 ? reachHere : acc.z];
+  }, segments, [100000.0, 100000.0, 0.0]);
   bottomFace = reduce((low, seg) { return min(low, seg(0.0, 0.0, 1.0).x); }, segments, 100000.0);
   topFace = reduce((high, seg) { return max(high, seg(0.0, 0.0, 2.0).x); }, segments, -100000.0);
   reach = reduce((r, seg) { return max(r, seg(0.0, 0.0, 5.0).x); }, segments, 0.0);
@@ -280,12 +320,19 @@ envelope(segments, bottomHole, topHole) {
     openRuns = acc.y;
     filletR = i < 0.5 ? nothing : prev(0.0, 0.0, 6.0).x;
     chamferC = i < 0.5 ? nothing : prev(0.0, 0.0, 7.0).x;
+    ellipseRadial = i < 0.5 ? nothing : prev(0.0, 0.0, 13.0).x;
+    ellipseAxial = i < 0.5 ? nothing : prev(0.0, 0.0, 14.0).x;
+    reachHere = seg(0.0, 0.0, 5.0).x;
+    smallerFirst = acc.z <= reachHere;
     q = seg(0.0, 0.0, 4.0);
     here = filletR < 50000.0 ? unionRound(acc.x, q.x, filletR)
-                             : (chamferC < 50000.0 ? unionChamfer(acc.x, q.x, chamferC) : q.x);
+         : (ellipseRadial < 50000.0 ? unionElliptic(acc.x, q.x, smallerFirst ? ellipseAxial : ellipseRadial,
+                                                    smallerFirst ? ellipseRadial : ellipseAxial)
+         : (chamferC < 50000.0 ? unionChamfer(acc.x, q.x, chamferC) : q.x));
     return [i < 0.5 ? here : min(acc.x, here, max(openRuns, q.y)),
-            i < 0.5 ? q.z : min(max(openRuns, q.w), q.z)];
-  }, segments, [100000.0, 100000.0]);
+            i < 0.5 ? q.z : min(max(openRuns, q.w), q.z),
+            reachHere > 0.0 ? reachHere : acc.z];
+  }, segments, [100000.0, 100000.0, 0.0]);
   bottomFace = reduce((low, seg) { return min(low, seg(0.0, 0.0, 1.0).x); }, segments, 100000.0);
   topFace = reduce((high, seg) { return max(high, seg(0.0, 0.0, 2.0).x); }, segments, -100000.0);
   topVoid = drill.hole(topHole, topFace);
@@ -348,12 +395,19 @@ body(segments, finish) {
     openRuns = acc.y;
     filletR = i < 0.5 ? nothing : prev(0.0, 0.0, 6.0).x;
     chamferC = i < 0.5 ? nothing : prev(0.0, 0.0, 7.0).x;
+    ellipseRadial = i < 0.5 ? nothing : prev(0.0, 0.0, 13.0).x;
+    ellipseAxial = i < 0.5 ? nothing : prev(0.0, 0.0, 14.0).x;
+    reachHere = seg(0.0, 0.0, 5.0).x;
+    smallerFirst = acc.z <= reachHere;
     q = seg(0.0, 0.0, 0.0);
     here = filletR < 50000.0 ? unionRound(acc.x, q.x, filletR)
-                             : (chamferC < 50000.0 ? unionChamfer(acc.x, q.x, chamferC) : q.x);
+         : (ellipseRadial < 50000.0 ? unionElliptic(acc.x, q.x, smallerFirst ? ellipseAxial : ellipseRadial,
+                                                    smallerFirst ? ellipseRadial : ellipseAxial)
+         : (chamferC < 50000.0 ? unionChamfer(acc.x, q.x, chamferC) : q.x));
     return [i < 0.5 ? here : min(acc.x, here, max(openRuns, q.y)),
-            i < 0.5 ? q.z : min(max(openRuns, q.w), q.z)];
-  }, segments, [100000.0, 100000.0]);
+            i < 0.5 ? q.z : min(max(openRuns, q.w), q.z),
+            reachHere > 0.0 ? reachHere : acc.z];
+  }, segments, [100000.0, 100000.0, 0.0]);
   cuts = reduce((c, seg) { return min(c, seg(0.0, 0.0, 3.0).x); }, segments, 100000.0);
   bottomFace = reduce((low, seg) { return min(low, seg(0.0, 0.0, 1.0).x); }, segments, 100000.0);
   topFace = reduce((high, seg) { return max(high, seg(0.0, 0.0, 2.0).x); }, segments, -100000.0);
@@ -368,12 +422,19 @@ body(segments, finish) {
     openRuns = acc.y;
     filletR = i < 0.5 ? nothing : prev(0.0, 0.0, 6.0).x;
     chamferC = i < 0.5 ? nothing : prev(0.0, 0.0, 7.0).x;
+    ellipseRadial = i < 0.5 ? nothing : prev(0.0, 0.0, 13.0).x;
+    ellipseAxial = i < 0.5 ? nothing : prev(0.0, 0.0, 14.0).x;
+    reachHere = seg(0.0, 0.0, 5.0).x;
+    smallerFirst = acc.z <= reachHere;
     q = seg(0.0, 0.0, 4.0);
     here = filletR < 50000.0 ? unionRound(acc.x, q.x, filletR)
-                             : (chamferC < 50000.0 ? unionChamfer(acc.x, q.x, chamferC) : q.x);
+         : (ellipseRadial < 50000.0 ? unionElliptic(acc.x, q.x, smallerFirst ? ellipseAxial : ellipseRadial,
+                                                    smallerFirst ? ellipseRadial : ellipseAxial)
+         : (chamferC < 50000.0 ? unionChamfer(acc.x, q.x, chamferC) : q.x));
     return [i < 0.5 ? here : min(acc.x, here, max(openRuns, q.y)),
-            i < 0.5 ? q.z : min(max(openRuns, q.w), q.z)];
-  }, segments, [100000.0, 100000.0]);
+            i < 0.5 ? q.z : min(max(openRuns, q.w), q.z),
+            reachHere > 0.0 ? reachHere : acc.z];
+  }, segments, [100000.0, 100000.0, 0.0]);
   steelMat, steelColor = metal.steel();
   tint = color.mixOklab(steelColor, steelColor * 0.35, depth * (1.0 - displacementDrawn()));
   tint.simple = steelColor;
@@ -399,12 +460,19 @@ body(segments, bottomHole, topHole, finish) {
     openRuns = acc.y;
     filletR = i < 0.5 ? nothing : prev(0.0, 0.0, 6.0).x;
     chamferC = i < 0.5 ? nothing : prev(0.0, 0.0, 7.0).x;
+    ellipseRadial = i < 0.5 ? nothing : prev(0.0, 0.0, 13.0).x;
+    ellipseAxial = i < 0.5 ? nothing : prev(0.0, 0.0, 14.0).x;
+    reachHere = seg(0.0, 0.0, 5.0).x;
+    smallerFirst = acc.z <= reachHere;
     q = seg(0.0, 0.0, 0.0);
     here = filletR < 50000.0 ? unionRound(acc.x, q.x, filletR)
-                             : (chamferC < 50000.0 ? unionChamfer(acc.x, q.x, chamferC) : q.x);
+         : (ellipseRadial < 50000.0 ? unionElliptic(acc.x, q.x, smallerFirst ? ellipseAxial : ellipseRadial,
+                                                    smallerFirst ? ellipseRadial : ellipseAxial)
+         : (chamferC < 50000.0 ? unionChamfer(acc.x, q.x, chamferC) : q.x));
     return [i < 0.5 ? here : min(acc.x, here, max(openRuns, q.y)),
-            i < 0.5 ? q.z : min(max(openRuns, q.w), q.z)];
-  }, segments, [100000.0, 100000.0]);
+            i < 0.5 ? q.z : min(max(openRuns, q.w), q.z),
+            reachHere > 0.0 ? reachHere : acc.z];
+  }, segments, [100000.0, 100000.0, 0.0]);
   cuts = reduce((c, seg) { return min(c, seg(0.0, 0.0, 3.0).x); }, segments, 100000.0);
   bottomFace = reduce((low, seg) { return min(low, seg(0.0, 0.0, 1.0).x); }, segments, 100000.0);
   topFace = reduce((high, seg) { return max(high, seg(0.0, 0.0, 2.0).x); }, segments, -100000.0);
@@ -421,12 +489,19 @@ body(segments, bottomHole, topHole, finish) {
     openRuns = acc.y;
     filletR = i < 0.5 ? nothing : prev(0.0, 0.0, 6.0).x;
     chamferC = i < 0.5 ? nothing : prev(0.0, 0.0, 7.0).x;
+    ellipseRadial = i < 0.5 ? nothing : prev(0.0, 0.0, 13.0).x;
+    ellipseAxial = i < 0.5 ? nothing : prev(0.0, 0.0, 14.0).x;
+    reachHere = seg(0.0, 0.0, 5.0).x;
+    smallerFirst = acc.z <= reachHere;
     q = seg(0.0, 0.0, 4.0);
     here = filletR < 50000.0 ? unionRound(acc.x, q.x, filletR)
-                             : (chamferC < 50000.0 ? unionChamfer(acc.x, q.x, chamferC) : q.x);
+         : (ellipseRadial < 50000.0 ? unionElliptic(acc.x, q.x, smallerFirst ? ellipseAxial : ellipseRadial,
+                                                    smallerFirst ? ellipseRadial : ellipseAxial)
+         : (chamferC < 50000.0 ? unionChamfer(acc.x, q.x, chamferC) : q.x));
     return [i < 0.5 ? here : min(acc.x, here, max(openRuns, q.y)),
-            i < 0.5 ? q.z : min(max(openRuns, q.w), q.z)];
-  }, segments, [100000.0, 100000.0]);
+            i < 0.5 ? q.z : min(max(openRuns, q.w), q.z),
+            reachHere > 0.0 ? reachHere : acc.z];
+  }, segments, [100000.0, 100000.0, 0.0]);
   steelMat, steelColor = metal.steel();
   tint = color.mixOklab(steelColor, steelColor * 0.35, depth * (1.0 - displacementDrawn()));
   tint.simple = steelColor;
@@ -822,6 +897,29 @@ knurlAnnular = 6.0;
 fillet(radius) {
   joint(eDown, eUp, want) {
     return want > 6.5 ? q1(nothing) : (want > 5.5 ? q1(radius) : jointAnswer(eDown, eUp, want));
+  }
+  return joint;
+}
+
+/// An elliptic fillet where the segments either side of it meet: list it
+/// between them, as shaft.fillet(radius). Its section is a quarter ellipse
+/// that stands `radial` off the smaller segment, meeting the larger one's
+/// face that far from the smaller one's surface, and runs `axial` along the
+/// smaller segment, meeting its surface that far from the larger one's face.
+///
+///   shaft.body([shaft.diameter(20.0, 0.0, 20.0), shaft.fillet(1.0, 3.5), shaft.diameter(30.0, 20.0, 40.0)])
+///
+/// A fillet that runs farther along the stressed diameter than it stands off
+/// it concentrates less stress than a round one of the same height; about
+/// three times as far takes most of the gain. Equal values are
+/// shaft.fillet(radius). The smaller segment is the one that reaches less far
+/// from the axis, a gear by its tip; a section, whose reach is unbounded, is
+/// always the larger. No larger than the step, nor than either segment is
+/// long.
+fillet(radial, axial) {
+  joint(eDown, eUp, want) {
+    return want > 14.5 ? q1(nothing)
+         : (want > 13.5 ? q1(axial) : (want > 12.5 ? q1(radial) : (want > 5.5 ? q1(nothing) : jointAnswer(eDown, eUp, want))));
   }
   return joint;
 }

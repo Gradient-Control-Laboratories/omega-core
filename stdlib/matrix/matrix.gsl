@@ -602,11 +602,15 @@ swapRows(m, k, r, s) {
 
 // One step of elimination below the diagonal at column k. A swap negates the
 // row it moves up, so the determinant is kept and is the diagonal's product.
+// A zero pivot means every entry below it is zero too, so there is nothing to
+// eliminate: dividing by 1 instead keeps the step finite, and the zero on the
+// diagonal makes the determinant 0.
 eliminateBelow(a, k) {
   r = pivotRow(a[k], k);
   swapped = swapRows(a, k, r, 1 - 2 * min(abs(r - k), 1));
   pk = swapped[k];
-  return map((col) { return map((x, i) { return i > k ? x - pk[i] / pk[k] * col[k] : x; }, col); }, swapped);
+  pivot = pk[k] == 0 ? 1 : pk[k];
+  return map((col) { return map((x, i) { return i > k ? x - pk[i] / pivot * col[k] : x; }, col); }, swapped);
 }
 
 /// determinant(m) is the determinant of a square matrix of any size.

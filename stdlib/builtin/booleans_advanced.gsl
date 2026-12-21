@@ -192,6 +192,85 @@ differenceChamferSetbacks(target, tool, targetSetback, toolSetback, targetNormal
   return intersectChamferSetbacks(target, -tool, targetSetback, toolSetback, targetNormal, -toolNormal);
 }
 
+/// Elliptic CSG intersection of two SDFs: the edge becomes a quarter ellipse
+/// instead of intersectRound's quarter circle. The fillet meets the first face
+/// `reachA` from the edge and the second `reachB` from it, as
+/// intersectChamferSetbacks' bevel does; equal reaches are intersectRound's
+/// fillet. A fillet that runs farther along the more stressed face concentrates
+/// less stress than a round one of the same depth.
+//
+// The distance to the filleted corner's own boundary, in the plane of the two fields (a, b): a's face beyond the
+// fillet, a = 0 for b <= -reachA; b's face, b = 0 for a <= -reachB; and the quarter of the ellipse about
+// (-reachB, -reachA), semi-axes reachB along a and reachA along b, that joins them. Stretching intersectRound's join
+// instead (its clamped insets measured to the whole ellipse) is wrong inside, and so outside a union: a clamped point
+// lies on the long axis inside the ellipse's evolute, where the whole ellipse's nearest point is off the fillet. Here
+// the arc's distance from u, the point relative to the ellipse's centre, is the least of three, each the distance to
+// a point on the arc and so never below it: from the mirror |u|, whose nearest point quadricDistance finds, plus how
+// far u is from it (exact where u is in the arc's quadrant), and from the ends of three Newton steps on the arc's
+// angle, started at the arc's nearest point to u clamped onto either axis (closed form: off the axis inside the
+// evolute, else the vertex), which reach the arc's own nearest point where u is beside it. For two perpendicular
+// planes the field is the exact distance everywhere, with unit gradient, inside and out; for other fields it is
+// what intersectRound's is for its circle. Its interval bounds are quadricDistance's, wider than intersectRound's.
+intersectElliptic(a, b, reachA, reachB) {
+  semi = [reachB, reachA];
+  u = [a + reachB, b + reachA];
+  mirror = abs(u);
+  fromMirror = abs(quadricDistance([mirror.x, mirror.y, 0], [1 / (semi.x * semi.x), 1 / (semi.y * semi.y), 0], [0, 0, 0], -1))
+    + length(u - mirror);
+  toArc = min(fromMirror,
+              ellipticArcDistance(u, semi, ellipticAxisAngle(max(u.y, 0), semi.x, semi.y)),
+              ellipticArcDistance(u, semi, 1.5707963267948966 - ellipticAxisAngle(max(u.x, 0), semi.y, semi.x)));
+  toFaceA = length([a, max(b + reachA, 0)]);
+  toFaceB = length([b, max(a + reachB, 0)]);
+  // Outside: beyond either face, or in the corner the fillet cuts away (u in the arc's quadrant, outside the ellipse).
+  k = (u.x / semi.x) * (u.x / semi.x) + (u.y / semi.y) * (u.y / semi.y) - 1;
+  return sign(max(a, b, min(u.x, u.y, k))) * min(toArc, toFaceA, toFaceB);
+}
+
+// The angle, on the quarter ellipse (alongFree·cos t, alongAxis·sin t) with t along the free axis's side, of its
+// nearest point to the point v >= 0 out along the other axis: off the axis while v is inside the evolute, where that
+// axis is the longer, else the vertex. A mask, not a choice: the semi-axes are constants.
+ellipticAxisAngle(v, alongFree, alongAxis) {
+  longer = max(sign(alongAxis * alongAxis - alongFree * alongFree), 0);
+  height = longer * min(alongAxis * alongAxis * v / max(alongAxis * alongAxis - alongFree * alongFree, 1e-30), alongAxis)
+    + (1 - longer) * alongAxis;
+  across = alongFree * sqrt(max(1 - (height / alongAxis) * (height / alongAxis), 0));
+  return atan(height / alongAxis, across / alongFree);
+}
+
+// One Newton step on the angle t of the point semi·(cos t, sin t) at which the distance from u is stationary, kept
+// on the quarter arc.
+ellipticAngleStep(u, semi, t) {
+  s = sin(t);
+  c = cos(t);
+  slope = (semi.y * semi.y - semi.x * semi.x) * s * c + u.x * semi.x * s - u.y * semi.y * c;
+  curve = (semi.y * semi.y - semi.x * semi.x) * (c * c - s * s) + u.x * semi.x * c + u.y * semi.y * s;
+  return clamp(t - slope * curve / max(curve * curve, 1e-24), 0, 1.5707963267948966);
+}
+
+// The distance from u to the point of the quarter arc three Newton steps from the angle start.
+ellipticArcDistance(u, semi, start) {
+  t1 = ellipticAngleStep(u, semi, start);
+  t2 = ellipticAngleStep(u, semi, t1);
+  t3 = ellipticAngleStep(u, semi, t2);
+  return length(u - semi * [cos(t3), sin(t3)]);
+}
+
+/// Elliptic CSG union (De Morgan dual of intersectElliptic): the seam becomes
+/// a quarter ellipse that meets the first solid's face `reachA` from the edge
+/// and the second's `reachB` from it.
+unionElliptic(a, b, reachA, reachB) {
+  return -intersectElliptic(-a, -b, reachA, reachB);
+}
+
+/// Elliptic CSG difference: target minus tool, with a quarter-ellipse fillet
+/// where the tool carves into the target. It meets the target's face
+/// `targetReach` from the edge and the cut's `toolReach` from it, as
+/// differenceChamferSetbacks' setbacks do.
+differenceElliptic(target, tool, targetReach, toolReach) {
+  return intersectElliptic(target, -tool, targetReach, toolReach);
+}
+
 /// Edge-coordinate fillets. For each pair of fields in the list, `profile`
 /// (a nullary function returning a 2D field of p) is evaluated in the local
 /// coordinate where x and y are the two signed distances. The result is the
