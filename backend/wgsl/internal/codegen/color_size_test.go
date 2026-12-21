@@ -75,18 +75,25 @@ func remapCalls(wgsl string) int {
 
 var remapCallName = regexp.MustCompile(`\bgsl_\w*remap(?:_\d+)?\(`)
 
-// scalarRemaps counts synthesized remaps that return a number rather than a
-// position or a colour. In the colour field those are the per-unit DISTANCES,
-// and a per-unit distance has exactly one purpose: ranking the coloured shapes
-// to find the nearest one for the fill.
-func scalarRemaps(wgsl string) int {
-	n := 0
-	for _, line := range strings.Split(wgsl, "\n") {
-		if strings.HasPrefix(line, "fn gsl_remap") && strings.HasSuffix(line, "-> f32 {") {
-			n++
-		}
+// colorFieldFn is the generated colour field function of wgsl, from its
+// signature to its closing brace, or "" without one.
+func colorFieldFn(wgsl string) string {
+	i := strings.Index(wgsl, "fn gsl_colorField(")
+	if i < 0 {
+		return ""
 	}
-	return n
+	j := strings.Index(wgsl[i:], "\n}")
+	if j < 0 {
+		return wgsl[i:]
+	}
+	return wgsl[i : i+j+2]
+}
+
+// fillTerms counts the nearest-colour fills in the colour field: each is
+// multiplied by the weight no coloured unit takes, max(1 - Σg, 0), and that
+// factor appears nowhere else.
+func fillTerms(wgsl string) int {
+	return strings.Count(colorFieldFn(wgsl), "max(1.0 - (")
 }
 
 // TestColorUnionGrowthIsNotExponential pins the growth ORDER of the colour
@@ -105,6 +112,13 @@ func scalarRemaps(wgsl string) int {
 // with the defect put back, definitions went 10 -> 16 and passed. The copies
 // still call their helpers, one call each — 26 -> 390 with the defect, 15x,
 // against 17 -> 51 healthy, 3x.
+//
+// Now the colour field's bytes are the measure. A unit sampled at p is read by
+// its name, with no remap helper of its own, so the field calls none and remap
+// calls count nothing. Read by name, the accumulator the defect names twice is
+// an identifier, not a copy of a subtree: with the defect put back the field
+// went 5.2 KB -> 8.8 KB, against 5.1 KB -> 8.5 KB healthy, so the defect no
+// longer costs what it did. The bound still pins the field's growth order.
 func TestColorUnionGrowthIsNotExponential(t *testing.T) {
 	const small, large = 4, 8
 
@@ -117,15 +131,17 @@ func TestColorUnionGrowthIsNotExponential(t *testing.T) {
 		t.Fatalf("build %d spheres: %v", large, err)
 	}
 
-	fSmall, fLarge := countFns(resSmall.WGSL), countFns(resLarge.WGSL)
-	cSmall, cLarge := remapCalls(resSmall.WGSL), remapCalls(resLarge.WGSL)
-	t.Logf("%d spheres: %d fns, %d remap calls, %d bytes", small, fSmall, cSmall, len(resSmall.WGSL))
-	t.Logf("%d spheres: %d fns, %d remap calls, %d bytes", large, fLarge, cLarge, len(resLarge.WGSL))
+	cSmall, cLarge := len(colorFieldFn(resSmall.WGSL)), len(colorFieldFn(resLarge.WGSL))
+	t.Logf("%d spheres: colour field %d bytes, %d bytes", small, cSmall, len(resSmall.WGSL))
+	t.Logf("%d spheres: colour field %d bytes, %d bytes", large, cLarge, len(resLarge.WGSL))
+	if cSmall == 0 {
+		t.Fatalf("%d coloured spheres generated no colour field", small)
+	}
 
 	// Doubling per shape is 2**(large-small) = 16x. Quadratic is 4x.
 	const maxRatio = 6
 	if cLarge > maxRatio*cSmall {
-		t.Errorf("doubling the coloured shapes multiplied the remap calls by %.1fx (%d -> %d).\n"+
+		t.Errorf("doubling the coloured shapes multiplied the colour field's bytes by %.1fx (%d -> %d).\n"+
 			"The colour field is growing exponentially in the number of coloured shapes, which happens "+
 			"when an accumulator is named more than once in its own update.",
 			float64(cLarge)/float64(cSmall), cSmall, cLarge)
@@ -145,7 +161,9 @@ func TestColorUnionGrowthIsNotExponential(t *testing.T) {
 // fill needed" unconditionally passes the first half and fails the second.
 //
 // Before the fix the all-coloured document emitted 7 per-unit distance remaps
-// and 15 functions; after, 0 and 5.
+// and 15 functions; after, 0 and 5. The fill is found by its weight, max(1 - Σg,
+// 0), not by those remaps: a unit sampled at p is ranked by its name, with no
+// remap of its own.
 func TestColorSharpUnionOmitsDeadFill(t *testing.T) {
 	const allColoured = `a = sphere([0.0, 0.0, 0.0], 1.0);
 a.color = [1.0, 0.0, 0.0];
@@ -173,24 +191,24 @@ return min(a, b, c);`
 		t.Fatalf("build one-uncoloured: %v", err)
 	}
 
-	fAll, fBare := countFns(resAll.WGSL), countFns(resBare.WGSL)
-	dAll, dBare := scalarRemaps(resAll.WGSL), scalarRemaps(resBare.WGSL)
-	t.Logf("all coloured:   %d fns, %d per-unit distances, %d bytes", fAll, dAll, len(resAll.WGSL))
-	t.Logf("one uncoloured: %d fns, %d per-unit distances, %d bytes", fBare, dBare, len(resBare.WGSL))
+	cAll, cBare := colorFieldFn(resAll.WGSL), colorFieldFn(resBare.WGSL)
+	dAll, dBare := fillTerms(resAll.WGSL), fillTerms(resBare.WGSL)
+	t.Logf("all coloured:   %d fills, colour field %d bytes, %d bytes", dAll, len(cAll), len(resAll.WGSL))
+	t.Logf("one uncoloured: %d fills, colour field %d bytes, %d bytes", dBare, len(cBare), len(resBare.WGSL))
 
 	if dAll != 0 {
-		t.Errorf("a sharp union of three COLOURED spheres emitted %d per-unit distance remaps.\n"+
-			"Those distances rank the shapes to pick a fill colour, and on a sharp union every weight "+
-			"the fill could occupy is already taken: it is multiplied by zero.", dAll)
+		t.Errorf("a sharp union of three COLOURED spheres emitted %d nearest-colour fills.\n"+
+			"On a sharp union every weight the fill could occupy is already taken: it is multiplied "+
+			"by zero.", dAll)
 	}
 	if dBare == 0 {
-		t.Errorf("the same union with one shape left UNCOLOURED emitted no per-unit distance remaps, " +
+		t.Errorf("the same union with one shape left UNCOLOURED emitted no nearest-colour fill, " +
 			"so nothing is finding the nearest coloured shape.\nThat region has no colour of its own " +
 			"and would be left unpainted — eliding the fill there is a behaviour change, not a saving.")
 	}
-	if fAll >= fBare {
-		t.Errorf("three coloured shapes generated %d functions; the same union with one shape "+
-			"uncoloured generated %d. The all-coloured case needs no fill and must generate strictly less.",
-			fAll, fBare)
+	if len(cAll) >= len(cBare) {
+		t.Errorf("three coloured shapes generated a %d-byte colour field; the same union with one "+
+			"shape uncoloured generated %d. The all-coloured case needs no fill and must generate "+
+			"strictly less.", len(cAll), len(cBare))
 	}
 }
