@@ -10,58 +10,7 @@ from `1.0.0` onward).
 
 ## [Unreleased]
 
-<<<<<<< HEAD
-### Added
-
-- **A viewer frame that asks the field through one call (`buildRenderGraph`'s `oneCall`)**: the GPU
-  compiler inlines the field at every call site, and the standard frame writes six (seven to ten copies with
-  the normal, displaced and glass functions), so a program whose distance field is large compiles that many
-  times over. With `oneCall: true` the frame is one loop that asks the field a point at a time
-  (`examples/viewer/render/gsl-one-call.js`): the same marches, shading and glass, in the same order, and
-  the same picture within the compiler's rounding. It is off by default because it is a trade. Measured on
-  an M4 Max: the frame of 2,000 cap screws compiles in 46 s where it took 14 minutes, 512 in 4 s where they
-  took 51 s and the CoreXY printer's in 1.0 s where it took 5 s, with frame time the same or lower; but
-  most examples compile only 1.2 to 2 times faster and draw 10 to 20% slower, and a cheap field (the glass
-  example, `shaft/bearings`) draws up to twice as slowly. In the viewer it is a choice,
-  Render > Advanced > Compile: Fast, remembered between visits; Standard is the default.
-
-### Changed
-
-- **The viewer draws a still frame a tile at a time**: one full-resolution draw of a heavy document ran for
-  seconds in a single command buffer, and at Retina sizes the system's GPU watchdog reset the device (the
-  CoreXY printer at 8.7 megapixels). The shape pass at rest now goes to the GPU in tiles, by the shape
-  target's scissor, in batches that are awaited and sized to about one frame at the chosen frame rate; a
-  tile that alone runs long is quartered. The shader and uniforms are the single draw's and the picture is
-  identical. A view that starts to move is answered within a batch, and the rest of the still frame is
-  dropped. The last moving frame stays up until the still one is whole. It costs time: 35 to 50% more for
-  the whole frame (the printer at 2.2 megapixels, 1.1 s to 1.6 s). Progressive samples and the image and
-  video exports are still single draws.
-- **Render > Advanced > Target fps replaces Moving: Draft / Full**: while the view moves, the frame-rate
-  governor now holds a frame rate from both sides (5, 10, 15, 30 or 60 frames a second; 15 to start). A
-  frame slower than the target is drawn smaller, down to an eighth of the still frame's size as before; a
-  frame with time to spare is drawn larger, and at full size with time still in hand at the still frame's
-  quality. So a light document moves at full quality and a heavy one at the size that keeps it answering
-  (the CoreXY printer: 44% at 5, 31% at 10, 25% at 15). Frames are timed when the GPU finishes them. The
-  saved Moving choice (`gsl.movingTier`) is no longer read.
-
-### Fixed
-
-- **The viewer draws documents of more than about a hundred returns**: WGSL caps a function at 255
-  parameters, and the fragments the viewer draws with took one per return's colour, one per return's
-  visibility and one per slider, beside some thirty of their own. A document of 120 returns and 120 sliders
-  failed with "function declares 388 parameters, maximum is 255". Each value is still the uniform it was, but
-  at the fragment's boundary they now travel four to a parameter, colours four to a `mat4x4` and the rest
-  four to a `vec4`, and the fragment unpacks them into the names it always used
-  (`examples/viewer/render/gsl-pack.js`); the same document takes 118. The standard, progressive, Simple
-  and section fragments are packed, and the render-job snapshot behind Export packs the values it bakes.
-  The picture is unchanged (the CoreXY printer is bit-identical). The plain WGSL helpers inside them still
-  take one parameter per colour and slider, so about 230 returns and sliders together remain the limit.
-  (#295)
-
-## [0.3.0] - 2026-12-17
-=======
 ## [0.3.0] - 2026-12-22
->>>>>>> origin/main
 
 ### Breaking
 
@@ -218,6 +167,17 @@ from `1.0.0` onward).
 
 ### Fixed
 
+- **The viewer draws documents of more than about a hundred returns**: WGSL caps a function at 255
+  parameters, and the fragments the viewer draws with took one per return's colour, one per return's
+  visibility and one per slider, beside some thirty of their own. A document of 120 returns and 120 sliders
+  failed with "function declares 388 parameters, maximum is 255". Each value is still the uniform it was, but
+  at the fragment's boundary they now travel four to a parameter, colours four to a `mat4x4` and the rest
+  four to a `vec4`, and the fragment unpacks them into the names it always used
+  (`examples/viewer/render/gsl-pack.js`); the same document takes 118. The standard, progressive, Simple
+  and section fragments are packed, and the render-job snapshot behind Export packs the values it bakes.
+  The picture is unchanged (the CoreXY printer is bit-identical). The plain WGSL helpers inside them still
+  take one parameter per colour and slider, so about 230 returns and sliders together remain the limit.
+  (#295)
 - **Nested transforms no longer take exponential time to assemble**: a turned box reads each of the previous
   box's bounds several times, so a chain of turns reads the first box's bounds a number of times that grows
   by a factor each turn. The part box sharing pass (M17) copied, keyed and printed those bounds as trees and
