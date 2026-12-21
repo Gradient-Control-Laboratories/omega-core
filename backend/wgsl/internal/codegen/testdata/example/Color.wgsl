@@ -37,25 +37,6 @@ fn gsl_remap_3(p: vec3<f32>, gsl_param_3_27: f32, gsl_param_4_24: f32, time: f32
   return color_sampleMap(color_viridisData, cellular * 1.2, noiseTex);
 }
 
-fn gsl_remap_4(p: vec3<f32>, gsl_param_3_27: f32, gsl_param_4_24: f32, time: f32, vector_dirZ: vec3<f32>, color_viridisData: array<vec3<f32>, 11>, color_gray: vec3<f32>, color_lightGray: vec3<f32>, noiseTex: texture_3d<f32>) -> vec3<f32> {
-  let checkerboard = domain_triangleWave(p.x, 2.0, noiseTex) * domain_triangleWave(p.y, 2.0, noiseTex);
-  return select(color_lightGray, color_gray, checkerboard > 0.0);
-}
-
-fn gsl_remap_5(p: vec3<f32>, gsl_param_3_27: f32, gsl_param_4_24: f32, time: f32, vector_dirZ: vec3<f32>, color_viridisData: array<vec3<f32>, 11>, color_gray: vec3<f32>, color_lightGray: vec3<f32>, noiseTex: texture_3d<f32>) -> f32 {
-  let flr = p.z;
-  return flr;
-}
-
-fn gsl_remap_6(p: vec3<f32>, gsl_param_3_27: f32, gsl_param_4_24: f32, time: f32, vector_dirZ: vec3<f32>, color_viridisData: array<vec3<f32>, 11>, color_gray: vec3<f32>, color_lightGray: vec3<f32>, noiseTex: texture_3d<f32>) -> f32 {
-  let height = gsl_param_3_27;
-  let ballTrans = gsl_remap_2(p - vector_dirZ * height, gsl_param_3_27, gsl_param_4_24, time, vector_dirZ, noiseTex);
-  let ball2 = length(p - vec3<f32>(6.0, 0.0, 2.0)) - 2.0;
-  let ballrad = gsl_param_4_24;
-  let balls = builtin_unionRound(vec2<f32>(ballTrans, ball2), ballrad, noiseTex);
-  return balls;
-}
-
 fn color_sampleMap(palette: array<vec3<f32>, 11>, t: f32, noiseTex: texture_3d<f32>) -> vec3<f32> {
   let tt = clamp(t, 0.0, 1.0);
   let weighted = array<vec3<f32>, 11>(palette[0] * max(0.0, 1.0 - abs(tt * 10.0 - 0.0)), palette[1] * max(0.0, 1.0 - abs(tt * 10.0 - 1.0)), palette[2] * max(0.0, 1.0 - abs(tt * 10.0 - 2.0)), palette[3] * max(0.0, 1.0 - abs(tt * 10.0 - 3.0)), palette[4] * max(0.0, 1.0 - abs(tt * 10.0 - 4.0)), palette[5] * max(0.0, 1.0 - abs(tt * 10.0 - 5.0)), palette[6] * max(0.0, 1.0 - abs(tt * 10.0 - 6.0)), palette[7] * max(0.0, 1.0 - abs(tt * 10.0 - 7.0)), palette[8] * max(0.0, 1.0 - abs(tt * 10.0 - 8.0)), palette[9] * max(0.0, 1.0 - abs(tt * 10.0 - 9.0)), palette[10] * max(0.0, 1.0 - abs(tt * 10.0 - 10.0)));
@@ -97,13 +78,14 @@ fn gsl_colorField(p: vec3<f32>, time: f32, gsl_colorIdx: u32, gsl_param_3_27: f3
     let gsl_tmp_9 = select(0.0, -0.0, -flr + ballrad > 0.0);
     let gsl_tmp_7 = 0.0 + max(-balls + ballrad, 0.0) * max(-balls + ballrad, 0.0) + max(-flr + ballrad, 0.0) * max(-flr + ballrad, 0.0);
     let gsl_tmp_10 = -(select(0.0, select(-0.0, -1.0, -balls > -flr), max(-balls, -flr) < 0.000000000000000000000000000001 - ballrad) + select(0.0, gsl_tmp_8 * max(-balls + ballrad, 0.0) + max(-balls + ballrad, 0.0) * gsl_tmp_8 + gsl_tmp_9 * max(-flr + ballrad, 0.0) + max(-flr + ballrad, 0.0) * gsl_tmp_9, gsl_tmp_7 > 0.000000000000000000000000000001) / (2.0 * (sqrt(max(gsl_tmp_7, 0.000000000000000000000000000001)) + 1.0 - select(0.0, 1.0, (sqrt(max(gsl_tmp_7, 0.000000000000000000000000000001)) > 0.0)))));
-    let color_gray = vec3<f32>(0.5, 0.5, 0.5);
     let color_lightGray = vec3<f32>(0.75, 0.75, 0.75);
+    let color_gray = vec3<f32>(0.5, 0.5, 0.5);
+    let checkerboard = domain_triangleWave(p.x, 2.0, noiseTex) * domain_triangleWave(p.y, 2.0, noiseTex);
     let gsl_tmp_13 = select(0.0, -0.0, -balls + ballrad > 0.0);
     let gsl_tmp_14 = select(0.0, -1.0, -flr + ballrad > 0.0);
     let gsl_tmp_12 = 0.0 + max(-balls + ballrad, 0.0) * max(-balls + ballrad, 0.0) + max(-flr + ballrad, 0.0) * max(-flr + ballrad, 0.0);
     let gsl_tmp_15 = -(select(0.0, select(-1.0, -0.0, -balls > -flr), max(-balls, -flr) < 0.000000000000000000000000000001 - ballrad) + select(0.0, gsl_tmp_13 * max(-balls + ballrad, 0.0) + max(-balls + ballrad, 0.0) * gsl_tmp_13 + gsl_tmp_14 * max(-flr + ballrad, 0.0) + max(-flr + ballrad, 0.0) * gsl_tmp_14, gsl_tmp_12 > 0.000000000000000000000000000001) / (2.0 * (sqrt(max(gsl_tmp_12, 0.000000000000000000000000000001)) + 1.0 - select(0.0, 1.0, (sqrt(max(gsl_tmp_12, 0.000000000000000000000000000001)) > 0.0)))));
-    return vec4<f32>(clamp((gsl_tmp_11 * gsl_tmp_10 + gsl_remap_4(p, gsl_param_3_27, gsl_param_4_24, time, vector_dirZ, color_viridisData, color_gray, color_lightGray, noiseTex) * gsl_tmp_15 + select(gsl_tmp_11, gsl_remap_4(p, gsl_param_3_27, gsl_param_4_24, time, vector_dirZ, color_viridisData, color_gray, color_lightGray, noiseTex), gsl_remap_5(p, gsl_param_3_27, gsl_param_4_24, time, vector_dirZ, color_viridisData, color_gray, color_lightGray, noiseTex) < gsl_remap_6(p, gsl_param_3_27, gsl_param_4_24, time, vector_dirZ, color_viridisData, color_gray, color_lightGray, noiseTex)) * max(1.0 - (gsl_tmp_10 + gsl_tmp_15), 0.0)) / max(gsl_tmp_10 + gsl_tmp_15, 1.0), vec3<f32>(0.0, 0.0, 0.0), vec3<f32>(1.0, 1.0, 1.0)), 1.0);
+    return vec4<f32>(clamp((gsl_tmp_11 * gsl_tmp_10 + select(color_lightGray, color_gray, checkerboard > 0.0) * gsl_tmp_15 + select(gsl_tmp_11, select(color_lightGray, color_gray, checkerboard > 0.0), flr < balls) * max(1.0 - (gsl_tmp_10 + gsl_tmp_15), 0.0)) / max(gsl_tmp_10 + gsl_tmp_15, 1.0), vec3<f32>(0.0, 0.0, 0.0), vec3<f32>(1.0, 1.0, 1.0)), 1.0);
   }
   return vec4<f32>(0.0, 0.0, 0.0, 0.0);
 }

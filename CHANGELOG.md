@@ -167,6 +167,14 @@ from `1.0.0` onward).
 
 ### Fixed
 
+- **Colour on many sub-bodies no longer multiplies the shader** (#292): a colour blend took one derivative
+  pass per coloured unit to find each one's weight, and through one combiner of n units that grew with n²
+  (16 coloured spheres in one union: 23.3 KB of WGSL, 3.0 KB without the colours). The blend reads the weights
+  only through Σ weight × colour and Σ weight, and a forward derivative is linear in its seed, so seeding each
+  unit with one channel of its colour gives a channel of the blend in one pass: a level with more units than
+  that takes four passes however many there are (8.8 KB). A unit sampled at p is also no longer wrapped in a
+  remap for the nearest-colour fill, which rebuilt its whole subtree in a helper (a chain of 16 rounded unions:
+  37.5 KB to 21.1 KB). Colours are the same up to rounding. Material keeps one pass per unit.
 - **Viewer: moving frames no longer queue up on the GPU**: frames were handed over one per display frame
   however long they took to draw, so a heavy document (120 parts) ran 3 s behind the mouse at the start of an
   orbit and could trip the GPU watchdog. At most two moving frames are now on the GPU at a time, so it runs a
