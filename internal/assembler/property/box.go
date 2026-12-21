@@ -914,11 +914,13 @@ func (dd *boxDomain) ArgsCall(name string, args []*program.Operand, eval func(*p
 // boxPadName is builtin's padding for a declared box's crop.
 const boxPadName = "boxPad"
 
-// combinerBox is the box of a builtin smooth combiner (booleans_basic.gsl), read from
-// its sides. Every intersection here is at least the sharp max of its sides, so
-// it only removes material; a round union adds material only within k of every
-// side, so its solid is inside the union grown by k. A fillet is a surface where
-// no side is 0, so none of them keeps a surface box of its own.
+// combinerBox is the box of a builtin smooth combiner (booleans_basic.gsl, and
+// booleans_advanced.gsl's elliptic ones), read from its sides. Every intersection
+// here is at least the sharp max of its sides, so it only removes material; a
+// round union adds material only within k of every side, so its solid is inside
+// the union grown by k, and an elliptic union likewise within its longer reach.
+// A fillet is a surface where no side is 0, so none of them keeps a surface box
+// of its own.
 func combinerBox(name string, vs []boxVal) (boxVal, bool) {
 	sides, k, ok := combinerSides(name, vs)
 	if !ok {
@@ -934,9 +936,11 @@ func combinerBox(name string, vs []boxVal) (boxVal, bool) {
 			return boxVal{}, true
 		}
 		return solidOnly(intersectionOf(sides)), true
-	case "differenceRound":
+	case "intersectElliptic":
+		return solidOnly(intersectionOf(sides)), true
+	case "differenceRound", "differenceElliptic":
 		return solidOnly(sides[0]), true
-	case "unionRound":
+	case "unionRound", "unionElliptic":
 		if k == nil {
 			return boxVal{}, true
 		}
@@ -948,7 +952,8 @@ func combinerBox(name string, vs []boxVal) (boxVal, bool) {
 
 // combinerSides splits a combiner's arguments into its sides and fillet radius,
 // for the forms (d1, d2, k), (d1, d2, d3, k), (list, k) and, for a difference,
-// (target, tool, k).
+// (target, tool, k). An elliptic combiner's (d1, d2, reachA, reachB)
+// gives its two sides and, as k, the longer reach.
 func combinerSides(name string, vs []boxVal) ([]boxVal, *program.Operand, bool) {
 	switch name {
 	case "intersectExponential":
@@ -968,6 +973,17 @@ func combinerSides(name string, vs []boxVal) ([]boxVal, *program.Operand, bool) 
 	case "differenceRound":
 		if len(vs) == 3 {
 			return vs[:1], vs[2].op, true
+		}
+	case "intersectElliptic", "unionElliptic", "differenceElliptic":
+		if len(vs) == 4 {
+			sides := vs[:2]
+			if name == "differenceElliptic" {
+				sides = vs[:1]
+			}
+			if vs[2].op == nil || vs[3].op == nil {
+				return sides, nil, true
+			}
+			return sides, maxOp(vs[2].op, vs[3].op), true
 		}
 	}
 	return nil, nil, false
@@ -1311,7 +1327,9 @@ func (dd *boxDomain) QualifiedCall(path, name string, args []Value) (Value, bool
 		return rotated(shape, restOps[0], restOps[1], restOps[2]), true, nil
 	case name == "scale" && len(rest) == 1:
 		return scaledAbout(shape, restOps[0]), true, nil
-	case name == "affine" && len(rest) == 1:
+	case name == "affine" && (len(rest) == 1 || len(rest) == 2):
+		// affine(shape, m, inverse) carries the shape by m as affine(shape, m)
+		// does; its box is m's.
 		return carried(shape, restOps[0]), true, nil
 	}
 	return nil, false, nil

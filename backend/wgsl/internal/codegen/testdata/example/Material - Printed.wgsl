@@ -130,8 +130,7 @@ fn builtin_gcl_closure_intersectRound_2(fields: vec2<f32>, noiseTex: texture_3d<
 fn builtin_gcl_closure_cylinderCapped__lift1(p: vec3<f32>, pointA: vec3<f32>, radius: f32, gsl_lift1: vec3<f32>, gsl_lift2: f32, gsl_lift3: f32, gsl_lift4: f32, noiseTex: texture_3d<f32>) -> f32 {
   let pa = p - pointA;
   let paba = dot(pa, gsl_lift1);
-  let t = clamp(paba / gsl_lift2, 0.0, 1.0);
-  let radialDistance = length(pa - gsl_lift1 * t) - radius;
+  let radialDistance = length(pa - gsl_lift1 * paba / gsl_lift2) - radius;
   let axialDistance = (abs(paba - gsl_lift3) - gsl_lift3) / gsl_lift4;
   let form = builtin_gcl_closure_intersectRound_2(vec2<f32>(radialDistance, axialDistance), noiseTex);
   return form;
