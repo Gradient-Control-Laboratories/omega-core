@@ -10,6 +10,18 @@ from `1.0.0` onward).
 
 ## [Unreleased]
 
+### Added
+
+- **Elliptic fillets (`intersectElliptic`, `unionElliptic`, `differenceElliptic`)**: `builtin/booleans_advanced`
+  blends two fields with a quarter ellipse instead of a quarter circle, the fillet meeting each face its own reach
+  from the edge, as `intersectChamferSetbacks` measures setbacks; equal reaches give the round operators' field. For
+  two perpendicular planes the field is the exact distance everywhere, inside and out. A fillet that runs farther
+  along the stressed face lowers a shoulder's stress concentration by about a third at three and a half times its
+  height. Their `.box` is read from their sides, as the round ones' is.
+- **`shaft.fillet(radial, axial)`**: an elliptic shoulder fillet that stands `radial` off the smaller diameter and
+  runs `axial` along it, at a step up or down, in `shaft.body` and `shaft.envelope`. `examples/shaft/elliptic_fillet.gsl`
+  shows it beside `shaft.fillet(r)`.
+
 ## [0.3.0] - 2026-12-17
 
 ### Breaking
