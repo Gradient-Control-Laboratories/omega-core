@@ -6,8 +6,8 @@ import { LineSegments2 } from "three/addons/lines/webgpu/LineSegments2.js";
 import { LineSegmentsGeometry } from "three/addons/lines/LineSegmentsGeometry.js";
 import { GslUiControls } from "./gsl-ui.js";
 import { OrthoViewHelper, ViewCameraRig, bindFieldOfView } from "./ortho-view-helper.js";
-import { DRAFT_SCALE, FrameRateMeter, MotionTracker, withDraftKnobs, bindTierButtons, getMovingTier, getRestTier, getRestDevice, setDrawnBy, setDrawStatus, getAperture, bindRenderControls } from "./gsl-render-tier.js";
-import { FrameGovernor, FLOOR_FPS } from "./gsl-frame-governor.js";
+import { DRAFT_SCALE, FrameRateMeter, MotionTracker, withDraftKnobs, bindTierButtons, bindFrameFormButtons, getOneCallFrame, getTargetFps, getRestTier, getRestDevice, setDrawnBy, setDrawStatus, getAperture, bindRenderControls } from "./gsl-render-tier.js";
+import { FrameGovernor } from "./gsl-frame-governor.js";
 import { SIMPLE, srgbToLinear, simpleRay } from "./gsl-simple.js";
 import { fidgetGpuFrame } from "./fidget-gpu.js";
 import { traceKnobsU, lensKnobsU, traceFlagsU, TRACE_STANDARD_WEIGHT, LENS_RADIUS_AT_FULL, FINAL_RENDER_SAMPLES } from "./gsl-trace.js";
@@ -133,7 +133,12 @@ function fallbackSize() {
 // without one from the CPU frame on show, scaled to its size (all 0 with none,
 // or with one for a view the camera has left).
 async function readShapePixel(x, y) {
-  if (!gpuMissing) return renderer.readRenderTargetPixelsAsync(shapeTarget, x, y, 1, 1);
+  if (!gpuMissing) {
+    // Until the GPU has drawn into the target (a long compile, a resize) it
+    // holds no texture to read, and three.js throws reading its format.
+    if (!renderer.backend.get(shapeTarget.texture)?.textureDescriptorGPU) return [0, 0, 0, 0];
+    return renderer.readRenderTargetPixelsAsync(shapeTarget, x, y, 1, 1);
+  }
   const f = fallbackFrame;
   if (!f || cpuStale || !cpuShowing) return [0, 0, 0, 0];
   const fx = Math.min(f.width - 1, Math.floor((x * f.width) / shapeTarget.width));
@@ -1024,7 +1029,12 @@ export function makeExportSdfContext(wgslCode, shapeCount) {
   };
 }
 
+// What updateShader was last called with, to build the shaders again when
+// the Compile choice changes (bindFrameFormButtons).
+let lastShaderArgs = null;
+
 function updateShader(wgslCode, shapeCount = 1, shapeNames = [], meshSdfBindings = [], sliders = [], uiControls = []) {
+  lastShaderArgs = [wgslCode, shapeCount, shapeNames, meshSdfBindings, sliders, uiControls];
   stopVideo("the document was compiled again");
   console.log("Updating shader WGSL... shapeCount:", shapeCount, "meshSdfSlots:", meshSdfBindings.length, "sliders:", sliders.length);
   currentWGSL = wgslCode;
@@ -1176,7 +1186,8 @@ function updateShader(wgslCode, shapeCount = 1, shapeNames = [], meshSdfBindings
 
   // The shaders around the compiled program (gsl-render-graph.js).
   const { sdShape, gsl_min, gsl_shapeColor, injectExtraArgs, colorParamsWGSL, colorArgsWGSL, wgslFragmentShader, ptFragment, simpleFragment, gsl_sectionShape } =
-    buildRenderGraph({ wgslCode, shapeCount: currentShapeCount, extraParamsWGSL, extraArgsWGSL, pixelWidthNode: gsl_pixelWidthNode });
+    buildRenderGraph({ wgslCode, shapeCount: currentShapeCount, extraParamsWGSL, extraArgsWGSL, pixelWidthNode: gsl_pixelWidthNode,
+                       oneCall: getOneCallFrame() });
   // The section's field: moved by the panel's Build and Relief toggles when the
   // program has a material field to move it by (gsl_sectionShape), else sdShape.
   // gsl_sectionShape's call carries its extra arguments itself, injectExtraArgs
@@ -1249,7 +1260,7 @@ function updateShader(wgslCode, shapeCount = 1, shapeNames = [], meshSdfBindings
   // material. Its pipeline compiles only once the tier is drawn.
   const { wgslFragmentShader: colorFragment } =
     buildRenderGraph({ wgslCode, shapeCount: currentShapeCount, extraParamsWGSL, extraArgsWGSL, trace: false, materials: false,
-                       pixelWidthNode: gsl_pixelWidthNode });
+                       pixelWidthNode: gsl_pixelWidthNode, oneCall: getOneCallFrame() });
 
   const fragmentParams = {
     uv: viewportUV,
@@ -1523,6 +1534,99 @@ function passBuilt(pass, cam) {
   return false;
 }
 
+// ── The frame at rest, a tile at a time ──
+// One full-resolution draw of a heavy document runs for seconds in a single
+// command buffer, and past a few seconds the system's GPU watchdog resets the
+// device. So the shape pass at rest goes to the GPU in tiles: the shape
+// target's scissor picks a tile of the same full-screen draw, with the same
+// shader and uniforms, so the picture is the single draw's. A batch of tiles
+// is submitted and awaited, and sized to take about one frame at the Render
+// panel's frame rate, so a view that starts to move is answered within one;
+// whatever is left of the frame is then dropped. A tile that alone takes far
+// longer than that is too large, and the tiles left are quartered.
+//
+// Until the frame is whole the last moving frame stays on screen.
+const REST_TILE = 256;
+const REST_TILE_MIN = 32;
+const REST_BATCH_MAX = 64;
+let viewGen = 0;       // moves whenever what is drawn does (accumDirty)
+let restTiles = null;  // the rest frame being drawn, or the one drawn
+
+function startRestTiles(pass) {
+  const job = { gen: viewGen, pass, target: shapeTarget, done: false };
+  restTiles = job;
+  runRestTiles(job);
+}
+
+async function runRestTiles(job) {
+  const device = renderer.backend.device;
+  const target = job.target;
+  const w = target.width, h = target.height;
+  const budgetMs = Math.min(250, Math.max(16, 1000 / getTargetFps()));
+  const live = () => restTiles === job && job.gen === viewGen && target === shapeTarget && !gpuMissing;
+  // withTarget runs fn with the shape target set as render() sets it, and
+  // puts back what it changed.
+  const withTarget = (fn) => {
+    const space = renderer.outputColorSpace, auto = renderer.autoClear;
+    renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
+    renderer.setRenderTarget(target);
+    try {
+      return fn();
+    } finally {
+      target.scissorTest = false;
+      target.scissor.set(0, 0, w, h);
+      renderer.setRenderTarget(null);
+      renderer.autoClear = auto;
+      renderer.outputColorSpace = space;
+    }
+  };
+  // The pipeline first: its build ends in a scheduled frame, which starts again.
+  if (!withTarget(() => passBuilt(job.pass, shapeCam))) {
+    if (restTiles === job) restTiles = null;
+    return;
+  }
+  withTarget(() => renderer.clearColor());
+  let tiles = [];
+  for (let y = 0; y < h; y += REST_TILE) {
+    for (let x = 0; x < w; x += REST_TILE) tiles.push([x, y, Math.min(REST_TILE, w - x), Math.min(REST_TILE, h - y)]);
+  }
+  let edge = REST_TILE;
+  let k = 1;
+  while (tiles.length > 0) {
+    if (!live()) return;
+    const batch = tiles.splice(0, k);
+    const t = performance.now();
+    withTarget(() => {
+      renderer.autoClear = false;
+      target.scissorTest = true;
+      for (const tile of batch) {
+        target.scissor.set(...tile);
+        renderer.render(job.pass, shapeCam);
+      }
+    });
+    await device.queue.onSubmittedWorkDone();
+    const ms = performance.now() - t;
+    if (batch.length === 1 && ms > budgetMs * 2.5 && edge > REST_TILE_MIN) {
+      edge /= 2;
+      tiles = tiles.flatMap(([x, y, tw, th]) => {
+        const out = [];
+        for (let yy = y; yy < y + th; yy += edge) {
+          for (let xx = x; xx < x + tw; xx += edge) out.push([xx, yy, Math.min(edge, x + tw - xx), Math.min(edge, y + th - yy)]);
+        }
+        return out;
+      });
+      k = 1;
+    } else if (ms > budgetMs * 1.5) {
+      k = Math.max(1, k >> 1);
+    } else if (ms < budgetMs * 0.5) {
+      k = Math.min(k * 2, REST_BATCH_MAX);
+    }
+  }
+  if (!live()) return;
+  job.done = true;
+  scheduleRender({ keepAccum: true });
+}
+
 // render draws one frame. Only the scheduled frame loop passes allowDraft:
 // captures and other direct calls always get the standard tier. useAccum
 // false draws without the progressive sum, for a view other than the one
@@ -1536,12 +1640,15 @@ function render(allowDraft = false, useAccum = true) {
   if (accumDirty) {
     accumDirty = false;
     accumN = 0;
+    viewGen++;
     // Whatever changed makes a CPU or Fidget frame stale: the GPU's takes the
     // screen back. "Fidget only" keeps the last frame up until the next lands.
     cpuJob++;
     if (fidgetOnly()) cpuStale = true;
     else showCpuFrame(false);
   }
+  // Whether a still frame is on its way in tiles, with the moving frame held.
+  let restHold = false;
   accumNU.value = useAccum ? accumN : 0;
   timeU.value = getAnimTime();
   updateCameraUniforms();
@@ -1581,11 +1688,18 @@ function render(allowDraft = false, useAccum = true) {
       pixelScaleU.value = pixelScale * shapeTarget.height / draftTarget.height;
       withDraftKnobs(drawShapes, shapeTarget.height / draftTarget.height);
       pixelScaleU.value = pixelScale;
+    } else if (useAccum && !motion.moving) {
+      // The frame at rest goes to the GPU a tile at a time (runRestTiles).
+      const pass = simple ? simpleScene : getRestTier() === "color" ? colorScene : shapeScene;
+      const mine = restTiles && restTiles.gen === viewGen && restTiles.pass === pass && restTiles.target === shapeTarget;
+      if (!mine) startRestTiles(pass);
+      restHold = !(restTiles && restTiles.done);
     } else {
       drawShapes();
     }
-    shapeTexNode.value = cpuShowing && !videoExport ? cpuTexture : target.texture;
-    compositePixelSizeVec.set(1 / target.width, 1 / target.height);
+    const shown = restHold && draftTarget ? draftTarget : target;
+    shapeTexNode.value = cpuShowing && !videoExport ? cpuTexture : shown.texture;
+    compositePixelSizeVec.set(1 / shown.width, 1 / shown.height);
   }
 
   // Render SDF field plane to fieldTarget (only when enabled)
@@ -1629,7 +1743,7 @@ function render(allowDraft = false, useAccum = true) {
     gslUiControls?.render(renderer);
     orthoViewHelper?.render(renderer);
   }
-  if (useAccum) {
+  if (useAccum && !restHold) {
     startProgressive();
     startCpu();
   }
@@ -1863,11 +1977,10 @@ onEnvironmentChange(() => scheduleRender());
 // that tier is chosen); once they stop, one standard frame follows.
 const motion = new MotionTracker(() => scheduleRender());
 
-// The frame-rate governor: while the view moves, a frame rate under FLOOR_FPS
-// takes the moving frames to a smaller share of the still frame's size, and the
-// Resolution row shows what is happening next to what was chosen. The still
-// frame is always the size chosen.
-const movingBaseline = () => (getMovingTier() === "draft" ? DRAFT_SCALE : 1);
+// The frame-rate governor: while the view moves, the moving frames are sized,
+// and given the still frame's quality when there is time, to draw at about
+// the Render panel's frame rate, and the Resolution row shows what is being
+// drawn. The still frame is always the size chosen.
 governor = new FrameGovernor(() => {
   if (shapeTarget && draftTarget) {
     const scale = draftTargetScale();
@@ -1878,12 +1991,12 @@ governor = new FrameGovernor(() => {
   }
   showMovingScale();
   scheduleRender();
-}, movingBaseline());
+}, getTargetFps());
 motion.governor = governor;
 
 // draftTargetScale is the draft target's size as a share of the shape target's.
 function draftTargetScale() {
-  return Math.min(governor?.scale ?? 1, DRAFT_SCALE);
+  return governor?.scale ?? DRAFT_SCALE;
 }
 
 // The Resolution buttons say what was chosen (the filled one) and, while the
@@ -1891,12 +2004,16 @@ function draftTargetScale() {
 // outlined one, as the Draw on buttons outline the device that drew the frame).
 let movingScaleShown = "";
 function showMovingScale() {
-  const degraded = motion.moving && governor.scale < governor.baseline;
+  const degraded = motion.moving && !governor.full;
   const at = renderScale * governor.scale;
-  const size = at === 1 ? "1x" : at >= 1 / 16 ? `1/${Math.round(1 / at)}` : at.toFixed(3);
-  const text = degraded ? `moving at ${size}: under ${FLOOR_FPS} fps` : "";
-  if (text === movingScaleShown) return;
-  movingScaleShown = text;
+  // Shown at rest too: a line that came and went with every drag made the
+  // panel jump.
+  const text = governor.full
+    ? "moving: full size and quality"
+    : `moving: ${Math.round(governor.scale * 100)}% size, draft quality`;
+  const shown = `${text}|${degraded}|${governor.targetFps}`;
+  if (shown === movingScaleShown) return;
+  movingScaleShown = shown;
   document.querySelectorAll("[data-render-scale]").forEach((b) => {
     b.classList.toggle("drawn-at", degraded && Math.abs(Number(b.dataset.renderScale) - at) < 1e-9);
   });
@@ -1904,7 +2021,7 @@ function showMovingScale() {
   if (note) {
     note.textContent = text;
     note.title = text
-      ? `The frame rate fell under ${FLOOR_FPS} fps, so moving frames are drawn smaller than Moving and Resolution ask for; the still frame is drawn at the resolution chosen`
+      ? `While the view moves, frames are drawn at the size and quality that hold about ${governor.targetFps} frames a second (Advanced > Target fps); the still frame is drawn at the resolution chosen`
       : "";
   }
 }
@@ -1926,13 +2043,21 @@ function scheduleRender(opts) {
   requestAnimationFrame(() => {
     renderPending = false;
     if (!renderDisabled && !videoExport) {
-      // A running clock is motion too: it draws the Moving tier, and the
+      // A running clock is motion too: it draws moving frames, and the
       // standard frame follows once it pauses.
       if (!animPaused) motion.note();
       render(true);
       motion.frameDrawn();
-      if (motion.moving) governor.frame(performance.now());
-      else governor.rest();
+      if (motion.moving) {
+        // The governor times a moving frame when the GPU has finished it:
+        // frames can be handed over faster than they are drawn, so the
+        // time between two handed over says little about their cost.
+        const device = gpuMissing ? null : renderer.backend?.device;
+        if (device) device.queue.onSubmittedWorkDone().then(() => governor.frame(performance.now()), () => {});
+        else governor.frame(performance.now());
+      } else {
+        governor.rest();
+      }
       showMovingScale();
       frameCount++;
       const now = performance.now();
@@ -2327,8 +2452,8 @@ function initComposite() {
     type: THREE.FloatType,
   });
 
-  // draftTarget: the same encoding at DRAFT_SCALE, or smaller when the frame
-  // rate has taken it there (draftTargetScale), drawn while the view moves.
+  // draftTarget: the same encoding at the share of this size the frame-rate
+  // governor picks (draftTargetScale), drawn while the view moves.
   // Nearest sampling keeps the packed shape index whole when the composite
   // upscales it.
   draftTarget = new THREE.WebGLRenderTarget(
@@ -2807,8 +2932,14 @@ document.querySelectorAll("[data-render-scale]").forEach((button) => {
 });
 
 bindTierButtons(() => {
-  governor.setBaseline(movingBaseline());
+  governor.setTarget(getTargetFps());
+  movingScaleShown = "";
   scheduleRender();
+});
+// The Compile buttons choose how the standard frame is written; the shaders
+// are built again from the program on hand.
+bindFrameFormButtons(() => {
+  if (lastShaderArgs) updateShader(...lastShaderArgs);
 });
 bindEnvironmentControls();
 // The Detail slider sets the detail ladder's rungs (gsl-shading.js): what a

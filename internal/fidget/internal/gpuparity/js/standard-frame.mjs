@@ -20,6 +20,8 @@
 //   far          the far plane depth is measured against
 //   colors       each return's colour, [[r, g, b], ...]
 //   sky, ground, background   the environment, [r, g, b]
+//   oneCall      true builds the frame with one call to the field
+//                (gsl-one-call.js); otherwise the stock frame
 import fs from "node:fs";
 import { buildRenderGraph } from "../../../../../examples/viewer/render/gsl-render-graph.js";
 import { snapshotCall } from "../../../../../examples/viewer/render/gsl-render-job.js";
@@ -34,6 +36,7 @@ const graph = buildRenderGraph({
   shapeCount: job.shapeCount,
   extraParamsWGSL: noise ? ", noiseTex: texture_3d<f32>" : "",
   extraArgsWGSL: noise ? ", noiseTex" : "",
+  oneCall: job.oneCall === true,
 });
 
 const c = job.camera;

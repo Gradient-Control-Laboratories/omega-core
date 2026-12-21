@@ -25,4 +25,9 @@
 // It compares which return each pixel shows and its tone-mapped colour, so it
 // covers the march, the normals, the ambient occlusion and the shading that
 // the field test leaves out. It also skips when node is missing.
+//
+// TestGpuImageParityOneCall is the same comparison for the frame
+// buildRenderGraph builds when asked for oneCall, which asks the field through
+// a single call (examples/viewer/render/gsl-one-call.js). TestGpuImageParity
+// draws the stock frame.
 package gpuparity

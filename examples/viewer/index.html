@@ -189,10 +189,20 @@
                                 <details class="render-section" id="render-advanced">
                                     <summary>Advanced</summary>
                                     <div class="field-panel-row">
-                                        <label>Moving</label>
-                                        <div class="resolution-controls" role="group" aria-label="Render quality while the view moves">
-                                            <button class="resolution-btn active" type="button" data-moving-tier="draft" aria-pressed="true" title="While the view moves: half resolution, no ambient occlusion, one sharp refraction through glass">Draft</button>
-                                            <button class="resolution-btn" type="button" data-moving-tier="standard" aria-pressed="false" title="While the view moves: full quality">Full</button>
+                                        <label>Target fps</label>
+                                        <div class="resolution-controls" role="group" aria-label="Frame rate to hold while the view moves">
+                                            <button class="resolution-btn" type="button" data-target-fps="5" aria-pressed="false" title="While the view moves: the largest, best frames that still draw about 5 times a second">5</button>
+                                            <button class="resolution-btn" type="button" data-target-fps="10" aria-pressed="false" title="While the view moves: the largest, best frames that still draw about 10 times a second">10</button>
+                                            <button class="resolution-btn active" type="button" data-target-fps="15" aria-pressed="true" title="While the view moves: the largest, best frames that still draw about 15 times a second">15</button>
+                                            <button class="resolution-btn" type="button" data-target-fps="30" aria-pressed="false" title="While the view moves: the largest, best frames that still draw about 30 times a second">30</button>
+                                            <button class="resolution-btn" type="button" data-target-fps="60" aria-pressed="false" title="While the view moves: the largest, best frames that still draw about 60 times a second">60</button>
+                                        </div>
+                                    </div>
+                                    <div class="field-panel-row">
+                                        <label>Compile</label>
+                                        <div class="resolution-controls" role="group" aria-label="How the frame's shader is compiled">
+                                            <button class="resolution-btn active" type="button" data-frame-form="stock" aria-pressed="true" title="The standard frame: draws fastest. A document of many parts can take a long time to compile">Standard</button>
+                                            <button class="resolution-btn" type="button" data-frame-form="one-call" aria-pressed="false" title="The frame asks the shape through a single call: a document of many parts compiles many times faster, and most others draw 10 to 20% slower">Fast</button>
                                         </div>
                                     </div>
                                     <div class="field-panel-row draw-on-row" id="draw-on-row">

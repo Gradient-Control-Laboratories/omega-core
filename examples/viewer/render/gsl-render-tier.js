@@ -4,14 +4,15 @@
 // anything is moving:
 //
 //   standard  the full shader at full resolution
-//   draft     the shape pass into a smaller target (DRAFT_SCALE of the full
-//             one) with the ambient-occlusion loop off, half the primary
-//             step budget, and glass cut to one sharp refraction in and out
-//             (1 sample, cone 0, 2 bounces)
+//   draft     the shape pass into a smaller target (a share of the full one
+//             the frame-rate governor picks, gsl-frame-governor.js) with
+//             the ambient-occlusion loop off, half the primary step budget,
+//             and glass cut to one sharp refraction in and out (1 sample,
+//             cone 0, 2 bounces)
 //
-// Draft is drawn while the camera or a slider moves. DRAFT_SETTLE_MS after
-// the last change the tracker calls back and the viewer draws one standard
-// frame. The choice is a uniform write, never a recompile: the draft knobs
+// Draft is drawn while the camera or a slider moves, unless the governor has
+// found time for standard. DRAFT_SETTLE_MS after the last change the tracker
+// calls back and the viewer draws one standard frame. The choice is a uniform write, never a recompile: the draft knobs
 // are set just before the shape pass and restored straight after it, so the
 // values a user set through window.gslShading are never overwritten.
 //
@@ -20,20 +21,23 @@
 // neighbours by one draft texel.
 
 import { glassKnobsU, renderKnobsU, detailKnobsU, detailKnobs2U, setShading } from "./gsl-shading.js";
+import { TARGET_FPS_CHOICES, DEFAULT_TARGET_FPS } from "./gsl-frame-governor.js";
 
 export const DRAFT_SCALE = 0.5;
 export const DRAFT_SETTLE_MS = 150;
 const MAX_SETTLE_MS = 1500;
 
-const MOVING_TIER_KEY = "gsl.movingTier";
+const TARGET_FPS_KEY = "gsl.targetFps";
 const REST_TIER_KEY = "gsl.restTier";
 const REST_DEVICE_KEY = "gsl.restDevice";
 
-// The tier drawn while something moves: "draft" or "standard".
-let movingTier = "draft";
+// The frame rate the viewer tries to hold while something moves (Render >
+// Advanced > Frame rate): the frame-rate governor sizes the moving frames to
+// it, and a still frame goes to the GPU in pieces about that long.
+let targetFps = DEFAULT_TARGET_FPS;
 try {
-  const saved = localStorage.getItem(MOVING_TIER_KEY);
-  if (saved === "draft" || saved === "standard") movingTier = saved;
+  const saved = Number(localStorage.getItem(TARGET_FPS_KEY));
+  if (TARGET_FPS_CHOICES.includes(saved)) targetFps = saved;
 } catch {
   // Storage can be unavailable (private window, blocked site data).
 }
@@ -113,14 +117,59 @@ export function setDrawnBy(device) {
   syncDevices();
 }
 
-export function getMovingTier() {
-  return movingTier;
+// How the standard frame's shader is written: "stock", or "one-call", which
+// asks the field through a single call (gsl-one-call.js). One call compiles a
+// document of many parts many times faster and draws most others somewhat
+// slower, so it is a choice (Render > Advanced > Compile) and stock is the
+// default.
+const FRAME_FORM_KEY = "gsl.frameForm";
+let frameForm = "stock";
+try {
+  if (localStorage.getItem(FRAME_FORM_KEY) === "one-call") frameForm = "one-call";
+} catch {
+  // Storage can be unavailable (private window, blocked site data).
 }
 
-export function setMovingTier(tier) {
-  movingTier = tier === "standard" ? "standard" : "draft";
+export function getOneCallFrame() {
+  return frameForm === "one-call";
+}
+
+// bindFrameFormButtons wires the Compile buttons (data-frame-form). onChange
+// runs after a new choice, for the viewer to build its shaders again.
+export function bindFrameFormButtons(onChange) {
+  const buttons = document.querySelectorAll("[data-frame-form]");
+  const sync = () => {
+    buttons.forEach((b) => {
+      const active = b.dataset.frameForm === frameForm;
+      b.classList.toggle("active", active);
+      b.setAttribute("aria-pressed", active);
+    });
+  };
+  buttons.forEach((b) => {
+    b.addEventListener("click", () => {
+      const next = b.dataset.frameForm === "one-call" ? "one-call" : "stock";
+      if (next === frameForm) return;
+      frameForm = next;
+      try {
+        localStorage.setItem(FRAME_FORM_KEY, frameForm);
+      } catch {
+        // See above.
+      }
+      sync();
+      onChange();
+    });
+  });
+  sync();
+}
+
+export function getTargetFps() {
+  return targetFps;
+}
+
+export function setTargetFps(fps) {
+  targetFps = TARGET_FPS_CHOICES.includes(fps) ? fps : DEFAULT_TARGET_FPS;
   try {
-    localStorage.setItem(MOVING_TIER_KEY, movingTier);
+    localStorage.setItem(TARGET_FPS_KEY, String(targetFps));
   } catch {
     // See above.
   }
@@ -227,17 +276,17 @@ export class MotionTracker {
   }
 
   // draftNow reports whether the next shape pass should be a draft: while the
-  // view moves, when Moving is Draft or when the frame-rate governor (a
-  // FrameGovernor, gsl-frame-governor.js, set as this.governor) has taken the
-  // moving frames below full resolution.
+  // view moves, unless the frame-rate governor (a FrameGovernor,
+  // gsl-frame-governor.js, set as this.governor) has found time for the still
+  // frame's own quality.
   draftNow() {
-    return this.moving && (movingTier === "draft" || (this.governor?.scale ?? 1) < 1);
+    return this.moving && !this.governor?.full;
   }
 }
 
 // bindTierButtons wires the Render panel: its header opens and closes it
-// like the other viewer panels, its "Moving" and "At rest" button groups
-// (data-moving-tier, data-rest-tier) pick the tiers, and its "Draw on" group
+// like the other viewer panels, its "Frame rate" and "At rest" button groups
+// (data-target-fps, data-rest-tier) pick the rate and the tier, and its "Draw on" group
 // (data-rest-device), GPU, CPU or Fidget, which Progressive disables.
 export function bindTierButtons(onChange) {
   const panel = document.getElementById("render-panel");
@@ -249,12 +298,12 @@ export function bindTierButtons(onChange) {
     }
   });
 
-  const moving = document.querySelectorAll("[data-moving-tier]");
+  const moving = document.querySelectorAll("[data-target-fps]");
   const rest = document.querySelectorAll("[data-rest-tier]");
   const device = document.querySelectorAll("[data-rest-device]");
   const sync = () => {
     moving.forEach((b) => {
-      const active = b.dataset.movingTier === movingTier;
+      const active = Number(b.dataset.targetFps) === targetFps;
       b.classList.toggle("active", active);
       b.setAttribute("aria-pressed", active);
     });
@@ -274,7 +323,7 @@ export function bindTierButtons(onChange) {
   syncDevices = sync;
   moving.forEach((b) => {
     b.addEventListener("click", () => {
-      setMovingTier(b.dataset.movingTier);
+      setTargetFps(Number(b.dataset.targetFps));
       sync();
       onChange();
     });
