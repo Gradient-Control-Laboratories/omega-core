@@ -2001,9 +2001,14 @@ let movingScaleShown = "";
 function showMovingScale() {
   const degraded = motion.moving && !governor.full;
   const at = renderScale * governor.scale;
-  const text = degraded ? `moving at ${Math.round(governor.scale * 100)}% size, draft quality, for ${governor.targetFps} fps` : "";
-  if (text === movingScaleShown) return;
-  movingScaleShown = text;
+  // Shown at rest too: a line that came and went with every drag made the
+  // panel jump.
+  const text = governor.full
+    ? "moving: full size and quality"
+    : `moving: ${Math.round(governor.scale * 100)}% size, draft quality`;
+  const shown = `${text}|${degraded}|${governor.targetFps}`;
+  if (shown === movingScaleShown) return;
+  movingScaleShown = shown;
   document.querySelectorAll("[data-render-scale]").forEach((b) => {
     b.classList.toggle("drawn-at", degraded && Math.abs(Number(b.dataset.renderScale) - at) < 1e-9);
   });
