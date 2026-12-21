@@ -10,44 +10,7 @@ from `1.0.0` onward).
 
 ## [Unreleased]
 
-<<<<<<< HEAD
-### Added
-
-- **A viewer frame that asks the field through one call (`buildRenderGraph`'s `oneCall`)**: the GPU
-  compiler inlines the field at every call site, and the standard frame writes six (seven to ten copies with
-  the normal, displaced and glass functions), so a program whose distance field is large compiles that many
-  times over. With `oneCall: true` the frame is one loop that asks the field a point at a time
-  (`examples/viewer/render/gsl-one-call.js`): the same marches, shading and glass, in the same order, and
-  the same picture within the compiler's rounding. It is off by default because it is a trade. Measured on
-  an M4 Max: the frame of 2,000 cap screws compiles in 46 s where it took 14 minutes, 512 in 4 s where they
-  took 51 s and the CoreXY printer's in 1.0 s where it took 5 s, with frame time the same or lower; but
-  most examples compile only 1.2 to 2 times faster and draw 10 to 20% slower, and a cheap field (the glass
-  example, `shaft/bearings`) draws up to twice as slowly. In the viewer it is a choice,
-  Render > Advanced > Compile: Fast, remembered between visits; Standard is the default.
-
-### Changed
-
-- **The viewer draws a still frame a tile at a time**: one full-resolution draw of a heavy document ran for
-  seconds in a single command buffer, and at Retina sizes the system's GPU watchdog reset the device (the
-  CoreXY printer at 8.7 megapixels). The shape pass at rest now goes to the GPU in tiles, by the shape
-  target's scissor, in batches that are awaited and sized to about one frame at the chosen frame rate; a
-  tile that alone runs long is quartered. The shader and uniforms are the single draw's and the picture is
-  identical. A view that starts to move is answered within a batch, and the rest of the still frame is
-  dropped. The last moving frame stays up until the still one is whole. It costs time: 35 to 50% more for
-  the whole frame (the printer at 2.2 megapixels, 1.1 s to 1.6 s). Progressive samples and the image and
-  video exports are still single draws.
-- **Render > Advanced > Target fps replaces Moving: Draft / Full**: while the view moves, the frame-rate
-  governor now holds a frame rate from both sides (5, 10, 15, 30 or 60 frames a second; 15 to start). A
-  frame slower than the target is drawn smaller, down to an eighth of the still frame's size as before; a
-  frame with time to spare is drawn larger, and at full size with time still in hand at the still frame's
-  quality. So a light document moves at full quality and a heavy one at the size that keeps it answering
-  (the CoreXY printer: 44% at 5, 31% at 10, 25% at 15). Frames are timed when the GPU finishes them. The
-  saved Moving choice (`gsl.movingTier`) is no longer read.
-
-## [0.3.0] - 2026-12-17
-=======
 ## [0.3.0] - 2026-12-22
->>>>>>> origin/main
 
 ### Breaking
 
@@ -74,6 +37,17 @@ from `1.0.0` onward).
 
 ### Added
 
+- **A viewer frame that asks the field through one call (`buildRenderGraph`'s `oneCall`)**: the GPU
+  compiler inlines the field at every call site, and the standard frame writes six (seven to ten copies with
+  the normal, displaced and glass functions), so a program whose distance field is large compiles that many
+  times over. With `oneCall: true` the frame is one loop that asks the field a point at a time
+  (`examples/viewer/render/gsl-one-call.js`): the same marches, shading and glass, in the same order, and
+  the same picture within the compiler's rounding. It is off by default because it is a trade. Measured on
+  an M4 Max: the frame of 2,000 cap screws compiles in 46 s where it took 14 minutes, 512 in 4 s where they
+  took 51 s and the CoreXY printer's in 1.0 s where it took 5 s, with frame time the same or lower; but
+  most examples compile only 1.2 to 2 times faster and draw 10 to 20% slower, and a cheap field (the glass
+  example, `shaft/bearings`) draws up to twice as slowly. In the viewer it is a choice,
+  Render > Advanced > Compile: Fast, remembered between visits; Standard is the default.
 - **`transform.affine(shape, m, inverse)`**: carries a shape by an affine matrix whose inverse the caller already
   has, instead of inverting `m` at every point. Where `m` is built from sliders nothing folds, so
   `affine(shape, m)` inverted a matrix per point per pose; a pose built from a rotation and a move has its
@@ -140,6 +114,22 @@ from `1.0.0` onward).
 
 ### Changed
 
+- **The viewer draws a still frame a tile at a time**: one full-resolution draw of a heavy document ran for
+  seconds in a single command buffer, and at Retina sizes the system's GPU watchdog reset the device (the
+  CoreXY printer at 8.7 megapixels). The shape pass at rest now goes to the GPU in tiles, by the shape
+  target's scissor, in batches that are awaited and sized to about one frame at the chosen frame rate; a
+  tile that alone runs long is quartered. The shader and uniforms are the single draw's and the picture is
+  identical. A view that starts to move is answered within a batch, and the rest of the still frame is
+  dropped. The last moving frame stays up until the still one is whole. It costs time: 35 to 50% more for
+  the whole frame (the printer at 2.2 megapixels, 1.1 s to 1.6 s). Progressive samples and the image and
+  video exports are still single draws.
+- **Render > Advanced > Target fps replaces Moving: Draft / Full**: while the view moves, the frame-rate
+  governor now holds a frame rate from both sides (5, 10, 15, 30 or 60 frames a second; 15 to start). A
+  frame slower than the target is drawn smaller, down to an eighth of the still frame's size as before; a
+  frame with time to spare is drawn larger, and at full size with time still in hand at the still frame's
+  quality. So a light document moves at full quality and a heavy one at the size that keeps it answering
+  (the CoreXY printer: 44% at 5, 31% at 10, 25% at 15). Frames are timed when the GPU finishes them. The
+  saved Moving choice (`gsl.movingTier`) is no longer read.
 - **Removed global `stdPackage` fallback from `(*program.Program).GetImport` (`S7`)**:
   `(*program.Program).GetImport` in `program/get_import.go` now resolves imports strictly from
   `prog.Dependencies` without falling back to embedded stdlib packages, enforcing self-contained
