@@ -200,8 +200,10 @@ cylinderCapped(pointA, pointB, radius, blend) {
   pa = p - pointA;
   baba = dot(ba, ba);
   paba = dot(pa, ba);
-  t = clamp(paba / baba, 0, 1);
-  radialDistance = length(pa - ba * t) - radius;
+  // The radial distance is from the axis's whole line: from the clamped
+  // segment it would already count the distance past a cap, which the axial
+  // distance adds again (#251).
+  radialDistance = length(pa - ba * (paba / baba)) - radius;
   axialDistance = (abs(paba - baba * 0.5) - baba * 0.5) / sqrt(baba);
   form = blend([radialDistance, axialDistance]);
   form.box = [min(pointA, pointB) - radius, max(pointA, pointB) + radius];
@@ -227,11 +229,10 @@ cylinderCappedV(pointA, pointB, radius) {
   pa = p - pointA;
   baba = dot(ba, ba);
   paba = dot(pa, ba);
-  t = clamp(paba / baba, 0, 1);
-  radialDistance = length(pa - ba * t) - radius;
+  across = length(pa - ba * (paba / baba));
+  radialDistance = across - radius;
   axialDistance = (abs(paba - baba * 0.5) - baba * 0.5) / sqrt(baba);
   along = (paba - baba * 0.5) / sqrt(baba);
-  across = length(pa - ba * (paba / baba));
   return radialDistance >= axialDistance ? along : across;
 }
 
@@ -350,10 +351,12 @@ coneRounded(pointA, pointB, radiusA, radiusB) {
   k = sign(rr) * rr * rr * x2;
   capA = sqrt(x2 + y2) * il2 - radiusA;
   capB = sqrt(x2 + z2) * il2 - radiusB;
-  side = (sqrt(x2 * a2 * il2) + y * rr) * il2 - radiusA;
+  side = (sqrt(max(x2 * a2, 0) * il2) + y * rr) * il2 - radiusA;
   cond1 = (sign(z) * a2 * z2 > k);
   cond2 = (sign(y) * a2 * y2 < k);
-  return cond1 ? capB : (cond2 ? capA : side);
+  // Where one sphere holds the other (|radiusA - radiusB| >= |pointB - pointA|)
+  // no cone touches both, and the shape is the larger sphere.
+  return a2 <= 0 ? min(capA, capB) : (cond1 ? capB : (cond2 ? capA : side));
 }
 
 // --- Planes and boxes ---

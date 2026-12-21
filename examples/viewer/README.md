@@ -8,7 +8,7 @@ local `gsl serve` HTTP server (`cmd/serve`).
 From the `omega-core` repository root, build and launch the viewer server:
 
 ```bash
-./tool/build-cmds.sh
+./tool/build-cli.sh
 ./bin/gsl serve --open
 ```
 

@@ -43,8 +43,7 @@ fn builtin_cylinderCappedV__lift1(p: vec3<f32>, pointA: vec3<f32>, radius: f32, 
   let paba = dot(pa, gsl_lift1);
   let across = length(pa - gsl_lift1 * paba / gsl_lift2);
   let along = (paba - gsl_lift3) / gsl_lift4;
-  let t = clamp(paba / gsl_lift2, 0.0, 1.0);
-  let radialDistance = length(pa - gsl_lift1 * t) - radius;
+  let radialDistance = across - radius;
   let axialDistance = (abs(paba - gsl_lift3) - gsl_lift3) / gsl_lift4;
   return select(across, along, radialDistance >= axialDistance);
 }
@@ -66,8 +65,7 @@ fn builtin_gcl_closure_intersectRound_3(fields: vec2<f32>) -> f32 {
 fn builtin_gcl_closure_cylinderCapped_3__lift1(p: vec3<f32>, pointA: vec3<f32>, pointB: vec3<f32>, radius: f32, gsl_lift1: vec3<f32>, gsl_lift2: f32, gsl_lift3: f32, gsl_lift4: f32) -> f32 {
   let pa = p - pointA;
   let paba = dot(pa, gsl_lift1);
-  let t = clamp(paba / gsl_lift2, 0.0, 1.0);
-  let radialDistance = length(pa - gsl_lift1 * t) - radius;
+  let radialDistance = length(pa - gsl_lift1 * paba / gsl_lift2) - radius;
   let axialDistance = (abs(paba - gsl_lift3) - gsl_lift3) / gsl_lift4;
   let form = builtin_gcl_closure_intersectRound_3(vec2<f32>(radialDistance, axialDistance));
   return form;
@@ -200,15 +198,15 @@ fn gsl_materialField(p: vec3<f32>, time: f32, gsl_materialIdx: u32) -> gsl_mater
   }
   if (gsl_materialIdx == 2u) {
     let gsl_tmp_40 = dot(p - vec3<f32>(-5.0, 0.0, -6.0), vec3<f32>(0.0, 0.0, 12.0));
-    let gsl_tmp_42 = p - vec3<f32>(-5.0, 0.0, -6.0) - vec3<f32>(0.0, 0.0, 12.0) * gsl_tmp_40 / 144.0;
-    let gsl_tmp_41 = dot(p - vec3<f32>(-5.0, 0.0, -6.0), vec3<f32>(0.0, 0.0, 0.0)) + 0.0;
+    let gsl_tmp_41 = p - vec3<f32>(-5.0, 0.0, -6.0) - vec3<f32>(0.0, 0.0, 12.0) * gsl_tmp_40 / 144.0;
+    let gsl_tmp_42 = dot(p - vec3<f32>(-5.0, 0.0, -6.0), vec3<f32>(0.0, 0.0, 0.0)) + 0.0;
     let gsl_tmp_43 = dot(p - vec3<f32>(-5.0, 0.0, -6.0), vec3<f32>(0.0, 0.0, 12.0));
-    let gsl_tmp_45 = p - vec3<f32>(-5.0, 0.0, -6.0) - vec3<f32>(0.0, 0.0, 12.0) * gsl_tmp_43 / 144.0;
-    let gsl_tmp_44 = dot(p - vec3<f32>(-5.0, 0.0, -6.0), vec3<f32>(0.0, 0.0, 0.0)) + 0.0;
+    let gsl_tmp_44 = p - vec3<f32>(-5.0, 0.0, -6.0) - vec3<f32>(0.0, 0.0, 12.0) * gsl_tmp_43 / 144.0;
+    let gsl_tmp_45 = dot(p - vec3<f32>(-5.0, 0.0, -6.0), vec3<f32>(0.0, 0.0, 0.0)) + 0.0;
     let gsl_tmp_46 = dot(p - vec3<f32>(-5.0, 0.0, -6.0), vec3<f32>(0.0, 0.0, 12.0));
-    let gsl_tmp_48 = p - vec3<f32>(-5.0, 0.0, -6.0) - vec3<f32>(0.0, 0.0, 12.0) * gsl_tmp_46 / 144.0;
-    let gsl_tmp_47 = dot(p - vec3<f32>(-5.0, 0.0, -6.0), vec3<f32>(0.0, 0.0, 0.0)) + 12.0;
-    let gsl_m = material_withLay(mat4x4<f32>(vec4<f32>(0.35, 1.0, 1.5, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)), vec3<f32>(select(dot(clamp(gsl_tmp_42 / max(length(gsl_tmp_42), 0.00000000000000000001), vec3<f32>(-1.0), vec3<f32>(1.0)), vec3<f32>(1.0, 0.0, 0.0) - (vec3<f32>(0.0, 0.0, 0.0) * gsl_tmp_40 / 144.0 + vec3<f32>(0.0, 0.0, 12.0) * (gsl_tmp_41 * 144.0 - gsl_tmp_40 * 0.0) / 20736.0)), ((gsl_tmp_41 - 0.0) * 12.0 - (gsl_tmp_40 - 72.0) * 0.0) / 144.0, length(p - vec3<f32>(-5.0, 0.0, -6.0) - vec3<f32>(0.0, 0.0, 12.0) * clamp(gsl_tmp_40 / 144.0, 0.0, 1.0)) - 4.0 >= (abs(gsl_tmp_40 - 72.0) - 72.0) / 12.0), select(dot(clamp(gsl_tmp_45 / max(length(gsl_tmp_45), 0.00000000000000000001), vec3<f32>(-1.0), vec3<f32>(1.0)), vec3<f32>(0.0, 1.0, 0.0) - (vec3<f32>(0.0, 0.0, 0.0) * gsl_tmp_43 / 144.0 + vec3<f32>(0.0, 0.0, 12.0) * (gsl_tmp_44 * 144.0 - gsl_tmp_43 * 0.0) / 20736.0)), ((gsl_tmp_44 - 0.0) * 12.0 - (gsl_tmp_43 - 72.0) * 0.0) / 144.0, length(p - vec3<f32>(-5.0, 0.0, -6.0) - vec3<f32>(0.0, 0.0, 12.0) * clamp(gsl_tmp_43 / 144.0, 0.0, 1.0)) - 4.0 >= (abs(gsl_tmp_43 - 72.0) - 72.0) / 12.0), select(dot(clamp(gsl_tmp_48 / max(length(gsl_tmp_48), 0.00000000000000000001), vec3<f32>(-1.0), vec3<f32>(1.0)), vec3<f32>(0.0, 0.0, 1.0) - (vec3<f32>(0.0, 0.0, 0.0) * gsl_tmp_46 / 144.0 + vec3<f32>(0.0, 0.0, 12.0) * (gsl_tmp_47 * 144.0 - gsl_tmp_46 * 0.0) / 20736.0)), ((gsl_tmp_47 - 0.0) * 12.0 - (gsl_tmp_46 - 72.0) * 0.0) / 144.0, length(p - vec3<f32>(-5.0, 0.0, -6.0) - vec3<f32>(0.0, 0.0, 12.0) * clamp(gsl_tmp_46 / 144.0, 0.0, 1.0)) - 4.0 >= (abs(gsl_tmp_46 - 72.0) - 72.0) / 12.0)), 0.8); return gsl_material(gsl_m[0], gsl_m[1], gsl_m[2], gsl_m[3], 1.0);
+    let gsl_tmp_47 = p - vec3<f32>(-5.0, 0.0, -6.0) - vec3<f32>(0.0, 0.0, 12.0) * gsl_tmp_46 / 144.0;
+    let gsl_tmp_48 = dot(p - vec3<f32>(-5.0, 0.0, -6.0), vec3<f32>(0.0, 0.0, 0.0)) + 12.0;
+    let gsl_m = material_withLay(mat4x4<f32>(vec4<f32>(0.35, 1.0, 1.5, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 0.0)), vec3<f32>(select(dot(clamp(gsl_tmp_41 / max(length(gsl_tmp_41), 0.00000000000000000001), vec3<f32>(-1.0), vec3<f32>(1.0)), vec3<f32>(1.0, 0.0, 0.0) - (vec3<f32>(0.0, 0.0, 0.0) * gsl_tmp_40 / 144.0 + vec3<f32>(0.0, 0.0, 12.0) * (gsl_tmp_42 * 144.0 - gsl_tmp_40 * 0.0) / 20736.0)), ((gsl_tmp_42 - 0.0) * 12.0 - (gsl_tmp_40 - 72.0) * 0.0) / 144.0, length(gsl_tmp_41) - 4.0 >= (abs(gsl_tmp_40 - 72.0) - 72.0) / 12.0), select(dot(clamp(gsl_tmp_44 / max(length(gsl_tmp_44), 0.00000000000000000001), vec3<f32>(-1.0), vec3<f32>(1.0)), vec3<f32>(0.0, 1.0, 0.0) - (vec3<f32>(0.0, 0.0, 0.0) * gsl_tmp_43 / 144.0 + vec3<f32>(0.0, 0.0, 12.0) * (gsl_tmp_45 * 144.0 - gsl_tmp_43 * 0.0) / 20736.0)), ((gsl_tmp_45 - 0.0) * 12.0 - (gsl_tmp_43 - 72.0) * 0.0) / 144.0, length(gsl_tmp_44) - 4.0 >= (abs(gsl_tmp_43 - 72.0) - 72.0) / 12.0), select(dot(clamp(gsl_tmp_47 / max(length(gsl_tmp_47), 0.00000000000000000001), vec3<f32>(-1.0), vec3<f32>(1.0)), vec3<f32>(0.0, 0.0, 1.0) - (vec3<f32>(0.0, 0.0, 0.0) * gsl_tmp_46 / 144.0 + vec3<f32>(0.0, 0.0, 12.0) * (gsl_tmp_48 * 144.0 - gsl_tmp_46 * 0.0) / 20736.0)), ((gsl_tmp_48 - 0.0) * 12.0 - (gsl_tmp_46 - 72.0) * 0.0) / 144.0, length(gsl_tmp_47) - 4.0 >= (abs(gsl_tmp_46 - 72.0) - 72.0) / 12.0)), 0.8); return gsl_material(gsl_m[0], gsl_m[1], gsl_m[2], gsl_m[3], 1.0);
   }
   if (gsl_materialIdx == 3u) {
     let gsl_tmp_49 = abs(p - vec3<f32>(7.0, 0.0, 0.0)) - vec3<f32>(4.0, 4.0, 4.0);
