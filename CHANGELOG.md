@@ -10,38 +10,7 @@ from `1.0.0` onward).
 
 ## [Unreleased]
 
-### Added
-
-- **`transform.affine(shape, m, inverse)`**: carries a shape by an affine matrix whose inverse the caller already
-  has, instead of inverting `m` at every point. Where `m` is built from sliders nothing folds, so
-  `affine(shape, m)` inverted a matrix per point per pose; a pose built from a rotation and a move has its
-  inverse for the cost of building it (the rotation by the opposite angle and the opposite move, in the
-  opposite order). Three nested slider-driven poses: six inversions in the shader before, none now. Its box
-  is `affine(shape, m)`'s. (#293)
-- **The announcement post's two demos as examples**: `assemblies/casting.gsl` (investment casting a drill
-  bit on a digital metal tree, in seventeen captioned steps cut to the `drum_machine.gsl` music) and
-  `assemblies/motorcycle_gearbox.gsl` (a four-speed motorcycle transmission shifting through its gears).
-  Both were previously only in the blog post.
-- **Elliptic fillets (`intersectElliptic`, `unionElliptic`, `differenceElliptic`)**: `builtin/booleans_advanced`
-  blends two fields with a quarter ellipse instead of a quarter circle, the fillet meeting each face its own reach
-  from the edge, as `intersectChamferSetbacks` measures setbacks; equal reaches give the round operators' field. For
-  two perpendicular planes the field is the exact distance everywhere, inside and out. A fillet that runs farther
-  along the stressed face lowers a shoulder's stress concentration by about a third at three and a half times its
-  height. Their `.box` is read from their sides, as the round ones' is.
-- **`shaft.fillet(radial, axial)`**: an elliptic shoulder fillet that stands `radial` off the smaller diameter and
-  runs `axial` along it, at a step up or down, in `shaft.body` and `shaft.envelope`. `examples/shaft/elliptic_fillet.gsl`
-  shows it beside `shaft.fillet(r)`.
-
-### Fixed
-
-- **Nested transforms no longer take exponential time to assemble**: a turned box reads each of the previous
-  box's bounds several times, so a chain of turns reads the first box's bounds a number of times that grows
-  by a factor each turn. The part box sharing pass (M17) copied, keyed and printed those bounds as trees and
-  so did that work once per copy; it now works on the graph the box domain builds, visiting each node once.
-  Three nested slider-driven `transform.affine` calls assembled in 3 minutes 12 s and now in about 1 s; five
-  nested `transform.rotateZ` calls in 45 s and now in about 1 s. The shader written is byte-identical. (#294)
-
-## [0.3.0] - 2026-12-17
+## [0.3.0] - 2026-12-22
 
 ### Breaking
 
@@ -68,6 +37,25 @@ from `1.0.0` onward).
 
 ### Added
 
+- **`transform.affine(shape, m, inverse)`**: carries a shape by an affine matrix whose inverse the caller already
+  has, instead of inverting `m` at every point. Where `m` is built from sliders nothing folds, so
+  `affine(shape, m)` inverted a matrix per point per pose; a pose built from a rotation and a move has its
+  inverse for the cost of building it (the rotation by the opposite angle and the opposite move, in the
+  opposite order). Three nested slider-driven poses: six inversions in the shader before, none now. Its box
+  is `affine(shape, m)`'s. (#293)
+- **The announcement post's two demos as examples**: `assemblies/casting.gsl` (investment casting a drill
+  bit on a digital metal tree, in seventeen captioned steps cut to the `drum_machine.gsl` music) and
+  `assemblies/motorcycle_gearbox.gsl` (a four-speed motorcycle transmission shifting through its gears).
+  Both were previously only in the blog post.
+- **Elliptic fillets (`intersectElliptic`, `unionElliptic`, `differenceElliptic`)**: `builtin/booleans_advanced`
+  blends two fields with a quarter ellipse instead of a quarter circle, the fillet meeting each face its own reach
+  from the edge, as `intersectChamferSetbacks` measures setbacks; equal reaches give the round operators' field. For
+  two perpendicular planes the field is the exact distance everywhere, inside and out. A fillet that runs farther
+  along the stressed face lowers a shoulder's stress concentration by about a third at three and a half times its
+  height. Their `.box` is read from their sides, as the round ones' is.
+- **`shaft.fillet(radial, axial)`**: an elliptic shoulder fillet that stands `radial` off the smaller diameter and
+  runs `axial` along it, at a step up or down, in `shaft.body` and `shaft.envelope`. `examples/shaft/elliptic_fillet.gsl`
+  shows it beside `shaft.fillet(r)`.
 - **`examples/blends/three_spheres_animated.gsl`**: three spheres orbit, swell and line up while a three-field
   `unionRoundExactSteps` joins them, its radius sweeping from separate balls through a ring of fillets to one
   fused core, looping every 8 s with a stereo synth. The three-sphere case is the one Christoph (@ChristophNa)
@@ -149,8 +137,15 @@ from `1.0.0` onward).
 - Retired the reusable GitHub Actions workflow `.github/workflows/build-native-libs.yml` now that
   downstream CI (`omega-release`) consumes prebuilt SHA256-verified `.so` and WASM tarballs
   directly from GCS (`gs://gcl-test-475901-omega-core-ci-artifacts/omega-core/`).
+
 ### Fixed
 
+- **Nested transforms no longer take exponential time to assemble**: a turned box reads each of the previous
+  box's bounds several times, so a chain of turns reads the first box's bounds a number of times that grows
+  by a factor each turn. The part box sharing pass (M17) copied, keyed and printed those bounds as trees and
+  so did that work once per copy; it now works on the graph the box domain builds, visiting each node once.
+  Three nested slider-driven `transform.affine` calls assembled in 3 minutes 12 s and now in about 1 s; five
+  nested `transform.rotateZ` calls in 45 s and now in about 1 s. The shader written is byte-identical. (#294)
 - **`cylinderCapped` measures the right distance past its caps (#251)**: its radial distance was from the
   clamped axis segment, which past a cap already counts the distance along the axis, and the blend then
   added that again, so outward offsets and rounds of a capped cylinder came out short near its rims (a 1 mm
