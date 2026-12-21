@@ -21,6 +21,7 @@ import { visArrayDeclWGSL, visAssignWGSL, isShapeVisibleWGSL } from "./gsl-visib
 import { traceSampleWGSL, GSL_TRACE_STATE_WGSL } from "./gsl-trace.js";
 import { simpleFragmentWGSL } from "./gsl-simple.js";
 import { oneCallFrameWGSL } from "./gsl-one-call.js";
+import { packedParams } from "./gsl-pack.js";
 
 export const gsl_shape = new THREE.CodeNode(GSL_SHAPE_STRUCT_WGSL, [], "wgsl");
 
@@ -297,6 +298,11 @@ export function buildRenderGraph({ wgslCode, shapeCount, extraParamsWGSL, extraA
     colorArgsWGSL.push(`c${i}`);
   }
 
+  // The fragments three.js calls take the colours, the visibility flags and
+  // the sliders packed four to a parameter (gsl-pack.js), under WGSL's
+  // 255-parameter cap, and unpack them into these same names first thing.
+  const fragPack = packedParams({ colors: colorArgsWGSL, scalars: visArgsWGSL, extraParamsWGSL });
+
   // Glass: a front-face hit whose material has transmission refracts the
   // view ray into the solid and marches it (gsl-glass.js). Both functions
   // call sdShape, so their definitions carry the injected suffix, and the
@@ -415,9 +421,9 @@ export function buildRenderGraph({ wgslCode, shapeCount, extraParamsWGSL, extraA
             fieldActive: f32,
             fieldHeight: f32,
             fieldNormal: vec3<f32>,
-            ${colorParamsWGSL.join(", ")},
-            ${visParamsWGSL.join(", ")}${extraParamsWGSL}${fieldInfo.paramsWGSL}
+            ${fragPack.paramsWGSL}${fieldInfo.paramsWGSL}
         ) -> vec4<f32> {
+            ${fragPack.unpackWGSL}
             ${visArgsWGSL.map((v, i) => visAssignWGSL(i, v)).join(" ")}
             ${partDetailSetupWGSL(wgslCode)}
             gsl_envA = envA; gsl_envB = envB; gsl_envC = envC;
@@ -815,9 +821,9 @@ export function buildRenderGraph({ wgslCode, shapeCount, extraParamsWGSL, extraA
             pixelScale: f32,
             worldExtent: f32,
             time: f32,
-            ${colorParamsWGSL.join(", ")},
-            ${visParamsWGSL.join(", ")}${extraParamsWGSL}
+            ${fragPack.paramsWGSL}
         ) -> vec4<f32> {
+            ${fragPack.unpackWGSL}
             ${visArgsWGSL.map((v, i) => visAssignWGSL(i, v)).join(" ")}
             ${partDetailSetupWGSL(wgslCode)}
             gsl_envA = envA; gsl_envB = envB; gsl_envC = envC;
@@ -834,12 +840,15 @@ export function buildRenderGraph({ wgslCode, shapeCount, extraParamsWGSL, extraA
   // The Schematic tier (gsl-simple.js): a plain sphere trace and a headlight,
   // on the undisplaced field.
   const simpleFragment = wgslFn(
-    injectExtraArgs(simpleFragmentWGSL({ visParamsWGSL, visArgsWGSL, colorParamsWGSL, colorArgsWGSL, extraParamsWGSL,
+    injectExtraArgs(simpleFragmentWGSL({ visParamsWGSL, visArgsWGSL, colorParamsWGSL, colorArgsWGSL, extraParamsWGSL, pack: fragPack,
       setupWGSL: partDetailSetupWGSL(wgslCode), parts , tolerance: hasTolField })),
     [sdShape, gsl_isShapeVisible, gsl_shapeColor, ...partDetailDeps],
   );
 
+  for (const f of [wgslFragmentShader, ptFragment, simpleFragment]) if (f) f.gslPack = fragPack.spec;
+
   return {
+    packSpec: fragPack.spec,
     sdShape,
     gsl_min,
     gsl_isShapeVisible,

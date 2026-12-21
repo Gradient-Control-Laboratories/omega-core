@@ -15,6 +15,8 @@
 // the pixel's coverage, so the background is transparent; a ray that leaves
 // through glass shows the viewer's background colour, as on screen.
 
+import { packedValue } from "./gsl-pack.js";
+
 // First binding free for textures and samplers; 0-4 are the entry's own.
 const FIRST_RESOURCE_BINDING = 5;
 
@@ -126,6 +128,7 @@ function textureFormat(tex) {
 // sampler becomes a linear, clamped one. Throws on a parameter it cannot bake.
 export function snapshotCall({ fn, name, params = {}, overrides = {}, entryArgs = {}, firstBinding = 0 }) {
   const src = collectWGSL(fn);
+  const packed = new Map((fn.gslPack ?? []).map((s) => [s.name, s]));
   const decls = [];
   const args = [];
   const textures = [];
@@ -148,6 +151,15 @@ export function snapshotCall({ fn, name, params = {}, overrides = {}, entryArgs 
     } else if (p.type === "sampler") {
       samplers.push({ binding });
       decls.push(`@group(0) @binding(${binding++}) var ${g}: sampler;`);
+    } else if (packed.has(p.name)) {
+      // A packed parameter (gsl-pack.js) is baked from the values of the names
+      // it carries, each overridden or read from its node as any other.
+      const valueOf = (part) => {
+        const v = part in overrides ? overrides[part] : params[part]?.value;
+        if (v == null) throw new Error(`render job: no value for ${part}`);
+        return v;
+      };
+      decls.push(bakeConst(g, p.type, packedValue(packed.get(p.name), valueOf)));
     } else {
       const value = p.name in overrides ? overrides[p.name] : node?.value;
       if (value == null) throw new Error(`render job: no value for ${p.name}`);
