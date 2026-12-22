@@ -10,6 +10,8 @@ from `1.0.0` onward).
 
 ## [Unreleased]
 
+## [0.3.1] - 2026-12-22
+
 ### Added
 
 - **A Windows ARM64 wheel**: `pip install omega-core` on a native ARM64 Python for Windows 11 installs `gsl.exe`,
@@ -1609,7 +1611,8 @@ describes one by name.
 - Initial standalone release of `omega-core` (GSL parser, assembler, standard library, evaluator,
   backends, CLI tools, and `omega-core` Python wheel).
 
-[Unreleased]: https://github.com/Gradient-Control-Laboratories/omega-core/compare/v0.3.0...HEAD
+[Unreleased]: https://github.com/Gradient-Control-Laboratories/omega-core/compare/v0.3.1...HEAD
+[0.3.1]: https://github.com/Gradient-Control-Laboratories/omega-core/compare/v0.3.0...v0.3.1
 [0.3.0]: https://github.com/Gradient-Control-Laboratories/omega-core/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/Gradient-Control-Laboratories/omega-core/compare/v0.1.3...v0.2.0
 [0.1.3]: https://github.com/Gradient-Control-Laboratories/omega-core/compare/v0.1.2...v0.1.3
