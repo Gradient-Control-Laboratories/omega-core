@@ -54,6 +54,14 @@ from `1.0.0` onward).
   inverse for the cost of building it (the rotation by the opposite angle and the opposite move, in the
   opposite order). Three nested slider-driven poses: six inversions in the shader before, none now. Its box
   is `affine(shape, m)`'s. (#293)
+- **`tpms.schwarzFirstOrder(period[, drop])` and `tpms.gyroidFirstOrder(period[, drop])`**: Schwarz P and gyroid
+  surfaces from the triangle waves of the same period (`domain.triangleWave`) in place of sin and cos. The Schwarz
+  field is linear inside each half-cell, so its zero set is a polyhedral Schwarz P, and dividing by `length(drop)`
+  makes |∇| = 1 everywhere except on the kink planes: a unit-gradient field, not an exact distance, so `t` in
+  `thick` and `thin` is a length without `normalizeField`. The gyroid's pieces are quadrics that meet in creases
+  on the kink planes, and |∇| on its surface spans about √(5/2) to √(9/2) in quarter-period units, so it is
+  scaled by their geometric mean, (45/4)^(1/4). That keeps |∇| on the surface within about 16% of 1, and the
+  field stays continuous. (#291)
 - **The announcement post's two demos as examples**: `assemblies/casting.gsl` (investment casting a drill
   bit on a digital metal tree, in seventeen captioned steps cut to the `drum_machine.gsl` music) and
   `assemblies/motorcycle_gearbox.gsl` (a four-speed motorcycle transmission shifting through its gears).
