@@ -29,7 +29,7 @@ from `1.0.0` onward).
   with no zip to download. It installs `omega-plugin.zip`, which each release now attaches beside
   `omega-plugin-X.Y.Z.zip`: the same file under a name with no version, so no release edits the marketplace. The
   plugin's zip also gains a `README.md` and the `LICENSE` at its root and its author, homepage, repository, license
-  and keywords in `plugin.json`, which the directory asks for (`tool/skillzip`'s `-plugin-readme` and `-license`).
+  and keywords in `plugin.json`, which the directory asks for (`tool/skillzip`'s `-plugin-readme` and `-license`). (#306)
 
 ## [0.3.0] - 2026-12-22
 
