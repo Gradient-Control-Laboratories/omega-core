@@ -54,7 +54,10 @@ fn main() {
     // tbb, etc. With CROSS_SECTION=OFF and PAR=OFF the only library we need
     // back is `manifold` itself.
     emit_static_link(&manifold_install, &["manifold"]);
-    let cpp = if cfg!(target_os = "macos") { "c++" } else { "stdc++" };
+    // Windows on ARM64 is built with clang and Rust's gnullvm target, whose C++ runtime is libc++.
+    let windows_arm64 = std::env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("windows")
+        && std::env::var("CARGO_CFG_TARGET_ARCH").as_deref() == Ok("aarch64");
+    let cpp = if cfg!(target_os = "macos") || windows_arm64 { "c++" } else { "stdc++" };
     println!("cargo:rustc-link-lib={cpp}");
 
     println!("cargo:rerun-if-changed=src/cpp/manifold_glue.cpp");

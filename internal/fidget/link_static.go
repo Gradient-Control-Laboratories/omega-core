@@ -15,10 +15,13 @@ package fidget
 // tool/build-wheel.sh has -lstdc++ find libstdc++.a, so compile loads only musl's libc. On Windows the
 // programs are built with MinGW-w64 and Rust's GNU target, and -static links libstdc++, libgcc and
 // winpthreads in, so compile.exe imports only Windows' own DLLs (tool/build-wheel.sh checks that too); the
-// rest are the import libraries of what rustc --print native-static-libs names.
+// rest are the import libraries of what rustc --print native-static-libs names. Windows on ARM64 is built with
+// clang and Rust's aarch64-pc-windows-gnullvm, which have no libstdc++: its C++ runtime is libc++ and libunwind,
+// linked in the same way.
 #cgo LDFLAGS: ${SRCDIR}/../../target/static/release/librender.a
 #cgo darwin LDFLAGS: -lc++ -liconv
 #cgo linux LDFLAGS: -static-libgcc -lstdc++ -ldl -lpthread -lm
-#cgo windows LDFLAGS: -static -lstdc++ -lpthread -lws2_32 -luserenv -lbcrypt -lntdll -ladvapi32 -ldbghelp -lsynchronization -lkernel32
+#cgo windows,amd64 LDFLAGS: -static -lstdc++ -lpthread -lws2_32 -luserenv -lbcrypt -lntdll -ladvapi32 -ldbghelp -lsynchronization -lkernel32
+#cgo windows,arm64 LDFLAGS: -static -lc++ -lunwind -lpthread -lws2_32 -luserenv -lbcrypt -lntdll -ladvapi32 -ldbghelp -lsynchronization -lkernel32
 */
 import "C"
