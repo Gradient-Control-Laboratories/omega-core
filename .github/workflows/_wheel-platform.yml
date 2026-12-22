@@ -12,6 +12,8 @@ name: Wheel Platform (Reusable)
 #   capacity timeouts).
 # - Windows (x86_64) builds with MinGW-w64 and Rust's GNU target, since cgo links only GNU-ABI archives, in Git
 #   Bash, and runs separate test jobs on a plain Windows runner (inputs.test_matrix).
+# - Windows (arm64) builds the same way on a windows-11-arm runner, but with MSYS2's CLANGARM64 (clang, lld,
+#   libc++) and Rust's aarch64-pc-windows-gnullvm, since MinGW's GCC has no ARM64 target.
 # - musl Linux builds via `docker run` inside the musllinux_1_2 container (inputs.docker_container) on plain
 #   Ubuntu runners — avoiding job-level Alpine containers because GitHub Actions only supports JavaScript
 #   actions in Alpine containers on x64, not ARM64 — then tests inside Alpine's python:<version>-alpine
@@ -107,7 +109,7 @@ jobs:
       # cgo links only GNU-ABI archives, so Windows builds everything with MinGW-w64: its compilers and CMake and
       # Ninja first on PATH, and Rust's x86_64-pc-windows-gnu as the default toolchain.
       - uses: msys2/setup-msys2@v2
-        if: runner.os == 'Windows'
+        if: runner.os == 'Windows' && runner.arch == 'X64'
         id: msys2
         with:
           msystem: MINGW64
@@ -119,7 +121,7 @@ jobs:
             mingw-w64-x86_64-ninja
             mingw-w64-x86_64-lld
       - name: Windows toolchain (MinGW-w64, Rust GNU host, python3)
-        if: runner.os == 'Windows'
+        if: runner.os == 'Windows' && runner.arch == 'X64'
         env:
           MSYS2_LOCATION: ${{ steps.msys2.outputs.msys2-location }}
         run: |
@@ -130,6 +132,43 @@ jobs:
           # tool/build-wheel.sh and the steps below call python3; it must be setup-python's.
           python="$(command -v python)"
           python="${python%.exe}.exe"
+          test -e "${python%python.exe}python3.exe" || cp "$python" "${python%python.exe}python3.exe"
+          python3 --version
+      # Windows on ARM64: MinGW's GCC has no ARM64 target, so the toolchain is clang, lld and libc++ from MSYS2's
+      # CLANGARM64, with Rust's aarch64-pc-windows-gnullvm as the default toolchain (the same GNU ABI that cgo links).
+      - uses: msys2/setup-msys2@v2
+        if: runner.os == 'Windows' && runner.arch == 'ARM64'
+        id: msys2-arm64
+        with:
+          msystem: CLANGARM64
+          update: false
+          install: >-
+            mingw-w64-clang-aarch64-clang
+            mingw-w64-clang-aarch64-lld
+            mingw-w64-clang-aarch64-llvm
+            mingw-w64-clang-aarch64-compiler-rt
+            mingw-w64-clang-aarch64-libc++
+            mingw-w64-clang-aarch64-libunwind
+            mingw-w64-clang-aarch64-winpthreads
+            mingw-w64-clang-aarch64-cmake
+            mingw-w64-clang-aarch64-ninja
+      - name: Windows ARM64 toolchain (clang, libc++, Rust gnullvm host, python3)
+        if: runner.os == 'Windows' && runner.arch == 'ARM64'
+        env:
+          MSYS2_LOCATION: ${{ steps.msys2-arm64.outputs.msys2-location }}
+        run: |
+          python="$(command -v python)"
+          python="${python%.exe}.exe"
+          echo "${MSYS2_LOCATION}\\clangarm64\\bin" >> "$GITHUB_PATH"  # a Windows path, as the runner reads it
+          # setup-python's folder goes first again, so a Python MSYS2 pulls in as a dependency does not shadow it.
+          cygpath -w "$(dirname "$python")" >> "$GITHUB_PATH"
+          rustup toolchain install stable-aarch64-pc-windows-gnullvm --profile minimal
+          rustup default stable-aarch64-pc-windows-gnullvm
+          {
+            echo "CMAKE_GENERATOR=Ninja"; echo "CC=clang"; echo "CXX=clang++"
+            echo "CARGO_TARGET_AARCH64_PC_WINDOWS_GNULLVM_LINKER=clang"
+          } >> "$GITHUB_ENV"
+          # tool/build-wheel.sh and the steps below call python3; it must be setup-python's.
           test -e "${python%python.exe}python3.exe" || cp "$python" "${python%python.exe}python3.exe"
           python3 --version
       - uses: actions/setup-go@v7

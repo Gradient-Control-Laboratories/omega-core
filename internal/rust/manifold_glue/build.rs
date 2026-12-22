@@ -39,22 +39,31 @@ fn main() {
         );
     }
 
-    let manifold_install = build_manifold(&vendor);
+    // Windows on ARM64 is built with clang and Rust's gnullvm target, whose C++ runtime is libc++.
+    let windows_arm64 = std::env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("windows")
+        && std::env::var("CARGO_CFG_TARGET_ARCH").as_deref() == Ok("aarch64");
+
+    let manifold_install = build_manifold(&vendor, windows_arm64);
 
     let include = manifold_install.join("include");
-    cc::Build::new()
-        .cpp(true)
+    let mut glue = cc::Build::new();
+    glue.cpp(true)
         .file("src/cpp/manifold_glue.cpp")
         .include("src/cpp")
         .include(&include)
-        .flag_if_supported("-std=c++17")
-        .compile("manifold_glue");
+        .flag_if_supported("-std=c++17");
+    if windows_arm64 {
+        // manifold.h names std::istream without including <istream>, which libstdc++ and Apple's libc++ bring in
+        // through other headers and this libc++ does not.
+        glue.flag("-include").flag("istream");
+    }
+    glue.compile("manifold_glue");
 
     // Manifold's static archive is split into manifold + (optionally) clipper2,
     // tbb, etc. With CROSS_SECTION=OFF and PAR=OFF the only library we need
     // back is `manifold` itself.
     emit_static_link(&manifold_install, &["manifold"]);
-    let cpp = if cfg!(target_os = "macos") { "c++" } else { "stdc++" };
+    let cpp = if cfg!(target_os = "macos") || windows_arm64 { "c++" } else { "stdc++" };
     println!("cargo:rustc-link-lib={cpp}");
 
     println!("cargo:rerun-if-changed=src/cpp/manifold_glue.cpp");
@@ -63,8 +72,13 @@ fn main() {
     println!("cargo:rerun-if-changed=build.rs");
 }
 
-fn build_manifold(vendor: &Path) -> PathBuf {
-    cmake::Config::new(vendor.join("manifold"))
+fn build_manifold(vendor: &Path, windows_arm64: bool) -> PathBuf {
+    let mut config = cmake::Config::new(vendor.join("manifold"));
+    if windows_arm64 {
+        // manifold.h names std::istream without including <istream> (see the glue's flags in main).
+        config.cxxflag("-include istream");
+    }
+    config
         .define("BUILD_SHARED_LIBS", "OFF")
         .define("CMAKE_BUILD_TYPE", "Release")
         .define("CMAKE_POLICY_VERSION_MINIMUM", "3.5")

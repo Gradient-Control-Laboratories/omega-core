@@ -17,6 +17,6 @@
 # upstream's cargo-hakari crate, which fidget-core's lib.rs names.
 fork: https://github.com/Gradient-Control-Laboratories/fidget
 branch: omega
-commit: 673b451073aa9a92d701851f0a6191c443bfa0a6
+commit: 4ecb2ca3cdcee38fe31d3dc9c5d74a925a4e2aa5
 upstream: https://github.com/mkeeter/fidget
 upstream-base: 1879743ddc1d73dac14a42a8184a3c5b758dcca5

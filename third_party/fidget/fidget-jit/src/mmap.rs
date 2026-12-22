@@ -88,7 +88,24 @@ impl Mmap {
 
 #[cfg(any(target_os = "linux", target_os = "windows"))]
 impl Mmap {
-    #[cfg(target_arch = "aarch64")]
+    // The flush below, written for Linux, faults with an illegal instruction on Windows (it reads CTR_EL0 and issues
+    // dc and ic itself), so Windows flushes through the system.
+    #[cfg(all(target_arch = "aarch64", target_os = "windows"))]
+    fn flush_cache(&self, size: usize) {
+        use windows::Win32::System::{
+            Diagnostics::Debug::FlushInstructionCache,
+            Threading::GetCurrentProcess,
+        };
+        unsafe {
+            let _ = FlushInstructionCache(
+                GetCurrentProcess(),
+                Some(self.as_ptr()),
+                size,
+            );
+        }
+    }
+
+    #[cfg(all(target_arch = "aarch64", target_os = "linux"))]
     fn flush_cache(&self, size: usize) {
         use std::arch::asm;
         let mut cache_type: usize;

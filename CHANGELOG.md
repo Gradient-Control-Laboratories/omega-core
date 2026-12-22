@@ -10,6 +10,18 @@ from `1.0.0` onward).
 
 ## [Unreleased]
 
+### Added
+
+- **A Windows ARM64 wheel**: `pip install omega-core` on a native ARM64 Python for Windows 11 installs `gsl.exe`,
+  `compile.exe` and `fix.exe` (wheel tag `win_arm64`); until now only the x86_64 wheel, under an x64 Python
+  running in emulation, installed there. MinGW's GCC has no ARM64 target, so they are built with clang, lld and
+  libc++ (MSYS2's CLANGARM64) and Rust's `aarch64-pc-windows-gnullvm`, with libc++ and libunwind linked in, so
+  `compile.exe` imports only Windows' own DLLs, which the build and the wheel's tests check.
+  `.github/workflows/wheel-windows-arm64.yml` builds and tests it on pull requests and main on a `windows-11-arm`
+  runner, through the shared `_wheel-platform.yml`, and `wheels.yml` publishes it with the other platforms.
+  Fidget's JIT, vendored from the fork's `jit: flush the instruction cache through Windows on ARM64`, flushes
+  through `FlushInstructionCache` there: the flush written for Linux faulted with an illegal instruction. (#304)
+
 ## [0.3.0] - 2026-12-22
 
 ### Breaking

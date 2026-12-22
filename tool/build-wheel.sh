@@ -13,11 +13,14 @@ set -euo pipefail
 #   x86_64-pc-windows-gnu as the default toolchain (cgo links only GNU-ABI archives), CMAKE_GENERATOR=Ninja,
 #   and Python named python3. compile.exe links libstdc++, libgcc and winpthreads in; the check below is that
 #   it imports only Windows' own DLLs.
+#   Windows on ARM64 is the same with clang, lld and libc++ (MSYS2's CLANGARM64: no GCC targets it) first on PATH
+#   and Rust's aarch64-pc-windows-gnullvm as the default toolchain; compile.exe links libc++ and libunwind in
+#   instead, and the check is the same.
 #
 #   musl Linux (the musllinux_1_2 images): Alpine has no libstdc++ unless it is installed, so compile links
 #   libstdc++ in as well and loads only musl's libc, which the check below holds it to.
 #
-#   env: OMEGA_CORE_TAG    the wheel's platform tag (CI: manylinux_2_28_<arch>, musllinux_1_2_<arch>, win_amd64);
+#   env: OMEGA_CORE_TAG    the wheel's platform tag (CI: manylinux_2_28_<arch>, musllinux_1_2_<arch>, win_amd64, win_arm64);
 #                         default this machine's
 #        OMEGA_CORE_GLIBC  the newest glibc symbol version compile may need (default 2.28), Linux only;
 #                         libstdc++'s are capped as manylinux_2_28 caps them (GLIBCXX 3.4.25, CXXABI 1.3.11)
@@ -57,7 +60,7 @@ case "$(uname -s)" in
       export CGO_LDFLAGS="${CGO_LDFLAGS:-} -L${static_cxx}"
     fi
     ;;
-  MINGW*|MSYS*) EXE=".exe" ;;
+  MINGW*|MSYS*|CLANG*|UCRT*) EXE=".exe" ;;
   *) fail "no wheel build for $(uname -s) yet" ;;
 esac
 
@@ -109,9 +112,11 @@ case "$(uname -s)" in
       done
     fi
     ;;
-  MINGW*|MSYS*)
-    objdump -p "${OUT}/compile.exe" | grep "DLL Name"
-    foreign="$(objdump -p "${OUT}/compile.exe" | awk '/DLL Name:/{print $NF}' |
+  MINGW*|MSYS*|CLANG*|UCRT*)
+    # The MinGW-w64 GCC toolchain has GNU's objdump; the clang one has LLVM's, which prints the same lines.
+    objdump="$(command -v objdump || command -v llvm-objdump)" || fail "no objdump or llvm-objdump here"
+    "${objdump}" -p "${OUT}/compile.exe" | grep "DLL Name"
+    foreign="$("${objdump}" -p "${OUT}/compile.exe" | awk '/DLL Name:/{print $NF}' |
       grep -viE '^(kernel32|ntdll|msvcrt|ucrtbase|ws2_32|bcrypt|bcryptprimitives|userenv|advapi32|shell32|ole32|oleaut32|user32|gdi32|crypt32|secur32|iphlpapi|shlwapi|dbghelp|winmm|api-ms-win-[a-z0-9-]+)\.dll$' || true)"
     [ -z "${foreign}" ] || fail "compile.exe loads libraries a Windows machine does not have: ${foreign}"
     ;;

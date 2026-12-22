@@ -69,7 +69,9 @@ fn main() {
     emit_static_link(&tbb_install, &[if windows { "tbb12" } else { "tbb" }]);
     emit_static_link(&blosc_install, &["blosc"]);
     emit_static_link(&zlib_install, &["z"]);
-    let cpp = if cfg!(target_os = "macos") { "c++" } else { "stdc++" };
+    // Windows on ARM64 is built with clang and Rust's gnullvm target, whose C++ runtime is libc++.
+    let windows_arm64 = windows && std::env::var("CARGO_CFG_TARGET_ARCH").as_deref() == Ok("aarch64");
+    let cpp = if cfg!(target_os = "macos") || windows_arm64 { "c++" } else { "stdc++" };
     println!("cargo:rustc-link-lib={cpp}");
 
     // The omega tape's protobuf types are generated in tape-core.

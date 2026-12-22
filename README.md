@@ -8,6 +8,7 @@
 [![Wheel: macOS x86_64](https://github.com/Gradient-Control-Laboratories/omega-core/actions/workflows/wheel-macos-x86_64.yml/badge.svg?branch=main)](https://github.com/Gradient-Control-Laboratories/omega-core/actions/workflows/wheel-macos-x86_64.yml)
 [![Wheel: macOS arm64](https://github.com/Gradient-Control-Laboratories/omega-core/actions/workflows/wheel-macos-arm64.yml/badge.svg?branch=main)](https://github.com/Gradient-Control-Laboratories/omega-core/actions/workflows/wheel-macos-arm64.yml)
 [![Wheel: Windows x86_64](https://github.com/Gradient-Control-Laboratories/omega-core/actions/workflows/wheel-windows-x86_64.yml/badge.svg?branch=main)](https://github.com/Gradient-Control-Laboratories/omega-core/actions/workflows/wheel-windows-x86_64.yml)
+[![Wheel: Windows arm64](https://github.com/Gradient-Control-Laboratories/omega-core/actions/workflows/wheel-windows-arm64.yml/badge.svg?branch=main)](https://github.com/Gradient-Control-Laboratories/omega-core/actions/workflows/wheel-windows-arm64.yml)
 
 > **Note:** `Wheel (macOS arm64)` occasionally fails due to GitHub-hosted `macos-15` runner capacity constraints rather than code regressions.
 
