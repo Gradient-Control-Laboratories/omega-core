@@ -20,7 +20,7 @@ from `1.0.0` onward).
   `.github/workflows/wheel-windows-arm64.yml` builds and tests it on pull requests and main on a `windows-11-arm`
   runner, through the shared `_wheel-platform.yml`, and `wheels.yml` publishes it with the other platforms.
   Fidget's JIT, vendored from the fork's `jit: flush the instruction cache through Windows on ARM64`, flushes
-  through `FlushInstructionCache` there: the flush written for Linux faulted with an illegal instruction.
+  through `FlushInstructionCache` there: the flush written for Linux faulted with an illegal instruction. (#304)
 
 ## [0.3.0] - 2026-12-22
 
