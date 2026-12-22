@@ -15,9 +15,12 @@ The skill is built from a manylinux x86_64 wheel, in two zips holding the same f
 
 The Linux x86_64 wheel workflow builds both and runs the skill on every pull request and push to main. Each release
 attaches both to the tag's GitHub release, and the plugin's again as `omega-plugin.zip`, a name with no version,
-which the marketplace installs. The plugin carries [`plugin/README.md`](plugin/README.md) and the repository's
-`LICENSE` at its root, and its author, license and repository in `plugin.json`, as the plugin directory asks
-(`-plugin-readme` and `-license` name the files). To build them locally:
+which the marketplace installs. The plugin carries [`plugin/README.md`](plugin/README.md), the repository's
+`LICENSE` and [`plugin/icon.png`](plugin/icon.png) at its root, and its author, license and repository in
+`plugin.json`, as the plugin directory asks (`-plugin-readme`, `-license` and `-plugin-icon` name the files). The icon
+is the Omega mark of the viewer's favicon, [`examples/viewer/favicon.svg`](../examples/viewer/favicon.svg), drawn at
+1024 pixels with a transparent background. Both zips hold the wheel's licence texts, in `licenses/` beside the
+programs: the terms of everything linked into them. To build them locally:
 
 ```sh
 go run ./tool/skillzip -wheel dist/omega_core-VERSION-py3-none-manylinux_2_28_x86_64.whl
@@ -28,7 +31,9 @@ only on Linux x86_64. `skillzip` refuses a skill the surfaces would refuse:
 
 - a name that isn't lowercase letters, digits and hyphens, at most 64 characters, without "claude" or "anthropic";
 - a description over 200 characters, claude.ai's limit;
-- more than 30 MB unpacked, the API's limit.
+- more than 30 MB unpacked, the API's limit;
+- a plugin README under 40 words, or an icon that is not a square PNG of 512 to 2048 pixels under 2 MB, which the
+  plugin directory refuses.
 
 ## Installing it
 
@@ -52,3 +57,23 @@ only on Linux x86_64. `skillzip` refuses a skill the surfaces would refuse:
 
 Outside a Linux x86_64 machine, `scripts/gsl` runs the `gsl` on PATH when its version matches the skill's.
 Otherwise it says which `pip install omega-core==VERSION` to run.
+
+## Publishing it
+
+A release publishes the skill and the plugin: the publish job attaches `gsl-skill-VERSION.zip`,
+`omega-plugin-VERSION.zip` and `omega-plugin.zip` to the tag's GitHub release, and the marketplace installs the last
+of them, so a Claude Code user gets the new version once the release exists. Merge a change to the plugin before the
+release that is to carry it, because the marketplace is live from main and its zip exists only on a release.
+
+Before a release, check the plugin as the plugin directory would:
+
+```sh
+go run ./tool/skillzip -wheel dist/omega_core-VERSION-py3-none-manylinux_2_28_x86_64.whl
+unzip -q dist/omega-plugin-VERSION.zip -d dist/plugin
+claude plugin validate dist/plugin/omega --profile directory --strict
+```
+
+Listing the plugin in Anthropic's plugin directory is a separate step that only an account owner can take: submit
+`omega-plugin-VERSION.zip` at claude.ai/directory/manage. The icon becomes the listing's the first time the plugin is
+saved or submitted there, and changing the file later does not change it, so settle the icon first. The directory
+also runs a safety scan and a policy review that `claude plugin validate` does not.

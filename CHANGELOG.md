@@ -28,8 +28,11 @@ from `1.0.0` onward).
   with `/plugin marketplace add Gradient-Control-Laboratories/omega-core` and `/plugin install omega@omega-core`,
   with no zip to download. It installs `omega-plugin.zip`, which each release now attaches beside
   `omega-plugin-X.Y.Z.zip`: the same file under a name with no version, so no release edits the marketplace. The
-  plugin's zip also gains a `README.md` and the `LICENSE` at its root and its author, homepage, repository, license
-  and keywords in `plugin.json`, which the directory asks for (`tool/skillzip`'s `-plugin-readme` and `-license`). (#306)
+  plugin's zip also gains a `README.md`, the `LICENSE` and an icon (the Omega mark) at its root and its author,
+  homepage, repository, license and keywords in `plugin.json`, which the directory asks for, so `claude plugin
+  validate --profile directory --strict` passes (`tool/skillzip`'s `-plugin-readme`, `-license` and `-plugin-icon`).
+  Both the plugin's zip and the skill's now carry the wheel's licence texts (`THIRD_PARTY_LICENSES.txt` and the
+  notices) in `licenses/` beside the programs, which they did not before. (#306)
 
 ## [0.3.0] - 2026-12-22
 
