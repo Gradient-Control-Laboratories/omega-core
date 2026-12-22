@@ -6,10 +6,17 @@
 //
 // usage: skillzip -wheel WHEEL [-skill skill/gsl] [-example examples/mechanical/gears.gsl] [-dir dist] [-smoke]
 //
+//	[-plugin-readme skill/plugin/README.md] [-license LICENSE]
+//
+// The plugin is one Claude's plugin directory takes: its README.md (-plugin-readme) and LICENSE (-license) at its
+// root, and its author, homepage, repository, license and keywords in plugin.json. The marketplace at the
+// repository's root (.claude-plugin/marketplace.json) installs it from the release's omega-plugin.zip, the
+// plugin's zip under a name that has no version.
+//
 // It refuses a skill the surfaces would refuse: a name or description out of bounds, or more than 30 MB
-// unpacked. -smoke then unpacks the bare skill's zip and runs it as a sandbox would, with no gsl on PATH: gsl's
-// version, every gsl block in SKILL.md and every example checked, a still rendered, and a viewer page written.
-// -smoke runs only on Linux x86_64.
+// unpacked; and a plugin README the directory would refuse, under 40 words. -smoke then unpacks the bare skill's
+// zip and runs it as a sandbox would, with no gsl on PATH: gsl's version, every gsl block in SKILL.md and every
+// example checked, a still rendered, and a viewer page written. -smoke runs only on Linux x86_64.
 package main
 
 import (
@@ -58,6 +65,61 @@ type pluginManifest struct {
 	Description string `json:"description"`
 }
 
+// What the plugin directory lists the plugin by, beside what the surfaces need of it.
+const (
+	pluginHomepage   = "https://github.com/Gradient-Control-Laboratories/omega-core"
+	pluginLicense    = "MIT"
+	pluginAuthorName = "Gradient Control Laboratories"
+	pluginAuthorURL  = "https://github.com/Gradient-Control-Laboratories"
+
+	// minReadmeWords is the directory's bound on a plugin's README.
+	minReadmeWords = 40
+)
+
+var pluginKeywords = []string{"gsl", "cad", "implicit", "sdf", "3d-modeling"}
+
+type pluginAuthor struct {
+	Name string `json:"name"`
+	URL  string `json:"url,omitempty"`
+}
+
+// pluginListing is a plugin.json that also carries the plugin's listing. It embeds pluginManifest, so a listing
+// with no details marshals to the manifest's three fields and no others.
+type pluginListing struct {
+	pluginManifest
+	Author     *pluginAuthor `json:"author,omitempty"`
+	Homepage   string        `json:"homepage,omitempty"`
+	Repository string        `json:"repository,omitempty"`
+	License    string        `json:"license,omitempty"`
+	Keywords   []string      `json:"keywords,omitempty"`
+}
+
+// pluginExtras are the files that make the plugin one the directory takes: the README and the licence, which go to
+// the plugin's root; having them also puts the listing's details in plugin.json.
+type pluginExtras struct {
+	readme  []byte
+	license []byte
+}
+
+// readExtras reads the plugin's README and licence, and holds the README to the directory's bound.
+func readExtras(readmePath, licensePath string) (*pluginExtras, error) {
+	readme, err := os.ReadFile(readmePath)
+	if err != nil {
+		return nil, err
+	}
+	if n := len(strings.Fields(string(readme))); n < minReadmeWords {
+		return nil, fmt.Errorf("%s has %d words; the plugin directory takes a README of at least %d", readmePath, n, minReadmeWords)
+	}
+	license, err := os.ReadFile(licensePath)
+	if err != nil {
+		return nil, err
+	}
+	if len(bytes.TrimSpace(license)) == 0 {
+		return nil, fmt.Errorf("%s is empty", licensePath)
+	}
+	return &pluginExtras{readme: readme, license: license}, nil
+}
+
 // zipTime is every entry's time, so one wheel and one folder make the same zip.
 var zipTime = time.Date(2020, 2, 2, 0, 0, 0, 0, time.UTC)
 
@@ -71,6 +133,8 @@ func main() {
 	skill := flag.String("skill", "skill/gsl", "the skill's folder")
 	dir := flag.String("dir", "dist", "the folder to write gsl-skill-VERSION.zip and omega-plugin-VERSION.zip in")
 	smoke := flag.Bool("smoke", false, "unpack the skill's zip and run it, as a sandbox would")
+	readme := flag.String("plugin-readme", "skill/plugin/README.md", "the plugin's README.md")
+	license := flag.String("license", "LICENSE", "the licence the plugin carries")
 	var examples stringList
 	flag.Var(&examples, "example", "a .gsl file to ship in examples/ (repeatable; default examples/mechanical/gears.gsl)")
 	flag.Parse()
@@ -81,7 +145,11 @@ func main() {
 	if len(examples) == 0 {
 		examples = stringList{"examples/mechanical/gears.gsl"}
 	}
-	skillZip, _, err := build(*wheel, *skill, examples, *dir)
+	extras, err := readExtras(*readme, *license)
+	var skillZip string
+	if err == nil {
+		skillZip, _, err = buildWith(*wheel, *skill, examples, *dir, extras)
+	}
 	if err == nil && *smoke {
 		err = smokeTest(skillZip)
 	}
@@ -156,8 +224,15 @@ type entry struct {
 	mode fs.FileMode
 }
 
-// build writes the skill's two zips in dir and returns their paths: the bare skill's and the plugin's.
+// build writes the skill's two zips in dir and returns their paths: the bare skill's and the plugin's, which holds
+// only the manifest and the skill.
 func build(wheelPath, skillDir string, examples []string, dir string) (skillZip, pluginZip string, err error) {
+	return buildWith(wheelPath, skillDir, examples, dir, nil)
+}
+
+// buildWith is build, with the plugin carrying extras (when not nil): its README and licence at its root, and its
+// listing in plugin.json.
+func buildWith(wheelPath, skillDir string, examples []string, dir string, extras *pluginExtras) (skillZip, pluginZip string, err error) {
 	skillText, err := os.ReadFile(filepath.Join(skillDir, "SKILL.md"))
 	if err != nil {
 		return "", "", err
@@ -232,11 +307,20 @@ func build(wheelPath, skillDir string, examples []string, dir string) (skillZip,
 	fmt.Printf("wrote %s: gsl %s, %d files, %.1f MB unpacked\n", skillZip, m.Version, len(entries), float64(unpacked)/1e6)
 
 	// The plugin holds the same files under skills/NAME, beside its manifest.
-	manifestJSON, err := json.MarshalIndent(pluginManifest{pluginName, m.Version, pluginDescription}, "", "  ")
+	listing := pluginListing{pluginManifest: pluginManifest{pluginName, m.Version, pluginDescription}}
+	if extras != nil {
+		listing.Author = &pluginAuthor{pluginAuthorName, pluginAuthorURL}
+		listing.Homepage, listing.Repository = pluginHomepage, pluginHomepage
+		listing.License, listing.Keywords = pluginLicense, pluginKeywords
+	}
+	manifestJSON, err := json.MarshalIndent(listing, "", "  ")
 	if err != nil {
 		return "", "", err
 	}
 	plugin := []entry{{".claude-plugin/plugin.json", append(manifestJSON, '\n'), 0o644}}
+	if extras != nil {
+		plugin = append(plugin, entry{"README.md", extras.readme, 0o644}, entry{"LICENSE", extras.license, 0o644})
+	}
 	for _, e := range entries {
 		plugin = append(plugin, entry{"skills/" + fm.Name + "/" + e.name, e.data, e.mode})
 	}
