@@ -84,6 +84,8 @@ as nominal until spreads exist); mesh then meshes as with "coatings" and "relief
 the claim's band by the surface's material.reliefDepth.
 "expr" defaults to the union of the document's returns, and eval's "exprs" to each of them.
 "region" is [x0, y0, z0, x1, y1, z1] in mm.
+certify's "params" cost nothing when the claim does not read them. A part that moves with a parameter must be resolved
+along its whole path, so prove a joint's clearance in the joint's own frame, where neither side moves.
 render's "views" is compile's --views ("iso,top,-1,1,0.6"), its size 640 by 480 unless named. Or "camera" places
 one view: {"pos", "right", "up", "fwd": [x, y, z], "tanFov": [x, y], "ortho"}, in world Z-up coordinates; tanFov
 is the tangent of each half-angle, or each half-size in mm when ortho; it draws the box of half-size "extent" about

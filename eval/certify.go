@@ -170,12 +170,39 @@ func (e *Evaluator) CertifyParams(ctx context.Context, manifest map[string]strin
 	evalBoxes := func(spatial [][6]float32, bounds [][][2]float64) ([]IntervalSample, error) {
 		return evalIntervalParamBoxes(prog, e.surface, names, spatial, bounds)
 	}
-	result, err := e.certifySearchParams(ctx, expr, region, threshold, tolerance, floor, names, ranges, evalBoxes)
+	unread := unreadParams(prog, names)
+	result, err := e.certifySearchParams(ctx, expr, region, threshold, tolerance, floor, names, ranges, unread, evalBoxes)
 	if err != nil {
 		return nil, err
 	}
 	result.Params = params
 	return result, nil
+}
+
+// unreadParams reports, for each name, whether the built program never reads
+// it: the assembler's dead-code pass has dropped its declaration, so no
+// operand of the claim refers to it and the field is the same at every value
+// of its range. Splitting such a parameter only repeats the spatial search,
+// so certifySearchParams never splits it. A parameter reference is never
+// folded to a constant (see convert's IsParameter), so a declaration that
+// survives is one the claim may read, and that parameter splits as before.
+// The implicit clock has no declaration and is never reported unread.
+func unreadParams(prog *program.Program, names []string) []bool {
+	declared := make(map[string]bool)
+	if prog != nil && prog.Primary != nil {
+		for _, f := range prog.Primary.Files {
+			for _, a := range f.Assignments {
+				for _, v := range a.Variables {
+					declared[v.Name] = true
+				}
+			}
+		}
+	}
+	unread := make([]bool, len(names))
+	for i, n := range names {
+		unread[i] = n != program.TimeVarName && !declared[n]
+	}
+	return unread
 }
 
 // estimateParamLeverage probes how strongly each parameter moves the field:
@@ -184,10 +211,12 @@ func (e *Evaluator) CertifyParams(ctx context.Context, manifest map[string]strin
 // midpoints. Point boxes make the interval evaluator an exact point
 // evaluator, so the whole probe is one cheap batch. An underestimate only
 // costs search time (the parameter splits later); it never affects
-// soundness, since every verdict still comes from interval bounds.
+// soundness, since every verdict still comes from interval bounds. A
+// parameter marked unread is not probed: its leverage stays 0.
 func (e *Evaluator) estimateParamLeverage(
 	region [6]float64,
 	ranges [][2]float64,
+	unread []bool,
 	evalBoxes func([][6]float32, [][][2]float64) ([]IntervalSample, error),
 	result *CertifyResult,
 ) []float64 {
@@ -215,6 +244,9 @@ func (e *Evaluator) estimateParamLeverage(
 	var boxes [][6]float32
 	var bounds [][][2]float64
 	for j, r := range ranges {
+		if unread[j] {
+			continue
+		}
 		for s := 0; s < paramSamples; s++ {
 			v := r[0] + (r[1]-r[0])*float64(s)/(paramSamples-1)
 			row := make([][2]float64, nParams)
@@ -231,6 +263,9 @@ func (e *Evaluator) estimateParamLeverage(
 			}
 		}
 	}
+	if len(boxes) == 0 {
+		return leverage
+	}
 	row, err := evalBoxes(boxes, bounds)
 	if err != nil || len(row) != len(boxes) {
 		return leverage // zeros: fall back to spatial-tolerance behavior
@@ -238,6 +273,9 @@ func (e *Evaluator) estimateParamLeverage(
 	result.Evals += len(boxes)
 	idx := 0
 	for j, r := range ranges {
+		if unread[j] {
+			continue
+		}
 		width := math.Max(r[1]-r[0], 1e-12)
 		perPoint := make([][2]float64, len(points))
 		for i := range perPoint {
@@ -292,7 +330,9 @@ type pendingParamCell struct {
 // that tolerance divided by the parameter's leverage for a parameter (with a
 // 1e-4-of-range floor so a tiny-range slider stays splittable). A cell stops
 // splitting once every dimension is under the same measure taken at `floor`
-// instead — equal to tolerance when the caller named one.
+// instead — equal to tolerance when the caller named one. A parameter marked
+// unread (unreadParams) is never split: it keeps its whole range in every
+// cell.
 func (e *Evaluator) certifySearchParams(
 	ctx context.Context,
 	expr string,
@@ -300,6 +340,7 @@ func (e *Evaluator) certifySearchParams(
 	threshold, tolerance, floor float64,
 	names []string,
 	ranges [][2]float64,
+	unread []bool,
 	evalBoxes func([][6]float32, [][][2]float64) ([]IntervalSample, error),
 ) (*CertifyResult, error) {
 	result := &CertifyResult{Expr: expr, Threshold: threshold, Tolerance: floor}
@@ -323,10 +364,16 @@ func (e *Evaluator) certifySearchParams(
 	// before time ever bisects. The floors keep the pre-leverage behavior
 	// as the minimum (leverage below 1 never coarsens a parameter) and a
 	// tiny-range slider splittable at all.
-	leverage := e.estimateParamLeverage(region, ranges, evalBoxes, result)
+	leverage := e.estimateParamLeverage(region, ranges, unread, evalBoxes, result)
 	paramTol := make([]float64, nParams)
 	paramFloor := make([]float64, nParams)
 	for i, r := range ranges {
+		if unread[i] {
+			// An infinite measure: its normalized width is 0, so neither
+			// the tolerance pass nor the floor pass below ever picks it.
+			paramTol[i], paramFloor[i] = math.Inf(1), math.Inf(1)
+			continue
+		}
 		width := math.Max(r[1]-r[0], 1e-12)
 		tol := tolerance / math.Max(leverage[i], 1)
 		paramTol[i] = math.Max(tol, 1e-4*width)
