@@ -65,7 +65,7 @@ A release publishes the skill and the plugin: the publish job attaches `gsl-skil
 of them, so a Claude Code user gets the new version once the release exists. Merge a change to the plugin before the
 release that is to carry it, because the marketplace is live from main and its zip exists only on a release.
 
-Before a release, check the plugin as the plugin directory would:
+Before a release, check the plugin's structure against the plugin directory's profile:
 
 ```sh
 go run ./tool/skillzip -wheel dist/omega_core-VERSION-py3-none-manylinux_2_28_x86_64.whl
@@ -73,7 +73,9 @@ unzip -q dist/omega-plugin-VERSION.zip -d dist/plugin
 claude plugin validate dist/plugin/omega --profile directory --strict
 ```
 
-Listing the plugin in Anthropic's plugin directory is a separate step that only an account owner can take: submit
-`omega-plugin-VERSION.zip` at claude.ai/directory/manage. The icon becomes the listing's the first time the plugin is
-saved or submitted there, and changing the file later does not change it, so settle the icon first. The directory
-also runs a safety scan and a policy review that `claude plugin validate` does not.
+Listing the plugin in Anthropic's plugin directory is a separate step that only an account owner can take, and it is
+not done. The directory's submission form (claude.ai/directory/manage) reads a plugin from a folder in a GitHub
+repository, not from a zip, and its documentation says a compiled executable in that folder is held for a reviewer
+and that readable source is expected. This plugin's programs are built into it at each release and are in no
+repository folder, so there is nothing to point the form at yet. The `claude plugin validate` above checks structure
+only: the directory also runs a safety scan and a review that it does not.

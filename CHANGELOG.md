@@ -23,7 +23,7 @@ from `1.0.0` onward).
   runner, through the shared `_wheel-platform.yml`, and `wheels.yml` publishes it with the other platforms.
   Fidget's JIT, vendored from the fork's `jit: flush the instruction cache through Windows on ARM64`, flushes
   through `FlushInstructionCache` there: the flush written for Linux faulted with an illegal instruction. (#304)
-- **A Claude plugin marketplace, and a plugin Anthropic's plugin directory takes**: the repository's
+- **A Claude plugin marketplace, and a plugin that passes the plugin directory's validation**: the repository's
   `.claude-plugin/marketplace.json` lists the `omega` plugin (the gsl skill, `omega:gsl`), so Claude Code installs it
   with `/plugin marketplace add Gradient-Control-Laboratories/omega-core` and `/plugin install omega@omega-core`,
   with no zip to download. It installs `omega-plugin.zip`, which each release now attaches beside
