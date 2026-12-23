@@ -6,10 +6,19 @@
 //
 // usage: skillzip -wheel WHEEL [-skill skill/gsl] [-example examples/mechanical/gears.gsl] [-dir dist] [-smoke]
 //
+//	[-plugin-readme skill/plugin/README.md] [-license LICENSE] [-plugin-icon skill/plugin/icon.png]
+//
+// The plugin is one Claude's plugin directory takes: its README.md (-plugin-readme), LICENSE (-license) and icon
+// (-plugin-icon, in .claude-plugin/) at its root, and its author, homepage, repository, license and keywords in
+// plugin.json. Both zips also carry the wheel's licence texts, in licenses/ beside the programs they cover. The
+// marketplace at the repository's root (.claude-plugin/marketplace.json) installs the plugin from the release's
+// omega-plugin.zip, its zip under a name that has no version.
+//
 // It refuses a skill the surfaces would refuse: a name or description out of bounds, or more than 30 MB
-// unpacked. -smoke then unpacks the bare skill's zip and runs it as a sandbox would, with no gsl on PATH: gsl's
-// version, every gsl block in SKILL.md and every example checked, a still rendered, and a viewer page written.
-// -smoke runs only on Linux x86_64.
+// unpacked; and a plugin the directory would refuse: a README under 40 words, or an icon that is not a square PNG
+// of 512 to 2048 pixels under 2 MB. -smoke then unpacks the bare skill's
+// zip and runs it as a sandbox would, with no gsl on PATH: gsl's version, every gsl block in SKILL.md and every
+// example checked, a still rendered, and a viewer page written. -smoke runs only on Linux x86_64.
 package main
 
 import (
@@ -20,6 +29,7 @@ import (
 	"errors"
 	"flag"
 	"fmt"
+	"image/png"
 	"io"
 	"io/fs"
 	"os"
@@ -58,6 +68,110 @@ type pluginManifest struct {
 	Description string `json:"description"`
 }
 
+// What the plugin directory lists the plugin by, beside what the surfaces need of it.
+const (
+	pluginHomepage   = "https://github.com/Gradient-Control-Laboratories/omega-core"
+	pluginLicense    = "MIT"
+	pluginAuthorName = "Gradient Control Laboratories"
+	pluginAuthorURL  = "https://github.com/Gradient-Control-Laboratories"
+
+	// The directory's bounds on a plugin's README, and on its icon: a square PNG of 512 to 2048 pixels under 2 MB.
+	minReadmeWords = 40
+	minIconPixels  = 512
+	maxIconPixels  = 2048
+	maxIconBytes   = 2_000_000
+
+	// wheelLicenses is where the wheel keeps the texts of what its programs link.
+	wheelLicenses = "omega_core/licenses/"
+)
+
+// noticeFiles are the wheel's licence texts that go beside the programs it hands on, in licenses/: the terms of
+// everything linked into gsl and compile, the notices of the third-party code and of the standard library's
+// sources, and the MPL-2.0 that part of it is under.
+var noticeFiles = []string{"THIRD_PARTY_LICENSES.txt", "THIRD_PARTY_NOTICES.md", "MPL-2.0.txt", "STDLIB_NOTICES.md"}
+
+var pluginKeywords = []string{"gsl", "cad", "implicit", "sdf", "3d-modeling"}
+
+type pluginAuthor struct {
+	Name string `json:"name"`
+	URL  string `json:"url,omitempty"`
+}
+
+// pluginListing is a plugin.json that also carries the plugin's listing. It embeds pluginManifest, so a listing
+// with no details marshals to the manifest's three fields and no others.
+type pluginListing struct {
+	pluginManifest
+	Author     *pluginAuthor `json:"author,omitempty"`
+	Homepage   string        `json:"homepage,omitempty"`
+	Repository string        `json:"repository,omitempty"`
+	License    string        `json:"license,omitempty"`
+	Keywords   []string      `json:"keywords,omitempty"`
+}
+
+// pluginExtras are the files that make the plugin one the directory takes: the README, the licence and the icon,
+// which go to the plugin's root (the icon in .claude-plugin); having them also puts the listing's details in
+// plugin.json, and the wheel's licence texts in licenses/ beside the programs, in the skill's zip as well.
+type pluginExtras struct {
+	readme  []byte
+	license []byte
+	icon    []byte
+}
+
+// readExtras reads the plugin's README, licence and icon, and holds the README and the icon to the directory's bounds.
+func readExtras(readmePath, licensePath, iconPath string) (*pluginExtras, error) {
+	readme, err := os.ReadFile(readmePath)
+	if err != nil {
+		return nil, err
+	}
+	if n := len(strings.Fields(string(readme))); n < minReadmeWords {
+		return nil, fmt.Errorf("%s has %d words; the plugin directory takes a README of at least %d", readmePath, n, minReadmeWords)
+	}
+	license, err := os.ReadFile(licensePath)
+	if err != nil {
+		return nil, err
+	}
+	if len(bytes.TrimSpace(license)) == 0 {
+		return nil, fmt.Errorf("%s is empty", licensePath)
+	}
+	icon, err := os.ReadFile(iconPath)
+	if err != nil {
+		return nil, err
+	}
+	cfg, err := png.DecodeConfig(bytes.NewReader(icon))
+	switch {
+	case err != nil:
+		return nil, fmt.Errorf("%s is not a PNG: %w", iconPath, err)
+	case cfg.Width != cfg.Height || cfg.Width < minIconPixels || cfg.Width > maxIconPixels:
+		return nil, fmt.Errorf("%s is %dx%d; the plugin directory takes a square icon of %d to %d pixels", iconPath, cfg.Width, cfg.Height, minIconPixels, maxIconPixels)
+	case len(icon) >= maxIconBytes:
+		return nil, fmt.Errorf("%s is %d bytes; the plugin directory takes an icon under %d", iconPath, len(icon), maxIconBytes)
+	}
+	return &pluginExtras{readme: readme, license: license, icon: icon}, nil
+}
+
+// readNotices reads the wheel's licence texts, which every program it hands on needs beside it.
+func readNotices(wheelPath string) ([]entry, error) {
+	zr, err := zip.OpenReader(wheelPath)
+	if err != nil {
+		return nil, err
+	}
+	defer zr.Close()
+	var notices []entry
+	for _, name := range noticeFiles {
+		f, err := zr.Open(wheelLicenses + name)
+		if err != nil {
+			return nil, fmt.Errorf("%s has no %s%s", wheelPath, wheelLicenses, name)
+		}
+		data, err := io.ReadAll(f)
+		f.Close()
+		if err != nil {
+			return nil, err
+		}
+		notices = append(notices, entry{"licenses/" + name, data, 0o644})
+	}
+	return notices, nil
+}
+
 // zipTime is every entry's time, so one wheel and one folder make the same zip.
 var zipTime = time.Date(2020, 2, 2, 0, 0, 0, 0, time.UTC)
 
@@ -71,6 +185,9 @@ func main() {
 	skill := flag.String("skill", "skill/gsl", "the skill's folder")
 	dir := flag.String("dir", "dist", "the folder to write gsl-skill-VERSION.zip and omega-plugin-VERSION.zip in")
 	smoke := flag.Bool("smoke", false, "unpack the skill's zip and run it, as a sandbox would")
+	readme := flag.String("plugin-readme", "skill/plugin/README.md", "the plugin's README.md")
+	license := flag.String("license", "LICENSE", "the licence the plugin carries")
+	icon := flag.String("plugin-icon", "skill/plugin/icon.png", "the plugin's icon, a square PNG of 512 to 2048 pixels")
 	var examples stringList
 	flag.Var(&examples, "example", "a .gsl file to ship in examples/ (repeatable; default examples/mechanical/gears.gsl)")
 	flag.Parse()
@@ -81,7 +198,11 @@ func main() {
 	if len(examples) == 0 {
 		examples = stringList{"examples/mechanical/gears.gsl"}
 	}
-	skillZip, _, err := build(*wheel, *skill, examples, *dir)
+	extras, err := readExtras(*readme, *license, *icon)
+	var skillZip string
+	if err == nil {
+		skillZip, _, err = buildWith(*wheel, *skill, examples, *dir, extras)
+	}
 	if err == nil && *smoke {
 		err = smokeTest(skillZip)
 	}
@@ -156,8 +277,15 @@ type entry struct {
 	mode fs.FileMode
 }
 
-// build writes the skill's two zips in dir and returns their paths: the bare skill's and the plugin's.
+// build writes the skill's two zips in dir and returns their paths: the bare skill's and the plugin's, which holds
+// only the manifest and the skill.
 func build(wheelPath, skillDir string, examples []string, dir string) (skillZip, pluginZip string, err error) {
+	return buildWith(wheelPath, skillDir, examples, dir, nil)
+}
+
+// buildWith is build, with the plugin carrying extras (when not nil): its README and licence at its root, and its
+// listing in plugin.json.
+func buildWith(wheelPath, skillDir string, examples []string, dir string, extras *pluginExtras) (skillZip, pluginZip string, err error) {
 	skillText, err := os.ReadFile(filepath.Join(skillDir, "SKILL.md"))
 	if err != nil {
 		return "", "", err
@@ -212,6 +340,13 @@ func build(wheelPath, skillDir string, examples []string, dir string) (skillZip,
 		}
 		entries = append(entries, entry{"examples/" + filepath.Base(ex), data, 0o644})
 	}
+	if extras != nil {
+		notices, err := readNotices(wheelPath)
+		if err != nil {
+			return "", "", err
+		}
+		entries = append(entries, notices...)
+	}
 
 	unpacked := 0
 	for _, e := range entries {
@@ -232,11 +367,21 @@ func build(wheelPath, skillDir string, examples []string, dir string) (skillZip,
 	fmt.Printf("wrote %s: gsl %s, %d files, %.1f MB unpacked\n", skillZip, m.Version, len(entries), float64(unpacked)/1e6)
 
 	// The plugin holds the same files under skills/NAME, beside its manifest.
-	manifestJSON, err := json.MarshalIndent(pluginManifest{pluginName, m.Version, pluginDescription}, "", "  ")
+	listing := pluginListing{pluginManifest: pluginManifest{pluginName, m.Version, pluginDescription}}
+	if extras != nil {
+		listing.Author = &pluginAuthor{pluginAuthorName, pluginAuthorURL}
+		listing.Homepage, listing.Repository = pluginHomepage, pluginHomepage
+		listing.License, listing.Keywords = pluginLicense, pluginKeywords
+	}
+	manifestJSON, err := json.MarshalIndent(listing, "", "  ")
 	if err != nil {
 		return "", "", err
 	}
 	plugin := []entry{{".claude-plugin/plugin.json", append(manifestJSON, '\n'), 0o644}}
+	if extras != nil {
+		plugin = append(plugin, entry{"README.md", extras.readme, 0o644}, entry{"LICENSE", extras.license, 0o644},
+			entry{".claude-plugin/icon.png", extras.icon, 0o644})
+	}
 	for _, e := range entries {
 		plugin = append(plugin, entry{"skills/" + fm.Name + "/" + e.name, e.data, e.mode})
 	}

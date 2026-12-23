@@ -1,0 +1,27 @@
+{
+  "name": "omega-core",
+  "owner": {
+    "name": "Gradient Control Laboratories",
+    "url": "https://github.com/Gradient-Control-Laboratories"
+  },
+  "metadata": {
+    "description": "omega-core's GSL skill for Claude: model parts as implicit distance fields, then check, render, view live and mesh them."
+  },
+  "plugins": [
+    {
+      "name": "omega",
+      "description": "omega-core's GSL: model parts as implicit distance fields, then check, render, view live and mesh them.",
+      "source": {
+        "source": "archive",
+        "url": "https://github.com/Gradient-Control-Laboratories/omega-core/releases/latest/download/omega-plugin.zip"
+      },
+      "author": {
+        "name": "Gradient Control Laboratories",
+        "url": "https://github.com/Gradient-Control-Laboratories"
+      },
+      "homepage": "https://github.com/Gradient-Control-Laboratories/omega-core",
+      "license": "MIT",
+      "tags": ["gsl", "cad", "implicit", "sdf", "3d-modeling"]
+    }
+  ]
+}

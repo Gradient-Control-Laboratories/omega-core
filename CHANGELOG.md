@@ -32,6 +32,16 @@ from `1.0.0` onward).
   runner, through the shared `_wheel-platform.yml`, and `wheels.yml` publishes it with the other platforms.
   Fidget's JIT, vendored from the fork's `jit: flush the instruction cache through Windows on ARM64`, flushes
   through `FlushInstructionCache` there: the flush written for Linux faulted with an illegal instruction. (#304)
+- **A Claude plugin marketplace, and a plugin Anthropic's plugin directory takes**: the repository's
+  `.claude-plugin/marketplace.json` lists the `omega` plugin (the gsl skill, `omega:gsl`), so Claude Code installs it
+  with `/plugin marketplace add Gradient-Control-Laboratories/omega-core` and `/plugin install omega@omega-core`,
+  with no zip to download. It installs `omega-plugin.zip`, which each release now attaches beside
+  `omega-plugin-X.Y.Z.zip`: the same file under a name with no version, so no release edits the marketplace. The
+  plugin's zip also gains a `README.md`, the `LICENSE` and an icon (the Omega mark) at its root and its author,
+  homepage, repository, license and keywords in `plugin.json`, which the directory asks for, so `claude plugin
+  validate --profile directory --strict` passes (`tool/skillzip`'s `-plugin-readme`, `-license` and `-plugin-icon`).
+  Both the plugin's zip and the skill's now carry the wheel's licence texts (`THIRD_PARTY_LICENSES.txt` and the
+  notices) in `licenses/` beside the programs, which they did not before. (#306)
 
 ## [0.3.0] - 2026-12-22
 

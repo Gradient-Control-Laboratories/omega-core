@@ -168,11 +168,15 @@ jobs:
         with:
           name: gsl-skill
           path: skill-dist
+      # The marketplace at the repository's root (.claude-plugin/marketplace.json) installs the plugin from
+      # releases/latest/download/omega-plugin.zip: the plugin's zip once more, under a name with no version, so
+      # that no release has to edit the marketplace.
       - name: Attach the gsl skill to the release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           v=${{ steps.version.outputs.version }}
-          gh release create "v$v" skill-dist/gsl-skill-$v.zip skill-dist/omega-plugin-$v.zip --verify-tag \
+          cp skill-dist/omega-plugin-$v.zip skill-dist/omega-plugin.zip
+          gh release create "v$v" skill-dist/gsl-skill-$v.zip skill-dist/omega-plugin-$v.zip skill-dist/omega-plugin.zip --verify-tag \
             --title "v$v" \
-            --notes "omega-core $v is on PyPI. omega-plugin-$v.zip is the omega plugin for claude.ai and Claude Code, whose skill is omega:gsl; gsl-skill-$v.zip is the same skill for the Claude API (skill/README.md)."
+            --notes "omega-core $v is on PyPI. omega-plugin-$v.zip is the omega plugin for claude.ai and Claude Code, whose skill is omega:gsl; omega-plugin.zip is the same file under the name the repository's plugin marketplace installs from (skill/README.md); gsl-skill-$v.zip is the same skill for the Claude API."
