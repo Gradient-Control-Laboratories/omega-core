@@ -10,15 +10,6 @@ from `1.0.0` onward).
 
 ## [Unreleased]
 
-### Fixed
-
-- **`certify` no longer splits a parameter the claim does not read.** A slider in `params` (or among
-  `overSliders` or `overTolerances`) that the claim never reads was normalized as if one unit of it moved the field
-  by one unit, so a wide range was split first and every split repeated the spatial search: a pin in its bore with
-  an unread `[0, 1]` slider took 109,644 evals against 24,009 without it, and a wider range ran out of budget. It
-  now keeps its whole range in every cell and costs nothing (16,639 evals there); a disproof names that whole range.
-  `gsl eval --help` now says to prove a joint's clearance in the joint's own frame. (#307)
-
 ## [0.3.1] - 2026-12-22
 
 ### Added
@@ -42,6 +33,15 @@ from `1.0.0` onward).
   validate --profile directory --strict` passes (`tool/skillzip`'s `-plugin-readme`, `-license` and `-plugin-icon`).
   Both the plugin's zip and the skill's now carry the wheel's licence texts (`THIRD_PARTY_LICENSES.txt` and the
   notices) in `licenses/` beside the programs, which they did not before. (#306)
+
+### Fixed
+
+- **`certify` no longer splits a parameter the claim does not read.** A slider in `params` (or among
+  `overSliders` or `overTolerances`) that the claim never reads was normalized as if one unit of it moved the field
+  by one unit, so a wide range was split first and every split repeated the spatial search: a pin in its bore with
+  an unread `[0, 1]` slider took 109,644 evals against 24,009 without it, and a wider range ran out of budget. It
+  now keeps its whole range in every cell and costs nothing (16,639 evals there); a disproof names that whole range.
+  `gsl eval --help` now says to prove a joint's clearance in the joint's own frame. (#307)
 
 ## [0.3.0] - 2026-12-22
 
