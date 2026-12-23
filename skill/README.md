@@ -39,7 +39,10 @@ only on Linux x86_64. `skillzip` refuses a skill the surfaces would refuse:
 
 - **claude.ai**: in Settings, turn on code execution ("Create and edit files"). Then upload
   `omega-plugin-VERSION.zip` under Plugins → Add → Upload plugin. The plugin also reaches Claude Code sessions on
-  the same account.
+  the same account. Plugins → Add → Add marketplace does not work for this repository: tried on 2026-12-22 with its
+  URL, it read the marketplace and reported "1 plugin failed validation", with no reason given. The likely cause is
+  that the marketplace's one plugin is a zip (an `archive` source), which Claude Code accepts and claude.ai's
+  documentation does not list. Upload the zip there.
 - **Claude API**: upload `gsl-skill-VERSION.zip` itself (`ant skills create --file gsl-skill-VERSION.zip`).
   Sending its files one by one flattens the folders. Then name the skill in a request's `container.skills`,
   together with the code execution tool.
