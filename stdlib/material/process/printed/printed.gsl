@@ -243,21 +243,21 @@ sintered(baseMaterial, @color baseColor, @range(3, 12) roughnessRa) {
   return skin, tone;
 }
 
-// One @surface overload per operator above, for the Bodies panel to wrap a
+// One @treatment overload per operator above, for the Bodies panel to wrap a
 // surface with: the slots a document supplies and the arguments the examples
 // use for the rest. Adjust opens one back into the full form; see
 // doc/material_composition.md, "Design: operators as presets".
 
 /// laserMelted(baseMaterial, baseColor): laser-melted metal as built, 10 um
 /// Ra. Returns material, color, height and slope.
-@surface laserMelted(baseMaterial, @color baseColor) {
+@treatment laserMelted(baseMaterial, @color baseColor) {
   skin, tone, height, slope = laserMelted(baseMaterial, baseColor, 10);
   return skin, tone, height, slope;
 }
 
 /// sintered(baseMaterial, baseColor): binder-jetted metal as sintered, 6 um
 /// Ra. Returns material, color, height and slope.
-@surface sintered(baseMaterial, @color baseColor) {
+@treatment sintered(baseMaterial, @color baseColor) {
   skin, tone, height, slope = sintered(baseMaterial, baseColor, 6);
   return skin, tone, height, slope;
 }

@@ -82,7 +82,7 @@ func ReadAdjust() (map[string]*Adjustable, error) {
 						continue
 					}
 					for _, fn := range g.Functions {
-						if fn.Surface == nil || fn.Surface.Kind != program.SurfaceKind_SURFACE_MATERIAL {
+						if fn.Treatment == nil || fn.Treatment.Kind != program.TreatmentKind_TREATMENT_MATERIAL {
 							continue
 						}
 						adj, err := adjustFor(pkg, file, lib.Sources[fi], path.Base(lib.ImportPath), fn)
@@ -131,7 +131,7 @@ func adjustFor(pkg *program.Package, file *program.PackageFile, src, pkgName str
 }
 
 // buildAdjust is adjustFor over a preset's body: a @material preset's when
-// slots is nil, a @surface preset's otherwise. slots maps the operator preset's
+// slots is nil, a @treatment preset's otherwise. slots maps the operator preset's
 // parameters to their placeholders, ${material}, ${color} and ${frame}, which
 // the panel fills with what the layer's call already reads. An operator's
 // returns are bound to the layer, ${layer}, ${layer}Color, ${layer}Height and

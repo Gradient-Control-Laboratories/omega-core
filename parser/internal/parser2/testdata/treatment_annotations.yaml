@@ -53,8 +53,8 @@ Expected:
                         name: cut
                     - reference:
                         name: tone
-                  surface:
-                    kind: SURFACE_PRESET
+                  treatment:
+                    kind: TREATMENT_PRESET
               paramCount: 3
             - functions:
                 - parameters:

@@ -6,6 +6,8 @@ import (
 	"github.com/Gradient-Control-Laboratories/omega-core/cmd/fix/internal/fix"
 	"github.com/Gradient-Control-Laboratories/omega-core/internal/test/assert"
 	"github.com/Gradient-Control-Laboratories/omega-core/internal/test/require"
+	"github.com/Gradient-Control-Laboratories/omega-core/parser"
+	"github.com/Gradient-Control-Laboratories/omega-core/program"
 )
 
 func TestTreatmentFixer_RegistryAndOrder(t *testing.T) {
@@ -139,4 +141,39 @@ func TestTreatmentFixer_Conversions(t *testing.T) {
 			assert.Equal(t, got, got2)
 		})
 	}
+}
+
+func TestTreatmentFixer_SinglePassIntegrationWithRange(t *testing.T) {
+	legacy := `r = 5;
+r.min = 1;
+r.max = 10;
+
+@surface turned(baseMaterial, @color baseColor, @frame frame) {
+  return baseMaterial;
+}
+
+return sphere(r);
+`
+	// Legacy @surface on a function declaration fails parsing before gsl fix.
+	_, err := parser.ParsePackage([]string{legacy})
+	require.Error(t, err)
+
+	// A single gsl fix pass with all default fixers must migrate both
+	// @surface -> @treatment and .min/.max -> @range(1, 10).
+	fixed, changed, err := fix.Apply(legacy, nil)
+	require.NoError(t, err)
+	assert.True(t, changed)
+	assert.Contains(t, fixed, "@range(1, 10) r = 5;")
+	assert.Contains(t, fixed, "@treatment turned(baseMaterial, @color baseColor, @frame frame)")
+
+	// The migrated file parses cleanly with both Range and Treatment populated.
+	res, err := parser.ParsePackage([]string{fixed})
+	require.NoError(t, err)
+	require.Equal(t, 1, len(res.Package.Files))
+	file := res.Package.Files[0]
+	require.Equal(t, 1, len(file.Assignments))
+	assert.True(t, file.Assignments[0].Range != nil)
+	require.Equal(t, 1, len(file.FnTypes))
+	fn := file.FnTypes[0].Groups[0].Functions[0]
+	assert.Equal(t, program.TreatmentKind_TREATMENT_PRESET, fn.GetTreatment().GetKind())
 }

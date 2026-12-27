@@ -71,7 +71,7 @@ func ValidateTarget(name string, target Target) error {
 		}
 		return fmt.Errorf("@%s annotation can only be applied to function declarations", name)
 
-	case Surface:
+	case Treatment:
 		// An operator takes a surface and returns the modified one, which
 		// only a function can do.
 		if target == TargetFunction {
@@ -100,7 +100,7 @@ func ValidateTarget(name string, target Target) error {
 // ValidateArgCount verifies the number of arguments passed to the annotation.
 func ValidateArgCount(name string, count int) error {
 	switch name {
-	case Point, Transform, Spline, Material, Finish, Color, Frame, Surface:
+	case Point, Transform, Spline, Material, Finish, Color, Frame, Treatment:
 		if count > 0 {
 			return fmt.Errorf("@%s annotation does not take arguments", name)
 		}

@@ -7,7 +7,7 @@
 // see internal/assembler/annotation, where @material marks a function returning a
 // material record and the albedo that goes with it, and @finish marks the
 // material library's own presets, which carry no albedo on purpose. Nothing
-// here holds a list of names. The @surface presets, which take a surface and
+// here holds a list of names. The @treatment presets, which take a surface and
 // return it modified, are not swatches: they go into the manifest's operators
 // (operators.go) for the panel to wrap a body's surface with.
 package main

@@ -58,17 +58,17 @@ return sphere(1);
 		t.Fatalf("expected the walnut function to be declared, got %+v", file.FnTypes)
 	}
 	fn := file.FnTypes[0].Groups[0].Functions[0]
-	if fn.Surface == nil {
-		t.Fatalf("expected Function.Surface on walnut, got nil")
+	if fn.Treatment == nil {
+		t.Fatalf("expected Function.Treatment on walnut, got nil")
 	}
-	if fn.Surface.Kind != program.SurfaceKind_SURFACE_MATERIAL {
-		t.Errorf("got Surface.Kind=%v, want SURFACE_MATERIAL", fn.Surface.Kind)
+	if fn.Treatment.Kind != program.TreatmentKind_TREATMENT_MATERIAL {
+		t.Errorf("got Treatment.Kind=%v, want TREATMENT_MATERIAL", fn.Treatment.Kind)
 	}
-	if fn.Surface.Start == nil || fn.Surface.Start.Line != 2 || fn.Surface.Start.Column != 1 {
-		t.Errorf("got start=%+v, want line 2 column 1", fn.Surface.Start)
+	if fn.Treatment.Start == nil || fn.Treatment.Start.Line != 2 || fn.Treatment.Start.Column != 1 {
+		t.Errorf("got start=%+v, want line 2 column 1", fn.Treatment.Start)
 	}
-	if fn.Surface.End == nil || fn.Surface.End.Column != int32(len("@material walnut")+1) {
-		t.Errorf("got end=%+v, want column %d", fn.Surface.End, len("@material walnut")+1)
+	if fn.Treatment.End == nil || fn.Treatment.End.Column != int32(len("@material walnut")+1) {
+		t.Errorf("got end=%+v, want column %d", fn.Treatment.End, len("@material walnut")+1)
 	}
 }
 
@@ -89,11 +89,11 @@ return sphere(1);
 	for _, g := range file.FnTypes[0].Groups {
 		fn := g.Functions[0]
 		if g.ParamCount == 2 {
-			if fn.GetSurface().GetKind() != program.SurfaceKind_SURFACE_MATERIAL {
-				t.Errorf("2-arg overload Surface.Kind=%v, want SURFACE_MATERIAL", fn.GetSurface().GetKind())
+			if fn.GetTreatment().GetKind() != program.TreatmentKind_TREATMENT_MATERIAL {
+				t.Errorf("2-arg overload Treatment.Kind=%v, want TREATMENT_MATERIAL", fn.GetTreatment().GetKind())
 			}
-		} else if fn.Surface != nil {
-			t.Errorf("%d-arg overload Surface=%+v, want nil", g.ParamCount, fn.Surface)
+		} else if fn.Treatment != nil {
+			t.Errorf("%d-arg overload Treatment=%+v, want nil", g.ParamCount, fn.Treatment)
 		}
 	}
 }
@@ -108,17 +108,17 @@ func TestFinishAnnotationOnConstant(t *testing.T) {
 	if len(matte.Variables) != 1 || matte.Variables[0].Name != "matte" {
 		t.Fatalf("expected matte assignment, got %+v", matte.Variables)
 	}
-	if matte.Surface == nil {
-		t.Fatalf("expected Assignment.Surface on matte, got nil")
+	if matte.Treatment == nil {
+		t.Fatalf("expected Assignment.Treatment on matte, got nil")
 	}
-	if matte.Surface.Kind != program.SurfaceKind_SURFACE_FINISH {
-		t.Errorf("got Surface.Kind=%v, want SURFACE_FINISH", matte.Surface.Kind)
+	if matte.Treatment.Kind != program.TreatmentKind_TREATMENT_FINISH {
+		t.Errorf("got Treatment.Kind=%v, want TREATMENT_FINISH", matte.Treatment.Kind)
 	}
-	if matte.Surface.Start == nil || matte.Surface.Start.Line != 1 || matte.Surface.Start.Column != 1 {
-		t.Errorf("got start=%+v, want line 1 column 1", matte.Surface.Start)
+	if matte.Treatment.Start == nil || matte.Treatment.Start.Line != 1 || matte.Treatment.Start.Column != 1 {
+		t.Errorf("got start=%+v, want line 1 column 1", matte.Treatment.Start)
 	}
-	if matte.Surface.End == nil || matte.Surface.End.Column != int32(len("@finish matte")+1) {
-		t.Errorf("got end=%+v, want column %d", matte.Surface.End, len("@finish matte")+1)
+	if matte.Treatment.End == nil || matte.Treatment.End.Column != int32(len("@finish matte")+1) {
+		t.Errorf("got end=%+v, want column %d", matte.Treatment.End, len("@finish matte")+1)
 	}
 	if call, wrapped := matte.Expression.T.(*program.Operand_FnCall); wrapped {
 		t.Errorf("annotation wrapped the expression in a call to %q", call.FnCall.Reference.Name)
@@ -165,14 +165,14 @@ func TestMaterialAnnotationRejections(t *testing.T) {
 	}
 }
 
-func TestSurfaceAnnotationMarksTheOperatorsName(t *testing.T) {
-	// A @surface preset is an overload of the operator it bakes defaults for,
+func TestTreatmentAnnotationMarksTheOperatorsName(t *testing.T) {
+	// A @treatment preset is an overload of the operator it bakes defaults for,
 	// taking only the slots a document supplies: the substrate first, its
 	// colour, the body's frame. The annotation marks the name, so one entry
 	// covers the preset and the operator, and @frame is recorded on the
 	// parameter as @color is.
 	file := parseFile(t, `
-@surface turned(baseMaterial, @color baseColor, @frame frame) {
+@treatment turned(baseMaterial, @color baseColor, @frame frame) {
   cut, tone = turned(baseMaterial, baseColor, frame, 0.15);
   return cut, tone;
 }
@@ -189,15 +189,15 @@ return sphere(1);
 	for _, g := range file.FnTypes[0].Groups {
 		if g.ParamCount == 3 {
 			preset = g.Functions[0]
-		} else if g.Functions[0].Surface != nil {
-			t.Errorf("%d-arg overload Surface=%+v, want nil", g.ParamCount, g.Functions[0].Surface)
+		} else if g.Functions[0].Treatment != nil {
+			t.Errorf("%d-arg overload Treatment=%+v, want nil", g.ParamCount, g.Functions[0].Treatment)
 		}
 	}
 	if preset == nil {
 		t.Fatalf("expected the three-parameter preset, got %+v", file.FnTypes[0].Groups)
 	}
-	if preset.GetSurface().GetKind() != program.SurfaceKind_SURFACE_PRESET {
-		t.Errorf("preset Surface.Kind = %v, want SURFACE_PRESET", preset.GetSurface().GetKind())
+	if preset.GetTreatment().GetKind() != program.TreatmentKind_TREATMENT_PRESET {
+		t.Errorf("preset Treatment.Kind = %v, want TREATMENT_PRESET", preset.GetTreatment().GetKind())
 	}
 	if got := preset.Parameters[1].GetUiControl().GetKind(); got != program.UIControlKind_UI_CONTROL_COLOR {
 		t.Errorf("baseColor UiControl.Kind = %v, want UI_CONTROL_COLOR", got)
@@ -210,23 +210,39 @@ return sphere(1);
 	}
 }
 
-func TestSurfaceAndFrameRejections(t *testing.T) {
+func TestTreatmentAndFrameRejections(t *testing.T) {
 	cases := []struct {
 		name string
 		src  string
 		want string
 	}{{
+		name: "treatment on a constant",
+		src:  "@treatment matte = 1.0;\nreturn sphere(1);",
+		want: "@treatment annotation can only be applied to function declarations",
+	}, {
+		name: "treatment with an argument",
+		src:  "@treatment(4) coated(m) {\n  return m;\n}\nreturn sphere(1);",
+		want: "@treatment annotation does not take arguments",
+	}, {
+		name: "treatment on a parameter",
+		src:  "coated(@treatment m) {\n  return m;\n}\nreturn sphere(1);",
+		want: "unsupported parameter annotation @treatment",
+	}, {
+		name: "legacy surface on a function",
+		src:  "@surface coated(m) {\n  return m;\n}\nreturn sphere(1);",
+		want: "@surface on a function declaration was renamed to @treatment; run 'gsl fix' to update",
+	}, {
 		name: "surface on a constant",
 		src:  "@surface matte = 1.0;\nreturn sphere(1);",
-		want: "@surface annotation can only be applied to function declarations",
-	}, {
-		name: "surface with an argument",
-		src:  "@surface(4) coated(m) {\n  return m;\n}\nreturn sphere(1);",
-		want: "@surface annotation does not take arguments",
+		want: "unsupported annotation @surface",
 	}, {
 		name: "surface on a parameter",
 		src:  "coated(@surface m) {\n  return m;\n}\nreturn sphere(1);",
-		want: "unsupported parameter annotation @surface",
+		want: "unsupported annotation @surface",
+	}, {
+		name: "surface on an expression",
+		src:  "x = @surface 1.0;\nreturn sphere(x);",
+		want: "unsupported expression annotation @surface",
 	}, {
 		name: "frame on a variable",
 		src:  "@frame f = [[1, 0, 0], [0, 1, 0]];\nreturn sphere(1);",

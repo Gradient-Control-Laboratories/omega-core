@@ -23,13 +23,13 @@ const (
 	// asks for, so there is no control to give a variable one.
 	Frame = "frame"
 
-	// Material, Finish, and Surface are surface catalog annotations attached
-	// directly to the Function or Assignment they mark (Function.Surface /
-	// Assignment.Surface). Nothing is lowered for them: the declaration compiles
-	// identically to an unannotated one.
-	Material = "material"
-	Finish   = "finish"
-	Surface  = "surface"
+	// Material, Finish, and Treatment are treatment catalog annotations attached
+	// directly to the Function or Assignment they mark (Function.Treatment /
+	// Assignment.Treatment). Nothing is lowered for them: the declaration
+	// compiles identically to an unannotated one.
+	Material  = "material"
+	Finish    = "finish"
+	Treatment = "treatment"
 
 	// Deprecated marks one overload of a function that is to be removed
 	// (Function.Deprecated), and carries what to use instead:
@@ -72,7 +72,7 @@ func (t Target) String() string {
 // IsSupported returns true if the given identifier is a recognized annotation.
 func IsSupported(name string) bool {
 	switch name {
-	case Range, Values, Point, Transform, Spline, Scene, Material, Finish, Color, Direction, Frame, Surface, Deprecated:
+	case Range, Values, Point, Transform, Spline, Scene, Material, Finish, Color, Direction, Frame, Treatment, Deprecated:
 		return true
 	default:
 		return false
@@ -99,17 +99,17 @@ func UIControlKind(name string) (program.UIControlKind, bool) {
 	}
 }
 
-// SurfaceKind maps a surface catalog annotation name to its protobuf enum value.
-func SurfaceKind(name string) (program.SurfaceKind, bool) {
+// TreatmentKind maps a treatment catalog annotation name to its protobuf enum value.
+func TreatmentKind(name string) (program.TreatmentKind, bool) {
 	switch name {
 	case Material:
-		return program.SurfaceKind_SURFACE_MATERIAL, true
+		return program.TreatmentKind_TREATMENT_MATERIAL, true
 	case Finish:
-		return program.SurfaceKind_SURFACE_FINISH, true
-	case Surface:
-		return program.SurfaceKind_SURFACE_PRESET, true
+		return program.TreatmentKind_TREATMENT_FINISH, true
+	case Treatment:
+		return program.TreatmentKind_TREATMENT_PRESET, true
 	default:
-		return program.SurfaceKind_SURFACE_UNSPECIFIED, false
+		return program.TreatmentKind_TREATMENT_UNSPECIFIED, false
 	}
 }
 

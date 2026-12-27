@@ -257,41 +257,41 @@ shotPeened(baseMaterial, @color baseColor, @range(4, 20) almenIntensity) {
   return skin, tone;
 }
 
-// One @surface overload per operator above, for the Bodies panel to wrap a
+// One @treatment overload per operator above, for the Bodies panel to wrap a
 // surface with: the part's material and colour, and the usual setting for
 // the rest. Adjust opens one back into the full form.
 
 /// sandCast(baseMaterial, baseColor): sand cast with 60 GFN sand. Returns
 /// material, color, height and slope.
-@surface sandCast(baseMaterial, @color baseColor) {
+@treatment sandCast(baseMaterial, @color baseColor) {
   skin, tone, height, slope = sandCast(baseMaterial, baseColor, 60);
   return skin, tone, height, slope;
 }
 
 /// dieCast(baseMaterial, baseColor): die cast, the flow along +X. Returns
 /// material, color, height and slope.
-@surface dieCast(baseMaterial, @color baseColor) {
+@treatment dieCast(baseMaterial, @color baseColor) {
   skin, tone, height, slope = dieCast(baseMaterial, baseColor, [1, 0, 0]);
   return skin, tone, height, slope;
 }
 
 /// investmentCast(baseMaterial, baseColor): investment cast, 3 um Ra.
 /// Returns material, color, height and slope.
-@surface investmentCast(baseMaterial, @color baseColor) {
+@treatment investmentCast(baseMaterial, @color baseColor) {
   skin, tone, height, slope = investmentCast(baseMaterial, baseColor, 3);
   return skin, tone, height, slope;
 }
 
 /// forged(baseMaterial, baseColor): forged, half the scale on. Returns
 /// material, color, height and slope.
-@surface forged(baseMaterial, @color baseColor) {
+@treatment forged(baseMaterial, @color baseColor) {
   skin, tone, height, slope = forged(baseMaterial, baseColor, 0.5);
   return skin, tone, height, slope;
 }
 
 /// shotPeened(baseMaterial, baseColor): shot peened to 8A. Returns
 /// material, color, height and slope.
-@surface shotPeened(baseMaterial, @color baseColor) {
+@treatment shotPeened(baseMaterial, @color baseColor) {
   skin, tone, height, slope = shotPeened(baseMaterial, baseColor, 8);
   return skin, tone, height, slope;
 }

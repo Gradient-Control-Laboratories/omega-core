@@ -149,15 +149,15 @@ func CloneUIControl(ctrl *UIControl) *UIControl {
 	}
 }
 
-// CloneSurface returns a copy of Surface.
-func CloneSurface(surf *Surface) *Surface {
-	if surf == nil {
+// CloneTreatment returns a copy of Treatment.
+func CloneTreatment(t *Treatment) *Treatment {
+	if t == nil {
 		return nil
 	}
-	return &Surface{
-		Start: CloneLocation(surf.Start),
-		End:   CloneLocation(surf.End),
-		Kind:  surf.Kind,
+	return &Treatment{
+		Start: CloneLocation(t.Start),
+		End:   CloneLocation(t.End),
+		Kind:  t.Kind,
 	}
 }
 
@@ -231,7 +231,7 @@ func CloneAssignment(assign *Assignment) *Assignment {
 		Variables:  vars,
 		Expression: CloneOperand(assign.Expression),
 		Range:      CloneRangeAnnotation(assign.Range),
-		Surface:    CloneSurface(assign.Surface),
+		Treatment:  CloneTreatment(assign.Treatment),
 	}
 }
 
@@ -274,7 +274,7 @@ func CloneFunction(fn *Function) *Function {
 		FnTypes:     fnTypes,
 		Returns:     returns,
 		Deprecated:  fn.Deprecated,
-		Surface:     CloneSurface(fn.Surface),
+		Treatment:   CloneTreatment(fn.Treatment),
 	}
 }
 

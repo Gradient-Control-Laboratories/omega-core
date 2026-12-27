@@ -197,10 +197,10 @@ func (f *FnScope) SetDeprecated(message string) {
 	f.Function.Deprecated = message
 }
 
-// SetSurface records a surface catalog annotation (@material, @finish, or
-// @surface) on this function overload.
-func (f *FnScope) SetSurface(surf *program.Surface) {
-	f.Function.Surface = surf
+// SetTreatment records a treatment catalog annotation (@material, @finish, or
+// @treatment) on this function overload.
+func (f *FnScope) SetTreatment(tr *program.Treatment) {
+	f.Function.Treatment = tr
 }
 
 func (f *FnScope) AddPropertyAssignment(varName, propName string, expr *program.Operand, start, end *program.Location) error {

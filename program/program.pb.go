@@ -256,55 +256,55 @@ func (Operation) EnumDescriptor() ([]byte, []int) {
 	return file_program_proto_rawDescGZIP(), []int{0}
 }
 
-type SurfaceKind int32
+type TreatmentKind int32
 
 const (
-	SurfaceKind_SURFACE_UNSPECIFIED SurfaceKind = 0
-	SurfaceKind_SURFACE_MATERIAL    SurfaceKind = 1
-	SurfaceKind_SURFACE_FINISH      SurfaceKind = 2
-	SurfaceKind_SURFACE_PRESET      SurfaceKind = 3
+	TreatmentKind_TREATMENT_UNSPECIFIED TreatmentKind = 0
+	TreatmentKind_TREATMENT_MATERIAL    TreatmentKind = 1
+	TreatmentKind_TREATMENT_FINISH      TreatmentKind = 2
+	TreatmentKind_TREATMENT_PRESET      TreatmentKind = 3
 )
 
-// Enum value maps for SurfaceKind.
+// Enum value maps for TreatmentKind.
 var (
-	SurfaceKind_name = map[int32]string{
-		0: "SURFACE_UNSPECIFIED",
-		1: "SURFACE_MATERIAL",
-		2: "SURFACE_FINISH",
-		3: "SURFACE_PRESET",
+	TreatmentKind_name = map[int32]string{
+		0: "TREATMENT_UNSPECIFIED",
+		1: "TREATMENT_MATERIAL",
+		2: "TREATMENT_FINISH",
+		3: "TREATMENT_PRESET",
 	}
-	SurfaceKind_value = map[string]int32{
-		"SURFACE_UNSPECIFIED": 0,
-		"SURFACE_MATERIAL":    1,
-		"SURFACE_FINISH":      2,
-		"SURFACE_PRESET":      3,
+	TreatmentKind_value = map[string]int32{
+		"TREATMENT_UNSPECIFIED": 0,
+		"TREATMENT_MATERIAL":    1,
+		"TREATMENT_FINISH":      2,
+		"TREATMENT_PRESET":      3,
 	}
 )
 
-func (x SurfaceKind) Enum() *SurfaceKind {
-	p := new(SurfaceKind)
+func (x TreatmentKind) Enum() *TreatmentKind {
+	p := new(TreatmentKind)
 	*p = x
 	return p
 }
 
-func (x SurfaceKind) String() string {
+func (x TreatmentKind) String() string {
 	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
 }
 
-func (SurfaceKind) Descriptor() protoreflect.EnumDescriptor {
+func (TreatmentKind) Descriptor() protoreflect.EnumDescriptor {
 	return file_program_proto_enumTypes[1].Descriptor()
 }
 
-func (SurfaceKind) Type() protoreflect.EnumType {
+func (TreatmentKind) Type() protoreflect.EnumType {
 	return &file_program_proto_enumTypes[1]
 }
 
-func (x SurfaceKind) Number() protoreflect.EnumNumber {
+func (x TreatmentKind) Number() protoreflect.EnumNumber {
 	return protoreflect.EnumNumber(x)
 }
 
-// Deprecated: Use SurfaceKind.Descriptor instead.
-func (SurfaceKind) EnumDescriptor() ([]byte, []int) {
+// Deprecated: Use TreatmentKind.Descriptor instead.
+func (TreatmentKind) EnumDescriptor() ([]byte, []int) {
 	return file_program_proto_rawDescGZIP(), []int{1}
 }
 
@@ -1058,9 +1058,9 @@ type Assignment struct {
 	Expression *Operand `protobuf:"bytes,4,opt,name=expression,proto3" json:"expression,omitempty"`
 	// Optional range annotation defining slider bounds and period
 	Range *Range `protobuf:"bytes,5,opt,name=range,proto3" json:"range,omitempty"`
-	// Optional surface catalog annotation (@finish on a top-level constant).
+	// Optional treatment catalog annotation (@finish on a top-level constant).
 	// Recorded here, never lowered: the assignment compiles identically.
-	Surface       *Surface `protobuf:"bytes,6,opt,name=surface,proto3" json:"surface,omitempty"`
+	Treatment     *Treatment `protobuf:"bytes,6,opt,name=treatment,proto3" json:"treatment,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1130,9 +1130,9 @@ func (x *Assignment) GetRange() *Range {
 	return nil
 }
 
-func (x *Assignment) GetSurface() *Surface {
+func (x *Assignment) GetTreatment() *Treatment {
 	if x != nil {
-		return x.Surface
+		return x.Treatment
 	}
 	return nil
 }
@@ -1281,33 +1281,34 @@ func (x *Property) GetExpression() *Operand {
 	return nil
 }
 
-// A surface catalog annotation attached to a top-level Function or Assignment:
-// @material, @finish, or @surface. Recorded on the declaration directly, never
-// lowered: the symbol compiles identically to an unannotated declaration.
-type Surface struct {
+// A treatment catalog annotation attached to a top-level Function or
+// Assignment: @material, @finish, or @treatment. Recorded on the declaration
+// directly, never lowered: the symbol compiles identically to an unannotated
+// declaration.
+type Treatment struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Source span from '@' through the annotated symbol's name.
-	Start         *Location   `protobuf:"bytes,1,opt,name=start,proto3" json:"start,omitempty"`
-	End           *Location   `protobuf:"bytes,2,opt,name=end,proto3" json:"end,omitempty"`
-	Kind          SurfaceKind `protobuf:"varint,3,opt,name=kind,proto3,enum=program.SurfaceKind" json:"kind,omitempty"`
+	Start         *Location     `protobuf:"bytes,1,opt,name=start,proto3" json:"start,omitempty"`
+	End           *Location     `protobuf:"bytes,2,opt,name=end,proto3" json:"end,omitempty"`
+	Kind          TreatmentKind `protobuf:"varint,3,opt,name=kind,proto3,enum=program.TreatmentKind" json:"kind,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
-func (x *Surface) Reset() {
-	*x = Surface{}
+func (x *Treatment) Reset() {
+	*x = Treatment{}
 	mi := &file_program_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *Surface) String() string {
+func (x *Treatment) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*Surface) ProtoMessage() {}
+func (*Treatment) ProtoMessage() {}
 
-func (x *Surface) ProtoReflect() protoreflect.Message {
+func (x *Treatment) ProtoReflect() protoreflect.Message {
 	mi := &file_program_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
@@ -1319,30 +1320,30 @@ func (x *Surface) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use Surface.ProtoReflect.Descriptor instead.
-func (*Surface) Descriptor() ([]byte, []int) {
+// Deprecated: Use Treatment.ProtoReflect.Descriptor instead.
+func (*Treatment) Descriptor() ([]byte, []int) {
 	return file_program_proto_rawDescGZIP(), []int{10}
 }
 
-func (x *Surface) GetStart() *Location {
+func (x *Treatment) GetStart() *Location {
 	if x != nil {
 		return x.Start
 	}
 	return nil
 }
 
-func (x *Surface) GetEnd() *Location {
+func (x *Treatment) GetEnd() *Location {
 	if x != nil {
 		return x.End
 	}
 	return nil
 }
 
-func (x *Surface) GetKind() SurfaceKind {
+func (x *Treatment) GetKind() TreatmentKind {
 	if x != nil {
 		return x.Kind
 	}
-	return SurfaceKind_SURFACE_UNSPECIFIED
+	return TreatmentKind_TREATMENT_UNSPECIFIED
 }
 
 // A function type contains one or more function groups all having the same name
@@ -1464,9 +1465,9 @@ type Function struct {
 	Returns []*Operand `protobuf:"bytes,4,rep,name=returns,proto3" json:"returns,omitempty"`
 	// Deprecation guidance from @deprecated("use ..."), or empty if active.
 	Deprecated string `protobuf:"bytes,5,opt,name=deprecated,proto3" json:"deprecated,omitempty"`
-	// Optional surface catalog annotation (@material, @finish, or @surface) on
-	// this function overload. Recorded here, never lowered.
-	Surface       *Surface `protobuf:"bytes,6,opt,name=surface,proto3" json:"surface,omitempty"`
+	// Optional treatment catalog annotation (@material, @finish, or @treatment)
+	// on this function overload. Recorded here, never lowered.
+	Treatment     *Treatment `protobuf:"bytes,6,opt,name=treatment,proto3" json:"treatment,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1536,9 +1537,9 @@ func (x *Function) GetDeprecated() string {
 	return ""
 }
 
-func (x *Function) GetSurface() *Surface {
+func (x *Function) GetTreatment() *Treatment {
 	if x != nil {
-		return x.Surface
+		return x.Treatment
 	}
 	return nil
 }
@@ -2862,7 +2863,7 @@ const file_program_proto_rawDesc = "" +
 	"\x03end\x18\x02 \x01(\v2\x11.program.LocationR\x03end\x12\"\n" +
 	"\x03min\x18\x03 \x01(\v2\x10.program.OperandR\x03min\x12\"\n" +
 	"\x03max\x18\x04 \x01(\v2\x10.program.OperandR\x03max\x12(\n" +
-	"\x06period\x18\x05 \x01(\v2\x10.program.OperandR\x06period\"\x8f\x02\n" +
+	"\x06period\x18\x05 \x01(\v2\x10.program.OperandR\x06period\"\x95\x02\n" +
 	"\n" +
 	"Assignment\x12'\n" +
 	"\x05start\x18\x01 \x01(\v2\x11.program.LocationR\x05start\x12#\n" +
@@ -2871,8 +2872,8 @@ const file_program_proto_rawDesc = "" +
 	"\n" +
 	"expression\x18\x04 \x01(\v2\x10.program.OperandR\n" +
 	"expression\x12$\n" +
-	"\x05range\x18\x05 \x01(\v2\x0e.program.RangeR\x05range\x12*\n" +
-	"\asurface\x18\x06 \x01(\v2\x10.program.SurfaceR\asurface\"\x96\x01\n" +
+	"\x05range\x18\x05 \x01(\v2\x0e.program.RangeR\x05range\x120\n" +
+	"\ttreatment\x18\x06 \x01(\v2\x12.program.TreatmentR\ttreatment\"\x96\x01\n" +
 	"\bVariable\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x121\n" +
 	"\n" +
@@ -2886,11 +2887,11 @@ const file_program_proto_rawDesc = "" +
 	"\x04name\x18\x03 \x01(\tR\x04name\x120\n" +
 	"\n" +
 	"expression\x18\x04 \x01(\v2\x10.program.OperandR\n" +
-	"expression\"\x81\x01\n" +
-	"\aSurface\x12'\n" +
+	"expression\"\x85\x01\n" +
+	"\tTreatment\x12'\n" +
 	"\x05start\x18\x01 \x01(\v2\x11.program.LocationR\x05start\x12#\n" +
-	"\x03end\x18\x02 \x01(\v2\x11.program.LocationR\x03end\x12(\n" +
-	"\x04kind\x18\x03 \x01(\x0e2\x14.program.SurfaceKindR\x04kind\"F\n" +
+	"\x03end\x18\x02 \x01(\v2\x11.program.LocationR\x03end\x12*\n" +
+	"\x04kind\x18\x03 \x01(\x0e2\x16.program.TreatmentKindR\x04kind\"F\n" +
 	"\x06FnType\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12(\n" +
 	"\x06groups\x18\x02 \x03(\v2\x10.program.FnGroupR\x06groups\"Z\n" +
@@ -2898,7 +2899,7 @@ const file_program_proto_rawDesc = "" +
 	"\n" +
 	"paramCount\x18\x01 \x01(\x05R\n" +
 	"paramCount\x12/\n" +
-	"\tfunctions\x18\x02 \x03(\v2\x11.program.FunctionR\tfunctions\"\x98\x02\n" +
+	"\tfunctions\x18\x02 \x03(\v2\x11.program.FunctionR\tfunctions\"\x9e\x02\n" +
 	"\bFunction\x122\n" +
 	"\n" +
 	"parameters\x18\x01 \x03(\v2\x12.program.ParameterR\n" +
@@ -2908,8 +2909,8 @@ const file_program_proto_rawDesc = "" +
 	"\areturns\x18\x04 \x03(\v2\x10.program.OperandR\areturns\x12\x1e\n" +
 	"\n" +
 	"deprecated\x18\x05 \x01(\tR\n" +
-	"deprecated\x12*\n" +
-	"\asurface\x18\x06 \x01(\v2\x10.program.SurfaceR\asurface\"\xaf\x01\n" +
+	"deprecated\x120\n" +
+	"\ttreatment\x18\x06 \x01(\v2\x12.program.TreatmentR\ttreatment\"\xaf\x01\n" +
 	"\tUIControl\x12'\n" +
 	"\x05start\x18\x01 \x01(\v2\x11.program.LocationR\x05start\x12#\n" +
 	"\x03end\x18\x02 \x01(\v2\x11.program.LocationR\x03end\x12*\n" +
@@ -3066,12 +3067,12 @@ const file_program_proto_rawDesc = "" +
 	"\rSECONDCLOSEST\x10Q\x12\x0f\n" +
 	"\vBOUNDINGBOX\x10R\x12\f\n" +
 	"\bSURFACEU\x10S\x12\f\n" +
-	"\bSURFACEV\x10T\"\x04\b\x06\x10\t\"\x04\b\x0f\x10\x13\"\x04\b\x1e\x10'\"\x04\b/\x105\"\x04\b>\x10@\"\x04\bG\x10O\"\x04\bU\x10c*d\n" +
-	"\vSurfaceKind\x12\x17\n" +
-	"\x13SURFACE_UNSPECIFIED\x10\x00\x12\x14\n" +
-	"\x10SURFACE_MATERIAL\x10\x01\x12\x12\n" +
-	"\x0eSURFACE_FINISH\x10\x02\x12\x12\n" +
-	"\x0eSURFACE_PRESET\x10\x03*\xb8\x01\n" +
+	"\bSURFACEV\x10T\"\x04\b\x06\x10\t\"\x04\b\x0f\x10\x13\"\x04\b\x1e\x10'\"\x04\b/\x105\"\x04\b>\x10@\"\x04\bG\x10O\"\x04\bU\x10c*n\n" +
+	"\rTreatmentKind\x12\x19\n" +
+	"\x15TREATMENT_UNSPECIFIED\x10\x00\x12\x16\n" +
+	"\x12TREATMENT_MATERIAL\x10\x01\x12\x14\n" +
+	"\x10TREATMENT_FINISH\x10\x02\x12\x14\n" +
+	"\x10TREATMENT_PRESET\x10\x03*\xb8\x01\n" +
 	"\rUIControlKind\x12\x1a\n" +
 	"\x16UI_CONTROL_UNSPECIFIED\x10\x00\x12\x14\n" +
 	"\x10UI_CONTROL_POINT\x10\x01\x12\x18\n" +
@@ -3109,7 +3110,7 @@ var file_program_proto_enumTypes = make([]protoimpl.EnumInfo, 5)
 var file_program_proto_msgTypes = make([]protoimpl.MessageInfo, 29)
 var file_program_proto_goTypes = []any{
 	(Operation)(0),         // 0: program.Operation
-	(SurfaceKind)(0),       // 1: program.SurfaceKind
+	(TreatmentKind)(0),     // 1: program.TreatmentKind
 	(UIControlKind)(0),     // 2: program.UIControlKind
 	(MeshSdfKind)(0),       // 3: program.MeshSdfKind
 	(TypeKind)(0),          // 4: program.TypeKind
@@ -3123,7 +3124,7 @@ var file_program_proto_goTypes = []any{
 	(*Assignment)(nil),     // 12: program.Assignment
 	(*Variable)(nil),       // 13: program.Variable
 	(*Property)(nil),       // 14: program.Property
-	(*Surface)(nil),        // 15: program.Surface
+	(*Treatment)(nil),      // 15: program.Treatment
 	(*FnType)(nil),         // 16: program.FnType
 	(*FnGroup)(nil),        // 17: program.FnGroup
 	(*Function)(nil),       // 18: program.Function
@@ -3167,22 +3168,22 @@ var file_program_proto_depIdxs = []int32{
 	13, // 20: program.Assignment.variables:type_name -> program.Variable
 	5,  // 21: program.Assignment.expression:type_name -> program.Operand
 	11, // 22: program.Assignment.range:type_name -> program.Range
-	15, // 23: program.Assignment.surface:type_name -> program.Surface
+	15, // 23: program.Assignment.treatment:type_name -> program.Treatment
 	14, // 24: program.Variable.properties:type_name -> program.Property
 	33, // 25: program.Variable.type:type_name -> program.Type
 	6,  // 26: program.Property.start:type_name -> program.Location
 	6,  // 27: program.Property.end:type_name -> program.Location
 	5,  // 28: program.Property.expression:type_name -> program.Operand
-	6,  // 29: program.Surface.start:type_name -> program.Location
-	6,  // 30: program.Surface.end:type_name -> program.Location
-	1,  // 31: program.Surface.kind:type_name -> program.SurfaceKind
+	6,  // 29: program.Treatment.start:type_name -> program.Location
+	6,  // 30: program.Treatment.end:type_name -> program.Location
+	1,  // 31: program.Treatment.kind:type_name -> program.TreatmentKind
 	17, // 32: program.FnType.groups:type_name -> program.FnGroup
 	18, // 33: program.FnGroup.functions:type_name -> program.Function
 	20, // 34: program.Function.parameters:type_name -> program.Parameter
 	12, // 35: program.Function.assignments:type_name -> program.Assignment
 	16, // 36: program.Function.fnTypes:type_name -> program.FnType
 	5,  // 37: program.Function.returns:type_name -> program.Operand
-	15, // 38: program.Function.surface:type_name -> program.Surface
+	15, // 38: program.Function.treatment:type_name -> program.Treatment
 	6,  // 39: program.UIControl.start:type_name -> program.Location
 	6,  // 40: program.UIControl.end:type_name -> program.Location
 	2,  // 41: program.UIControl.kind:type_name -> program.UIControlKind

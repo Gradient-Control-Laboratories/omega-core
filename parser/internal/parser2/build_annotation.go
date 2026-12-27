@@ -21,8 +21,20 @@ func buildAnnotatedDeclaration(buildScope scope.BuilderScope, decl *AnnotatedDec
 	if annotName == annotation.Deprecated {
 		return buildDeprecatedDeclaration(buildScope, decl)
 	}
-	if surfKind, ok := annotation.SurfaceKind(annotName); ok {
-		return buildSurfaceDeclaration(buildScope, annotName, surfKind, decl)
+	if annotName == "surface" {
+		if _, isFn := decl.Declaration.(*NamedFunction); isFn {
+			return &participle.ParseError{
+				Pos: decl.Pos,
+				Msg: "@surface on a function declaration was renamed to @treatment; run 'gsl fix' to update",
+			}
+		}
+		return &participle.ParseError{
+			Pos: decl.Pos,
+			Msg: "unsupported annotation @surface",
+		}
+	}
+	if treatmentKind, ok := annotation.TreatmentKind(annotName); ok {
+		return buildTreatmentDeclaration(buildScope, annotName, treatmentKind, decl)
 	}
 
 	assign, ok := decl.Declaration.(*Assignment)
@@ -266,13 +278,13 @@ func buildDeprecatedDeclaration(buildScope scope.BuilderScope, decl *AnnotatedDe
 	return nil
 }
 
-// buildSurfaceDeclaration validates @material, @finish, or @surface on a
-// top-level declaration and attaches the Surface directly to the built
+// buildTreatmentDeclaration validates @material, @finish, or @treatment on a
+// top-level declaration and attaches the Treatment directly to the built
 // Function or Assignment.
-func buildSurfaceDeclaration(
+func buildTreatmentDeclaration(
 	buildScope scope.BuilderScope,
 	annotName string,
-	surfKind program.SurfaceKind,
+	treatmentKind program.TreatmentKind,
 	decl *AnnotatedDeclaration,
 ) error {
 	pkgFileScope, ok := unwrapScope(buildScope).(*scope.PkgFileScope)
@@ -295,7 +307,7 @@ func buildSurfaceDeclaration(
 		if err != nil {
 			return err
 		}
-		fnScope.SetSurface(makeSurface(decl.Pos, inner.Pos, string(inner.Name), surfKind))
+		fnScope.SetTreatment(makeTreatment(decl.Pos, inner.Pos, string(inner.Name), treatmentKind))
 		return nil
 
 	case *Assignment:
@@ -328,7 +340,7 @@ func buildSurfaceDeclaration(
 		// Invariant: buildAssignment succeeded on pkgFileScope and appended the
 		// new Assignment at the tail of pkgFileScope.File.Assignments.
 		assigns := pkgFileScope.File.Assignments
-		assigns[len(assigns)-1].Surface = makeSurface(decl.Pos, inner.Names.Names[0].Pos, name, surfKind)
+		assigns[len(assigns)-1].Treatment = makeTreatment(decl.Pos, inner.Names.Names[0].Pos, name, treatmentKind)
 		return nil
 
 	default:
@@ -339,11 +351,11 @@ func buildSurfaceDeclaration(
 	}
 }
 
-func makeSurface(atPos, symbolPos lexer.Position, symbol string, kind program.SurfaceKind) *program.Surface {
+func makeTreatment(atPos, symbolPos lexer.Position, symbol string, kind program.TreatmentKind) *program.Treatment {
 	end := posToLocation(symbolPos)
 	end.Column += int32(len(symbol))
 	end.Offset += int32(len(symbol))
-	return &program.Surface{
+	return &program.Treatment{
 		Start: posToLocation(atPos),
 		End:   end,
 		Kind:  kind,
