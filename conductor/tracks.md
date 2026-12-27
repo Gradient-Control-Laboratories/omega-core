@@ -62,3 +62,7 @@
 - [x] **Track: First-Class `UIControl` Representation in `program.proto`**
   *Link: [index.md](./tracks/ui_control_proto_20261210/index.md)*
 
+---
+- [ ] **Track: Rename `@surface` Annotation to `@treatment`**
+  *Link: [index.md](./tracks/rename_surface_to_treatment_20261227/index.md)*
+
