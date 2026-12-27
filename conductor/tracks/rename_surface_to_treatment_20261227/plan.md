@@ -12,7 +12,7 @@ This plan executes `spec.md` in three phases on branch `rename-surface-to-treatm
    `SurfaceKind` to `Treatment` / `TreatmentKind` in `program/program.proto` and Go helpers,
    introduce `@treatment` in `parser` while rejecting legacy `@surface` with an actionable
    migration error, update `internal/assembler/annotation` and `tool/materialswatch`, dogfood
-   `gsl fix --fixers treatment` across all 12 `stdlib/material/` `.gsl` files, rebuild all
+   `gsl fix -treatment` across all 12 `stdlib/material/` `.gsl` files, rebuild all
    pre-parsed `package.pb` bundles, and verify end-to-end single-pass `gsl fix` + parse
    integration.
 3. **Phase 3 (Docs, Golden Verification, Clean Test Guards & Finalization — FR-5, NFRs):** Update
@@ -27,7 +27,7 @@ This plan executes `spec.md` in three phases on branch `rename-surface-to-treatm
 | **Spec Creation**  | `~87 mins`   |
 | **Plan Creation**  | `~7 mins`    |
 | **Implementation** | `~8 mins`    |
-| **Code Review**    | `TBD`        |
+| **Code Review**    | `~15 mins`   |
 | **Effort**         | `~95k tokens`|
 
 ## Phase 1: `gsl fix` `treatment` Fixer & `registry` Ordering
@@ -51,7 +51,7 @@ This plan executes `spec.md` in three phases on branch `rename-surface-to-treatm
     - Registry lookup (`fix.ByName("treatment")`) and ordering assertion verifying all
       token/text-based fixers run before parser-dependent fixers.
   - [x] Add/extend a CLI test in `cmd/fix/internal/cli/` or `cmd/fix/internal/config/` verifying
-    `gsl fix --fixers treatment` selects and runs `treatmentFixer`.
+    `gsl fix -treatment` selects and runs `treatmentFixer`.
 
 - [x] Task: Implement `treatmentFixer` and reorder `registry` in `cmd/fix/internal/fix` (Green
   Phase)
@@ -118,7 +118,7 @@ This plan executes `spec.md` in three phases on branch `rename-surface-to-treatm
     `TestTreatmentPresetIsAnOverloadOfItsOperator`).
   - [x] Update `tool/materialswatch/{adjust,operators,catalog,main,operators_test}.go` to use
     `fn.Treatment`, `TreatmentKind_TREATMENT_*`, and `@treatment` diagnostics/comments.
-  - [x] Build `gsl` (`./tool/build-cli.sh`) and run `bin/gsl fix --fixers treatment` across
+  - [x] Build `gsl` (`./tool/build-cli.sh`) and run `bin/gsl fix -treatment` across
     `stdlib/material/` to migrate all 12 `.gsl` files (and update any remaining `@surface`
     comments in those files), then rebuild all embedded `package.pb` bundles via
     `./tool/build-stdlib.sh --force`.
@@ -167,3 +167,7 @@ This plan executes `spec.md` in three phases on branch `rename-surface-to-treatm
     across transcripts, and record them in the `Execution Metrics & Effort Tracking` table above.
 
 - [x] Task: Phase Verification & Checkpoint (Refer to `workflow.md`)
+
+## Phase: Review Fixes
+
+- [x] Task: Apply review suggestions `d9a03733`
