@@ -10,6 +10,26 @@ from `1.0.0` onward).
 
 ## [Unreleased]
 
+### Breaking
+
+- **Renamed the `@surface` function annotation to `@treatment` and `program.Surface` to `program.Treatment`**:
+  - Top-level surface-operator preset functions now use `@treatment` instead of `@surface` (freeing
+    `@surface` for interface-model variable assignments). Legacy `@surface` on a function declaration
+    now fails parsing with a diagnostic directing authors to `@treatment` and `gsl fix`.
+  - Renamed `program.Surface`, `program.SurfaceKind` (`SURFACE_UNSPECIFIED`, `SURFACE_MATERIAL`,
+    `SURFACE_FINISH`, `SURFACE_PRESET`), `Function.surface`, `Assignment.surface`, and
+    `program.CloneSurface` to `program.Treatment`, `program.TreatmentKind` (`TREATMENT_UNSPECIFIED`,
+    `TREATMENT_MATERIAL`, `TREATMENT_FINISH`, `TREATMENT_PRESET`), `Function.treatment`,
+    `Assignment.treatment`, and `program.CloneTreatment` (preserving protobuf wire numbers).
+
+### Added
+
+- **`gsl fix` `-treatment` fixer**: rewrites legacy top-level `@surface` function declarations
+  (including multi-line, comment-separated, and stacked annotations) to `@treatment` while
+  preserving `@surface` on variable assignments, comments, strings, and nested declarations.
+  Reordered `cmd/fix` so all token/text-based fixers run before parser-dependent fixers (`scene`,
+  `range`, `stdlib`).
+
 ## [0.3.1] - 2026-12-22
 
 ### Added

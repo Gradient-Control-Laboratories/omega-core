@@ -864,19 +864,19 @@ Each operator gets one more overload, in its library's Ready-made section,
 taking only what the panel can supply and baking the rest:
 
 ```gsl
-@surface turned(baseMaterial, @color baseColor, @frame frame) {
+@treatment turned(baseMaterial, @color baseColor, @frame frame) {
   cut, tone, height, slope = turned(baseMaterial, baseColor, frame, 0.15, 0.8);
   return cut, tone, height, slope;
 }
 
-@surface withRoughness(m) {
+@treatment withRoughness(m) {
   return withRoughness(m, 0.5);
 }
 ```
 
 - **The name is the operator's.** The Wrap menu lists `turned`, `brushed`,
   `anodized`, which is what someone looks for; a second vocabulary of
-  `fineTurned`/`clearAnodized` names would have to be learned. `@surface` marks
+  `fineTurned`/`clearAnodized` names would have to be learned. `@treatment` marks
   the name, which a recorded annotation already does (`annotatedSymbol`: "an
   annotation marks a name rather than an arity, so every overload of an
   annotated function is covered"; no library has used that yet), and the tool
@@ -892,7 +892,7 @@ taking only what the panel can supply and baking the rest:
   call. The weathering library already requires that form for another reason:
   tail-forwarding a multi-return call breaks the WGSL property-gradient
   compiler (`weathering.gsl`, the compiler note above `weathered`). So
-  `@surface` takes no argument, and the proto's `Annotation` is unchanged.
+  `@treatment` takes no argument, and the proto's `Annotation` is unchanged.
 - **`@frame` is a parameter kind** like `@point`, recorded as
   `Parameter.kind = "frame"` and never lowered. It is refused on a top-level
   variable: a frame is the body's own `[body.u, body.v]`, read, not asked for,
@@ -1081,7 +1081,7 @@ displacement row, as `material.withDisplacement` does.
 
 ### Order of work
 
-1. Language: `@surface` (recorded, function declarations only, no argument) and
+1. Language: `@treatment` (recorded, function declarations only, no argument) and
    `@frame` (parameter only); validators, parser testdata, `gsl_description`.
 2. Libraries: the 28 presets and `material`'s six parameter annotations.
    Behaviour unchanged; the docs show the new overloads.
