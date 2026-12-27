@@ -4,6 +4,7 @@ package eval
 
 import (
 	"fmt"
+	"math"
 	"sort"
 
 	"github.com/Gradient-Control-Laboratories/omega-core/internal/fidget"
@@ -158,7 +159,17 @@ func evalIntervalParamBoxes(
 		for i, row := range bounds {
 			rows[i] = make([][2]float32, len(row))
 			for v, b := range row {
-				rows[i][v] = [2]float32{float32(b[0]), float32(b[1])}
+				// A nearest conversion may exclude a requested endpoint.
+				// Leave exactly representable endpoints (including ties
+				// with the threshold) alone.
+				lo, hi := float32(b[0]), float32(b[1])
+				if float64(lo) > b[0] {
+					lo = math.Nextafter32(lo, float32(math.Inf(-1)))
+				}
+				if float64(hi) < b[1] {
+					hi = math.Nextafter32(hi, float32(math.Inf(1)))
+				}
+				rows[i][v] = [2]float32{lo, hi}
 			}
 		}
 		canvasIndex := fidget.BuildCanvas(treeIndices[0])

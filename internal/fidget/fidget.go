@@ -261,7 +261,27 @@ func NewZ() TreeIndex {
 	return TreeIndex(C.new_z())
 }
 
+// EncloseConstants asks a parametric interval build to keep constants that
+// would change value on the way to the float32 tape as fixed input ranges.
+// Like constValues, this belongs to the locked tree arena and lasts to Clear.
+func EncloseConstants() {
+	intervalConstants = make(map[float64]TreeIndex)
+}
+
+var intervalConstants map[float64]TreeIndex
+
 func NewConst(value float64) TreeIndex {
+	if intervalConstants != nil && float64(float32(value)) != value && !math.IsNaN(value) {
+		if t, ok := intervalConstants[value]; ok {
+			return t
+		}
+		// No slider name or split dimension. The interval evaluator brackets
+		// the original double, and constant-only operations still fold in Go.
+		t := NewInput("", value)
+		intervalConstants[value] = t
+		constValues[t] = value
+		return t
+	}
 	t := TreeIndex(C.new_const(C.double(value)))
 	constValues[t] = value
 	return t
@@ -974,6 +994,7 @@ func CodegenGLSL(canvasIndex CanvasIndex) string {
 func Clear() {
 	C.clear()
 	clear(constValues)
+	intervalConstants = nil
 }
 
 // RegisterMeshOracle uploads triangle data for a bvhSdf(asset_id) leaf and

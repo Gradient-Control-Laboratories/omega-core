@@ -1210,7 +1210,9 @@ fn canvas_eval_interval_vars_inner(
     let tape = shape.interval_tape(Default::default());
     let vs = tape.vars();
 
-    // Every tape var defaults to a point interval at its current value…
+    // A fixed input can carry an f64 constant between two f32 values.
+    // Bracket it before evaluation. Widening the result after cancellation
+    // cannot recover the lost offset.
     let input_values = INPUT_VALUES.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
     let mut tape_vars = ShapeVars::<Interval>::new();
     for (tree_index, value) in input_values.iter() {
@@ -1218,12 +1220,23 @@ fn canvas_eval_interval_vars_inner(
         if let Some(var) = tree.var() {
             if let Some(index) = var.index() {
                 if vs.get(&Var::V(index)).is_some() {
-                    tape_vars.insert(index, Interval::new(*value as f32, *value as f32));
+                    let v = *value as f32;
+                    let lo = if (v as f64) > *value {
+                        v.next_down()
+                    } else {
+                        v
+                    };
+                    let hi = if (v as f64) < *value {
+                        v.next_up()
+                    } else {
+                        v
+                    };
+                    tape_vars.insert(index, Interval::new(lo, hi));
                 }
             }
         }
     }
-    // …and the listed vars widen to their per-box ranges. Resolve each var's
+    // Listed vars take their per-box ranges instead. Resolve each var's
     // tape index once; the per-box loop only swaps interval values.
     let var_trees = unsafe { std::slice::from_raw_parts(var_trees, nvars) };
     let var_bounds = unsafe { std::slice::from_raw_parts(var_bounds, 2 * nvars * count) };
