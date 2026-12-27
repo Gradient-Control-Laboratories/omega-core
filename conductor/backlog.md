@@ -88,8 +88,9 @@ defined in [README.md](../README.md):
 - [ ] **L1. Complete First-Class AST Annotations & Unified UI Control Extraction**
   - **Current State:** `@deprecated` (`Function.deprecated`, PR `#258`), UI control annotations
     (`@point`, `@transform`, `@spline`, `@color`, `@direction` via `Parameter.uiControl` /
-    `Operand.uiControl`, PRs `#261`/`#264`), and surface annotations (`@material`, `@finish`,
-    `@surface` via `Function.surface` / `Assignment.surface`, PR `#270`) are now native AST fields
+    `Operand.uiControl`, PRs `#261`/`#264`), and treatment annotations (`@material`, `@finish`,
+    `@treatment` via `Function.treatment` / `Assignment.treatment`, originally PR `#270`) are now
+    native AST fields
     in `program/program.proto`, and legacy `program.Annotation` / `ui*` desugaring has been removed.
     However, inline `@range(min, max) <literal>` still validates and discards its range without
     registering a slider, `Parameter.Range` is validated in `internal/assembler/propval` without
