@@ -24,15 +24,15 @@ This plan executes `spec.md` in three phases on branch `rename-surface-to-treatm
 
 | Metric             | Elapsed Time |
 | :----------------- | :----------- |
-| **Spec Creation**  | `TBD`        |
-| **Plan Creation**  | `TBD`        |
-| **Implementation** | `TBD`        |
+| **Spec Creation**  | `~87 mins`   |
+| **Plan Creation**  | `~7 mins`    |
+| **Implementation** | `TBD` (started `2026-12-27T15:58:16-05:00`) |
 | **Code Review**    | `TBD`        |
 | **Effort**         | `TBD tokens` |
 
 ## Phase 1: `gsl fix` `treatment` Fixer & `registry` Ordering
 
-- [ ] Task: Compute and record active **Spec Creation** and **Plan Creation** times via transcript
+- [x] Task: Compute and record active **Spec Creation** and **Plan Creation** times via transcript
   turn deltas (10-minute idle cutoff), display the breakdown in chat, and record the
   implementation start timestamp in `plan.md`.
 
