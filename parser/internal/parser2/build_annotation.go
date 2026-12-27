@@ -22,7 +22,11 @@ func buildAnnotatedDeclaration(buildScope scope.BuilderScope, decl *AnnotatedDec
 		return buildDeprecatedDeclaration(buildScope, decl)
 	}
 	if annotName == "surface" {
-		if _, isFn := decl.Declaration.(*NamedFunction); isFn {
+		target := decl.Declaration
+		for stacked, ok := target.(*AnnotatedDeclaration); ok; stacked, ok = target.(*AnnotatedDeclaration) {
+			target = stacked.Declaration
+		}
+		if _, isFn := target.(*NamedFunction); isFn {
 			return &participle.ParseError{
 				Pos: decl.Pos,
 				Msg: "@surface on a function declaration was renamed to @treatment; run 'gsl fix' to update",

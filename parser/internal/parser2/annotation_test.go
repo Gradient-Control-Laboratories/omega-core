@@ -232,6 +232,10 @@ func TestTreatmentAndFrameRejections(t *testing.T) {
 		src:  "@surface coated(m) {\n  return m;\n}\nreturn sphere(1);",
 		want: "@surface on a function declaration was renamed to @treatment; run 'gsl fix' to update",
 	}, {
+		name: "legacy surface stacked above deprecated on a function",
+		src:  "@surface\n@deprecated(\"use x\")\ncoated(m) {\n  return m;\n}\nreturn sphere(1);",
+		want: "@surface on a function declaration was renamed to @treatment; run 'gsl fix' to update",
+	}, {
 		name: "surface on a constant",
 		src:  "@surface matte = 1.0;\nreturn sphere(1);",
 		want: "unsupported annotation @surface",

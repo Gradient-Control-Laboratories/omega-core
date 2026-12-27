@@ -167,7 +167,7 @@ declarations.
    `TREATMENT_MATERIAL` and `TREATMENT_FINISH`.
 3. `@surface` on a function declaration fails parsing with a clear error recommending `@treatment`
    and `gsl fix`.
-4. `gsl fix` (and `gsl fix --fixers treatment`) rewrites top-level `@surface` function declarations
+4. `gsl fix` (and `gsl fix -treatment`) rewrites top-level `@surface` function declarations
    (single-line, multi-line, comment-separated, and stacked with other annotations) to `@treatment`
    while leaving top-level `@surface` variable assignments, comments, strings, and nested code
    untouched.
