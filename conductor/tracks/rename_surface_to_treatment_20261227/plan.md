@@ -26,9 +26,9 @@ This plan executes `spec.md` in three phases on branch `rename-surface-to-treatm
 | :----------------- | :----------- |
 | **Spec Creation**  | `~87 mins`   |
 | **Plan Creation**  | `~7 mins`    |
-| **Implementation** | `TBD` (started `2026-12-27T15:58:16-05:00`) |
+| **Implementation** | `~8 mins`    |
 | **Code Review**    | `TBD`        |
-| **Effort**         | `TBD tokens` |
+| **Effort**         | `~95k tokens`|
 
 ## Phase 1: `gsl fix` `treatment` Fixer & `registry` Ordering
 
@@ -36,9 +36,9 @@ This plan executes `spec.md` in three phases on branch `rename-surface-to-treatm
   turn deltas (10-minute idle cutoff), display the breakdown in chat, and record the
   implementation start timestamp in `plan.md`.
 
-- [ ] Task: Write failing unit and CLI tests for `treatmentFixer` and `registry` ordering (Red
+- [x] Task: Write failing unit and CLI tests for `treatmentFixer` and `registry` ordering (Red
   Phase)
-  - [ ] Create `cmd/fix/internal/fix/treatment_test.go` covering:
+  - [x] Create `cmd/fix/internal/fix/treatment_test.go` covering:
     - Single-line, multi-line (`@surface\nfn(...) { ... }`), comment-separated, and stacked
       annotations (`@deprecated("...") @surface fn(...)` and `@surface @deprecated("...") fn(...)`)
       rewritten to `@treatment`.
@@ -50,43 +50,43 @@ This plan executes `spec.md` in three phases on branch `rename-surface-to-treatm
     - CRLF preservation and idempotency on already-fixed and PR #273-style files.
     - Registry lookup (`fix.ByName("treatment")`) and ordering assertion verifying all
       token/text-based fixers run before parser-dependent fixers.
-  - [ ] Add/extend a CLI test in `cmd/fix/internal/cli/` or `cmd/fix/internal/config/` verifying
+  - [x] Add/extend a CLI test in `cmd/fix/internal/cli/` or `cmd/fix/internal/config/` verifying
     `gsl fix --fixers treatment` selects and runs `treatmentFixer`.
 
-- [ ] Task: Implement `treatmentFixer` and reorder `registry` in `cmd/fix/internal/fix` (Green
+- [x] Task: Implement `treatmentFixer` and reorder `registry` in `cmd/fix/internal/fix` (Green
   Phase)
-  - [ ] Implement `treatmentFixer` in `cmd/fix/internal/fix/treatment.go` using `tokenizeGSL`,
+  - [x] Implement `treatmentFixer` in `cmd/fix/internal/fix/treatment.go` using `tokenizeGSL`,
     `extractCodeTokens`, and `findMatchingCloseParen` per FR-3.3.
-  - [ ] Reorder `registry` in `cmd/fix/internal/fix/fix.go` so token/text-based fixers
+  - [x] Reorder `registry` in `cmd/fix/internal/fix/fix.go` so token/text-based fixers
     (`treatmentFixer`, `omegaImportFixer`, `domainFixer`, `textureFixer`, `logicalFixer`,
     `operatorsFixer`, `uiControlsFixer`) precede parser-dependent fixers (`sceneFixer`,
     `rangeFixer`, `stdlibFixer`), with an explicit separator comment between the two groups.
-  - [ ] Run targeted tests: `go test -count=1 ./cmd/fix/...`.
+  - [x] Run targeted tests: `go test -count=1 ./cmd/fix/...`.
 
-- [ ] Task: Phase Verification & Checkpoint (Refer to `workflow.md`)
+- [x] Task: Phase Verification & Checkpoint (Refer to `workflow.md`)
 
 ## Phase 2: Schema, Parser, Consumers & Stdlib Rename
 
-- [ ] Task: Rename `Surface` / `SurfaceKind` to `Treatment` / `TreatmentKind` in `program` (TDD)
-  - [ ] Write/update failing unit tests in `program/clone_test.go` (`TestCloneTreatment`) asserting
+- [x] Task: Rename `Surface` / `SurfaceKind` to `Treatment` / `TreatmentKind` in `program` (TDD)
+  - [x] Write/update failing unit tests in `program/clone_test.go` (`TestCloneTreatment`) asserting
     `CloneTreatment`, `TreatmentKind_TREATMENT_MATERIAL`, `TreatmentKind_TREATMENT_FINISH`,
     `Assignment.Treatment`, and `Function.Treatment`.
-  - [ ] Rename `Surface` -> `Treatment`, `SurfaceKind` -> `TreatmentKind`, `SURFACE_*` ->
+  - [x] Rename `Surface` -> `Treatment`, `SurfaceKind` -> `TreatmentKind`, `SURFACE_*` ->
     `TREATMENT_*` (preserving wire numbers `0..3`), `Function.surface` -> `Function.treatment`, and
     `Assignment.surface` -> `Assignment.treatment` in `program/program.proto`.
-  - [ ] Regenerate `program/program.pb.go` via `./tool/build-proto.sh`.
-  - [ ] Rename `CloneSurface` -> `CloneTreatment` and update `CloneAssignment` / `CloneFunction` in
+  - [x] Regenerate `program/program.pb.go` via `./tool/build-proto.sh`.
+  - [x] Rename `CloneSurface` -> `CloneTreatment` and update `CloneAssignment` / `CloneFunction` in
     `program/clone.go`.
-  - [ ] Run targeted tests: `go test -count=1 ./program/...`.
+  - [x] Run targeted tests: `go test -count=1 ./program/...`.
 
-- [ ] Task: Rename `(*FnScope).SetSurface` to `(*FnScope).SetTreatment` in `internal/scope` (TDD)
-  - [ ] Add/update unit test in `internal/scope/` verifying `(*FnScope).SetTreatment` stores
+- [x] Task: Rename `(*FnScope).SetSurface` to `(*FnScope).SetTreatment` in `internal/scope` (TDD)
+  - [x] Add/update unit test in `internal/scope/` verifying `(*FnScope).SetTreatment` stores
     `Function.Treatment`.
-  - [ ] Rename `SetSurface` -> `SetTreatment` in `internal/scope/fn.go`.
-  - [ ] Run targeted tests: `go test -count=1 ./internal/scope/...`.
+  - [x] Rename `SetSurface` -> `SetTreatment` in `internal/scope/fn.go`.
+  - [x] Run targeted tests: `go test -count=1 ./internal/scope/...`.
 
-- [ ] Task: Rename `@surface` to `@treatment` and reject legacy `@surface` in `parser` (TDD)
-  - [ ] Write/update failing tests in `parser/internal/annotation/annotation_test.go` and
+- [x] Task: Rename `@surface` to `@treatment` and reject legacy `@surface` in `parser` (TDD)
+  - [x] Write/update failing tests in `parser/internal/annotation/annotation_test.go` and
     `parser/internal/parser2/annotation_test.go` verifying:
     - `@treatment` parses on top-level function declarations with 0 arguments and sets
       `Function.Treatment.Kind == TreatmentKind_TREATMENT_PRESET`.
@@ -99,71 +99,71 @@ This plan executes `spec.md` in three phases on branch `rename-surface-to-treatm
     - `@surface` on an assignment, parameter, or inline expression fails cleanly with an
       unsupported-annotation error (no silent fallthrough while `'surface'` stays in
       `AnnotationDirective`).
-  - [ ] Update `parser/internal/annotation/annotation.go` and `validate.go`: rename
+  - [x] Update `parser/internal/annotation/annotation.go` and `validate.go`: rename
     `annotation.Surface` -> `annotation.Treatment` (`"treatment"`) and
     `annotation.SurfaceKind` -> `annotation.TreatmentKind`.
-  - [ ] Update `parser/internal/parser2/grammar.go` (add `'treatment'`, keep `'surface'` in
+  - [x] Update `parser/internal/parser2/grammar.go` (add `'treatment'`, keep `'surface'` in
     `AnnotationDirective` so legacy `@surface` reaches `build_annotation.go`) and
     `parser/internal/parser2/build_annotation.go` (`buildSurfaceDeclaration` ->
     `buildTreatmentDeclaration`, `makeSurface` -> `makeTreatment`, `surfKind` -> `treatmentKind`,
     plus dedicated rejection of `"surface"` advising `@treatment` and `gsl fix`).
-  - [ ] Rename `parser/internal/parser2/testdata/surface_annotations.{gsl,yaml}` to
+  - [x] Rename `parser/internal/parser2/testdata/surface_annotations.{gsl,yaml}` to
     `treatment_annotations.{gsl,yaml}` and update fixtures/goldens.
-  - [ ] Run targeted tests: `go test -count=1 ./parser/...`.
+  - [x] Run targeted tests: `go test -count=1 ./parser/...`.
 
-- [ ] Task: Update assembler annotation validator, `tool/materialswatch`, and migrate
+- [x] Task: Update assembler annotation validator, `tool/materialswatch`, and migrate
   `stdlib/material/` via `gsl fix` (TDD)
-  - [ ] Update `internal/assembler/annotation/returns.go` and `annotation_test.go`
+  - [x] Update `internal/assembler/annotation/returns.go` and `annotation_test.go`
     (`fn.Treatment`, `TreatmentKind_TREATMENT_MATERIAL`,
     `TestTreatmentPresetIsAnOverloadOfItsOperator`).
-  - [ ] Update `tool/materialswatch/{adjust,operators,catalog,main,operators_test}.go` to use
+  - [x] Update `tool/materialswatch/{adjust,operators,catalog,main,operators_test}.go` to use
     `fn.Treatment`, `TreatmentKind_TREATMENT_*`, and `@treatment` diagnostics/comments.
-  - [ ] Build `gsl` (`./tool/build-cli.sh`) and run `bin/gsl fix --fixers treatment` across
+  - [x] Build `gsl` (`./tool/build-cli.sh`) and run `bin/gsl fix --fixers treatment` across
     `stdlib/material/` to migrate all 12 `.gsl` files (and update any remaining `@surface`
     comments in those files), then rebuild all embedded `package.pb` bundles via
     `./tool/build-stdlib.sh --force`.
-  - [ ] Add an end-to-end integration test in `cmd/fix/internal/fix/treatment_test.go` verifying
+  - [x] Add an end-to-end integration test in `cmd/fix/internal/fix/treatment_test.go` verifying
     that a single `gsl fix` pass on a file containing both legacy `@surface fn(...)` and
     `.min`/`.max` slider properties produces valid GSL that parses cleanly via
     `parser.ParsePackage`.
-  - [ ] Run targeted tests:
+  - [x] Run targeted tests:
     `go test -count=1 ./cmd/fix/... ./internal/assembler/annotation/... ./stdlib/... ./tool/materialswatch/...`.
 
-- [ ] Task: Phase Verification & Checkpoint (Refer to `workflow.md`)
+- [x] Task: Phase Verification & Checkpoint (Refer to `workflow.md`)
 
 ## Phase 3: Documentation, Golden Verification, Clean Test Guards & Finalization
 
-- [ ] Task: Update preamble, documentation, viewer comments, and `CHANGELOG.md` (FR-5)
-  - [ ] Update `program/preamble/gsl_description.go` (lines 161-174) and
+- [x] Task: Update preamble, documentation, viewer comments, and `CHANGELOG.md` (FR-5)
+  - [x] Update `program/preamble/gsl_description.go` (lines 161-174) and
     `program/preamble/lookup_deprecated_test.go`.
-  - [ ] Update `doc/gsl_lang_spec_current.md`, `doc/gsl_lang_spec_future.md`, `doc/roadmap.md`,
+  - [x] Update `doc/gsl_lang_spec_current.md`, `doc/gsl_lang_spec_future.md`, `doc/roadmap.md`,
     and active syntax sections of `doc/material_composition.md` and `doc/material_library.md`
     (leaving historical design-history notes untouched).
-  - [ ] Update viewer panel comments in `examples/viewer/panels/material-assign.js` and
+  - [x] Update viewer panel comments in `examples/viewer/panels/material-assign.js` and
     `examples/viewer/panels/material-grid.js`.
-  - [ ] Document the breaking `@surface` -> `@treatment` rename and `gsl fix` migration under
+  - [x] Document the breaking `@surface` -> `@treatment` rename and `gsl fix` migration under
     `## [Unreleased]` in `CHANGELOG.md` (leaving historical entries untouched).
-  - [ ] Run targeted tests: `go test -count=1 ./program/preamble/...` and
+  - [x] Run targeted tests: `go test -count=1 ./program/preamble/...` and
     `./tool/check.sh --shard docs`.
 
-- [ ] Task: Execute Golden Verification Protocol (`.agents/skills/golden-verification/SKILL.md`)
-  - [ ] Review `parser/internal/parser2/testdata/treatment_annotations.yaml` diff and verify zero
+- [x] Task: Execute Golden Verification Protocol (`.agents/skills/golden-verification/SKILL.md`)
+  - [x] Review `parser/internal/parser2/testdata/treatment_annotations.yaml` diff and verify zero
     unintended diffs in backend goldens (`.wgsl`, `.glsl`, `.js`).
-  - [ ] Author `golden_verification_report.md` in
+  - [x] Author `golden_verification_report.md` in
     `conductor/tracks/rename_surface_to_treatment_20261227/`.
 
-- [ ] Task: Clean Test Guards Audit (`clean-go-test-guards`)
-  - [ ] Audit all modified Go production files for test-induced nil guards, redundant defensive
+- [x] Task: Clean Test Guards Audit (`clean-go-test-guards`)
+  - [x] Audit all modified Go production files for test-induced nil guards, redundant defensive
     checks, or unused parameters, and clean up while preserving system-boundary checks.
 
-- [ ] Task: Repository-Wide Quality & Test Verification
-  - [ ] Run `./tool/check.sh --shard lint`, `./tool/check.sh --shard docs`, and full Go test suite
+- [x] Task: Repository-Wide Quality & Test Verification
+  - [x] Run `./tool/check.sh --shard lint`, `./tool/check.sh --shard docs`, and full Go test suite
     (`./tool/test-go.sh`).
 
-- [ ] Task: Update Track Registry & Finalize Execution Metrics
-  - [ ] Update `conductor/tracks.md` and
+- [x] Task: Update Track Registry & Finalize Execution Metrics
+  - [x] Update `conductor/tracks.md` and
     `conductor/tracks/rename_surface_to_treatment_20261227/metadata.json`.
-  - [ ] Compute elapsed implementation time, accumulated code review time, and total Effort tokens
+  - [x] Compute elapsed implementation time, accumulated code review time, and total Effort tokens
     across transcripts, and record them in the `Execution Metrics & Effort Tracking` table above.
 
-- [ ] Task: Phase Verification & Checkpoint (Refer to `workflow.md`)
+- [x] Task: Phase Verification & Checkpoint (Refer to `workflow.md`)
