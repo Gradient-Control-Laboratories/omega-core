@@ -253,7 +253,7 @@ func removeFn(fnScope *scope.FnScope, resolvedFns map[*scope.FnScope]bool, fnCac
 		FnTypes:     newFnTypes,
 		Returns:     returnExprs,
 		Deprecated:  fnScope.Function.Deprecated,
-		Surface:     fnScope.Function.Surface,
+		Treatment:   fnScope.Function.Treatment,
 	}
 
 	fnCache[fnScope] = fnResult{fn: newFn, outOfScope: outOfScope, err: nil}

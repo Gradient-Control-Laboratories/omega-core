@@ -164,7 +164,7 @@ func analyzePackage(pkg *program.Package, path string, prog *program.Program, pk
 					continue
 				}
 				for _, fn := range group.Functions {
-					if fn.Surface == nil {
+					if fn.Treatment == nil {
 						continue
 					}
 					retTypes, err := pa.inferUserCall(fn, nil, pa.env, file)

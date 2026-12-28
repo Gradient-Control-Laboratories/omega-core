@@ -309,7 +309,7 @@ pixelArt(@range(0.5, 10) pixel, @color a, @color b, @color c, @color d) {
 
 /// Scanlines 1 mm apart across +Z, half dark, as an operator. Returns
 /// material, color, height and slope.
-@surface scanlines(baseMaterial, @color baseColor) {
+@treatment scanlines(baseMaterial, @color baseColor) {
   shell, tone, height, slope = scanlines(baseMaterial, baseColor, 1, 0.5, [0, 0, 1]);
   return shell, tone, height, slope;
 }

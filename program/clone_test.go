@@ -277,25 +277,25 @@ func TestCloneOperand_WithUIControl(t *testing.T) {
 	}
 }
 
-func TestCloneSurface(t *testing.T) {
-	surf := &program.Surface{
+func TestCloneTreatment(t *testing.T) {
+	tr := &program.Treatment{
 		Start: program.NewLoc(2, 1, 10),
 		End:   program.NewLoc(2, 16, 25),
-		Kind:  program.SurfaceKind_SURFACE_MATERIAL,
+		Kind:  program.TreatmentKind_TREATMENT_MATERIAL,
 	}
 
-	cloned := program.CloneSurface(surf)
-	if cloned == nil || cloned == surf {
-		t.Fatalf("expected distinct non-nil cloned Surface")
+	cloned := program.CloneTreatment(tr)
+	if cloned == nil || cloned == tr {
+		t.Fatalf("expected distinct non-nil cloned Treatment")
 	}
-	if cloned.Start == surf.Start || cloned.End == surf.End {
+	if cloned.Start == tr.Start || cloned.End == tr.End {
 		t.Errorf("expected Start and End locations to be cloned")
 	}
-	if cloned.Kind != program.SurfaceKind_SURFACE_MATERIAL {
-		t.Errorf("Kind = %v, want SURFACE_MATERIAL", cloned.Kind)
+	if cloned.Kind != program.TreatmentKind_TREATMENT_MATERIAL {
+		t.Errorf("Kind = %v, want TREATMENT_MATERIAL", cloned.Kind)
 	}
-	if program.CloneSurface(nil) != nil {
-		t.Errorf("expected CloneSurface(nil) to return nil")
+	if program.CloneTreatment(nil) != nil {
+		t.Errorf("expected CloneTreatment(nil) to return nil")
 	}
 
 	assign := &program.Assignment{
@@ -303,26 +303,26 @@ func TestCloneSurface(t *testing.T) {
 		End:        program.NewLoc(1, 14, 13),
 		Variables:  []*program.Variable{{Name: "matte"}},
 		Expression: program.NewValue(1.0, nil, nil),
-		Surface: &program.Surface{
+		Treatment: &program.Treatment{
 			Start: program.NewLoc(1, 1, 0),
 			End:   program.NewLoc(1, 14, 13),
-			Kind:  program.SurfaceKind_SURFACE_FINISH,
+			Kind:  program.TreatmentKind_TREATMENT_FINISH,
 		},
 	}
 	clonedAssign := program.CloneAssignment(assign)
-	if clonedAssign.Surface == nil || clonedAssign.Surface == assign.Surface {
-		t.Fatalf("expected Assignment.Surface to be deep cloned")
+	if clonedAssign.Treatment == nil || clonedAssign.Treatment == assign.Treatment {
+		t.Fatalf("expected Assignment.Treatment to be deep cloned")
 	}
-	if clonedAssign.Surface.Kind != program.SurfaceKind_SURFACE_FINISH {
-		t.Errorf("Assignment.Surface.Kind = %v, want SURFACE_FINISH", clonedAssign.Surface.Kind)
+	if clonedAssign.Treatment.Kind != program.TreatmentKind_TREATMENT_FINISH {
+		t.Errorf("Assignment.Treatment.Kind = %v, want TREATMENT_FINISH", clonedAssign.Treatment.Kind)
 	}
 
-	fn := &program.Function{Surface: surf}
+	fn := &program.Function{Treatment: tr}
 	clonedFn := program.CloneFunction(fn)
-	if clonedFn.Surface == nil || clonedFn.Surface == fn.Surface {
-		t.Fatalf("expected Function.Surface to be deep cloned")
+	if clonedFn.Treatment == nil || clonedFn.Treatment == fn.Treatment {
+		t.Fatalf("expected Function.Treatment to be deep cloned")
 	}
-	if clonedFn.Surface.Kind != program.SurfaceKind_SURFACE_MATERIAL {
-		t.Errorf("Function.Surface.Kind = %v, want SURFACE_MATERIAL", clonedFn.Surface.Kind)
+	if clonedFn.Treatment.Kind != program.TreatmentKind_TREATMENT_MATERIAL {
+		t.Errorf("Function.Treatment.Kind = %v, want TREATMENT_MATERIAL", clonedFn.Treatment.Kind)
 	}
 }

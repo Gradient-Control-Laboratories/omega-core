@@ -72,7 +72,7 @@ list of adjectives.
 Today the catalog knows two kinds and the packages know none. The catalog's
 `kind` is `finish` for the eight lobe-only presets of `material.gsl`
 (`standard` to `chrome`, applied keeping the body's colour) and `material` for
-the other 217, which carry a colour and a material; the 28 `@surface`
+the other 217, which carry a colour and a material; the 28 `@treatment`
 operators are a third list keyed by the slots they take. The browser lays the
 finishes out first and then each package under its own section headings, so
 `coating · Ready-made` sits between `animated` and `machined`, and a search
@@ -1018,7 +1018,7 @@ parameters, one `@range` size in mm per pattern with the lengths inside it as
 ratios, a relief height as its own `@range` in mm where there is relief, a frame
 or a datum as "Datums" decides, a tier overload where there is a cost, a
 Ready-made section of zero-argument `@material` presets sized for the 100 mm
-swatch, `@surface` overloads for operators, stand-ins by share or measured,
+swatch, `@treatment` overloads for operators, stand-ins by share or measured,
 a doc line that says which scales the entry has and which it leaves out, a
 role of bulk, finish or coat readable off its signature, citations in the
 file for every sourced number, and the catalog regenerated with `go run

@@ -290,7 +290,7 @@ polkaDot(@range(0.5, 50) spacing, @range(0.05, 0.5) dotRatio, @point origin, @di
   return material.plastic, polkaDot(8, 0.25, [0, 0, 0], [0, 0, 1], [0.25, 0.55, 0.75], color.white, [2, 0, 0]);
 }
 
-// One @surface overload per operator above, for the Bodies panel to wrap a
+// One @treatment overload per operator above, for the Bodies panel to wrap a
 // surface with: the slots a document supplies (the part's surface and its
 // colour) and the arguments the examples use for the rest. Adjust opens one
 // back into the full form; see doc/material_composition.md, "Design:
@@ -298,14 +298,14 @@ polkaDot(@range(0.5, 50) spacing, @range(0.05, 0.5) dotRatio, @point origin, @di
 
 /// glitter(baseMaterial, baseColor): white flakes in 1 mm cells, a quarter
 /// of a cell across. Returns material and colour.
-@surface glitter(baseMaterial, @color baseColor) {
+@treatment glitter(baseMaterial, @color baseColor) {
   m, c = glitter(baseMaterial, baseColor, 1.0, color.white, 0.25);
   return m, c;
 }
 
 /// glitterTwinkle(baseMaterial, baseColor): the same flakes, each glint 8
 /// times white paper. Returns material and colour.
-@surface glitterTwinkle(baseMaterial, @color baseColor) {
+@treatment glitterTwinkle(baseMaterial, @color baseColor) {
   m, c = glitterTwinkle(baseMaterial, baseColor, 1.0, color.white, 0.25, 8);
   return m, c;
 }

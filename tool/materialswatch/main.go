@@ -43,7 +43,7 @@ type Manifest struct {
 	// CoatBasis is where the recolouring renders of the presets with one
 	// colour parameter are (coat.go), laid out as the finishes' are.
 	CoatBasis *FinishBasis `json:"coatBasis,omitempty"`
-	// Operators are the @surface presets the panel wraps a surface with, keyed
+	// Operators are the @treatment presets the panel wraps a surface with, keyed
 	// by package.symbol (operators.go).
 	Operators map[string]*Operator `json:"operators,omitempty"`
 }

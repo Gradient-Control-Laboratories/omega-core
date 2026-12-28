@@ -468,7 +468,7 @@ Annotations are organized into five categories based on their role:
 | Parameter     | `@transform`                                      | Function parameters                             |
 | Metadata      | `@material`                                       | Function declarations                           |
 | Metadata      | `@finish`                                         | Variable assignments, function declarations     |
-| Metadata      | `@surface`                                        | Function declarations                           |
+| Metadata      | `@treatment`                                      | Function declarations                           |
 | Metadata      | `@deprecated("use ...")`                          | Function declarations                           |
 
 #### 1. Presentation Annotations
@@ -833,7 +833,7 @@ someFunc(a, @values(1.0, 2.0, 4.0, 8.0) b, c) {
 `@frame` is a parameter-only annotation that takes no arguments:
 
 ```gsl
-@surface turned(baseMaterial, @color baseColor, @frame frame) {
+@treatment turned(baseMaterial, @color baseColor, @frame frame) {
   ...
 }
 ```
@@ -865,10 +865,10 @@ constant cannot carry both a material record and an albedo color.
 Takes no arguments and marks a colorless material finish preset on a variable assignment or
 function declaration.
 
-##### Surface Operator Annotations (`@surface`)
+##### Treatment Operator Annotations (`@treatment`)
 
-Takes no arguments and is valid only on function declarations. Marks a surface operator preset
-taking a base material first and returning the modified surface.
+Takes no arguments and is valid only on function declarations. Marks a surface treatment operator
+preset taking a base material first and returning the modified surface.
 
 ##### Deprecation Annotations (`@deprecated`)
 

@@ -16,15 +16,20 @@ type Fixer struct {
 }
 
 var registry = []Fixer{
-	sceneFixer,
-	rangeFixer,
-	stdlibFixer,
+	// Token/text-based fixers that do not require the file to parse without error.
+	// Keep these ahead of parser-dependent fixers so removed syntax is migrated first.
+	treatmentFixer,
 	omegaImportFixer,
 	domainFixer,
 	textureFixer,
 	logicalFixer,
 	operatorsFixer,
 	uiControlsFixer,
+
+	// Parser-dependent fixers that invoke parser.ParsePackage and require valid GSL.
+	sceneFixer,
+	rangeFixer,
+	stdlibFixer,
 }
 
 // All returns a slice of all registered fixers in deterministic execution order.

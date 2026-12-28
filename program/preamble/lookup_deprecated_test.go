@@ -36,13 +36,13 @@ func TestLookupDocumentsDeprecatedFunctions(t *testing.T) {
 
 func TestIsAnnotationLine(t *testing.T) {
 	for line, want := range map[string]bool{
-		`@deprecated("use transform.rotateZ(shape, angle)")`: true,
-		`@deprecated("use x") // soon`:                       true,
-		`@surface turned(baseMaterial, @color baseColor) {`:  false,
-		`@material brass() {`:                                false,
-		`@finish matte = make(0.9, 0, 1.5);`:                 false,
-		`rotateXY(v, angle) {`:                               false,
-		`  @deprecated("indented, so not a top-level line")`: false,
+		`@deprecated("use transform.rotateZ(shape, angle)")`:  true,
+		`@deprecated("use x") // soon`:                        true,
+		`@treatment turned(baseMaterial, @color baseColor) {`: false,
+		`@material brass() {`:                                 false,
+		`@finish matte = make(0.9, 0, 1.5);`:                  false,
+		`rotateXY(v, angle) {`:                                false,
+		`  @deprecated("indented, so not a top-level line")`:  false,
 	} {
 		if got := isAnnotationLine(line); got != want {
 			t.Errorf("isAnnotationLine(%q) = %v, want %v", line, got, want)

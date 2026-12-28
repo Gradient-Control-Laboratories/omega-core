@@ -153,13 +153,13 @@ return cup;
 	}
 }
 
-func TestSurfacePresetIsAnOverloadOfItsOperator(t *testing.T) {
+func TestTreatmentPresetIsAnOverloadOfItsOperator(t *testing.T) {
 	// An operator preset takes the slots a document supplies and bakes the
 	// rest, as an overload of the operator's own name. Validate accepts it,
 	// and ValidateReturns leaves it alone: it has parameters, and the pair
-	// contract is a @material's, not a @surface's.
+	// contract is a @material's, not a @treatment's.
 	src := `
-@surface roughened(m, @frame frame) {
+@treatment roughened(m, @frame frame) {
   r = roughened(m, frame, 0.5);
   return r;
 }

@@ -263,20 +263,20 @@ absPlastic(@color color) {
   return body, tone;
 }
 
-// One @surface overload per operator above, for the Bodies panel to wrap a
+// One @treatment overload per operator above, for the Bodies panel to wrap a
 // surface with: the part's material, colour and frame, and the usual
 // setting for the rest. Adjust opens one back into the full form.
 
 /// textured(baseMaterial, baseColor): a VDI 27 mold texture. Returns
 /// material, color, height and slope.
-@surface textured(baseMaterial, @color baseColor) {
+@treatment textured(baseMaterial, @color baseColor) {
   skin, tone, height, slope = textured(baseMaterial, baseColor, 27);
   return skin, tone, height, slope;
 }
 
 /// leatherGrain(baseMaterial, baseColor): a 1.5 mm leather grain 0.08 mm
 /// deep. Returns material, color, height and slope.
-@surface leatherGrain(baseMaterial, @color baseColor) {
+@treatment leatherGrain(baseMaterial, @color baseColor) {
   skin, tone, height, slope = leatherGrain(baseMaterial, baseColor, 1.5, 0.08);
   return skin, tone, height, slope;
 }
@@ -285,7 +285,7 @@ absPlastic(@color color) {
 /// colour on its own frame, 3 mm dots 0.8 mm high round a 30 mm handle.
 /// Returns material, color, height and slope; the Bodies panel applies the
 /// height as displacement.
-@surface grip(baseMaterial, @color baseColor, @frame frame) {
+@treatment grip(baseMaterial, @color baseColor, @frame frame) {
   rubber, tone, height, slope = grip(baseMaterial, baseColor, frame, 30, 3, 0.8, 0);
   return rubber, tone, height, slope;
 }

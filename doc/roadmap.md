@@ -33,7 +33,7 @@ Breaking or surface-level GSL language changes follow a four-stage rollout:
 - **Annotations & Directives:** Shipped `@scene`, `@duration`, `@caption`, `@range` (and retired
   legacy `.min`, `.max`, `.period` properties via `gsl fix -range`), viewport/parameter annotations
   (`@point`, `@transform`, `@spline`, `@color`, `@direction`, `@frame`), and catalog annotations
-  (`@material`, `@finish`, `@surface`).
+  (`@material`, `@finish`, `@treatment`).
 - **Modeling & Standard Library:** Shipped exact `profileXY` corners, `profileOpenXY`, `revolve`,
   `sweep`, `sweepOpen`, quadratic Bezier edges (`edgeBezier`), `nested`, `draft`, exact rolling-ball
   rounds (`unionRoundExact` / `intersectRoundExact`), exact chamfers, conics/quadrics, feature

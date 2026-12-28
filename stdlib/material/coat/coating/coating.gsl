@@ -682,7 +682,7 @@ hammertone(baseMaterial, @color coatColor, @range(2, 6) cellSize, build, underSi
   return coat, tone;
 }
 
-// One @surface overload per operator above, for the Bodies panel to wrap a
+// One @treatment overload per operator above, for the Bodies panel to wrap a
 // surface with: the slots a document supplies (the part's surface and its
 // colour) and the arguments the examples use for the rest. Adjust opens one
 // back into the full form; see doc/material_composition.md, "Design:
@@ -690,42 +690,42 @@ hammertone(baseMaterial, @color coatColor, @range(2, 6) cellSize, build, underSi
 
 /// anodized(baseMaterial, baseColor): clear anodize. Returns material, color,
 /// height and slope.
-@surface anodized(baseMaterial, @color baseColor) {
+@treatment anodized(baseMaterial, @color baseColor) {
   coat, tone, height, slope = anodized(baseMaterial, baseColor, [1, 1, 1]);
   return coat, tone, height, slope;
 }
 
 /// hardAnodized(baseMaterial, baseColor): 50 um hard anodize. Returns
 /// material, color, height and slope.
-@surface hardAnodized(baseMaterial, @color baseColor) {
+@treatment hardAnodized(baseMaterial, @color baseColor) {
   coat, tone, height, slope = hardAnodized(baseMaterial, baseColor, 50);
   return coat, tone, height, slope;
 }
 
 /// blackOxide(baseMaterial): oiled black oxide. Returns material, color,
 /// height and slope.
-@surface blackOxide(baseMaterial) {
+@treatment blackOxide(baseMaterial) {
   coat, tone, height, slope = blackOxide(baseMaterial, 1);
   return coat, tone, height, slope;
 }
 
 /// phosphate(baseMaterial): manganese phosphate. Returns material, color,
 /// height and slope.
-@surface phosphate(baseMaterial) {
+@treatment phosphate(baseMaterial) {
   coat, tone, height, slope = phosphate(baseMaterial, 1);
   return coat, tone, height, slope;
 }
 
 /// heatTint(baseMaterial, baseColor): tempered to blue, 310 C. Returns
 /// material, color, height and slope.
-@surface heatTint(baseMaterial, @color baseColor) {
+@treatment heatTint(baseMaterial, @color baseColor) {
   coat, tone, height, slope = heatTint(baseMaterial, baseColor, 310);
   return coat, tone, height, slope;
 }
 
 /// anodizedTitanium(baseMaterial, baseColor): anodized at 35 V, blue.
 /// Returns material, color, height and slope.
-@surface anodizedTitanium(baseMaterial, @color baseColor) {
+@treatment anodizedTitanium(baseMaterial, @color baseColor) {
   coat, tone, height, slope = anodizedTitanium(baseMaterial, baseColor, 35);
   return coat, tone, height, slope;
 }
@@ -733,7 +733,7 @@ hammertone(baseMaterial, @color coatColor, @range(2, 6) cellSize, build, underSi
 /// chippedPaint(baseMaterial, baseColor): green paint at 60 gloss units over
 /// a red oxide primer, chipped evenly in 1.5 mm chips. The full form takes
 /// the wear as a field (edgeWear). Returns material, color, height and slope.
-@surface chippedPaint(baseMaterial, @color baseColor) {
+@treatment chippedPaint(baseMaterial, @color baseColor) {
   coat, tone, height, slope = chippedPaint(baseMaterial, baseColor, [0.14, 0.32, 0.18], [0.55, 0.22, 0.14], 60, 0.5, 1.5);
   return coat, tone, height, slope;
 }
@@ -741,7 +741,7 @@ hammertone(baseMaterial, @color coatColor, @range(2, 6) cellSize, build, underSi
 /// clearCoat(baseMaterial, baseColor): an untinted clear coat at 45 gloss
 /// units, 0.08 mm of film over relief 1.2 mm across. Returns material, color,
 /// height and slope.
-@surface clearCoat(baseMaterial, @color baseColor) {
+@treatment clearCoat(baseMaterial, @color baseColor) {
   coat, tone, height, slope = clearCoat(baseMaterial, baseColor, [1, 1, 1], 45, 0.08, 1.2);
   return coat, tone, height, slope;
 }
@@ -750,7 +750,7 @@ hammertone(baseMaterial, @color coatColor, @range(2, 6) cellSize, build, underSi
 /// of zinc (ASTM A123's coating grade 85, judged typical) over relief 1.2 mm
 /// across; the zinc's color replaces the part's. Returns material, color,
 /// height and slope.
-@surface galvanized(baseMaterial) {
+@treatment galvanized(baseMaterial) {
   coat, tone, height, slope = galvanized(baseMaterial, 1, 0, 0.085, 1.2);
   return coat, tone, height, slope;
 }
@@ -758,7 +758,7 @@ hammertone(baseMaterial, @color coatColor, @range(2, 6) cellSize, build, underSi
 /// powderCoat(baseMaterial): red powder coat at 85 gloss units with a little
 /// orange peel, 0.08 mm of film over relief 1.2 mm across; the coat's colour
 /// replaces the part's. Returns material, color, height and slope.
-@surface powderCoat(baseMaterial) {
+@treatment powderCoat(baseMaterial) {
   coat, tone, height, slope = powderCoat(baseMaterial, [0.62, 0.06, 0.05], 85, 0.7, 0.08, 1.2);
   return coat, tone, height, slope;
 }
@@ -766,7 +766,7 @@ hammertone(baseMaterial, @color coatColor, @range(2, 6) cellSize, build, underSi
 /// wrinkleCoat(baseMaterial): black wrinkle coat, ridges 0.6 mm apart, 0.08
 /// mm of film over relief 1.2 mm across; the coat's colour replaces the
 /// part's. Returns material, color, height and slope.
-@surface wrinkleCoat(baseMaterial) {
+@treatment wrinkleCoat(baseMaterial) {
   coat, tone, height, slope = wrinkleCoat(baseMaterial, [0.04, 0.04, 0.045], 0.6, 0.08, 1.2);
   return coat, tone, height, slope;
 }
@@ -774,7 +774,7 @@ hammertone(baseMaterial, @color coatColor, @range(2, 6) cellSize, build, underSi
 /// sandCoat(baseMaterial): green sand-textured coat, 0.2 mm grains, 0.08 mm
 /// of film over relief 1.2 mm across; the coat's colour replaces the part's.
 /// Returns material, color, height and slope.
-@surface sandCoat(baseMaterial) {
+@treatment sandCoat(baseMaterial) {
   coat, tone, height, slope = sandCoat(baseMaterial, [0.12, 0.22, 0.12], 0.2, 0.08, 1.2);
   return coat, tone, height, slope;
 }
@@ -782,7 +782,7 @@ hammertone(baseMaterial, @color coatColor, @range(2, 6) cellSize, build, underSi
 /// hammertone(baseMaterial): blue hammertone, 4 mm dimples, 0.08 mm of film
 /// over relief 1.2 mm across; the coat's colour replaces the part's. Returns
 /// material, color, height and slope.
-@surface hammertone(baseMaterial) {
+@treatment hammertone(baseMaterial) {
   coat, tone, height, slope = hammertone(baseMaterial, [0.18, 0.32, 0.45], 4, 0.08, 1.2);
   return coat, tone, height, slope;
 }

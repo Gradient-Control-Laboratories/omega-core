@@ -363,7 +363,7 @@ export function materialVariables() {
     return panelVariables(deps.getSource?.() || "", catalogOperators(), CATALOG.adjust);
 }
 
-// catalogOperators are the @surface presets the panel wraps a surface with,
+// catalogOperators are the @treatment presets the panel wraps a surface with,
 // keyed `machined.turned` (tool/materialswatch's operators.go).
 export function catalogOperators() {
     return CATALOG.operators || {};

@@ -400,7 +400,7 @@ polished(baseMaterial, @color baseColor, @range(0, 1) mirror) {
 // Ready-made
 // ===========================================================================
 
-// One @surface overload per operator above: the slots a document supplies
+// One @treatment overload per operator above: the slots a document supplies
 // (the part's surface, its colour, its frame) and the arguments the examples
 // use for the rest. The Bodies panel wraps a surface with one of these, and
 // Adjust opens it back into the full form; see doc/material_composition.md,
@@ -409,7 +409,7 @@ polished(baseMaterial, @color baseColor, @range(0, 1) mirror) {
 /// turned(baseMaterial, baseColor, frame): a finish cut, 0.15 mm feed with a
 /// 0.8 mm nose radius, on the part's own frame. Returns material, color,
 /// height and slope.
-@surface turned(baseMaterial, @color baseColor, @frame frame) {
+@treatment turned(baseMaterial, @color baseColor, @frame frame) {
   cut, tone, height, slope = turned(baseMaterial, baseColor, frame, 0.15, 0.8);
   return cut, tone, height, slope;
 }
@@ -417,7 +417,7 @@ polished(baseMaterial, @color baseColor, @range(0, 1) mirror) {
 /// faced(baseMaterial, baseColor): a finish cut, 0.15 mm feed with a 0.8 mm
 /// nose radius, about +Z through the origin. Returns material, color, height
 /// and slope.
-@surface faced(baseMaterial, @color baseColor) {
+@treatment faced(baseMaterial, @color baseColor) {
   cut, tone, height, slope = faced(baseMaterial, baseColor, [0, 0, 0], [0, 0, 1], 0.15, 0.8);
   return cut, tone, height, slope;
 }
@@ -425,28 +425,28 @@ polished(baseMaterial, @color baseColor, @range(0, 1) mirror) {
 /// faceMilled(baseMaterial, baseColor): a 50 mm face mill fed along +X over a
 /// +Z face through the origin, 0.3 mm a revolution with a 0.8 mm corner
 /// radius. Returns material, color, height and slope.
-@surface faceMilled(baseMaterial, @color baseColor) {
+@treatment faceMilled(baseMaterial, @color baseColor) {
   cut, tone, height, slope = faceMilled(baseMaterial, baseColor, [0, 0, 0], [1, 0, 0], [0, 0, 1], 25, 0.3, 0.8);
   return cut, tone, height, slope;
 }
 
 /// ground(baseMaterial, baseColor): ground along +X to 0.8 um Ra. Returns
 /// material, color, height and slope.
-@surface ground(baseMaterial, @color baseColor) {
+@treatment ground(baseMaterial, @color baseColor) {
   cut, tone, height, slope = ground(baseMaterial, baseColor, [1, 0, 0], 0.8);
   return cut, tone, height, slope;
 }
 
 /// brushed(baseMaterial, baseColor): brushed along +X at 150 grit, a No. 4
 /// finish. Returns material, color, height and slope.
-@surface brushed(baseMaterial, @color baseColor) {
+@treatment brushed(baseMaterial, @color baseColor) {
   cut, tone, height, slope = brushed(baseMaterial, baseColor, [1, 0, 0], 150);
   return cut, tone, height, slope;
 }
 
 /// blasted(baseMaterial, baseColor): bead blasted with 100 um glass beads.
 /// Returns material, color, height and slope.
-@surface blasted(baseMaterial, @color baseColor) {
+@treatment blasted(baseMaterial, @color baseColor) {
   cut, tone, height, slope = blasted(baseMaterial, baseColor, 100, 0);
   return cut, tone, height, slope;
 }
@@ -455,7 +455,7 @@ polished(baseMaterial, @color baseColor, @range(0, 1) mirror) {
 /// pitch on a 16 mm diameter, on the part's own frame. Returns material,
 /// color, height and slope; the Bodies panel applies the height as
 /// displacement.
-@surface knurled(baseMaterial, @color baseColor, @frame frame) {
+@treatment knurled(baseMaterial, @color baseColor, @frame frame) {
   cut, tone, height, slope = knurled(baseMaterial, baseColor, frame, 16, 1.0, 1, 1);
   return cut, tone, height, slope;
 }
@@ -463,7 +463,7 @@ polished(baseMaterial, @color baseColor, @range(0, 1) mirror) {
 /// honed(baseMaterial, baseColor, frame): honed at a 45 degree crosshatch
 /// with 220 grit, on the part's own frame. Returns material, color, height
 /// and slope.
-@surface honed(baseMaterial, @color baseColor, @frame frame) {
+@treatment honed(baseMaterial, @color baseColor, @frame frame) {
   cut, tone, height, slope = honed(baseMaterial, baseColor, frame, 45, 220);
   return cut, tone, height, slope;
 }
@@ -471,7 +471,7 @@ polished(baseMaterial, @color baseColor, @range(0, 1) mirror) {
 /// engineTurned(baseMaterial, baseColor): 12 mm spots stepped 0.45 of their
 /// width, in rows along +X over a +Z face through the origin. Returns
 /// material, color, height and slope.
-@surface engineTurned(baseMaterial, @color baseColor) {
+@treatment engineTurned(baseMaterial, @color baseColor) {
   cut, tone, height, slope = engineTurned(baseMaterial, baseColor, [0, 0, 0], [1, 0, 0], [0, 0, 1], 12, 0.45);
   return cut, tone, height, slope;
 }
@@ -479,42 +479,42 @@ polished(baseMaterial, @color baseColor, @range(0, 1) mirror) {
 /// ballMilled(baseMaterial, baseColor): a 6 mm ball-nose end mill in passes
 /// 0.5 mm apart along +X over a +Z face through the origin. Returns
 /// material, color, height and slope.
-@surface ballMilled(baseMaterial, @color baseColor) {
+@treatment ballMilled(baseMaterial, @color baseColor) {
   cut, tone, height, slope = ballMilled(baseMaterial, baseColor, [0, 0, 0], [1, 0, 0], [0, 0, 1], 3, 0.5);
   return cut, tone, height, slope;
 }
 
 /// scraped(baseMaterial, baseColor): hand-scraped flaking, 12 mm flakes.
 /// Returns material, color, height and slope.
-@surface scraped(baseMaterial, @color baseColor) {
+@treatment scraped(baseMaterial, @color baseColor) {
   cut, tone, height, slope = scraped(baseMaterial, baseColor, 12);
   return cut, tone, height, slope;
 }
 
 /// lapped(baseMaterial, baseColor): lapped to a mirror, 0.025 um Ra.
 /// Returns material, color, height and slope.
-@surface lapped(baseMaterial, @color baseColor) {
+@treatment lapped(baseMaterial, @color baseColor) {
   cut, tone, height, slope = lapped(baseMaterial, baseColor, 0.025);
   return cut, tone, height, slope;
 }
 
 /// sparkEroded(baseMaterial, baseColor): spark eroded to VDI 27, Ra 2.2 um.
 /// Returns material, color, height and slope.
-@surface sparkEroded(baseMaterial, @color baseColor) {
+@treatment sparkEroded(baseMaterial, @color baseColor) {
   cut, tone, height, slope = sparkEroded(baseMaterial, baseColor, 27);
   return cut, tone, height, slope;
 }
 
 /// tumbled(baseMaterial, baseColor): tumbled in 3 mm media. Returns
 /// material, color, height and slope.
-@surface tumbled(baseMaterial, @color baseColor) {
+@treatment tumbled(baseMaterial, @color baseColor) {
   cut, tone, height, slope = tumbled(baseMaterial, baseColor, 3);
   return cut, tone, height, slope;
 }
 
 /// polished(baseMaterial, baseColor): buffed to a mirror. Returns material,
 /// color, height and slope.
-@surface polished(baseMaterial, @color baseColor) {
+@treatment polished(baseMaterial, @color baseColor) {
   cut, tone, height, slope = polished(baseMaterial, baseColor, 1);
   return cut, tone, height, slope;
 }
