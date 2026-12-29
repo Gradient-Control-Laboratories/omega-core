@@ -166,7 +166,7 @@ to handle heavy CAD asset conversions:
 
 ## 4. Asset & Oracle Binding (`internal/meshfold`)
 
-Before emitting target code, expressions referencing imported STEP CAD parts or warpage simulations
+Before emitting target code, expressions referencing imported STEP CAD parts or displacement fields
 (`importStep`, `importMesh`, `importWarp`) are folded into literal asset slot indices.
 Oracle payloads (mesh vertex buffers and VDB voxel grids)
 are registered with the evaluation runtime.
