@@ -52,6 +52,12 @@ func (e *Evaluator) budgetAndPool() (budget, pool int) {
 // a box whose upper bound falls below it is a proven counterexample, and a box
 // that straddles is subdivided until it decides or shrinks below tolerance.
 //
+// The bounds are real arithmetic's: f64, rounded outward at every step, over the
+// box, the limits and the constants as f64 holds them (fidget.Enclose). Eval
+// rounds to f32, so its value at a point can sit an f32 step past a proven
+// bound. A constant subexpression is folded in f64 before the bounds see it, and
+// a mesh, noise or spinodoid leaf answers for its own bound.
+//
 // tolerance <= 0 names NO tolerance, and then the budget alone ends the
 // search: cells subdivide down to precisionFloor, where float32 boxes stop
 // being boxes. A default tolerance used to sit at 1e-3 of the region
@@ -84,15 +90,8 @@ func (e *Evaluator) Certify(ctx context.Context, manifest map[string]string, cod
 	if err != nil {
 		return nil, err
 	}
-	evalRow := func(boxes [][6]float32) ([]IntervalSample, error) {
-		ivals, err := evalInterval(prog, e.surface, boxes)
-		if err != nil {
-			return nil, err
-		}
-		if len(ivals) != 1 {
-			return nil, fmt.Errorf("certify requires a single scalar expression, got %d values", len(ivals))
-		}
-		return ivals[0], nil
+	evalRow := func(boxes [][6]float64) ([][2]float64, error) {
+		return encloseBoxes(prog, e.surface, nil, boxes, nil)
 	}
 	return e.certifySearch(ctx, expr, region, threshold, tolerance, evalRow)
 }
@@ -167,8 +166,8 @@ func (e *Evaluator) CertifyParams(ctx context.Context, manifest map[string]strin
 	for i, n := range names {
 		ranges[i] = params[n]
 	}
-	evalBoxes := func(spatial [][6]float32, bounds [][][2]float64) ([]IntervalSample, error) {
-		return evalIntervalParamBoxes(prog, e.surface, names, spatial, bounds)
+	evalBoxes := func(spatial [][6]float64, bounds [][][2]float64) ([][2]float64, error) {
+		return encloseBoxes(prog, e.surface, names, spatial, bounds)
 	}
 	unread := unreadParams(prog, names)
 	result, err := e.certifySearchParams(ctx, expr, region, threshold, tolerance, floor, names, ranges, unread, evalBoxes)
@@ -217,7 +216,7 @@ func (e *Evaluator) estimateParamLeverage(
 	region [6]float64,
 	ranges [][2]float64,
 	unread []bool,
-	evalBoxes func([][6]float32, [][][2]float64) ([]IntervalSample, error),
+	evalBoxes func([][6]float64, [][][2]float64) ([][2]float64, error),
 	result *CertifyResult,
 ) []float64 {
 	nParams := len(ranges)
@@ -241,7 +240,7 @@ func (e *Evaluator) estimateParamLeverage(
 	for j, r := range ranges {
 		mids[j] = (r[0] + r[1]) / 2
 	}
-	var boxes [][6]float32
+	var boxes [][6]float64
 	var bounds [][][2]float64
 	for j, r := range ranges {
 		if unread[j] {
@@ -255,10 +254,7 @@ func (e *Evaluator) estimateParamLeverage(
 			}
 			row[j] = [2]float64{v, v}
 			for _, pt := range points {
-				boxes = append(boxes, [6]float32{
-					float32(pt[0]), float32(pt[1]), float32(pt[2]),
-					float32(pt[0]), float32(pt[1]), float32(pt[2]),
-				})
+				boxes = append(boxes, [6]float64{pt[0], pt[1], pt[2], pt[0], pt[1], pt[2]})
 				bounds = append(bounds, row)
 			}
 		}
@@ -283,7 +279,7 @@ func (e *Evaluator) estimateParamLeverage(
 		}
 		for s := 0; s < paramSamples; s++ {
 			for i := range points {
-				v := float64(row[idx].Lower)
+				v := row[idx][0]
 				idx++
 				if math.IsNaN(v) || math.IsInf(v, 0) {
 					continue
@@ -341,7 +337,7 @@ func (e *Evaluator) certifySearchParams(
 	names []string,
 	ranges [][2]float64,
 	unread []bool,
-	evalBoxes func([][6]float32, [][][2]float64) ([]IntervalSample, error),
+	evalBoxes func([][6]float64, [][][2]float64) ([][2]float64, error),
 ) (*CertifyResult, error) {
 	result := &CertifyResult{Expr: expr, Threshold: threshold, Tolerance: floor}
 	nParams := len(names)
@@ -425,14 +421,11 @@ func (e *Evaluator) certifySearchParams(
 		batch := pending[:n]
 		rest := pending[n:]
 
-		boxes := make([][6]float32, len(batch))
+		boxes := make([][6]float64, len(batch))
 		bounds := make([][][2]float64, len(batch))
 		for i, q := range batch {
 			c := q.c
-			boxes[i] = [6]float32{
-				float32(c.s[0]), float32(c.s[1]), float32(c.s[2]),
-				float32(c.s[3]), float32(c.s[4]), float32(c.s[5]),
-			}
+			boxes[i] = c.s
 			bounds[i] = c.p
 		}
 		row, err := evalBoxes(boxes, bounds)
@@ -455,8 +448,7 @@ func (e *Evaluator) certifySearchParams(
 		var straddlers []straddler
 		for i, q := range batch {
 			c := q.c
-			lo := float64(row[i].Lower)
-			hi := float64(row[i].Upper)
+			lo, hi := row[i][0], row[i][1]
 			if firstEval {
 				result.RegionLower, result.RegionUpper = lo, hi
 				firstEval = false
@@ -641,7 +633,7 @@ func compactParents(parents []certParent, pending []certRef) []certParent {
 // What is undecided when the search stops is the cells that reached the
 // tolerance still straddling and, if the budget ran out, the straddlers whose
 // children were never evaluated.
-func (e *Evaluator) certifySearch(ctx context.Context, expr string, region [6]float64, threshold, tolerance float64, evalRow func([][6]float32) ([]IntervalSample, error)) (*CertifyResult, error) {
+func (e *Evaluator) certifySearch(ctx context.Context, expr string, region [6]float64, threshold, tolerance float64, evalRow func([][6]float64) ([][2]float64, error)) (*CertifyResult, error) {
 	result := &CertifyResult{Expr: expr, Threshold: threshold, Tolerance: tolerance}
 	evalBudget, maxActive := e.budgetAndPool()
 	// THE POOL MUST NOT END A SEARCH THE BUDGET WOULD CONTINUE. This search
@@ -691,15 +683,9 @@ func (e *Evaluator) certifySearch(ctx context.Context, expr string, region [6]fl
 		batch := pending[:n]
 		rest := pending[n:]
 
-		batchBoxes := make([][6]float64, len(batch))
-		boxes := make([][6]float32, len(batch))
+		boxes := make([][6]float64, len(batch))
 		for i, r := range batch {
-			b := r.box(parents)
-			batchBoxes[i] = b
-			boxes[i] = [6]float32{
-				float32(b[0]), float32(b[1]), float32(b[2]),
-				float32(b[3]), float32(b[4]), float32(b[5]),
-			}
+			boxes[i] = r.box(parents)
 		}
 		row, err := evalRow(boxes)
 		if err != nil {
@@ -708,9 +694,8 @@ func (e *Evaluator) certifySearch(ctx context.Context, expr string, region [6]fl
 		result.Evals += len(batch)
 
 		var children []certRef
-		for i, b := range batchBoxes {
-			lo := float64(row[i].Lower)
-			hi := float64(row[i].Upper)
+		for i, b := range boxes {
+			lo, hi := row[i][0], row[i][1]
 			if firstEval {
 				result.RegionLower, result.RegionUpper = lo, hi
 				firstEval = false
@@ -759,9 +744,9 @@ func (e *Evaluator) certifySearch(ctx context.Context, expr string, region [6]fl
 }
 
 // precisionFloor is how small a box may get when the caller names no
-// tolerance. Boxes reach the interval evaluator as float32, whose spacing is
-// about 1.2e-7 of a coordinate's magnitude, so a box narrower than a few of
-// those collapses to a point; 1e-6 of the region's scale — its diagonal or
+// tolerance. The bounds are f64, but Eval and the oracle leaves are float32,
+// whose spacing is about 1.2e-7 of a coordinate's magnitude: a box narrower
+// than a few of those is one point to them. 1e-6 of the region's scale — its diagonal or
 // its farthest coordinate from the origin, whichever is larger — keeps every
 // box a box. The budget stops the search long before this in practice.
 func precisionFloor(region [6]float64) float64 {

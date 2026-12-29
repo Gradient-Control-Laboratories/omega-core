@@ -177,7 +177,13 @@ c_int canvas_eval_grad_vars(CanvasIndex canvas, size_t count, const float* xs,
 // floats, each box written as (lower, upper). Returns 0 on success, negative
 // on error.
 c_int canvas_eval_interval(CanvasIndex canvas, size_t count, const float* boxes, float* out);
-c_int canvas_eval_interval_vars(CanvasIndex canvas, size_t count, const float* boxes, size_t nvars, const uint64_t* var_trees, const float* var_bounds, float* out);
+
+// Bound a canvas over count boxes (6 doubles each) in f64, rounded outward,
+// with a [lo, hi] per box for each of nvars input trees (2*nvars*count,
+// box-major). out takes [lower, upper] per box, both NaN where the field may
+// be undefined. Returns 0 on success, negative on error.
+c_int canvas_enclose(CanvasIndex canvas, size_t count, const double* boxes, size_t nvars,
+                     const uint64_t* var_trees, const double* var_bounds, double* out);
 
 char* canvas_codegen_glsl(CanvasIndex canvas_index);
 void  tape_free(char*);
@@ -261,7 +267,26 @@ func NewZ() TreeIndex {
 	return TreeIndex(C.new_z())
 }
 
+// EncloseConstants makes NewConst build each constant that is not an f32 as an
+// input holding its f64 value, until Clear. fidget's own constants are f32, and
+// Enclose must not see 1024.00003 as 1024. The inputs have no name and are
+// never searched over, and an operation on constants alone still folds here.
+func EncloseConstants() {
+	intervalConstants = make(map[float64]TreeIndex)
+}
+
+var intervalConstants map[float64]TreeIndex
+
 func NewConst(value float64) TreeIndex {
+	if intervalConstants != nil && float64(float32(value)) != value && !math.IsNaN(value) {
+		if t, ok := intervalConstants[value]; ok {
+			return t
+		}
+		t := NewInput("", value)
+		intervalConstants[value] = t
+		constValues[t] = value
+		return t
+	}
 	t := TreeIndex(C.new_const(C.double(value)))
 	constValues[t] = value
 	return t
@@ -728,56 +753,45 @@ func EvalInterval(canvasIndex CanvasIndex, boxes [][6]float32) ([]IntervalResult
 	return results, nil
 }
 
-// EvalIntervalVars is EvalInterval with per-variable interval overrides: each
-// listed input tree evaluates over a [lo, hi] range instead of its current
-// point value, PER BOX — varBounds is indexed [box][var] — so a search can
-// subdivide parameter ranges alongside space. Unlisted input vars stay pinned
-// at their current values.
-func EvalIntervalVars(canvasIndex CanvasIndex, boxes [][6]float32, varTrees []TreeIndex, varBounds [][][2]float32) ([]IntervalResult, error) {
-	count := len(boxes)
+// Enclose bounds the canvas over the given boxes in f64, rounding outward: each
+// [lower, upper] contains every value the field takes over its box in real
+// arithmetic, or is NaN where the field may be undefined. An oracle leaf's own
+// bound is taken as the oracle gives it. Each tree of varTrees, an input,
+// ranges over varBounds[box][var]; every other input holds its value. Build the
+// trees under EncloseConstants, or their constants are already rounded.
+func Enclose(canvasIndex CanvasIndex, boxes [][6]float64, varTrees []TreeIndex, varBounds [][][2]float64) ([][2]float64, error) {
+	count, nvars := len(boxes), len(varTrees)
 	if count == 0 {
 		return nil, nil
 	}
-	if len(varBounds) != count {
-		return nil, fmt.Errorf("EvalIntervalVars: %d boxes but %d bound rows", count, len(varBounds))
-	}
-	nvars := len(varTrees)
-	if nvars == 0 {
-		return EvalInterval(canvasIndex, boxes)
-	}
-	flat := make([]float32, 6*count)
-	for i, b := range boxes {
-		copy(flat[6*i:6*i+6], b[:])
-	}
-	trees := make([]uint64, nvars)
-	for i, t := range varTrees {
-		trees[i] = uint64(t)
-	}
-	bounds := make([]float32, 2*nvars*count)
-	for i, row := range varBounds {
-		if len(row) != nvars {
-			return nil, fmt.Errorf("EvalIntervalVars: box %d has %d bounds, want %d", i, len(row), nvars)
+	var trees *C.uint64_t
+	var bounds *C.double
+	if nvars > 0 {
+		if len(varBounds) != count {
+			return nil, fmt.Errorf("Enclose: %d boxes but %d bound rows", count, len(varBounds))
 		}
-		for v, b := range row {
-			o := 2 * (i*nvars + v)
-			bounds[o], bounds[o+1] = b[0], b[1]
+		ids := make([]uint64, nvars)
+		for i, t := range varTrees {
+			ids[i] = uint64(t)
 		}
+		flat := make([][2]float64, 0, nvars*count)
+		for i, row := range varBounds {
+			if len(row) != nvars {
+				return nil, fmt.Errorf("Enclose: box %d has %d bounds, want %d", i, len(row), nvars)
+			}
+			flat = append(flat, row...)
+		}
+		trees = (*C.uint64_t)(unsafe.Pointer(&ids[0]))
+		bounds = (*C.double)(unsafe.Pointer(&flat[0]))
 	}
-	out := make([]float32, 2*count)
-	ret := C.canvas_eval_interval_vars(C.CanvasIndex(canvasIndex), C.size_t(count),
-		(*C.float)(unsafe.Pointer(&flat[0])),
-		C.size_t(len(trees)),
-		(*C.uint64_t)(unsafe.Pointer(&trees[0])),
-		(*C.float)(unsafe.Pointer(&bounds[0])),
-		(*C.float)(unsafe.Pointer(&out[0])))
+	out := make([][2]float64, count)
+	ret := C.canvas_enclose(C.CanvasIndex(canvasIndex), C.size_t(count),
+		(*C.double)(unsafe.Pointer(&boxes[0])), C.size_t(nvars), trees, bounds,
+		(*C.double)(unsafe.Pointer(&out[0])))
 	if ret != 0 {
-		return nil, fmt.Errorf("EvalIntervalVars: rust returned %d", int(ret))
+		return nil, fmt.Errorf("Enclose: rust returned %d", int(ret))
 	}
-	results := make([]IntervalResult, count)
-	for i := range results {
-		results[i] = IntervalResult{Lower: out[2*i], Upper: out[2*i+1]}
-	}
-	return results, nil
+	return out, nil
 }
 
 // SerializeTape walks the given output trees and returns the serialized omega
@@ -974,6 +988,7 @@ func CodegenGLSL(canvasIndex CanvasIndex) string {
 func Clear() {
 	C.clear()
 	clear(constValues)
+	intervalConstants = nil
 }
 
 // RegisterMeshOracle uploads triangle data for a bvhSdf(asset_id) leaf and

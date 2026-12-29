@@ -1,5 +1,7 @@
 pub mod glsl;
 pub mod tape;
+mod bracket;
+mod enclose;
 mod marching_cubes;
 mod mesh_oracle;
 mod cellular_oracle;
@@ -1139,125 +1141,6 @@ fn canvas_eval_interval_inner(
         let x = Interval::new(b[0], b[3]);
         let y = Interval::new(b[1], b[4]);
         let z = Interval::new(b[2], b[5]);
-        match eval.eval_with_vars(&tape, x, y, z, &tape_vars) {
-            Ok((value, _trace)) => {
-                out[2 * i] = value.lower();
-                out[2 * i + 1] = value.upper();
-            }
-            Err(_) => return -42,
-        }
-    }
-    0
-}
-
-// Interval evaluation with per-variable interval overrides: var_trees names
-// nvars input trees (by tree index) and var_bounds carries [lo, hi] per var
-// PER BOX (2 * nvars * count floats, box-major), so a branch-and-bound search
-// can subdivide parameter ranges alongside space. Vars not listed evaluate at
-// their current point value, so a program's other sliders stay pinned while
-// the listed ones range — the substrate for certifying a predicate over a
-// parameter range, not just a spatial region.
-#[no_mangle]
-pub extern "C" fn canvas_eval_interval_vars(
-    canvas_index: u64,
-    count: u64,
-    boxes: *const f32,
-    nvars: u64,
-    var_trees: *const u64,
-    var_bounds: *const f32,
-    out: *mut f32,
-) -> c_int {
-    match std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-        canvas_eval_interval_vars_inner(
-            canvas_index,
-            count as usize,
-            boxes,
-            nvars as usize,
-            var_trees,
-            var_bounds,
-            out,
-        )
-    })) {
-        Ok(code) => code,
-        Err(_) => -45,
-    }
-}
-
-fn canvas_eval_interval_vars_inner(
-    canvas_index: u64,
-    count: usize,
-    boxes: *const f32,
-    nvars: usize,
-    var_trees: *const u64,
-    var_bounds: *const f32,
-    out: *mut f32,
-) -> c_int {
-    use fidget::{shape::ShapeTracingEval, types::Interval, vm::VmIntervalEval};
-
-    let canvases = CANVASES.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
-    let canvas = match canvases.get(canvas_index as usize) {
-        Some(c) => c,
-        None => return -40,
-    };
-    let ctx = &canvas.ctx;
-    let node = canvas.node.clone();
-
-    let trees = TREES.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
-    let shape = match VmShape::new(ctx, node) {
-        Ok(s) => s,
-        Err(_) => return -41,
-    };
-    let tape = shape.interval_tape(Default::default());
-    let vs = tape.vars();
-
-    // Every tape var defaults to a point interval at its current value…
-    let input_values = INPUT_VALUES.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
-    let mut tape_vars = ShapeVars::<Interval>::new();
-    for (tree_index, value) in input_values.iter() {
-        let tree = &trees[*tree_index];
-        if let Some(var) = tree.var() {
-            if let Some(index) = var.index() {
-                if vs.get(&Var::V(index)).is_some() {
-                    tape_vars.insert(index, Interval::new(*value as f32, *value as f32));
-                }
-            }
-        }
-    }
-    // …and the listed vars widen to their per-box ranges. Resolve each var's
-    // tape index once; the per-box loop only swaps interval values.
-    let var_trees = unsafe { std::slice::from_raw_parts(var_trees, nvars) };
-    let var_bounds = unsafe { std::slice::from_raw_parts(var_bounds, 2 * nvars * count) };
-    let mut var_indices = Vec::with_capacity(nvars);
-    for i in 0..nvars {
-        let tree = match trees.get(var_trees[i] as usize) {
-            Some(t) => t,
-            None => return -43,
-        };
-        let mut resolved = None;
-        if let Some(var) = tree.var() {
-            if let Some(index) = var.index() {
-                if vs.get(&Var::V(index)).is_some() {
-                    resolved = Some(index);
-                }
-            }
-        }
-        var_indices.push(resolved);
-    }
-
-    let boxes = unsafe { std::slice::from_raw_parts(boxes, 6 * count) };
-    let out = unsafe { std::slice::from_raw_parts_mut(out, 2 * count) };
-    let mut eval = ShapeTracingEval::<VmIntervalEval<{ u8::MAX as usize }>>::default();
-    for i in 0..count {
-        let b = &boxes[6 * i..6 * i + 6];
-        let x = Interval::new(b[0], b[3]);
-        let y = Interval::new(b[1], b[4]);
-        let z = Interval::new(b[2], b[5]);
-        for (v, resolved) in var_indices.iter().enumerate() {
-            if let Some(index) = resolved {
-                let o = 2 * (i * nvars + v);
-                tape_vars.insert(*index, Interval::new(var_bounds[o], var_bounds[o + 1]));
-            }
-        }
         match eval.eval_with_vars(&tape, x, y, z, &tape_vars) {
             Ok((value, _trace)) => {
                 out[2 * i] = value.lower();
