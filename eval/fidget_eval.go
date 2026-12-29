@@ -122,63 +122,65 @@ func evalGradGroups(
 	return results, nil
 }
 
-// EvalIntervalParamBoxes interval-bounds the program's single scalar return
-// over each spatial box with each box's OWN parameter ranges: names orders
-// the parameters and bounds[i] carries box i's [lo, hi] per name. Each
-// param's slider declaration builds as a tape var, so every bracket is sound
-// over its box and its parameter ranges simultaneously — the substrate for a
-// search that subdivides parameters alongside space.
+// EvalIntervalParamBoxes bounds the program's single scalar return over each
+// spatial box with each box's OWN parameter ranges: names orders the
+// parameters and bounds[i] carries box i's [lo, hi] per name. Each param's
+// slider declaration builds as a tape var, so every bracket is sound over its
+// box and its parameter ranges simultaneously. These are the bounds
+// CertifyParams searches with, rounded outward to float32.
 func EvalIntervalParamBoxes(
 	prog *program.Program,
 	names []string,
 	boxes [][6]float32,
 	bounds [][][2]float64,
 ) ([]IntervalSample, error) {
-	return evalIntervalParamBoxes(prog, convert.Surface{}, names, boxes, bounds)
+	wide := make([][6]float64, len(boxes))
+	for i, b := range boxes {
+		for k, v := range b {
+			wide[i][k] = float64(v)
+		}
+	}
+	brackets, err := encloseBoxes(prog, convert.Surface{}, names, wide, bounds)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]IntervalSample, len(brackets))
+	for i, b := range brackets {
+		lo, hi := float32(b[0]), float32(b[1])
+		if float64(lo) > b[0] {
+			lo = math.Nextafter32(lo, float32(math.Inf(-1)))
+		}
+		if float64(hi) < b[1] {
+			hi = math.Nextafter32(hi, float32(math.Inf(1)))
+		}
+		out[i] = IntervalSample{Lower: lo, Upper: hi}
+	}
+	return out, nil
 }
 
-// evalIntervalParamBoxes is EvalIntervalParamBoxes with the surfaces at s
-// (Evaluator.SetCondition).
-func evalIntervalParamBoxes(
+// encloseBoxes bounds the program's single scalar return, its surfaces at s
+// (Evaluator.SetCondition), over each box and each box's ranges of the named
+// parameters, of which there may be none. The bounds are fidget.Enclose's: f64,
+// rounded outward, and NaN where the field may be undefined.
+func encloseBoxes(
 	prog *program.Program,
 	s convert.Surface,
 	names []string,
-	boxes [][6]float32,
+	boxes [][6]float64,
 	bounds [][][2]float64,
-) ([]IntervalSample, error) {
-	var results []IntervalSample
+) ([][2]float64, error) {
+	var results [][2]float64
 	err := paramTrees(prog, s, names, func(treeIndices []fidget.TreeIndex, paramTrees map[string]fidget.TreeIndex) error {
 		if len(treeIndices) != 1 {
-			return fmt.Errorf("parametric interval evaluation requires a single scalar return, got %d", len(treeIndices))
+			return fmt.Errorf("certify requires a single scalar expression, got %d values", len(treeIndices))
 		}
 		varTrees := make([]fidget.TreeIndex, 0, len(names))
 		for _, n := range names {
 			varTrees = append(varTrees, paramTrees[n])
 		}
-		rows := make([][][2]float32, len(bounds))
-		for i, row := range bounds {
-			rows[i] = make([][2]float32, len(row))
-			for v, b := range row {
-				// A nearest conversion may exclude a requested endpoint.
-				// Leave exactly representable endpoints (including ties
-				// with the threshold) alone.
-				lo, hi := float32(b[0]), float32(b[1])
-				if float64(lo) > b[0] {
-					lo = math.Nextafter32(lo, float32(math.Inf(-1)))
-				}
-				if float64(hi) < b[1] {
-					hi = math.Nextafter32(hi, float32(math.Inf(1)))
-				}
-				rows[i][v] = [2]float32{lo, hi}
-			}
-		}
-		canvasIndex := fidget.BuildCanvas(treeIndices[0])
-		ivals, err := fidget.EvalIntervalVars(canvasIndex, boxes, varTrees, rows)
-		if err != nil {
-			return err
-		}
-		results = toIntervalSamples(ivals)
-		return nil
+		var err error
+		results, err = fidget.Enclose(fidget.BuildCanvas(treeIndices[0]), boxes, varTrees, bounds)
+		return err
 	})
 	if err != nil {
 		return nil, err
@@ -237,12 +239,14 @@ func groupTrees(prog *program.Program, s convert.Surface, f func([]fidget.TreeIn
 	})
 }
 
-// paramTrees is scalarTrees with the named declarations built as input vars,
-// as ToTreesWithParams builds them.
+// paramTrees is scalarTrees for fidget.Enclose, with the named declarations, if
+// any, built as input vars, as ToTreesWithParams builds them.
 func paramTrees(prog *program.Program, s convert.Surface, names []string, f func([]fidget.TreeIndex, map[string]fidget.TreeIndex) error) error {
 	if !s.Moved() {
 		return convert.ToTreesWithParams(prog, names, f)
 	}
+	// Not nil, which would ask for trees that are not for fidget.Enclose.
+	names = append([]string{}, names...)
 	return convert.ToSurfaceTrees(prog, s, names, func(treeIndices []fidget.TreeIndex, groups []convert.ReturnGroup, vars map[string]fidget.TreeIndex) error {
 		if err := scalarGroups(groups); err != nil {
 			return err

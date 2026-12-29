@@ -25,7 +25,8 @@ func (s Surface) Moved() bool { return s.Build != 0 || s.Relief != 0 }
 // displacementScale() at s, or moved as a whole by DisplacedTree), and a vector
 // or matrix return gives its component trees as ToTreeGroups gives them. With
 // params it builds the named declarations as input vars, as ToTreesWithParams
-// does, and f receives each one's var; without them paramTrees is nil.
+// does, and f receives each one's var; with nil params paramTrees is nil. Params
+// that are not nil, though they may be empty, build for fidget.Enclose, as there.
 // displacementDrawn() is s.Relief, as for a displaced mesh. The indices are
 // only valid inside f.
 func ToSurfaceTrees(
@@ -46,6 +47,7 @@ func ToSurfaceTrees(
 	d := NewDelegate(gslSource)
 	d.recordInTree = true
 	d.buildScale, d.reliefScale, d.dispDrawn = s.Build, s.Relief, s.Relief
+	d.encloseConstants = params != nil
 	d.SetParamVars(params)
 	d.markParamLiterals(prog)
 

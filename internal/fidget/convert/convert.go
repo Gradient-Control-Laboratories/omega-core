@@ -192,7 +192,7 @@ func (d *Delegate) BuildPackage(module *program.Package) error {
 
 	// Clear the global state
 	fidget.Clear()
-	if len(d.paramRequest) > 0 {
+	if d.encloseConstants {
 		fidget.EncloseConstants()
 	}
 	d.hasPixelSizeTree = false

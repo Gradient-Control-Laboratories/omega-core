@@ -30,6 +30,15 @@ from `1.0.0` onward).
   Reordered `cmd/fix` so all token/text-based fixers run before parser-dependent fixers (`scene`,
   `range`, `stdlib`).
 
+### Fixed
+
+- **`certify` no longer proves a claim that fails by less than a float32 step** (#312): the bounds are now
+  computed in f64 and rounded outward at every step, over the box, the slider limits and the constants as
+  written. Before, `1024.0 + u - 1024.00003 >= 0` was `proven` over a slider `u` in `[0, 1]`, and is now
+  `disproven`; the same claim over a region was `proven` too, and is now `disproven` or `indeterminate`, by
+  whether the search reaches the sliver that fails. Bounds can differ from an earlier release's in their last
+  digits, and `evals` with them.
+
 ## [0.3.1] - 2026-12-22
 
 ### Added

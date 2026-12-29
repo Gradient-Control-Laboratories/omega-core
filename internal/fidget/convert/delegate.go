@@ -114,6 +114,10 @@ type Delegate struct {
 	// BuildPackageDisplacedReturns.
 	recordInTree bool
 
+	// encloseConstants keeps constants in f64 for fidget.Enclose; see
+	// fidget.EncloseConstants.
+	encloseConstants bool
+
 	// paramRequest names top-level declarations to build as input VARS
 	// rather than baked constants; paramTrees records the var tree built
 	// for each. See SetParamVars.

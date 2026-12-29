@@ -72,6 +72,8 @@ func (d *Delegate) paramAssignment(name string, expr build.Expression) build.Exp
 // declaration are reported as an error before f runs — a certificate over a
 // range the tape never saw would be unsound. The implicit clock
 // (program.TimeVarName) always resolves, as a var in place of its constant.
+// The trees are for fidget.Enclose, with or without params: their constants are
+// kept in f64.
 func ToTreesWithParams(
 	prog *program.Program,
 	params []string,
@@ -87,6 +89,7 @@ func ToTreesWithParams(
 	// Mark and build the same copy: markParamLiterals keys operands by pointer.
 	prog = BuildCopy(prog)
 	d := NewDelegate(gslSource)
+	d.encloseConstants = true
 	d.SetParamVars(params)
 	d.markParamLiterals(prog)
 
