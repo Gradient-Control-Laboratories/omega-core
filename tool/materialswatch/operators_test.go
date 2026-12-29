@@ -9,7 +9,7 @@ import (
 	"github.com/Gradient-Control-Laboratories/omega-core/assembler"
 )
 
-// The operators are read off the @surface presets: the overload of each
+// The operators are read off the @treatment presets: the overload of each
 // operator that takes only slots, its arity off its return list, and its
 // adjust record from the operator call its body makes.
 

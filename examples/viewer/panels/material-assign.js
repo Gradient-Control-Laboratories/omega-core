@@ -551,7 +551,7 @@ export function assignAdjustedColor(source, name, rgb) {
 // is a wrapping edit, not the replacing edit a swatch makes: a layer line binds
 // the operator's result and the body's properties read the layer instead of
 // what it wraps. The catalog's operators (tool/materialswatch, operators.go)
-// are @surface presets, overloads of each operator taking only the slots a
+// are @treatment presets, overloads of each operator taking only the slots a
 // document supplies: the substrate material, its colour, the body's frame
 // (doc/material_composition.md, "Design: operators as presets").
 

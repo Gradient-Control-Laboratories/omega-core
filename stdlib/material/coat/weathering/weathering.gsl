@@ -295,21 +295,21 @@ runoffMean(@color baseColor, @color corrosionColor, amount, streakLength) {
   return bronze, patina;
 }
 
-// One @surface overload per operator above, for the Bodies panel to wrap a
+// One @treatment overload per operator above, for the Bodies panel to wrap a
 // surface with: the slots a document supplies (the part's surface and its
 // colour) and a stated choice for the rest. Adjust opens one back into the
 // full form; see doc/material_composition.md, "Design: operators as presets".
 
 /// weathered(baseMaterial, baseColor): rusted halfway, toward rustedSteel's
 /// rust. Returns material and colour.
-@surface weathered(baseMaterial, @color baseColor) {
+@treatment weathered(baseMaterial, @color baseColor) {
   m, c = weathered(baseMaterial, baseColor, rustColor, 0.5);
   return m, c;
 }
 
 /// weatheredRunoff(baseMaterial, baseColor): the same rust, run down -Z from
 /// the origin in 20 mm streaks. Returns material and colour.
-@surface weatheredRunoff(baseMaterial, @color baseColor) {
+@treatment weatheredRunoff(baseMaterial, @color baseColor) {
   m, c = weatheredRunoff(baseMaterial, baseColor, color.hsv2rgb([0.045 * tau, 0.75, 0.55]), 0.5, [0, 0, 0], [0, 0, -1], 20);
   return m, c;
 }

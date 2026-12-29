@@ -184,7 +184,7 @@ anisotropy(m) {
 // Modifiers
 // ===========================================================================
 
-// Each modifier has a one-argument @surface overload beside it, m with the
+// Each modifier has a one-argument @treatment overload beside it, m with the
 // stated value: the form the Bodies panel wraps a surface with, which Adjust
 // opens back into the modifier (doc/material_composition.md, "Design:
 // operators as presets").
@@ -196,7 +196,7 @@ withRoughness(m, @range(0, 1) rough) {
 }
 
 /// m at roughness 0.5, the default surface's.
-@surface withRoughness(m) {
+@treatment withRoughness(m) {
   r = withRoughness(m, 0.5);
   return r;
 }
@@ -208,7 +208,7 @@ withMetallic(m, @range(0, 1) metal) {
 }
 
 /// m fully metallic.
-@surface withMetallic(m) {
+@treatment withMetallic(m) {
   r = withMetallic(m, 1);
   return r;
 }
@@ -220,7 +220,7 @@ withIor(m, index) {
 }
 
 /// m at index 1.5, glass and most plastics.
-@surface withIor(m) {
+@treatment withIor(m) {
   r = withIor(m, 1.5);
   return r;
 }
@@ -231,7 +231,7 @@ withEmissive(m, @color rgb, strength) {
 }
 
 /// m glowing white, as bright as white paper.
-@surface withEmissive(m) {
+@treatment withEmissive(m) {
   r = withEmissive(m, [1, 1, 1], 1);
   return r;
 }
@@ -243,7 +243,7 @@ withTransmission(m, @range(0, 1) transmission, absorptionDistance) {
 }
 
 /// m passing 60% of the light, tinted over 24 mm, as the water examples.
-@surface withTransmission(m) {
+@treatment withTransmission(m) {
   r = withTransmission(m, 0.6, 24);
   return r;
 }
@@ -287,7 +287,7 @@ withLay(m, @direction direction, @range(0, 1) anisotropy) {
 }
 
 /// m with a lay along +X at anisotropy 0.8, as the brushed examples.
-@surface withLay(m) {
+@treatment withLay(m) {
   r = withLay(m, [1, 0, 0], 0.8);
   return r;
 }

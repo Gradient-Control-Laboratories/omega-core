@@ -219,28 +219,28 @@ stonewareBuff = [0.75, 0.68, 0.58];
 
 /// The celadon at its full depth, as an operator. Returns material, color,
 /// height and slope.
-@surface celadon(baseMaterial, @color baseColor) {
+@treatment celadon(baseMaterial, @color baseColor) {
   glaze, tone, height, slope = celadon(baseMaterial, baseColor, 0.8);
   return glaze, tone, height, slope;
 }
 
 /// A cream crackle glaze at 10 mm, tea-stained, as an operator. Returns
 /// material, color, height and slope.
-@surface crackle(baseMaterial, @color baseColor) {
+@treatment crackle(baseMaterial, @color baseColor) {
   glaze, tone, height, slope = crackle(baseMaterial, baseColor, [0.93, 0.9, 0.82], 10, 0.6);
   return glaze, tone, height, slope;
 }
 
 /// An oatmeal speckled glaze with 1 mm iron spots, as an operator. Returns
 /// material, color, height and slope.
-@surface speckled(baseMaterial, @color baseColor) {
+@treatment speckled(baseMaterial, @color baseColor) {
   glaze, tone, height, slope = speckled(baseMaterial, baseColor, [0.88, 0.84, 0.76], 1, 0.04);
   return glaze, tone, height, slope;
 }
 
 /// A slate-blue matte glaze, as an operator. Returns material, color,
 /// height and slope.
-@surface matteGlaze(baseMaterial, @color baseColor) {
+@treatment matteGlaze(baseMaterial, @color baseColor) {
   glaze, tone, height, slope = matteGlaze(baseMaterial, baseColor, [0.45, 0.52, 0.6], 0.95);
   return glaze, tone, height, slope;
 }

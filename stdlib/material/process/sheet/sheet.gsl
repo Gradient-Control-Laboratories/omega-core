@@ -174,27 +174,27 @@ stuccoEmbossed(baseMaterial, @color baseColor, @range(1, 8) pebble, @range(0.05,
   return embossed, tone;
 }
 
-// One @surface overload per operator above, for the Bodies panel to wrap a
+// One @treatment overload per operator above, for the Bodies panel to wrap a
 // surface with: the part's material and colour, and the usual setting for
 // the rest. Adjust opens one back into the full form.
 
 /// hotRolled(baseMaterial, baseColor): hot rolled, a fifth of the scale
 /// flaked. Returns material, color, height and slope.
-@surface hotRolled(baseMaterial, @color baseColor) {
+@treatment hotRolled(baseMaterial, @color baseColor) {
   skin, tone, height, slope = hotRolled(baseMaterial, baseColor, 0.2);
   return skin, tone, height, slope;
 }
 
 /// coldRolled(baseMaterial, baseColor): cold rolled, the lay along +X.
 /// Returns material, color, height and slope.
-@surface coldRolled(baseMaterial, @color baseColor) {
+@treatment coldRolled(baseMaterial, @color baseColor) {
   skin, tone, height, slope = coldRolled(baseMaterial, baseColor, [1, 0, 0]);
   return skin, tone, height, slope;
 }
 
 /// pickledOiled(baseMaterial, baseColor): pickled and oiled. Returns
 /// material, color, height and slope.
-@surface pickledOiled(baseMaterial, @color baseColor) {
+@treatment pickledOiled(baseMaterial, @color baseColor) {
   skin, tone, height, slope = pickledOiled(baseMaterial, baseColor, 1);
   return skin, tone, height, slope;
 }
@@ -203,7 +203,7 @@ stuccoEmbossed(baseMaterial, @color baseColor, @range(1, 8) pebble, @range(0.05,
 /// 1.2 mm high, rows along +X on a +Z face through the origin. Returns
 /// material, color, height and slope; the Bodies panel applies the height
 /// as displacement.
-@surface checkerPlate(baseMaterial, @color baseColor) {
+@treatment checkerPlate(baseMaterial, @color baseColor) {
   skin, tone, height, slope = checkerPlate(baseMaterial, baseColor, [0, 0, 0], [1, 0, 0], [0, 0, 1], 25, 1.0, 1.2);
   return skin, tone, height, slope;
 }
@@ -211,7 +211,7 @@ stuccoEmbossed(baseMaterial, @color baseColor, @range(1, 8) pebble, @range(0.05,
 /// stuccoEmbossed(baseMaterial, baseColor): 4 mm pebbles 0.2 mm deep.
 /// Returns material, color, height and slope; the Bodies panel applies the
 /// height as displacement.
-@surface stuccoEmbossed(baseMaterial, @color baseColor) {
+@treatment stuccoEmbossed(baseMaterial, @color baseColor) {
   skin, tone, height, slope = stuccoEmbossed(baseMaterial, baseColor, 4, 0.2);
   return skin, tone, height, slope;
 }

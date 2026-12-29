@@ -214,68 +214,68 @@ silver(baseMaterial, @range(0, 1) bright) {
   return plated, tone;
 }
 
-// One @surface overload per operator above, for the Bodies panel to wrap a
+// One @treatment overload per operator above, for the Bodies panel to wrap a
 // surface with: the part's material, and the finish's usual setting for the
 // rest. Adjust opens one back into the full form.
 
 /// zinc(baseMaterial): bright zinc, clear chromate. Returns material, color,
 /// height and slope.
-@surface zinc(baseMaterial) {
+@treatment zinc(baseMaterial) {
   plated, tone, height, slope = zinc(baseMaterial, 1);
   return plated, tone, height, slope;
 }
 
 /// zincYellow(baseMaterial): bright zinc, yellow chromate. Returns material,
 /// color, height and slope.
-@surface zincYellow(baseMaterial) {
+@treatment zincYellow(baseMaterial) {
   plated, tone, height, slope = zincYellow(baseMaterial, 1);
   return plated, tone, height, slope;
 }
 
 /// zincBlack(baseMaterial): bright zinc, black chromate. Returns material,
 /// color, height and slope.
-@surface zincBlack(baseMaterial) {
+@treatment zincBlack(baseMaterial) {
   plated, tone, height, slope = zincBlack(baseMaterial, 1);
   return plated, tone, height, slope;
 }
 
 /// nickel(baseMaterial): bright nickel. Returns material, color, height and
 /// slope.
-@surface nickel(baseMaterial) {
+@treatment nickel(baseMaterial) {
   plated, tone, height, slope = nickel(baseMaterial, 1);
   return plated, tone, height, slope;
 }
 
 /// chrome(baseMaterial): decorative chrome. Returns material, color, height
 /// and slope.
-@surface chrome(baseMaterial) {
+@treatment chrome(baseMaterial) {
   plated, tone, height, slope = chrome(baseMaterial, 1);
   return plated, tone, height, slope;
 }
 
 /// tin(baseMaterial): bright tin. Returns material, color, height and slope.
-@surface tin(baseMaterial) {
+@treatment tin(baseMaterial) {
   plated, tone, height, slope = tin(baseMaterial, 1);
   return plated, tone, height, slope;
 }
 
 /// cadmium(baseMaterial): bright cadmium, yellow chromate. Returns material,
 /// color, height and slope.
-@surface cadmium(baseMaterial) {
+@treatment cadmium(baseMaterial) {
   plated, tone, height, slope = cadmium(baseMaterial, 1);
   return plated, tone, height, slope;
 }
 
 /// goldFlash(baseMaterial): a 0.25 um gold flash over bright nickel. Returns
 /// material, color, height and slope.
-@surface goldFlash(baseMaterial) {
+@treatment goldFlash(baseMaterial) {
   plated, tone, height, slope = goldFlash(baseMaterial, 0.25);
   return plated, tone, height, slope;
 }
 
 /// silver(baseMaterial): bright silver. Returns material, color, height and
 /// slope.
-@surface silver(baseMaterial) {
+@treatment silver(baseMaterial) {
   plated, tone, height, slope = silver(baseMaterial, 1);
   return plated, tone, height, slope;
 }

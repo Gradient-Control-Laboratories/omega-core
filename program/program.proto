@@ -266,9 +266,9 @@ message Assignment {
     // Optional range annotation defining slider bounds and period
     Range range = 5;
 
-    // Optional surface catalog annotation (@finish on a top-level constant).
+    // Optional treatment catalog annotation (@finish on a top-level constant).
     // Recorded here, never lowered: the assignment compiles identically.
-    Surface surface = 6;
+    Treatment treatment = 6;
 }
 
 message Variable {
@@ -299,21 +299,22 @@ message Property {
     Operand expression = 4;
 }
 
-enum SurfaceKind {
-    SURFACE_UNSPECIFIED = 0;
-    SURFACE_MATERIAL    = 1;
-    SURFACE_FINISH      = 2;
-    SURFACE_PRESET      = 3;
+enum TreatmentKind {
+    TREATMENT_UNSPECIFIED = 0;
+    TREATMENT_MATERIAL    = 1;
+    TREATMENT_FINISH      = 2;
+    TREATMENT_PRESET      = 3;
 }
 
-// A surface catalog annotation attached to a top-level Function or Assignment:
-// @material, @finish, or @surface. Recorded on the declaration directly, never
-// lowered: the symbol compiles identically to an unannotated declaration.
-message Surface {
+// A treatment catalog annotation attached to a top-level Function or
+// Assignment: @material, @finish, or @treatment. Recorded on the declaration
+// directly, never lowered: the symbol compiles identically to an unannotated
+// declaration.
+message Treatment {
     // Source span from '@' through the annotated symbol's name.
-    Location    start = 1;
-    Location    end   = 2;
-    SurfaceKind kind  = 3;
+    Location      start = 1;
+    Location      end   = 2;
+    TreatmentKind kind  = 3;
 }
 
 // A function type contains one or more function groups all having the same name
@@ -346,9 +347,9 @@ message Function {
     // Deprecation guidance from @deprecated("use ..."), or empty if active.
     string deprecated = 5;
 
-    // Optional surface catalog annotation (@material, @finish, or @surface) on
-    // this function overload. Recorded here, never lowered.
-    Surface surface = 6;
+    // Optional treatment catalog annotation (@material, @finish, or @treatment)
+    // on this function overload. Recorded here, never lowered.
+    Treatment treatment = 6;
 }
 
 enum UIControlKind {

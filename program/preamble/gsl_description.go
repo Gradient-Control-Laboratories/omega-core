@@ -162,7 +162,7 @@ writing a call to the function can give each argument its control:
 On a parameter, ` + "`@direction`" + `'s argument names the sibling parameter
 the arrow is drawn from. ` + "`@frame`" + ` is a parameter kind alone: the
 body's own frame, ` + "`[body.u, body.v]`" + `, which a tool writing the call
-reads off the body rather than asks for. ` + "`@surface`" + ` marks a
+reads off the body rather than asks for. ` + "`@treatment`" + ` marks a
 function that takes a surface first and returns the modified one, the
 overload of a surface operator that takes only those slots and bakes the
 operator's other arguments: what the Materials panel wraps a surface with.

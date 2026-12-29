@@ -8,7 +8,7 @@ import (
 	gsllibs "github.com/Gradient-Control-Laboratories/omega-core/stdlib"
 )
 
-// Operator is one @surface preset: the overload of a surface operator that
+// Operator is one @treatment preset: the overload of a surface operator that
 // takes only what a document supplies, the substrate material, its colour and
 // the body's frame, and bakes the operator's other arguments. The Bodies panel
 // wraps a body's surface with one and reads a body's stack of them back
@@ -48,7 +48,7 @@ type Slots struct {
 // the kind their annotation declares; the substrate's is unannotated.
 var slotPlaceholders = map[string]string{"": "${material}", "color": "${color}", "frame": "${frame}"}
 
-// ReadOperators reads every @surface preset out of the embedded libraries,
+// ReadOperators reads every @treatment preset out of the embedded libraries,
 // keyed by package.symbol.
 func ReadOperators() (map[string]*Operator, error) {
 	out := map[string]*Operator{}
@@ -66,14 +66,14 @@ func ReadOperators() (map[string]*Operator, error) {
 				var preset *program.Function
 				for _, g := range ft.Groups {
 					for _, fn := range g.Functions {
-						if fn.Surface == nil || fn.Surface.Kind != program.SurfaceKind_SURFACE_PRESET {
+						if fn.Treatment == nil || fn.Treatment.Kind != program.TreatmentKind_TREATMENT_PRESET {
 							continue
 						}
 						if !takesOnlySlots(fn) {
-							return nil, fmt.Errorf("%s.%s: @surface overload must take only slots: the substrate first, then at most one @color and one @frame", pkgName, ft.Name)
+							return nil, fmt.Errorf("%s.%s: @treatment overload must take only slots: the substrate first, then at most one @color and one @frame", pkgName, ft.Name)
 						}
 						if preset != nil {
-							return nil, fmt.Errorf("%s.%s: two overloads are annotated @surface", pkgName, ft.Name)
+							return nil, fmt.Errorf("%s.%s: two overloads are annotated @treatment", pkgName, ft.Name)
 						}
 						preset = fn
 					}

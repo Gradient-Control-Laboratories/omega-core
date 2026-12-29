@@ -14,7 +14,7 @@ predictably:
 - **Large Initiatives (`L1`–`L12`):** Multi-pass language, compiler, codegen, runtime, or CLI
   initiatives that warrant spinning off dedicated Conductor tracks (`spec.md` + `plan.md`) when
   scheduled.
-- **Medium Improvements (`M1`–`M35`):** Bounded feature completions, phased syntax retirements,
+- **Medium Improvements (`M1`–`M36`):** Bounded feature completions, phased syntax retirements,
   compiler hot-path optimizations, diagnostics enhancements, viewer capabilities, and developer
   tooling tasks that can either spin off focused tracks or execute as self-contained single-phase
   tracks.
@@ -88,8 +88,9 @@ defined in [README.md](../README.md):
 - [ ] **L1. Complete First-Class AST Annotations & Unified UI Control Extraction**
   - **Current State:** `@deprecated` (`Function.deprecated`, PR `#258`), UI control annotations
     (`@point`, `@transform`, `@spline`, `@color`, `@direction` via `Parameter.uiControl` /
-    `Operand.uiControl`, PRs `#261`/`#264`), and surface annotations (`@material`, `@finish`,
-    `@surface` via `Function.surface` / `Assignment.surface`, PR `#270`) are now native AST fields
+    `Operand.uiControl`, PRs `#261`/`#264`), and treatment annotations (`@material`, `@finish`,
+    `@treatment` via `Function.treatment` / `Assignment.treatment`, originally PR `#270`) are now
+    native AST fields
     in `program/program.proto`, and legacy `program.Annotation` / `ui*` desugaring has been removed.
     However, inline `@range(min, max) <literal>` still validates and discards its range without
     registering a slider, `Parameter.Range` is validated in `internal/assembler/propval` without
@@ -611,6 +612,16 @@ defined in [README.md](../README.md):
   - PR `#284` documented the modeling workaround (overlap shapes / extend cutters) in
     `stdlib/builtin/booleans_basic.gsl`; investigate robust mesher/surface-query handling for
     degenerate zero-thickness sheets without regressing sharp edges.
+
+- [ ] **M36. Structured `program.Diagnostic` Error Codes & Recoverable Parser Diagnostics**
+  - Add a structured `ErrCode` field (with well-defined ranges such as `1000–1999` for parse
+    errors) and byte `Offset` to `program.Diagnostic` (`program/diagnostic.go`) to enable
+    machine-readable diagnostics, IDE/viewer quick-fixes, and LSP integration.
+  - Support recoverable AST-build errors in `parser/internal/parser2` (and `CachingParser`): when
+    walking a parsed `topLevel` AST (`buildDeclarations`), collect multiple `SeverityError`
+    diagnostics across declarations (for example, reporting every deprecated/invalid annotation in
+    a file at once instead of stopping at the first) and return an error at the end of `Parse` if
+    any `SeverityError` was recorded.
 
 ## 7. Small Targeted Cleanups
 

@@ -43,7 +43,7 @@ func ValidateReturns(prog *program.Program) error {
 						continue
 					}
 					for _, fn := range group.Functions {
-						if fn == nil || fn.Surface == nil || fn.Surface.Kind != program.SurfaceKind_SURFACE_MATERIAL {
+						if fn == nil || fn.Treatment == nil || fn.Treatment.Kind != program.TreatmentKind_TREATMENT_MATERIAL {
 							continue
 						}
 						if err := validatePairReturns(file, fnType.Name, fn); err != nil {
@@ -60,16 +60,16 @@ func ValidateReturns(prog *program.Program) error {
 // validatePairReturns checks a zero-argument @material function's return pair.
 func validatePairReturns(file *program.PackageFile, name string, fn *program.Function) error {
 	if len(fn.Returns) != 2 {
-		return fileErr(file, fn.Surface.Start, fmt.Sprintf(
+		return fileErr(file, fn.Treatment.Start, fmt.Sprintf(
 			"@material %q returns %d values, want 2: a material record and its colour",
 			name, len(fn.Returns)))
 	}
 	if err := wantMaterial(fn.Returns[0].GetType()); err != nil {
-		return fileErr(file, fn.Surface.Start, fmt.Sprintf(
+		return fileErr(file, fn.Treatment.Start, fmt.Sprintf(
 			"@material %q: first return %s", name, err))
 	}
 	if err := wantColor(fn.Returns[1].GetType()); err != nil {
-		return fileErr(file, fn.Surface.Start, fmt.Sprintf(
+		return fileErr(file, fn.Treatment.Start, fmt.Sprintf(
 			"@material %q: second return %s", name, err))
 	}
 	return nil

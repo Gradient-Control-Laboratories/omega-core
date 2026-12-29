@@ -663,3 +663,32 @@ func TestScope_SetParamControl(t *testing.T) {
 		t.Errorf("expected parameter axis UiControl to be dirCtrl")
 	}
 }
+
+func TestFnScope_SetTreatment(t *testing.T) {
+	pkg := &program.Package{
+		Files: []*program.PackageFile{{}},
+	}
+	prog := &program.Program{Primary: pkg}
+	progScope, err := scope.Init(prog)
+	if err != nil {
+		t.Fatalf("scope.Init failed: %v", err)
+	}
+	fileScope := progScope.Primary.Files[0]
+
+	fnScope, err := fileScope.NewFnScope("turned", []string{"baseMaterial"})
+	if err != nil {
+		t.Fatalf("NewFnScope failed: %v", err)
+	}
+
+	fns := fnScope.(*scope.FnScope)
+	tr := &program.Treatment{
+		Start: program.NewLoc(1, 1, 0),
+		End:   program.NewLoc(1, 18, 17),
+		Kind:  program.TreatmentKind_TREATMENT_PRESET,
+	}
+	fns.SetTreatment(tr)
+
+	if fns.Function.Treatment != tr {
+		t.Errorf("expected Function.Treatment to be set to tr, got %+v", fns.Function.Treatment)
+	}
+}

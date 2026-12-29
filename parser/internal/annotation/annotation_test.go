@@ -20,7 +20,7 @@ func TestSupportedAnnotations(t *testing.T) {
 		{annotation.Color, true},
 		{annotation.Direction, true},
 		{annotation.Frame, true},
-		{annotation.Surface, true},
+		{annotation.Treatment, true},
 		{"unknown", false},
 		{"", false},
 	}
@@ -82,11 +82,11 @@ func TestTargetValidation(t *testing.T) {
 		{annotation.Finish, annotation.TargetParameter, true},
 		{annotation.Finish, annotation.TargetExpression, true},
 
-		// Surface: recorded on a function declaration alone
-		{annotation.Surface, annotation.TargetFunction, false},
-		{annotation.Surface, annotation.TargetAssignment, true},
-		{annotation.Surface, annotation.TargetParameter, true},
-		{annotation.Surface, annotation.TargetExpression, true},
+		// Treatment: recorded on a function declaration alone
+		{annotation.Treatment, annotation.TargetFunction, false},
+		{annotation.Treatment, annotation.TargetAssignment, true},
+		{annotation.Treatment, annotation.TargetParameter, true},
+		{annotation.Treatment, annotation.TargetExpression, true},
 
 		// Range
 		{annotation.Range, annotation.TargetAssignment, false},
@@ -132,8 +132,8 @@ func TestArgCountValidation(t *testing.T) {
 		{annotation.Direction, 2, true},
 		{annotation.Frame, 0, false},
 		{annotation.Frame, 1, true},
-		{annotation.Surface, 0, false},
-		{annotation.Surface, 1, true},
+		{annotation.Treatment, 0, false},
+		{annotation.Treatment, 1, true},
 
 		// Range takes 2 or 3 arguments on declarations
 		{annotation.Range, 0, true},
