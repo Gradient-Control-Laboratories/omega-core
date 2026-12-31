@@ -111,6 +111,9 @@ export const BACK_FACE_DIM = 0.25;
 //   z  backDim     how bright a surface seen from behind is drawn:
 //                  BACK_FACE_DIM with the Render panel's Back faces at Dim,
 //                  1 at Full
+//   w  axesOff     1 leaves the axis lines out of the standard frame (the
+//                  page's ?axes=off), 0 draws them; a look setting of the
+//                  page, not a tier's, so withDraftKnobs keeps it
 export const renderKnobsU = uniform(new THREE.Vector4(1, 1, BACK_FACE_DIM, 0));
 
 // THE DETAIL LADDER. As a part gets smaller on screen it gives things up in

@@ -54,6 +54,8 @@ import {
     startViewSync,
     setBackgroundColor,
     setGridColor,
+    setViewCubeVisible,
+    setAxesVisible,
     setFieldOfView,
     getWorldExtent,
     getGridSpacing,
@@ -1070,6 +1072,12 @@ if (backgroundOption !== null && !setBackgroundColor(backgroundOption)) {
 const gridOption = pageOptions.get("grid");
 if (gridOption !== null && !setGridColor(gridOption)) {
     console.warn(`grid: "${gridOption}" is not a hex color (dddddd, #ddd) or a CSS color name`);
+}
+// ?viewcube=off leaves out the cube in the corner of the view, and ?axes=off the three axis lines
+// through the origin. Each frame has its own, so a ?sync group does not share them.
+for (const [name, set] of [["viewcube", setViewCubeVisible], ["axes", setAxesVisible]]) {
+    const value = pageOptions.get(name);
+    if (value !== null && !set(value)) console.warn(`${name}: "${value}" is not on or off`);
 }
 // ?fov=30 opens the view on that lens, in degrees as the Render panel's Field of view slider has them
 // (10 to 90); ?fov=ortho on an orthographic one.

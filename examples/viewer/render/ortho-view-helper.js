@@ -274,6 +274,7 @@ export class OrthoViewHelper {
     this.pickables = [];
     this.hover = null;
     this.down = false;
+    this.visible = true;
 
     this.build();
     this.onPointerMove = (e) => this.pointerMove(e);
@@ -343,7 +344,20 @@ export class OrthoViewHelper {
     }
   }
 
+  // setVisible shows or hides the cube. Hidden, it is not drawn and its corner of the view takes
+  // no clicks, so a drag that starts there orbits like any other.
+  setVisible(on) {
+    this.visible = on;
+    if (!on) {
+      this.setHover(null);
+      this.down = false;
+      this.dom.style.cursor = "";
+    }
+    this.scheduleRender();
+  }
+
   render(renderer) {
+    if (!this.visible) return;
     if (!this.dom.offsetWidth || !this.dom.offsetHeight) return;
     this.root.quaternion.copy(this.camera.quaternion).invert();
     this.root.updateMatrixWorld(true);
@@ -394,6 +408,7 @@ export class OrthoViewHelper {
   }
 
   pick(event) {
+    if (!this.visible) return null;
     const b = this.bounds();
     const x = event.clientX - b.left;
     const y = event.clientY - b.top;
@@ -427,6 +442,7 @@ export class OrthoViewHelper {
   }
 
   inBounds(event) {
+    if (!this.visible) return false;
     const b = this.bounds();
     return event.clientX >= b.left && event.clientX <= b.right && event.clientY >= b.top && event.clientY <= b.bottom;
   }
