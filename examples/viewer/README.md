@@ -100,9 +100,16 @@ scene among them, so no document is cropped, and a frame whose scene is smaller 
 as far as the others'. The animation clock is shared too: play, pause or a scrub (the Time slider
 or field, rewind, fast-forward, the transport's scrubber) in one frame is made in all of them,
 frames that start their own clock with `&play` settle on the earliest one, and a frame that opens
-late, or scrolls back into view after a pause by scrolling, is put on the group's time. (Documents
-with different `@duration`s loop at their own ends.) The pages must share an origin, as frames of
-one article do.
+late, or scrolls back into view after a pause by scrolling, is put on the group's time. Documents
+may have different `@duration`s: the group loops at the longest (at none, if one has no
+`@duration`), and a shorter document holds its last pose until the clock wraps, so every frame
+always shows the same moment. A document with sound has one voice in the group: the first frame to
+start its sound keeps it, and the others stay silent, their speaker shown muted, so a reader who
+orbits one frame and then another does not double it. Pressing the speaker, or raising Volume, in
+another frame moves the voice there; muting the frame that has it silences the group until a reader
+turns the sound on somewhere. The voice stays with its frame while the frame is scrolled out of
+sight, and is let go when the frame is closed. The pages must share an origin, as frames of one
+article do.
 `&background=ffffff` sets the color the view shows where it hits nothing, and the frame around it,
 as `ffffff`, `#fff` (write `%23fff` in an address) or a CSS color name such as `navy`.
 `&grid=dddddd` draws the grid's lines in that color, in the same forms, at full strength; the

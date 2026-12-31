@@ -36,7 +36,9 @@ import {
     setAnimPaused,
     setAnimTime,
     setAnimDuration,
+    setGroupLoop,
     getAnimTime,
+    getClockTime,
     audioSystem,
     pickWorldPoint,
     pickWorldPointNormal,
@@ -104,6 +106,7 @@ import { initMeshImport, useBrowserMeshing as useImportMeshing } from "./panels/
 import { initExportPanel, setAudioAvailable, setVideoAvailable, useBrowserMeshing as useExportMeshing } from "./panels/export-panel.js";
 import { initBodyPanel, setBodies, pickBody, materialVariables, getVisibleBodies, getBodyStates, hideBodies } from "./panels/body-panel.js";
 import { createClockSync } from "./render/gsl-clock-sync.js";
+import { createVoiceSync } from "./render/gsl-voice-sync.js";
 
 const clientId = (typeof crypto !== "undefined" && crypto.randomUUID)
     ? crypto.randomUUID()
@@ -1410,14 +1413,20 @@ setAnimPausedState(animPaused);
 
 // In a view sync group (?sync) the clock is shared too (render/gsl-clock-sync.js): a reader's play,
 // pause or scrub in one page is made in all of them, and a page that held still while the group ran
-// (scrolled out of sight, below) is put back on the group's clock when it looks again.
+// (scrolled out of sight, below) is put back on the group's clock when it looks again. The group has
+// one loop, the longest of its documents' @durations: a shorter document holds its last pose until the
+// clock wraps there. And the group has one voice, a document's sound: of its pages one speaks
+// (render/gsl-voice-sync.js).
 let pausedByScroll = false; // the embedded page's scroll pause, below
 let clockSync = null;
+let voiceSync = null;
 // followClock puts this page's clock on the group's: its time, and whether it runs.
 function followClock({ time, playing }) {
     setAnimTime(time);
-    animTimeInput.value = time.toFixed(2);
-    timeRange.value = String(time);
+    // What the page shows: the clock's time, or its document's end, if the group's loop is longer.
+    const shown = getAnimTime();
+    animTimeInput.value = shown.toFixed(2);
+    timeRange.value = String(shown);
     if (pausedByScroll) {
         // Held still out of sight: it takes up the clock when it is back, unless the group has stopped.
         if (!playing) pausedByScroll = false;
@@ -1429,12 +1438,29 @@ if (syncGroup !== null) {
     try {
         clockSync = createClockSync({
             group: syncGroup || "default",
-            read: () => ({ time: getAnimTime(), playing: !animPaused }),
+            // The clock's own time, not the one a shorter document holds at its end.
+            read: () => ({ time: getClockTime(), playing: !animPaused }),
             apply: followClock,
+            loop: setGroupLoop,
         });
     } catch (e) {
         console.warn(`The clock is not shared: ${e.message}`);
     }
+    try {
+        voiceSync = createVoiceSync({
+            group: syncGroup || "default",
+            silence: () => audioSystem.stop(),
+        });
+        // A page starts its sound only if it may, and the first to start has the voice.
+        audioSystem.permit = () => voiceSync.start();
+    } catch (e) {
+        console.warn(`The sound is not shared: ${e.message}`);
+    }
+    // Leaving the group lets go of the voice and the document's duration.
+    window.addEventListener("pagehide", () => {
+        clockSync?.close();
+        voiceSync?.close();
+    });
 }
 
 btnPauseAnim.addEventListener("click", () => {
@@ -1514,7 +1540,9 @@ if (videoTransport) {
         stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/>
         ${on ? `<path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/>` : `<path d="M17 9l5 6M22 9l-5 6"/>`}</svg>`;
-    const audible = () => audioSystem.enabled && audioSystem.audioContext?.state === "running";
+    // In a view sync group only the page with the voice is heard, whatever the others' context says.
+    const audible = () => audioSystem.enabled && audioSystem.audioContext?.state === "running"
+        && !voiceSync?.silenced();
     let shownAudible = null;
     const showSound = () => {
         const on = audible();
@@ -1530,7 +1558,10 @@ if (videoTransport) {
     soundBtn.addEventListener("click", () => {
         if (audible()) {
             audioSystem.setEnabled(false);
+            voiceSync?.release();
         } else {
+            // The reader's choice: this page speaks, and the group's others fall silent.
+            voiceSync?.claim();
             audioSystem.setEnabled(true);
             if (!animPaused) joinSound();
             else audioSystem.audioContext?.resume();
@@ -1610,6 +1641,7 @@ function applyDuration(duration) {
     const seconds = duration && duration.seconds > 0 ? duration.seconds : 0;
     documentSeconds = seconds;
     setAnimDuration(seconds);
+    clockSync?.duration(seconds);
     if (seconds > 0) {
         animEndTimeInput.value = String(seconds);
         timeRange.max = String(seconds);
@@ -1656,6 +1688,16 @@ document.getElementById("audio-volume").addEventListener("input", (e) => {
     const volume = pct / 100;
     audioSystem.setEnabled(pct > 0);
     audioSystem.setVolume(volume);
+    if (!voiceSync) return;
+    if (pct === 0) {
+        voiceSync.release();
+    } else if (voiceSync.silenced()) {
+        // Raising the volume here is the reader's choice: this page speaks, where the clock is.
+        voiceSync.claim();
+        if (!animPaused) joinSound();
+    } else {
+        voiceSync.claim();
+    }
 });
 
 eventManager.addListener("canvas/update-audio", (event) => {

@@ -37,11 +37,15 @@ from `1.0.0` onward).
   `@scene` size: the frames open on the largest scene's framing, and a frame with a smaller scene
   raises its orbit reach to the view another frame stands at. The animation clock is shared too
   (`examples/viewer/render/gsl-clock-sync.js`): a play, pause or scrub in one frame is made in all
-  of them. `&hide=a,b` hides the returns with those names as the page opens, so two frames of one
-  document can show different parts of it. `&background=ffffff` (or `navy`) sets the viewer's
-  background color, including the frame around the view, and `&grid=dddddd` the grid's color.
-  `&fov=30` (or `ortho`) opens the view on that lens, and in a sync group on every frame's,
-  whichever opens first. See `examples/viewer/README.md`.
+  of them, and frames whose documents have different `@duration`s loop at the longest, the shorter
+  holding its last pose, so they always show the same moment. A document's sound has one voice in
+  the group (`examples/viewer/render/gsl-voice-sync.js`): the first frame to start it keeps it, and
+  a reader's speaker or Volume in another frame moves it. `&hide=a,b` hides the returns with those
+  names as the page opens, so two frames of one document can show different parts of it.
+  `&background=ffffff` (or `navy`) sets the viewer's background color, including the frame around
+  the view, and `&grid=dddddd` the grid's color. `&fov=30` (or `ortho`) opens the view on that
+  lens, and in a sync group on every frame's, whichever opens first. See
+  `examples/viewer/README.md`.
 
 ### Fixed
 

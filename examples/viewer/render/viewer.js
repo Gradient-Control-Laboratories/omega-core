@@ -368,6 +368,10 @@ let timeOffsetMs = 0;   // total ms to subtract (accumulated pauses + manual see
 // clock runs on. Declared up here with the rest of the clock: the first frame
 // is drawn before the functions below are reached.
 let loopSeconds = 0;
+// In a view sync group, the loop of the group: the longest of its documents' @durations, 0 if one of them
+// has none, null while no page has said. The clock wraps there, and a document shorter than that holds its
+// last pose until it does.
+let groupLoopSeconds = null;
 // A running video export (exportVideo), or null: {time, stopped}. The clock
 // reads its time, the frame being drawn, and stopped is why it should end. The
 // page draws no frames of its own while it runs.
@@ -3540,11 +3544,28 @@ export function setAnimDuration(seconds) {
     scheduleRender();
 }
 
+// setGroupLoop sets the loop of the view sync group the page is in (see groupLoopSeconds), in seconds;
+// null leaves the loop to the page's own document.
+export function setGroupLoop(seconds) {
+    groupLoopSeconds = seconds === null ? null : seconds > 0 ? seconds : 0;
+    scheduleRender();
+}
+
+// getClockTime is the clock's time, in seconds: what the pages of a view sync group share. It wraps at
+// the group's loop, the document's own alone.
+export function getClockTime() {
+    const t = getElapsedMs() / 1000;
+    const loop = groupLoopSeconds ?? loopSeconds;
+    // Only once past the end, so the end itself can be scrubbed to and seen.
+    return loop > 0 && t > loop ? t % loop : t;
+}
+
+// getAnimTime is the time the document is drawn at: the clock's, held at the document's own end while
+// a longer document in its group plays on.
 export function getAnimTime() {
     if (videoExport) return videoExport.time;
-    const t = getElapsedMs() / 1000;
-    // Only once past the end, so the end itself can be scrubbed to and seen.
-    return loopSeconds > 0 && t > loopSeconds ? t % loopSeconds : t;
+    const t = getClockTime();
+    return loopSeconds > 0 ? Math.min(t, loopSeconds) : t;
 }
 
 export function setAnimTime(t) {
@@ -3582,6 +3603,7 @@ class AudioSystem {
         this.gainNode = null;
         this.enabled = true;
         this.hasAudio = false;
+        this.permit = null; // () => whether this page may sound, in a view sync group (see start)
         this.jsCode = null; // the compiled audio JS, for renderWav
         this.initPromise = null;
         this.initialized = false;
@@ -3770,6 +3792,12 @@ class AudioSystem {
         if (this.audioContext.state === 'suspended') {
             console.log('Resuming suspended AudioContext');
             await this.audioContext.resume();
+        }
+
+        // In a view sync group only one page speaks (gsl-voice-sync.js): main.js sets permit, which says
+        // whether this one may, and has it take the voice if no page has.
+        if (this.permit && !this.permit()) {
+            return;
         }
 
         this.isPlaying = true;
