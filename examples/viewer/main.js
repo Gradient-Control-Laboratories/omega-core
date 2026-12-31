@@ -36,7 +36,9 @@ import {
     setAnimPaused,
     setAnimTime,
     setAnimDuration,
+    setGroupLoop,
     getAnimTime,
+    getClockTime,
     audioSystem,
     pickWorldPoint,
     pickWorldPointNormal,
@@ -48,6 +50,11 @@ import {
     setOutlinesEnabled,
     setWorldExtent,
     frameWorldExtent,
+    announceFraming,
+    startViewSync,
+    setBackgroundColor,
+    setGridColor,
+    setFieldOfView,
     getWorldExtent,
     getGridSpacing,
     setGridSpacing,
@@ -97,7 +104,9 @@ import { initHelpPanel } from "./docs/help-panel.js";
 import { initSliderPanel, renderSliderPanel, sliderAnimTick, stepSliders, previewColor } from "./panels/slider-panel.js";
 import { initMeshImport, useBrowserMeshing as useImportMeshing } from "./panels/mesh-import.js";
 import { initExportPanel, setAudioAvailable, setVideoAvailable, useBrowserMeshing as useExportMeshing } from "./panels/export-panel.js";
-import { initBodyPanel, setBodies, pickBody, materialVariables, getVisibleBodies, getBodyStates } from "./panels/body-panel.js";
+import { initBodyPanel, setBodies, pickBody, materialVariables, getVisibleBodies, getBodyStates, hideBodies } from "./panels/body-panel.js";
+import { createClockSync } from "./render/gsl-clock-sync.js";
+import { createVoiceSync } from "./render/gsl-voice-sync.js";
 
 const clientId = (typeof crypto !== "undefined" && crypto.randomUUID)
     ? crypto.randomUUID()
@@ -452,6 +461,7 @@ eventManager.addListener("canvas/update-shader", (event) => {
             if (event.scene.grid > 0) commitGridSpacing(event.scene.grid);
             if (sizeChanged) frameWorldExtent();
         }
+        announceFraming();
 
         // The document's @caption lines, which the clock shows and hides.
         documentCaptions = event.captions || [];
@@ -1043,6 +1053,31 @@ btnFullscreen.addEventListener("click", () => {
     }
 });
 
+// ?sync=name shares the view with every other page opened with that name (a bare ?sync is the group
+// "default"): moving the camera in one moves it in the rest, and the animation clock is shared too
+// (see the clock, below). ?hide=body,body hides those returns as the document opens, as unchecking
+// them in the Bodies panel does, so two pages of one document can show different parts of it.
+// ?background=ffffff (or navy, or #fff) sets the color the view shows where it hits nothing, and the
+// frame around it; ?grid=dddddd draws the grid's lines in that color.
+const syncGroup = pageOptions.get("sync");
+if (syncGroup !== null) startViewSync(syncGroup || "default");
+const hideNames = (pageOptions.get("hide") || "").split(",").map((name) => name.trim()).filter(Boolean);
+if (hideNames.length > 0) hideBodies(hideNames);
+const backgroundOption = pageOptions.get("background");
+if (backgroundOption !== null && !setBackgroundColor(backgroundOption)) {
+    console.warn(`background: "${backgroundOption}" is not a hex color (ffffff, #fff) or a CSS color name`);
+}
+const gridOption = pageOptions.get("grid");
+if (gridOption !== null && !setGridColor(gridOption)) {
+    console.warn(`grid: "${gridOption}" is not a hex color (dddddd, #ddd) or a CSS color name`);
+}
+// ?fov=30 opens the view on that lens, in degrees as the Render panel's Field of view slider has them
+// (10 to 90); ?fov=ortho on an orthographic one.
+const fovOption = pageOptions.get("fov");
+if (fovOption !== null && !setFieldOfView(fovOption)) {
+    console.warn(`fov: "${fovOption}" is not a lens angle from 10 to 90 degrees, or "ortho"`);
+}
+
 // ?renderScale=0.5 opens the page at that resolution: the Render panel's button with that scale.
 const startScale = pageOptions.get("renderScale");
 if (startScale !== null) {
@@ -1376,7 +1411,62 @@ function setAnimPausedState(paused) {
 // Apply the initial (paused) state so the UI matches animPaused.
 setAnimPausedState(animPaused);
 
-btnPauseAnim.addEventListener("click", () => setAnimPausedState(!animPaused));
+// In a view sync group (?sync) the clock is shared too (render/gsl-clock-sync.js): a reader's play,
+// pause or scrub in one page is made in all of them, and a page that held still while the group ran
+// (scrolled out of sight, below) is put back on the group's clock when it looks again. The group has
+// one loop, the longest of its documents' @durations: a shorter document holds its last pose until the
+// clock wraps there. And the group has one voice, a document's sound: of its pages one speaks
+// (render/gsl-voice-sync.js).
+let pausedByScroll = false; // the embedded page's scroll pause, below
+let clockSync = null;
+let voiceSync = null;
+// followClock puts this page's clock on the group's: its time, and whether it runs.
+function followClock({ time, playing }) {
+    setAnimTime(time);
+    // What the page shows: the clock's time, or its document's end, if the group's loop is longer.
+    const shown = getAnimTime();
+    animTimeInput.value = shown.toFixed(2);
+    timeRange.value = String(shown);
+    if (pausedByScroll) {
+        // Held still out of sight: it takes up the clock when it is back, unless the group has stopped.
+        if (!playing) pausedByScroll = false;
+        return;
+    }
+    if (animPaused === playing) setAnimPausedState(!playing);
+}
+if (syncGroup !== null) {
+    try {
+        clockSync = createClockSync({
+            group: syncGroup || "default",
+            // The clock's own time, not the one a shorter document holds at its end.
+            read: () => ({ time: getClockTime(), playing: !animPaused }),
+            apply: followClock,
+            loop: setGroupLoop,
+        });
+    } catch (e) {
+        console.warn(`The clock is not shared: ${e.message}`);
+    }
+    try {
+        voiceSync = createVoiceSync({
+            group: syncGroup || "default",
+            silence: () => audioSystem.stop(),
+        });
+        // A page starts its sound only if it may, and the first to start has the voice.
+        audioSystem.permit = () => voiceSync.start();
+    } catch (e) {
+        console.warn(`The sound is not shared: ${e.message}`);
+    }
+    // Leaving the group lets go of the voice and the document's duration.
+    window.addEventListener("pagehide", () => {
+        clockSync?.close();
+        voiceSync?.close();
+    });
+}
+
+btnPauseAnim.addEventListener("click", () => {
+    setAnimPausedState(!animPaused);
+    clockSync?.changed();
+});
 
 // ?play on the address starts the clock as the page opens. ?play=hover waits until the pointer
 // first comes over the page (a tap, on a touch screen), so in an article with several views only
@@ -1391,7 +1481,11 @@ const joinSound = () => {
     audioSystem.start().then(() => { if (animPaused) audioSystem.stop(); });
 };
 if (playOnOpen !== null) {
-    const startClock = () => { if (animPaused) setAnimPausedState(false); };
+    const startClock = () => {
+        if (!animPaused) return;
+        setAnimPausedState(false);
+        clockSync?.started();
+    };
     if (playOnOpen === "hover") {
         document.documentElement.addEventListener("pointerover", startClock, { once: true });
     } else {
@@ -1408,7 +1502,6 @@ if (playOnOpen !== null) {
 // view is on the reader's screen, and runs on from there when half of it is back. A clock the
 // reader paused stays paused. Inside a frame the observer measures against the top page's window.
 if (embedded && "IntersectionObserver" in window) {
-    let pausedByScroll = false;
     new IntersectionObserver(([entry]) => {
         if (entry.intersectionRatio < 0.5) {
             if (!animPaused) {
@@ -1418,6 +1511,8 @@ if (embedded && "IntersectionObserver" in window) {
         } else if (pausedByScroll) {
             pausedByScroll = false;
             if (animPaused) setAnimPausedState(false);
+            // The group's clock ran on while this page held still.
+            clockSync?.resync();
         }
     }, { threshold: 0.5 }).observe(document.documentElement);
 }
@@ -1445,7 +1540,9 @@ if (videoTransport) {
         stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/>
         ${on ? `<path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/>` : `<path d="M17 9l5 6M22 9l-5 6"/>`}</svg>`;
-    const audible = () => audioSystem.enabled && audioSystem.audioContext?.state === "running";
+    // In a view sync group only the page with the voice is heard, whatever the others' context says.
+    const audible = () => audioSystem.enabled && audioSystem.audioContext?.state === "running"
+        && !voiceSync?.silenced();
     let shownAudible = null;
     const showSound = () => {
         const on = audible();
@@ -1461,7 +1558,10 @@ if (videoTransport) {
     soundBtn.addEventListener("click", () => {
         if (audible()) {
             audioSystem.setEnabled(false);
+            voiceSync?.release();
         } else {
+            // The reader's choice: this page speaks, and the group's others fall silent.
+            voiceSync?.claim();
             audioSystem.setEnabled(true);
             if (!animPaused) joinSound();
             else audioSystem.audioContext?.resume();
@@ -1492,7 +1592,10 @@ if (videoTransport) {
     };
     setInterval(showTime, 100);
     showTime();
-    playBtn.addEventListener("click", () => setAnimPausedState(!animPaused));
+    playBtn.addEventListener("click", () => {
+        setAnimPausedState(!animPaused);
+        clockSync?.changed();
+    });
     scrub.addEventListener("pointerdown", () => { scrubbing = true; });
     scrub.addEventListener("pointerup", () => { scrubbing = false; });
     scrub.addEventListener("input", () => {
@@ -1502,6 +1605,7 @@ if (videoTransport) {
         animTimeInput.value = t.toFixed(2);
         timeRange.value = String(t);
         showTime();
+        clockSync?.changed();
     });
 }
 
@@ -1509,6 +1613,7 @@ btnRewindAnim.addEventListener("click", () => {
     setAnimTime(0);
     animTimeInput.value = "0.00";
     timeRange.value = "0";
+    clockSync?.changed();
 });
 
 btnFastForwardAnim.addEventListener("click", () => {
@@ -1517,6 +1622,7 @@ btnFastForwardAnim.addEventListener("click", () => {
     setAnimTime(end);
     animTimeInput.value = end.toFixed(2);
     timeRange.value = String(end);
+    clockSync?.changed();
 });
 
 animTimeInput.addEventListener("change", () => {
@@ -1524,6 +1630,7 @@ animTimeInput.addEventListener("change", () => {
     if (!isNaN(t) && t >= 0) {
         setAnimTime(t);
         timeRange.value = String(t);
+        clockSync?.changed();
     }
 });
 
@@ -1534,6 +1641,7 @@ function applyDuration(duration) {
     const seconds = duration && duration.seconds > 0 ? duration.seconds : 0;
     documentSeconds = seconds;
     setAnimDuration(seconds);
+    clockSync?.duration(seconds);
     if (seconds > 0) {
         animEndTimeInput.value = String(seconds);
         timeRange.max = String(seconds);
@@ -1562,6 +1670,7 @@ timeRange.addEventListener("input", () => {
     if (!isNaN(t) && t >= 0) {
         setAnimTime(t);
         animTimeInput.value = t.toFixed(2);
+        clockSync?.changed();
     }
 });
 
@@ -1579,6 +1688,16 @@ document.getElementById("audio-volume").addEventListener("input", (e) => {
     const volume = pct / 100;
     audioSystem.setEnabled(pct > 0);
     audioSystem.setVolume(volume);
+    if (!voiceSync) return;
+    if (pct === 0) {
+        voiceSync.release();
+    } else if (voiceSync.silenced()) {
+        // Raising the volume here is the reader's choice: this page speaks, where the clock is.
+        voiceSync.claim();
+        if (!animPaused) joinSound();
+    } else {
+        voiceSync.claim();
+    }
 });
 
 eventManager.addListener("canvas/update-audio", (event) => {

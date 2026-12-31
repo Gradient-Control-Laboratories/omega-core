@@ -89,6 +89,41 @@ joins at their first click or key. With `&embed`, a running clock pauses once le
 the view is on screen and runs on when half of it is back, unless the reader paused it. `&transport` puts a video's controls along the bottom of the
 view (play / pause, a scrubber, the time, and a speaker for a program with sound, which turns the
 sound on or mutes it) and keeps the Parameters panel shut,
+`&sync=name` shares the view with every other page opened with that name (a bare `&sync` is the
+group `default`), so two frames in an article move together: an orbit, pan or zoom, a view-cube snap
+or a change of lens in one shows in the rest, and a frame that opens later opens on the group's
+view. The view is the same in every frame: the orbit pivot, the camera's direction and distance, the
+lens (perspective or orthographic) and the scale, in the viewer's world units, so it holds for
+documents with different `@scene` sizes too; frames of different shapes show the same view through
+windows of their own size. Before anyone has moved, the frames open on the framing of the largest
+scene among them, so no document is cropped, and a frame whose scene is smaller lets its orbit reach
+as far as the others'. The animation clock is shared too: play, pause or a scrub (the Time slider
+or field, rewind, fast-forward, the transport's scrubber) in one frame is made in all of them,
+frames that start their own clock with `&play` settle on the earliest one, and a frame that opens
+late, or scrolls back into view after a pause by scrolling, is put on the group's time. Documents
+may have different `@duration`s: the group loops at the longest (at none, if one has no
+`@duration`), and a shorter document holds its last pose until the clock wraps, so every frame
+always shows the same moment. A document with sound has one voice in the group: the first frame to
+start its sound keeps it, and the others stay silent, their speaker shown muted, so a reader who
+orbits one frame and then another does not double it. Pressing the speaker, or raising Volume, in
+another frame moves the voice there; muting the frame that has it silences the group until a reader
+turns the sound on somewhere. The voice stays with its frame while the frame is scrolled out of
+sight, and is let go when the frame is closed. The pages must share an origin, as frames of one
+article do.
+`&background=ffffff` sets the color the view shows where it hits nothing, and the frame around it,
+as `ffffff`, `#fff` (write `%23fff` in an address) or a CSS color name such as `navy`.
+`&grid=dddddd` draws the grid's lines in that color, in the same forms, at full strength; the
+default grid is white at a whisper, which a light background hides, so pick one a little darker than
+the background. The axes keep their colors, which read on both.
+`&fov=30` opens the view on that lens, in degrees as the Render panel's Field of view slider has
+them (10 to 90; the slider's default is 50), or `&fov=ortho` on an orthographic one. The view
+keeps its size at the orbit pivot, so a narrower lens stands farther back and looks flatter. In a
+`&sync` group the lens is the group's: `&fov` on any one frame sets it for all of them, whichever
+opens first, and a reader's change of the lens in any frame goes to all. (If frames name different
+lenses, the last one named is the group's.)
+`&hide=caseLeft,caseRight` hides those returns as the page opens, by the names the Bodies panel
+shows (separated by commas), so two frames of one document can show different parts of it; a name
+the document does not return is reported in the browser's console.
 `&renderScale=0.5` opens the page at half resolution, and `&fullscreenScale=0.25` draws at a
 quarter while the page is full screen (each one of the Render panel's resolutions). Browsers do not
 load the page from a `file://` address.

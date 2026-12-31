@@ -6,7 +6,8 @@ import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { LineSegments2 } from "three/addons/lines/webgpu/LineSegments2.js";
 import { LineSegmentsGeometry } from "three/addons/lines/LineSegmentsGeometry.js";
 import { GslUiControls } from "./gsl-ui.js";
-import { OrthoViewHelper, ViewCameraRig, bindFieldOfView } from "./ortho-view-helper.js";
+import { OrthoViewHelper, ViewCameraRig, bindFieldOfView, parseFieldOfView, showFieldOfView } from "./ortho-view-helper.js";
+import { createViewSync } from "./gsl-view-sync.js";
 import { DRAFT_SCALE, FrameRateMeter, MotionTracker, withDraftKnobs, bindTierButtons, bindFrameFormButtons, getOneCallFrame, getTargetFps, getRestTier, getRestDevice, setDrawnBy, setDrawStatus, getAperture, bindRenderControls } from "./gsl-render-tier.js";
 import { FrameGovernor } from "./gsl-frame-governor.js";
 import { SIMPLE, srgbToLinear, simpleRay } from "./gsl-simple.js";
@@ -55,6 +56,8 @@ const BG_COLOR = new THREE.Color(0x1e1e1e);
 
 let camera, scene, renderer, controls, zUpWorld, uiScene, uiZUpWorld;
 let gslUiControls, orthoViewHelper, cameraRig;
+// The group this page shares its view with (?sync=, startViewSync); null when it shares none.
+let viewSync = null;
 let shapeScene, shapeCam, shapeTarget, mainTarget;
 // draftTarget takes the shape pass while the view moves; shapeTexNode is the
 // composite's handle on whichever of the two was drawn last.
@@ -365,6 +368,10 @@ let timeOffsetMs = 0;   // total ms to subtract (accumulated pauses + manual see
 // clock runs on. Declared up here with the rest of the clock: the first frame
 // is drawn before the functions below are reached.
 let loopSeconds = 0;
+// In a view sync group, the loop of the group: the longest of its documents' @durations, 0 if one of them
+// has none, null while no page has said. The clock wraps there, and a document shorter than that holds its
+// last pose until it does.
+let groupLoopSeconds = null;
 // A running video export (exportVideo), or null: {time, stopped}. The clock
 // reads its time, the frame being drawn, and stopped is why it should end. The
 // page draws no frames of its own while it runs.
@@ -427,6 +434,9 @@ function setActiveCamera(next) {
   if (controls) controls.object = next;
   if (gslUiControls) gslUiControls.setCamera(next);
   if (orthoViewHelper) orthoViewHelper.camera = next;
+  // A lens change or a view-cube snap can leave the pivot and the camera where they were, which the
+  // controls report as no change.
+  viewSync?.changed();
 }
 
 function cameraAspect() {
@@ -480,6 +490,10 @@ function drawnGridSpacing(ext, spacing) {
   return Math.max(spacing, (2 * ext) / MAX_GRID_DIVISIONS);
 }
 
+// The color the grid lines are drawn in (setGridColor), at full strength; null keeps the default,
+// white at a whisper over the dark background.
+let gridColor = null;
+
 // Ruled grid on the XY plane
 function makeGrid(ext, requested) {
   // Lines `spacing` mm apart, generated outward from a center line through the
@@ -496,9 +510,9 @@ function makeGrid(ext, requested) {
   }
   const geom = new THREE.BufferGeometry();
   geom.setAttribute("position", new THREE.Float32BufferAttribute(verts, 3));
-  const mat = new THREE.LineBasicMaterial({ color: 0xffffff });
+  const mat = new THREE.LineBasicMaterial({ color: gridColor ?? 0xffffff });
   mat.transparent = true;
-  mat.opacity = 0.015;
+  mat.opacity = gridColor ? 1 : 0.015;
   mat.depthTest = true;
   mat.depthWrite = false;
   const g = new THREE.LineSegments(geom, mat);
@@ -2915,6 +2929,7 @@ controls.addEventListener("change", () => {
   // on and still focused on the pivot.
   const moved = motion.noteCamera(camera);
   scheduleRender(moved || (getAperture() > 0 && !focusPointZUp) ? undefined : { keepAccum: true });
+  viewSync?.changed();
 });
 cameraRig = new ViewCameraRig({
   camera,
@@ -3011,11 +3026,14 @@ bindDetailSlider("detail-slider", () => scheduleRender(), (show) => {
 // folded Detail section has no width for: a frame when it opens draws it.
 document.getElementById("render-detail")?.addEventListener("toggle", () => scheduleRender());
 
-bindFieldOfView((deg) => {
+// Put the view on a lens: degrees, or 0 for orthographic.
+function useLens(deg) {
   cameraRig.fov = deg;
   controls.maxDistance = orbitReach();
   cameraRig.applyLens();
-});
+}
+
+bindFieldOfView(useLens);
 const focusToolButton = bindRenderControls({
   onAperture: () => scheduleRender(),
   onFocusTool: (on) => {
@@ -3294,7 +3312,101 @@ function orbitReach() {
 export function frameWorldExtent() {
   // Through the lens, which sets how far back that framing stands; an ortho
   // snap would keep its own framing, so this ends one.
-  cameraRig.frame(framingPosition(worldExtent), new THREE.Vector3(0, 0, 0));
+  const frame = () => cameraRig.frame(framingPosition(worldExtent), new THREE.Vector3(0, 0, 0));
+  // In a view sync group the document's own framing is not the reader's move: it is the group's view
+  // if no larger scene's is, and the group's view outlasts it otherwise.
+  if (viewSync) viewSync.reframe(frame, worldExtent);
+  else frame();
+}
+
+// A document has opened, with its scene size set. In a view sync group the page's framing of it is
+// the group's, unless a larger scene's is or a reader has moved (frameWorldExtent runs only when the
+// scene size changed, so a document of the default size comes here without it).
+export function announceFraming() {
+  viewSync?.reframe(() => {}, worldExtent);
+}
+
+// Share this page's view with the other pages in the group: they move when it moves, and it when
+// they do (gsl-view-sync.js). The lens goes with the view, so the Field of view slider follows.
+export function startViewSync(group) {
+  if (viewSync) return;
+  try {
+    viewSync = createViewSync({
+      group,
+      read: () => cameraRig.viewState(),
+      apply: (view) => {
+        // The view may stand farther back than this scene's orbit reach, as the page it came from
+        // has a wider scene: reach it, or the controls would pull this page's camera in and the
+        // two would differ. The lens sets the reach, so it goes first.
+        cameraRig.fov = view.fov;
+        controls.maxDistance = Math.max(orbitReach(), view.dist);
+        cameraRig.applyView(view);
+        showFieldOfView(view.fov);
+      },
+      // A lens named by a page's address, here or in another page, on the view as it is.
+      setLens: (deg) => {
+        useLens(deg);
+        showFieldOfView(deg);
+        scheduleRender();
+      },
+    });
+  } catch (e) {
+    console.warn(`The view is not shared: ${e.message}`);
+  }
+}
+
+// setFieldOfView opens the view on a lens, as the Field of view slider sets one: degrees from the
+// slider's narrowest to its widest, or "ortho" (or 0). The view keeps its size at the orbit pivot, so a
+// narrower lens stands farther back. In a view sync group it is the whole group's lens, whichever page
+// opens first (gsl-view-sync.js), and it is not a reader's move. It returns false, and leaves the lens
+// as it was, for anything parseFieldOfView does not read.
+export function setFieldOfView(text) {
+  const deg = parseFieldOfView(text);
+  if (deg === null) return false;
+  if (viewSync) {
+    viewSync.lens(deg);
+  } else {
+    useLens(deg);
+    showFieldOfView(deg);
+    scheduleRender();
+  }
+  return true;
+}
+
+// parseColor reads "#rrggbb" or "rrggbb" (or the three-digit forms) or a CSS color name; null for
+// anything else.
+function parseColor(style) {
+  const value = String(style).trim().toLowerCase().replace(/^#/, "");
+  if (/^([0-9a-f]{3}|[0-9a-f]{6})$/.test(value)) return new THREE.Color(`#${value}`);
+  if (THREE.Color.NAMES[value] !== undefined) return new THREE.Color(THREE.Color.NAMES[value]);
+  return null;
+}
+
+// setBackgroundColor sets the color the view shows where it hits nothing, and the frame around it
+// (the page's border and corners, which are black until then). It returns false, and leaves the
+// color as it was, for anything parseColor does not read.
+export function setBackgroundColor(style) {
+  const color = parseColor(style);
+  if (!color) return false;
+  BG_COLOR.copy(color);
+  // scene.background is BG_COLOR itself; the shaders read their own copy.
+  bgColorU.value.set(BG_COLOR.r, BG_COLOR.g, BG_COLOR.b);
+  document.documentElement.style.setProperty("--view-background", `#${BG_COLOR.getHexString()}`);
+  paintFallback();
+  scheduleRender();
+  return true;
+}
+
+// setGridColor draws the grid's lines in that color, at full strength (pick one near the
+// background's: the default is white at 1.5% over the dark background, which a light background
+// hides). It returns false, and leaves the grid as it was, for a color parseColor does not read.
+export function setGridColor(style) {
+  const color = parseColor(style);
+  if (!color) return false;
+  gridColor = color;
+  rebuildGrid();
+  scheduleRender();
+  return true;
 }
 
 // Rebuild the grid geometry from the current extent + spacing (line positions
@@ -3432,11 +3544,28 @@ export function setAnimDuration(seconds) {
     scheduleRender();
 }
 
+// setGroupLoop sets the loop of the view sync group the page is in (see groupLoopSeconds), in seconds;
+// null leaves the loop to the page's own document.
+export function setGroupLoop(seconds) {
+    groupLoopSeconds = seconds === null ? null : seconds > 0 ? seconds : 0;
+    scheduleRender();
+}
+
+// getClockTime is the clock's time, in seconds: what the pages of a view sync group share. It wraps at
+// the group's loop, the document's own alone.
+export function getClockTime() {
+    const t = getElapsedMs() / 1000;
+    const loop = groupLoopSeconds ?? loopSeconds;
+    // Only once past the end, so the end itself can be scrubbed to and seen.
+    return loop > 0 && t > loop ? t % loop : t;
+}
+
+// getAnimTime is the time the document is drawn at: the clock's, held at the document's own end while
+// a longer document in its group plays on.
 export function getAnimTime() {
     if (videoExport) return videoExport.time;
-    const t = getElapsedMs() / 1000;
-    // Only once past the end, so the end itself can be scrubbed to and seen.
-    return loopSeconds > 0 && t > loopSeconds ? t % loopSeconds : t;
+    const t = getClockTime();
+    return loopSeconds > 0 ? Math.min(t, loopSeconds) : t;
 }
 
 export function setAnimTime(t) {
@@ -3474,6 +3603,7 @@ class AudioSystem {
         this.gainNode = null;
         this.enabled = true;
         this.hasAudio = false;
+        this.permit = null; // () => whether this page may sound, in a view sync group (see start)
         this.jsCode = null; // the compiled audio JS, for renderWav
         this.initPromise = null;
         this.initialized = false;
@@ -3662,6 +3792,12 @@ class AudioSystem {
         if (this.audioContext.state === 'suspended') {
             console.log('Resuming suspended AudioContext');
             await this.audioContext.resume();
+        }
+
+        // In a view sync group only one page speaks (gsl-voice-sync.js): main.js sets permit, which says
+        // whether this one may, and has it take the voice if no page has.
+        if (this.permit && !this.permit()) {
+            return;
         }
 
         this.isPlaying = true;

@@ -29,6 +29,23 @@ from `1.0.0` onward).
   preserving `@surface` on variable assignments, comments, strings, and nested declarations.
   Reordered `cmd/fix` so all token/text-based fixers run before parser-dependent fixers (`scene`,
   `range`, `stdlib`).
+- **Viewer frames can share a view, and show different returns of one document**: a page of
+  `gsl export`'s viewer opened with `&sync=name` moves with every other page opened with that name, as
+  the frames of one article do (orbit, pan, zoom, a view-cube snap, the Field of view slider), and a
+  frame that opens later opens on the group's view (`examples/viewer/render/gsl-view-sync.js`, over a
+  `BroadcastChannel`). The view is the same in every frame, in world units, whatever each document's
+  `@scene` size: the frames open on the largest scene's framing, and a frame with a smaller scene
+  raises its orbit reach to the view another frame stands at. The animation clock is shared too
+  (`examples/viewer/render/gsl-clock-sync.js`): a play, pause or scrub in one frame is made in all
+  of them, and frames whose documents have different `@duration`s loop at the longest, the shorter
+  holding its last pose, so they always show the same moment. A document's sound has one voice in
+  the group (`examples/viewer/render/gsl-voice-sync.js`): the first frame to start it keeps it, and
+  a reader's speaker or Volume in another frame moves it. `&hide=a,b` hides the returns with those
+  names as the page opens, so two frames of one document can show different parts of it.
+  `&background=ffffff` (or `navy`) sets the viewer's background color, including the frame around
+  the view, and `&grid=dddddd` the grid's color. `&fov=30` (or `ortho`) opens the view on that
+  lens, and in a sync group on every frame's, whichever opens first. See
+  `examples/viewer/README.md`.
 
 ### Fixed
 
