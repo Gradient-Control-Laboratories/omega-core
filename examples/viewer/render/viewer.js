@@ -3397,6 +3397,34 @@ export function setBackgroundColor(style) {
   return true;
 }
 
+// parseSwitch reads an on/off value as an address spells it: off, 0, false, no or none is false;
+// on, 1, true or yes is true; null for anything else, a bare ?axes (no value) included.
+function parseSwitch(text) {
+  const value = String(text).trim().toLowerCase();
+  if (["off", "0", "false", "no", "none"].includes(value)) return false;
+  if (["on", "1", "true", "yes"].includes(value)) return true;
+  return null;
+}
+
+// setViewCubeVisible shows or hides the view cube in the corner of the view (on, off). It returns
+// false, and leaves the cube as it was, for a value parseSwitch does not read.
+export function setViewCubeVisible(text) {
+  const on = parseSwitch(text);
+  if (on === null) return false;
+  orthoViewHelper?.setVisible(on);
+  return true;
+}
+
+// setAxesVisible draws the three axis lines through the origin, or leaves them out (on, off). It
+// returns false, and leaves the axes as they were, for a value parseSwitch does not read.
+export function setAxesVisible(text) {
+  const on = parseSwitch(text);
+  if (on === null) return false;
+  renderKnobsU.value.w = on ? 0 : 1;
+  scheduleRender();
+  return true;
+}
+
 // setGridColor draws the grid's lines in that color, at full strength (pick one near the
 // background's: the default is white at 1.5% over the dark background, which a light background
 // hides). It returns false, and leaves the grid as it was, for a color parseColor does not read.

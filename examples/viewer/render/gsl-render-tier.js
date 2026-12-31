@@ -192,7 +192,7 @@ export function withDraftKnobs(draw, pixelRatio = 1) {
   // Glass steps keep their value: the secondary march's budget is what
   // lets a refracted ray reach the far side at all.
   g.set(1, 0, 2, g.w);
-  r.set(0, 0.5, r.z, 0);
+  r.set(0, 0.5, r.z, r.w);
   d.divideScalar(pixelRatio);
   d2.divideScalar(pixelRatio);
   try {

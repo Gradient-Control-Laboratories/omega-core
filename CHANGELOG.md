@@ -44,7 +44,8 @@ from `1.0.0` onward).
   names as the page opens, so two frames of one document can show different parts of it.
   `&background=ffffff` (or `navy`) sets the viewer's background color, including the frame around
   the view, and `&grid=dddddd` the grid's color. `&fov=30` (or `ortho`) opens the view on that
-  lens, and in a sync group on every frame's, whichever opens first. See
+  lens, and in a sync group on every frame's, whichever opens first. `&axes=off` and
+  `&viewcube=off` leave out the axis lines and the view cube, in the frames that name them. See
   `examples/viewer/README.md`.
 
 ### Fixed

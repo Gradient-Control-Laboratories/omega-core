@@ -115,6 +115,10 @@ as `ffffff`, `#fff` (write `%23fff` in an address) or a CSS color name such as `
 `&grid=dddddd` draws the grid's lines in that color, in the same forms, at full strength; the
 default grid is white at a whisper, which a light background hides, so pick one a little darker than
 the background. The axes keep their colors, which read on both.
+`&axes=off` leaves the three axis lines through the origin out of the view, and `&viewcube=off` the
+view cube in its corner (each takes `off`, `0`, `false`, `no` or `none` to hide, and `on`, `1`,
+`true` or `yes` to show). With the cube gone its corner of the view takes no clicks, so a drag that
+starts there orbits. They are a frame's own: a `&sync` group does not share them.
 `&fov=30` opens the view on that lens, in degrees as the Render panel's Field of view slider has
 them (10 to 90; the slider's default is 50), or `&fov=ortho` on an orthographic one. The view
 keeps its size at the orbit pivot, so a narrower lens stands farther back and looks flatter. In a

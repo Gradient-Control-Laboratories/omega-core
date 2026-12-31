@@ -542,7 +542,7 @@ export function oneCallFrameWGSL({ parts, displaceActive, nearMargin, hasColorFi
                             let ro2 = vec2(ro[(ax + 1) % 3], ro[(ax + 2) % 3]);
                             let rd2 = vec2(rd3[(ax + 1) % 3], rd3[(ax + 2) % 3]);
                             let denom = dot(rd2, rd2);
-                            if (denom > 1e-8) {
+                            if (denom > 1e-8 && renderKnobs.w < 0.5) {
                                 let tc = -dot(ro2, rd2) / denom;
                                 if (tc > 0.0) {
                                     let worldDist = length(ro2 + tc * rd2);
