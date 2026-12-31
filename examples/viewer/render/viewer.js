@@ -6,7 +6,7 @@ import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { LineSegments2 } from "three/addons/lines/webgpu/LineSegments2.js";
 import { LineSegmentsGeometry } from "three/addons/lines/LineSegmentsGeometry.js";
 import { GslUiControls } from "./gsl-ui.js";
-import { OrthoViewHelper, ViewCameraRig, bindFieldOfView, showFieldOfView } from "./ortho-view-helper.js";
+import { OrthoViewHelper, ViewCameraRig, bindFieldOfView, parseFieldOfView, showFieldOfView } from "./ortho-view-helper.js";
 import { createViewSync } from "./gsl-view-sync.js";
 import { DRAFT_SCALE, FrameRateMeter, MotionTracker, withDraftKnobs, bindTierButtons, bindFrameFormButtons, getOneCallFrame, getTargetFps, getRestTier, getRestDevice, setDrawnBy, setDrawStatus, getAperture, bindRenderControls } from "./gsl-render-tier.js";
 import { FrameGovernor } from "./gsl-frame-governor.js";
@@ -486,6 +486,10 @@ function drawnGridSpacing(ext, spacing) {
   return Math.max(spacing, (2 * ext) / MAX_GRID_DIVISIONS);
 }
 
+// The color the grid lines are drawn in (setGridColor), at full strength; null keeps the default,
+// white at a whisper over the dark background.
+let gridColor = null;
+
 // Ruled grid on the XY plane
 function makeGrid(ext, requested) {
   // Lines `spacing` mm apart, generated outward from a center line through the
@@ -502,9 +506,9 @@ function makeGrid(ext, requested) {
   }
   const geom = new THREE.BufferGeometry();
   geom.setAttribute("position", new THREE.Float32BufferAttribute(verts, 3));
-  const mat = new THREE.LineBasicMaterial({ color: 0xffffff });
+  const mat = new THREE.LineBasicMaterial({ color: gridColor ?? 0xffffff });
   mat.transparent = true;
-  mat.opacity = 0.015;
+  mat.opacity = gridColor ? 1 : 0.015;
   mat.depthTest = true;
   mat.depthWrite = false;
   const g = new THREE.LineSegments(geom, mat);
@@ -3018,11 +3022,14 @@ bindDetailSlider("detail-slider", () => scheduleRender(), (show) => {
 // folded Detail section has no width for: a frame when it opens draws it.
 document.getElementById("render-detail")?.addEventListener("toggle", () => scheduleRender());
 
-bindFieldOfView((deg) => {
+// Put the view on a lens: degrees, or 0 for orthographic.
+function useLens(deg) {
   cameraRig.fov = deg;
   controls.maxDistance = orbitReach();
   cameraRig.applyLens();
-});
+}
+
+bindFieldOfView(useLens);
 const focusToolButton = bindRenderControls({
   onAperture: () => scheduleRender(),
   onFocusTool: (on) => {
@@ -3332,10 +3339,70 @@ export function startViewSync(group) {
         cameraRig.applyView(view);
         showFieldOfView(view.fov);
       },
+      // A lens named by a page's address, here or in another page, on the view as it is.
+      setLens: (deg) => {
+        useLens(deg);
+        showFieldOfView(deg);
+        scheduleRender();
+      },
     });
   } catch (e) {
     console.warn(`The view is not shared: ${e.message}`);
   }
+}
+
+// setFieldOfView opens the view on a lens, as the Field of view slider sets one: degrees from the
+// slider's narrowest to its widest, or "ortho" (or 0). The view keeps its size at the orbit pivot, so a
+// narrower lens stands farther back. In a view sync group it is the whole group's lens, whichever page
+// opens first (gsl-view-sync.js), and it is not a reader's move. It returns false, and leaves the lens
+// as it was, for anything parseFieldOfView does not read.
+export function setFieldOfView(text) {
+  const deg = parseFieldOfView(text);
+  if (deg === null) return false;
+  if (viewSync) {
+    viewSync.lens(deg);
+  } else {
+    useLens(deg);
+    showFieldOfView(deg);
+    scheduleRender();
+  }
+  return true;
+}
+
+// parseColor reads "#rrggbb" or "rrggbb" (or the three-digit forms) or a CSS color name; null for
+// anything else.
+function parseColor(style) {
+  const value = String(style).trim().toLowerCase().replace(/^#/, "");
+  if (/^([0-9a-f]{3}|[0-9a-f]{6})$/.test(value)) return new THREE.Color(`#${value}`);
+  if (THREE.Color.NAMES[value] !== undefined) return new THREE.Color(THREE.Color.NAMES[value]);
+  return null;
+}
+
+// setBackgroundColor sets the color the view shows where it hits nothing, and the frame around it
+// (the page's border and corners, which are black until then). It returns false, and leaves the
+// color as it was, for anything parseColor does not read.
+export function setBackgroundColor(style) {
+  const color = parseColor(style);
+  if (!color) return false;
+  BG_COLOR.copy(color);
+  // scene.background is BG_COLOR itself; the shaders read their own copy.
+  bgColorU.value.set(BG_COLOR.r, BG_COLOR.g, BG_COLOR.b);
+  document.documentElement.style.setProperty("--view-background", `#${BG_COLOR.getHexString()}`);
+  paintFallback();
+  scheduleRender();
+  return true;
+}
+
+// setGridColor draws the grid's lines in that color, at full strength (pick one near the
+// background's: the default is white at 1.5% over the dark background, which a light background
+// hides). It returns false, and leaves the grid as it was, for a color parseColor does not read.
+export function setGridColor(style) {
+  const color = parseColor(style);
+  if (!color) return false;
+  gridColor = color;
+  rebuildGrid();
+  scheduleRender();
+  return true;
 }
 
 // Rebuild the grid geometry from the current extent + spacing (line positions

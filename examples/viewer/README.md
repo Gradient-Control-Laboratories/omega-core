@@ -97,7 +97,23 @@ lens (perspective or orthographic) and the scale, in the viewer's world units, s
 documents with different `@scene` sizes too; frames of different shapes show the same view through
 windows of their own size. Before anyone has moved, the frames open on the framing of the largest
 scene among them, so no document is cropped, and a frame whose scene is smaller lets its orbit reach
-as far as the others'. The pages must share an origin, as frames of one article do.
+as far as the others'. The animation clock is shared too: play, pause or a scrub (the Time slider
+or field, rewind, fast-forward, the transport's scrubber) in one frame is made in all of them,
+frames that start their own clock with `&play` settle on the earliest one, and a frame that opens
+late, or scrolls back into view after a pause by scrolling, is put on the group's time. (Documents
+with different `@duration`s loop at their own ends.) The pages must share an origin, as frames of
+one article do.
+`&background=ffffff` sets the color the view shows where it hits nothing, and the frame around it,
+as `ffffff`, `#fff` (write `%23fff` in an address) or a CSS color name such as `navy`.
+`&grid=dddddd` draws the grid's lines in that color, in the same forms, at full strength; the
+default grid is white at a whisper, which a light background hides, so pick one a little darker than
+the background. The axes keep their colors, which read on both.
+`&fov=30` opens the view on that lens, in degrees as the Render panel's Field of view slider has
+them (10 to 90; the slider's default is 50), or `&fov=ortho` on an orthographic one. The view
+keeps its size at the orbit pivot, so a narrower lens stands farther back and looks flatter. In a
+`&sync` group the lens is the group's: `&fov` on any one frame sets it for all of them, whichever
+opens first, and a reader's change of the lens in any frame goes to all. (If frames name different
+lenses, the last one named is the group's.)
 `&hide=caseLeft,caseRight` hides those returns as the page opens, by the names the Bodies panel
 shows (separated by commas), so two frames of one document can show different parts of it; a name
 the document does not return is reported in the browser's console.

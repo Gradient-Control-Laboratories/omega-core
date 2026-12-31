@@ -50,6 +50,9 @@ import {
     frameWorldExtent,
     announceFraming,
     startViewSync,
+    setBackgroundColor,
+    setGridColor,
+    setFieldOfView,
     getWorldExtent,
     getGridSpacing,
     setGridSpacing,
@@ -100,6 +103,7 @@ import { initSliderPanel, renderSliderPanel, sliderAnimTick, stepSliders, previe
 import { initMeshImport, useBrowserMeshing as useImportMeshing } from "./panels/mesh-import.js";
 import { initExportPanel, setAudioAvailable, setVideoAvailable, useBrowserMeshing as useExportMeshing } from "./panels/export-panel.js";
 import { initBodyPanel, setBodies, pickBody, materialVariables, getVisibleBodies, getBodyStates, hideBodies } from "./panels/body-panel.js";
+import { createClockSync } from "./render/gsl-clock-sync.js";
 
 const clientId = (typeof crypto !== "undefined" && crypto.randomUUID)
     ? crypto.randomUUID()
@@ -1047,13 +1051,29 @@ btnFullscreen.addEventListener("click", () => {
 });
 
 // ?sync=name shares the view with every other page opened with that name (a bare ?sync is the group
-// "default"): moving the camera in one moves it in the rest. ?hide=body,body hides those returns as
-// the document opens, as unchecking them in the Bodies panel does, so two pages of one document can
-// show different parts of it.
+// "default"): moving the camera in one moves it in the rest, and the animation clock is shared too
+// (see the clock, below). ?hide=body,body hides those returns as the document opens, as unchecking
+// them in the Bodies panel does, so two pages of one document can show different parts of it.
+// ?background=ffffff (or navy, or #fff) sets the color the view shows where it hits nothing, and the
+// frame around it; ?grid=dddddd draws the grid's lines in that color.
 const syncGroup = pageOptions.get("sync");
 if (syncGroup !== null) startViewSync(syncGroup || "default");
 const hideNames = (pageOptions.get("hide") || "").split(",").map((name) => name.trim()).filter(Boolean);
 if (hideNames.length > 0) hideBodies(hideNames);
+const backgroundOption = pageOptions.get("background");
+if (backgroundOption !== null && !setBackgroundColor(backgroundOption)) {
+    console.warn(`background: "${backgroundOption}" is not a hex color (ffffff, #fff) or a CSS color name`);
+}
+const gridOption = pageOptions.get("grid");
+if (gridOption !== null && !setGridColor(gridOption)) {
+    console.warn(`grid: "${gridOption}" is not a hex color (dddddd, #ddd) or a CSS color name`);
+}
+// ?fov=30 opens the view on that lens, in degrees as the Render panel's Field of view slider has them
+// (10 to 90); ?fov=ortho on an orthographic one.
+const fovOption = pageOptions.get("fov");
+if (fovOption !== null && !setFieldOfView(fovOption)) {
+    console.warn(`fov: "${fovOption}" is not a lens angle from 10 to 90 degrees, or "ortho"`);
+}
 
 // ?renderScale=0.5 opens the page at that resolution: the Render panel's button with that scale.
 const startScale = pageOptions.get("renderScale");
@@ -1388,7 +1408,39 @@ function setAnimPausedState(paused) {
 // Apply the initial (paused) state so the UI matches animPaused.
 setAnimPausedState(animPaused);
 
-btnPauseAnim.addEventListener("click", () => setAnimPausedState(!animPaused));
+// In a view sync group (?sync) the clock is shared too (render/gsl-clock-sync.js): a reader's play,
+// pause or scrub in one page is made in all of them, and a page that held still while the group ran
+// (scrolled out of sight, below) is put back on the group's clock when it looks again.
+let pausedByScroll = false; // the embedded page's scroll pause, below
+let clockSync = null;
+// followClock puts this page's clock on the group's: its time, and whether it runs.
+function followClock({ time, playing }) {
+    setAnimTime(time);
+    animTimeInput.value = time.toFixed(2);
+    timeRange.value = String(time);
+    if (pausedByScroll) {
+        // Held still out of sight: it takes up the clock when it is back, unless the group has stopped.
+        if (!playing) pausedByScroll = false;
+        return;
+    }
+    if (animPaused === playing) setAnimPausedState(!playing);
+}
+if (syncGroup !== null) {
+    try {
+        clockSync = createClockSync({
+            group: syncGroup || "default",
+            read: () => ({ time: getAnimTime(), playing: !animPaused }),
+            apply: followClock,
+        });
+    } catch (e) {
+        console.warn(`The clock is not shared: ${e.message}`);
+    }
+}
+
+btnPauseAnim.addEventListener("click", () => {
+    setAnimPausedState(!animPaused);
+    clockSync?.changed();
+});
 
 // ?play on the address starts the clock as the page opens. ?play=hover waits until the pointer
 // first comes over the page (a tap, on a touch screen), so in an article with several views only
@@ -1403,7 +1455,11 @@ const joinSound = () => {
     audioSystem.start().then(() => { if (animPaused) audioSystem.stop(); });
 };
 if (playOnOpen !== null) {
-    const startClock = () => { if (animPaused) setAnimPausedState(false); };
+    const startClock = () => {
+        if (!animPaused) return;
+        setAnimPausedState(false);
+        clockSync?.started();
+    };
     if (playOnOpen === "hover") {
         document.documentElement.addEventListener("pointerover", startClock, { once: true });
     } else {
@@ -1420,7 +1476,6 @@ if (playOnOpen !== null) {
 // view is on the reader's screen, and runs on from there when half of it is back. A clock the
 // reader paused stays paused. Inside a frame the observer measures against the top page's window.
 if (embedded && "IntersectionObserver" in window) {
-    let pausedByScroll = false;
     new IntersectionObserver(([entry]) => {
         if (entry.intersectionRatio < 0.5) {
             if (!animPaused) {
@@ -1430,6 +1485,8 @@ if (embedded && "IntersectionObserver" in window) {
         } else if (pausedByScroll) {
             pausedByScroll = false;
             if (animPaused) setAnimPausedState(false);
+            // The group's clock ran on while this page held still.
+            clockSync?.resync();
         }
     }, { threshold: 0.5 }).observe(document.documentElement);
 }
@@ -1504,7 +1561,10 @@ if (videoTransport) {
     };
     setInterval(showTime, 100);
     showTime();
-    playBtn.addEventListener("click", () => setAnimPausedState(!animPaused));
+    playBtn.addEventListener("click", () => {
+        setAnimPausedState(!animPaused);
+        clockSync?.changed();
+    });
     scrub.addEventListener("pointerdown", () => { scrubbing = true; });
     scrub.addEventListener("pointerup", () => { scrubbing = false; });
     scrub.addEventListener("input", () => {
@@ -1514,6 +1574,7 @@ if (videoTransport) {
         animTimeInput.value = t.toFixed(2);
         timeRange.value = String(t);
         showTime();
+        clockSync?.changed();
     });
 }
 
@@ -1521,6 +1582,7 @@ btnRewindAnim.addEventListener("click", () => {
     setAnimTime(0);
     animTimeInput.value = "0.00";
     timeRange.value = "0";
+    clockSync?.changed();
 });
 
 btnFastForwardAnim.addEventListener("click", () => {
@@ -1529,6 +1591,7 @@ btnFastForwardAnim.addEventListener("click", () => {
     setAnimTime(end);
     animTimeInput.value = end.toFixed(2);
     timeRange.value = String(end);
+    clockSync?.changed();
 });
 
 animTimeInput.addEventListener("change", () => {
@@ -1536,6 +1599,7 @@ animTimeInput.addEventListener("change", () => {
     if (!isNaN(t) && t >= 0) {
         setAnimTime(t);
         timeRange.value = String(t);
+        clockSync?.changed();
     }
 });
 
@@ -1574,6 +1638,7 @@ timeRange.addEventListener("input", () => {
     if (!isNaN(t) && t >= 0) {
         setAnimTime(t);
         animTimeInput.value = t.toFixed(2);
+        clockSync?.changed();
     }
 });
 

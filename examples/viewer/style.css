@@ -390,6 +390,13 @@ body.resizing #stl-canvas-container {
     border-radius: 14px;
 }
 
+/* ?background=… (setBackgroundColor) sets --view-background, so the frame around the view and the
+   corners its rounded canvas leaves are the view's color, not black. */
+#canvas-container {
+    border-color: var(--view-background, #000);
+    background: var(--view-background, #000);
+}
+
 /* Without a GPU (render/viewer.js goWithoutGpu): the CPU's frames are drawn on
    a 2D canvas over the renderer's, which still takes the pointer, and a note
    says why. */

@@ -35,6 +35,20 @@ export function bindFieldOfView(onFieldOfView) {
   });
 }
 
+// parseFieldOfView reads a lens from a page option: degrees within the slider's lenses (its leftmost
+// stop, one below the narrowest lens, is orthographic), or "ortho", or 0. null for anything else.
+export function parseFieldOfView(text) {
+  const slider = document.getElementById("render-fov");
+  const narrowest = Number(slider?.min ?? 9) + 1;
+  const widest = Number(slider?.max ?? 90);
+  const word = String(text).trim().toLowerCase();
+  if (word === "ortho" || word === "orthographic") return 0;
+  const deg = Number(word);
+  if (word === "" || !Number.isFinite(deg)) return null;
+  if (deg === 0) return 0;
+  return deg >= narrowest && deg <= widest ? deg : null;
+}
+
 // showFieldOfView sets the Field of view slider and its label to a lens
 // (degrees, or 0 for orthographic) that came from somewhere else.
 export function showFieldOfView(deg) {
