@@ -48,6 +48,8 @@ import {
     setOutlinesEnabled,
     setWorldExtent,
     frameWorldExtent,
+    announceFraming,
+    startViewSync,
     getWorldExtent,
     getGridSpacing,
     setGridSpacing,
@@ -97,7 +99,7 @@ import { initHelpPanel } from "./docs/help-panel.js";
 import { initSliderPanel, renderSliderPanel, sliderAnimTick, stepSliders, previewColor } from "./panels/slider-panel.js";
 import { initMeshImport, useBrowserMeshing as useImportMeshing } from "./panels/mesh-import.js";
 import { initExportPanel, setAudioAvailable, setVideoAvailable, useBrowserMeshing as useExportMeshing } from "./panels/export-panel.js";
-import { initBodyPanel, setBodies, pickBody, materialVariables, getVisibleBodies, getBodyStates } from "./panels/body-panel.js";
+import { initBodyPanel, setBodies, pickBody, materialVariables, getVisibleBodies, getBodyStates, hideBodies } from "./panels/body-panel.js";
 
 const clientId = (typeof crypto !== "undefined" && crypto.randomUUID)
     ? crypto.randomUUID()
@@ -452,6 +454,7 @@ eventManager.addListener("canvas/update-shader", (event) => {
             if (event.scene.grid > 0) commitGridSpacing(event.scene.grid);
             if (sizeChanged) frameWorldExtent();
         }
+        announceFraming();
 
         // The document's @caption lines, which the clock shows and hides.
         documentCaptions = event.captions || [];
@@ -1042,6 +1045,15 @@ btnFullscreen.addEventListener("click", () => {
         document.exitFullscreen();
     }
 });
+
+// ?sync=name shares the view with every other page opened with that name (a bare ?sync is the group
+// "default"): moving the camera in one moves it in the rest. ?hide=body,body hides those returns as
+// the document opens, as unchecking them in the Bodies panel does, so two pages of one document can
+// show different parts of it.
+const syncGroup = pageOptions.get("sync");
+if (syncGroup !== null) startViewSync(syncGroup || "default");
+const hideNames = (pageOptions.get("hide") || "").split(",").map((name) => name.trim()).filter(Boolean);
+if (hideNames.length > 0) hideBodies(hideNames);
 
 // ?renderScale=0.5 opens the page at that resolution: the Render panel's button with that scale.
 const startScale = pageOptions.get("renderScale");

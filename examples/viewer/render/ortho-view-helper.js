@@ -35,6 +35,15 @@ export function bindFieldOfView(onFieldOfView) {
   });
 }
 
+// showFieldOfView sets the Field of view slider and its label to a lens
+// (degrees, or 0 for orthographic) that came from somewhere else.
+export function showFieldOfView(deg) {
+  const slider = document.getElementById("render-fov");
+  const label = document.getElementById("render-fov-label");
+  if (slider) slider.value = deg || slider.min;
+  if (label) label.textContent = deg ? `${deg}\u00b0` : "Ortho";
+}
+
 export class ViewCameraRig {
   constructor({ camera, controls, domElement, getAspect, scheduleRender, onChange }) {
     this.perspective = camera;
@@ -148,6 +157,58 @@ export class ViewCameraRig {
       this.orthoHeight = height;
       next.zoom = 1;
       this.updateOrthoProjection();
+    }
+    this.controls.object = next;
+    this.controls.update();
+    this.onChange(next);
+    this.scheduleRender();
+  }
+
+  // viewState is the view as plain numbers, for pages that share one (gsl-view-sync.js): the orbit
+  // pivot, the unit direction from it to the camera, the camera's up, how far back the camera stands,
+  // the height of the view at the pivot, the lens (degrees, 0 for orthographic), whether the camera is
+  // orthographic, and whether a view-cube snap made it so. Nothing in it depends on the window's shape.
+  viewState() {
+    const camera = this.camera;
+    const target = this.controls.target;
+    tmpV.copy(camera.position).sub(target);
+    const dist = Math.max(0.01, tmpV.length());
+    tmpV.divideScalar(dist);
+    const ortho = camera.isOrthographicCamera;
+    return {
+      target: target.toArray(),
+      dir: tmpV.toArray(),
+      up: camera.up.toArray(),
+      dist,
+      height: ortho
+        ? (camera.top - camera.bottom) / camera.zoom
+        : 2 * dist * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2),
+      fov: this.fov,
+      ortho,
+      snapped: this.snapped,
+    };
+  }
+
+  // applyView puts the camera on a view viewState gave, perhaps another page's.
+  applyView(view) {
+    const next = view.ortho ? this.orthographic : this.perspective;
+    const target = this.controls.target.fromArray(view.target);
+    this.fov = view.fov;
+    next.up.fromArray(view.up);
+    next.position.fromArray(view.dir).multiplyScalar(view.dist).add(target);
+    next.lookAt(target);
+    next.near = this.camera.near;
+    next.far = this.camera.far;
+    this.camera = next;
+    this.snapped = view.snapped;
+    if (view.ortho) {
+      this.orthoHeight = view.height;
+      next.zoom = 1;
+      this.updateOrthoProjection();
+    } else {
+      next.fov = view.fov || this.defaultFov;
+      next.aspect = this.getAspect();
+      next.updateProjectionMatrix();
     }
     this.controls.object = next;
     this.controls.update();

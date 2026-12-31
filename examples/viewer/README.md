@@ -89,6 +89,18 @@ joins at their first click or key. With `&embed`, a running clock pauses once le
 the view is on screen and runs on when half of it is back, unless the reader paused it. `&transport` puts a video's controls along the bottom of the
 view (play / pause, a scrubber, the time, and a speaker for a program with sound, which turns the
 sound on or mutes it) and keeps the Parameters panel shut,
+`&sync=name` shares the view with every other page opened with that name (a bare `&sync` is the
+group `default`), so two frames in an article move together: an orbit, pan or zoom, a view-cube snap
+or a change of lens in one shows in the rest, and a frame that opens later opens on the group's
+view. The view is the same in every frame: the orbit pivot, the camera's direction and distance, the
+lens (perspective or orthographic) and the scale, in the viewer's world units, so it holds for
+documents with different `@scene` sizes too; frames of different shapes show the same view through
+windows of their own size. Before anyone has moved, the frames open on the framing of the largest
+scene among them, so no document is cropped, and a frame whose scene is smaller lets its orbit reach
+as far as the others'. The pages must share an origin, as frames of one article do.
+`&hide=caseLeft,caseRight` hides those returns as the page opens, by the names the Bodies panel
+shows (separated by commas), so two frames of one document can show different parts of it; a name
+the document does not return is reported in the browser's console.
 `&renderScale=0.5` opens the page at half resolution, and `&fullscreenScale=0.25` draws at a
 quarter while the page is full screen (each one of the Render panel's resolutions). Browsers do not
 load the page from a `file://` address.

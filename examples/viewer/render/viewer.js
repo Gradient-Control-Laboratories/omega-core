@@ -6,7 +6,8 @@ import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { LineSegments2 } from "three/addons/lines/webgpu/LineSegments2.js";
 import { LineSegmentsGeometry } from "three/addons/lines/LineSegmentsGeometry.js";
 import { GslUiControls } from "./gsl-ui.js";
-import { OrthoViewHelper, ViewCameraRig, bindFieldOfView } from "./ortho-view-helper.js";
+import { OrthoViewHelper, ViewCameraRig, bindFieldOfView, showFieldOfView } from "./ortho-view-helper.js";
+import { createViewSync } from "./gsl-view-sync.js";
 import { DRAFT_SCALE, FrameRateMeter, MotionTracker, withDraftKnobs, bindTierButtons, bindFrameFormButtons, getOneCallFrame, getTargetFps, getRestTier, getRestDevice, setDrawnBy, setDrawStatus, getAperture, bindRenderControls } from "./gsl-render-tier.js";
 import { FrameGovernor } from "./gsl-frame-governor.js";
 import { SIMPLE, srgbToLinear, simpleRay } from "./gsl-simple.js";
@@ -55,6 +56,8 @@ const BG_COLOR = new THREE.Color(0x1e1e1e);
 
 let camera, scene, renderer, controls, zUpWorld, uiScene, uiZUpWorld;
 let gslUiControls, orthoViewHelper, cameraRig;
+// The group this page shares its view with (?sync=, startViewSync); null when it shares none.
+let viewSync = null;
 let shapeScene, shapeCam, shapeTarget, mainTarget;
 // draftTarget takes the shape pass while the view moves; shapeTexNode is the
 // composite's handle on whichever of the two was drawn last.
@@ -427,6 +430,9 @@ function setActiveCamera(next) {
   if (controls) controls.object = next;
   if (gslUiControls) gslUiControls.setCamera(next);
   if (orthoViewHelper) orthoViewHelper.camera = next;
+  // A lens change or a view-cube snap can leave the pivot and the camera where they were, which the
+  // controls report as no change.
+  viewSync?.changed();
 }
 
 function cameraAspect() {
@@ -2915,6 +2921,7 @@ controls.addEventListener("change", () => {
   // on and still focused on the pivot.
   const moved = motion.noteCamera(camera);
   scheduleRender(moved || (getAperture() > 0 && !focusPointZUp) ? undefined : { keepAccum: true });
+  viewSync?.changed();
 });
 cameraRig = new ViewCameraRig({
   camera,
@@ -3294,7 +3301,41 @@ function orbitReach() {
 export function frameWorldExtent() {
   // Through the lens, which sets how far back that framing stands; an ortho
   // snap would keep its own framing, so this ends one.
-  cameraRig.frame(framingPosition(worldExtent), new THREE.Vector3(0, 0, 0));
+  const frame = () => cameraRig.frame(framingPosition(worldExtent), new THREE.Vector3(0, 0, 0));
+  // In a view sync group the document's own framing is not the reader's move: it is the group's view
+  // if no larger scene's is, and the group's view outlasts it otherwise.
+  if (viewSync) viewSync.reframe(frame, worldExtent);
+  else frame();
+}
+
+// A document has opened, with its scene size set. In a view sync group the page's framing of it is
+// the group's, unless a larger scene's is or a reader has moved (frameWorldExtent runs only when the
+// scene size changed, so a document of the default size comes here without it).
+export function announceFraming() {
+  viewSync?.reframe(() => {}, worldExtent);
+}
+
+// Share this page's view with the other pages in the group: they move when it moves, and it when
+// they do (gsl-view-sync.js). The lens goes with the view, so the Field of view slider follows.
+export function startViewSync(group) {
+  if (viewSync) return;
+  try {
+    viewSync = createViewSync({
+      group,
+      read: () => cameraRig.viewState(),
+      apply: (view) => {
+        // The view may stand farther back than this scene's orbit reach, as the page it came from
+        // has a wider scene: reach it, or the controls would pull this page's camera in and the
+        // two would differ. The lens sets the reach, so it goes first.
+        cameraRig.fov = view.fov;
+        controls.maxDistance = Math.max(orbitReach(), view.dist);
+        cameraRig.applyView(view);
+        showFieldOfView(view.fov);
+      },
+    });
+  } catch (e) {
+    console.warn(`The view is not shared: ${e.message}`);
+  }
 }
 
 // Rebuild the grid geometry from the current extent + spacing (line positions

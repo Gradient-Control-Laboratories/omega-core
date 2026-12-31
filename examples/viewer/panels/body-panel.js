@@ -52,6 +52,16 @@ let selectedBody = 0;     // 1-based shape index, 0 for none
 // across it rather than coming back on each time.
 const hidden = new Set();
 
+// The names a page's address asked to hide (?hide=), to say so when a compile has no body by one.
+let asked = [];
+
+// hideBodies hides the named bodies as the document opens, as unchecking them in the panel would,
+// so a page can show some of a document's returns. A name no body has is reported in the console.
+export function hideBodies(names) {
+    asked = names;
+    for (const name of names) hidden.add(name);
+}
+
 // The row's thumbnail of the body's surface, in pixels: the swatch grid's own
 // cell, scaled to sit in a row beside the colour chip.
 const THUMB_PX = 22;
@@ -121,6 +131,11 @@ export function setBodies(names, returns = null) {
     bodies = byReturn
         ? returns.map((r, i) => ({ index: i + 1, name: r.name || `Shape ${i + 1}`, slots: r.slots || [], mesh: !!r.mesh }))
         : (names || []).map((name, i) => ({ index: i + 1, name: name || `Shape ${i + 1}`, slots: [i + 1], mesh: false }));
+    for (const name of bodies.length > 0 ? asked : []) {
+        if (!bodies.some((b) => b.name === name)) {
+            console.warn(`hide: the document returns no body named "${name}" (it returns ${bodies.map((b) => b.name).join(", ")})`);
+        }
+    }
     if (!panelEl) return;
     if (bodies.length === 0) {
         panelEl.classList.remove("visible", "open");
