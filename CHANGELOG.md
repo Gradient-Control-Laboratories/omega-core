@@ -66,6 +66,12 @@ from `1.0.0` onward).
   other frames took that for a new camera: the still frame started over, and the half-size draft showed
   for about a quarter of a second. A view that leaves the image as it was now asks for no frame
   (`examples/viewer/render/ortho-view-helper.js`).
+- **Viewer frames that share a view no longer jump to another orientation while one is turned**: every
+  frame answers a newly opened one with the view it knows, and during a drag that view was already out of
+  date, yet all the frames took it. It showed with the same page opening in a second window, which is
+  in the same group. A shared view now carries the time it was made, and an older one is ignored. Frames
+  also keep step while the view looks straight down, where turning it was not shared until it had gone
+  far (`examples/viewer/render/gsl-view-sync.js`).
 
 ## [0.3.1] - 2026-12-22
 

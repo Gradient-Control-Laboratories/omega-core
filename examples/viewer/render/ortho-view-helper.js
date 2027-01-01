@@ -200,7 +200,8 @@ export class ViewCameraRig {
   }
 
   // viewState is the view as plain numbers, for pages that share one (gsl-view-sync.js): the orbit
-  // pivot, the unit direction from it to the camera, the camera's up, how far back the camera stands,
+  // pivot, the unit direction from it to the camera, the camera's up and right (looking straight down,
+  // a turn is in the right alone: the direction hardly changes), how far back the camera stands,
   // the height of the view at the pivot, the lens (degrees, 0 for orthographic), whether the camera is
   // orthographic, and whether a view-cube snap made it so. Nothing in it depends on the window's shape.
   viewState() {
@@ -214,6 +215,7 @@ export class ViewCameraRig {
       target: target.toArray(),
       dir: tmpV.toArray(),
       up: camera.up.toArray(),
+      right: tmpV2.set(1, 0, 0).applyQuaternion(camera.quaternion).toArray(),
       dist,
       height: ortho
         ? (camera.top - camera.bottom) / camera.zoom

@@ -13,6 +13,12 @@
 // framing, so none of them shows its document cropped, and which page opened first does not matter. A
 // page that joins late asks for the group's view. A reader's move beats any framing.
 //
+// A reader's view carries the time it was made (state.at, ms), and a page takes only one newer than the
+// one it has. Every page answers a newcomer with the view it knows, which during a drag is already behind
+// the reader's: without the time, those answers would turn every page back for a frame. The time is in
+// the state, so a page that keeps a view and sends it on, as a book's own script may, sends its time too.
+// A view without one is taken as made when it arrives.
+//
 // A lens named in a page's address (?fov=30) is the group's too. It is a setting of its own, beside the
 // view, so it does not take part in the framing's ranking: a page puts the lens on whatever view the
 // group has, and frames its document through it, whichever page opened first. If pages name different
@@ -67,6 +73,7 @@ export function createViewSync({ group, read, apply, setLens, channel }) {
   const ch = channel || new BroadcastChannel(`gsl-view:${group}`);
   let latest = null; // the view the group has, as far as this page knows: null until there is one
   let held = null; // its rank
+  let madeAt = 0; // when a reader made it, in ms
   let quiet = 0;
   let named = null; // the lens an address named, in degrees: null until one has, and after a reader's move
   let namedAt = 0; // when it was named, so that the latest one named wins in every page
@@ -98,7 +105,12 @@ export function createViewSync({ group, read, apply, setLens, channel }) {
   function send(state, rank) {
     latest = state;
     held = rank;
-    ch.postMessage({ type: "view", state, rank });
+    post();
+  }
+
+  // post tells the group the view this page has, with the time a reader made it.
+  function post() {
+    ch.postMessage({ type: "view", state: held === null ? { ...latest, at: madeAt } : latest, rank: held });
   }
 
   // A lens named here or in another page, if it is the latest named. The tie of two named in the same
@@ -117,14 +129,20 @@ export function createViewSync({ group, read, apply, setLens, channel }) {
     if (message.type === "view" && message.state) {
       const rank = message.rank ?? null;
       if (latest && !outranks(rank, held)) return;
-      latest = message.state;
+      const { at, ...state } = message.state;
+      if (rank === null) {
+        const made = at ?? Date.now();
+        if (made <= madeAt) return; // an answer to a newcomer, from before the view this page has
+        madeAt = made;
+      }
+      latest = state;
       held = rank;
       if (rank === null) named = null; // a reader's view has the lens the reader chose
       put(latest);
     } else if (message.type === "lens" && typeof message.deg === "number" && typeof message.at === "number") {
       takeLens(message.deg, message.at);
     } else if (message.type === "hello") {
-      if (latest) ch.postMessage({ type: "view", state: latest, rank: held });
+      if (latest) post();
       if (named !== null) ch.postMessage({ type: "lens", deg: named, at: namedAt });
     }
   };
@@ -136,6 +154,7 @@ export function createViewSync({ group, read, apply, setLens, channel }) {
       const state = read();
       if (latest && sameView(latest, state)) return;
       named = null;
+      madeAt = Math.max(Date.now(), madeAt + 1); // two moves in one millisecond keep their order
       send(state, null);
     },
     reframe(frame, extent) {
