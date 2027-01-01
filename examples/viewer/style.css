@@ -1285,6 +1285,16 @@ body.embedded #editor-top-controls {
     margin: 10px 10px 0;
 }
 
+/* ?controls=: main.js puts hide-<name> on the body for each of the viewport's controls the address
+ * leaves out of its list: the Code button, the Fullscreen button, the Parameters panel (sliders and
+ * the time controls) and the panels under it (Scene, Render, Section, Bodies, Export). */
+body.hide-code #btn-toggle-code,
+body.hide-fullscreen #btn-fullscreen,
+body.hide-params #slider-panel,
+body.hide-panels #canvas-controls > :not(#slider-panel) {
+    display: none !important;
+}
+
 /* ?transport: a video's controls along the bottom of the view (main.js builds them). */
 #video-transport {
     position: absolute;

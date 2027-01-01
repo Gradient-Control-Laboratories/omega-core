@@ -1073,8 +1073,28 @@ const gridOption = pageOptions.get("grid");
 if (gridOption !== null && !setGridColor(gridOption)) {
     console.warn(`grid: "${gridOption}" is not a hex color (dddddd, #ddd) or a CSS color name`);
 }
+// ?controls=none hides the viewport's buttons and panels: Code, Fullscreen, the Parameters panel
+// (sliders and the time controls), the Scene / Render / Section / Bodies / Export panels, and the
+// view cube. ?controls=params,fullscreen names what to keep and hides the rest; the names are code,
+// fullscreen, params, panels and cube. ?controls=all is the default. A name it does not know leaves
+// every control as it was. The axes are not a control: ?axes=off, below.
+const CONTROL_NAMES = ["code", "fullscreen", "params", "panels", "cube"];
+const controlsOption = pageOptions.get("controls");
+if (controlsOption !== null) {
+    const text = controlsOption.trim().toLowerCase();
+    const keep = text === "all" ? CONTROL_NAMES : text === "none" ? [] : text.split(",").map((name) => name.trim());
+    if (keep.some((name) => !CONTROL_NAMES.includes(name))) {
+        console.warn(`controls: "${controlsOption}" is not none, all, or a list of ${CONTROL_NAMES.join(", ")}`);
+    } else {
+        for (const name of ["code", "fullscreen", "params", "panels"]) {
+            document.body.classList.toggle(`hide-${name}`, !keep.includes(name));
+        }
+        setViewCubeVisible(keep.includes("cube") ? "on" : "off");
+    }
+}
 // ?viewcube=off leaves out the cube in the corner of the view, and ?axes=off the three axis lines
-// through the origin. Each frame has its own, so a ?sync group does not share them.
+// through the origin, after ?controls, so they win over it. Each frame has its own, so a ?sync
+// group does not share them.
 for (const [name, set] of [["viewcube", setViewCubeVisible], ["axes", setAxesVisible]]) {
     const value = pageOptions.get(name);
     if (value !== null && !set(value)) console.warn(`${name}: "${value}" is not on or off`);

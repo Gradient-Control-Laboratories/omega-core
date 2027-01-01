@@ -45,8 +45,10 @@ from `1.0.0` onward).
   `&background=ffffff` (or `navy`) sets the viewer's background color, including the frame around
   the view, and `&grid=dddddd` the grid's color. `&fov=30` (or `ortho`) opens the view on that
   lens, and in a sync group on every frame's, whichever opens first. `&axes=off` and
-  `&viewcube=off` leave out the axis lines and the view cube, in the frames that name them. See
-  `examples/viewer/README.md`.
+  `&viewcube=off` leave out the axis lines and the view cube, in the frames that name them.
+  `&controls=none` hides the view's buttons and panels (Code, Fullscreen, Parameters, Scene,
+  Render, Section, Bodies, Export) and the cube, and `&controls=params` keeps the ones it names.
+  See `examples/viewer/README.md`.
 
 ### Fixed
 
