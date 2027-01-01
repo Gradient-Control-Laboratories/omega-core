@@ -55,6 +55,12 @@ from `1.0.0` onward).
 
 ### Fixed
 
+- **The derivative of a call to a function that itself takes a derivative is right**:
+  `normalizeField(f).dp` was zero, and the `.dp` of `edgeDistance`, `intersectRoundExact` and the
+  other blends that normalize their result was wrong, all with no error, and
+  `normalizeField(normalizeField(f))` did not compile. Two derivatives taken
+  inside a function were wrong too: a second derivative of a parameter (`length(v.dp).dp`), and the
+  derivative of a parameter read under a `remap`.
 - **`certify` no longer proves a claim that fails by less than a float32 step** (#312): the bounds are now
   computed in f64 and rounded outward at every step, over the box, the slider limits and the constants as
   written. Before, `1024.0 + u - 1024.00003 >= 0` was `proven` over a slider `u` in `[0, 1]`, and is now
