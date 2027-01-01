@@ -72,6 +72,10 @@ from `1.0.0` onward).
   in the same group. A shared view now carries the time it was made, and an older one is ignored. Frames
   also keep step while the view looks straight down, where turning it was not shared until it had gone
   far (`examples/viewer/render/gsl-view-sync.js`).
+- **The viewer no longer flashes an old view when a drag pauses or ends**: a model light enough to be drawn
+  at full quality while it moves, or any model in the Simple tier, showed an earlier orientation until
+  the still frame was done, because moving frames were not kept where the still frame holds the last one
+  (`examples/viewer/render/viewer.js`).
 
 ## [0.3.1] - 2026-12-22
 
