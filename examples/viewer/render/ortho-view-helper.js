@@ -22,6 +22,27 @@ const tmpV = new THREE.Vector3();
 const tmpV2 = new THREE.Vector3();
 const planeNormal = new THREE.Vector3(0, 0, 1);
 
+// imageKey is what a camera draws with: which camera it is, where it stands, which way it looks and
+// through what lens. Two keys that match draw the same image.
+function imageKey(camera) {
+  return {
+    camera,
+    p: camera.position.clone(),
+    q: camera.quaternion.clone(),
+    m: camera.projectionMatrix.elements.slice(),
+  };
+}
+
+// sameImage tells whether two image keys match, to within rounding (the tolerances MotionTracker
+// uses to tell that a camera has moved).
+function sameImage(a, b) {
+  if (a.camera !== b.camera) return false;
+  const tol = 1e-9 * Math.max(1, a.p.length());
+  if (a.p.distanceToSquared(b.p) > tol * tol) return false;
+  if (1 - Math.abs(a.q.dot(b.q)) > 1e-12) return false;
+  return a.m.every((x, i) => Math.abs(x - b.m[i]) <= 1e-9 * Math.max(1, Math.abs(x)));
+}
+
 // bindFieldOfView wires the Render panel's Field of view slider, whose
 // leftmost stop, one below its narrowest lens, is orthographic:
 //   onFieldOfView(deg)  the lens changed: degrees, or 0 for orthographic
@@ -203,8 +224,12 @@ export class ViewCameraRig {
     };
   }
 
-  // applyView puts the camera on a view viewState gave, perhaps another page's.
+  // applyView puts the camera on a view viewState gave, perhaps another page's. A view that leaves the
+  // image as it was (the other page moved its orbit pivot under the cursor, and not its camera) is not
+  // a new camera and asks for no frame: a frame would start the still frame over, and show the draft
+  // meanwhile. The controls' change handler has already asked for what the pivot alone needs.
   applyView(view) {
+    const before = imageKey(this.camera);
     const next = view.ortho ? this.orthographic : this.perspective;
     const target = this.controls.target.fromArray(view.target);
     this.fov = view.fov;
@@ -226,6 +251,7 @@ export class ViewCameraRig {
     }
     this.controls.object = next;
     this.controls.update();
+    if (sameImage(before, imageKey(next))) return;
     this.onChange(next);
     this.scheduleRender();
   }
