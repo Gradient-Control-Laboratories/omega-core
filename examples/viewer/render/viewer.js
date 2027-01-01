@@ -1702,7 +1702,10 @@ function render(allowDraft = false, useAccum = true) {
     // (useAccum false), which still wants the GPU's frame of its own view.
     const noGpu = useAccum && fidgetOnly();
     const draft = !simple && !noGpu && allowDraft && motion.draftNow();
-    const target = draft ? draftTarget : shapeTarget;
+    // A moving frame at full quality goes to the draft target too, which is then full size: at rest the
+    // tiles clear the shape target, and the draft target is what stays on screen until they are done.
+    const fullMoving = useAccum && !simple && !noGpu && allowDraft && motion.moving && governor.full;
+    const target = draft || fullMoving ? draftTarget : shapeTarget;
     const drawShapes = () => {
       const pass = simple ? simpleScene : getRestTier() === "color" ? colorScene : shapeScene;
       renderer.setRenderTarget(target);
@@ -1723,9 +1726,10 @@ function render(allowDraft = false, useAccum = true) {
       pixelScaleU.value = pixelScale * shapeTarget.height / draftTarget.height;
       withDraftKnobs(drawShapes, shapeTarget.height / draftTarget.height);
       pixelScaleU.value = pixelScale;
-    } else if (useAccum && !motion.moving) {
-      // The frame at rest goes to the GPU a tile at a time (runRestTiles).
-      const pass = simple ? simpleScene : getRestTier() === "color" ? colorScene : shapeScene;
+    } else if (useAccum && !simple && !motion.moving) {
+      // The frame at rest goes to the GPU a tile at a time (runRestTiles). The Simple tier's is the
+      // frame it draws while the view moves, so it is drawn whole, as that one is.
+      const pass = getRestTier() === "color" ? colorScene : shapeScene;
       const mine = restTiles && restTiles.gen === viewGen && restTiles.pass === pass && restTiles.target === shapeTarget;
       if (!mine) startRestTiles(pass);
       restHold = !(restTiles && restTiles.done);
