@@ -47,8 +47,9 @@ from `1.0.0` onward).
   lens, and in a sync group on every frame's, whichever opens first. `&axes=off` and
   `&viewcube=off` leave out the axis lines and the view cube, in the frames that name them.
   `&controls=none` hides the view's buttons and panels (Code, Fullscreen, Parameters, Scene,
-  Render, Section, Bodies, Export) and the cube, and `&controls=params` keeps the ones it names.
-  See `examples/viewer/README.md`.
+  Render, Section, Bodies, Export), the cube and the status pane (the "Compiling..." notice,
+  notifications, progress bars), from the first paint, and `&controls=params` keeps the ones it
+  names (`code`, `fullscreen`, `params`, `panels`, `cube`, `status`). See `examples/viewer/README.md`.
 
 ### Fixed
 

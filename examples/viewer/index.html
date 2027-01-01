@@ -5,6 +5,11 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Omega Core — GSL Example Viewer</title>
+    <script>
+        // ?controls= lists the controls a page shows (main.js). The list is read once main.js runs, which
+        // is after the first paint, so until then the page hides all of them (style.css).
+        if (new URLSearchParams(location.search).has("controls")) document.documentElement.classList.add("controls-pending");
+    </script>
     <link rel="stylesheet" href="style.css">
     <link rel="stylesheet" href="editor/editor.css">
     <link rel="stylesheet" href="docs/docs.css">

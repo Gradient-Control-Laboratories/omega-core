@@ -121,11 +121,13 @@ view cube in its corner (each takes `off`, `0`, `false`, `no` or `none` to hide,
 starts there orbits. They are a frame's own: a `&sync` group does not share them.
 `&controls=none` hides the view's buttons and panels, for a page that wants the picture alone: Code,
 Fullscreen, the Parameters panel (the sliders and the time controls), the Scene, Render, Section,
-Bodies and Export panels, and the view cube. `&controls=params,fullscreen` names what to keep and
-hides the rest; the names are `code`, `fullscreen`, `params`, `panels` and `cube`, and `all` is the
-default. A name it does not know is reported in the browser's console and leaves every control as it
-was. The axes are not a control (`&axes=off`), and `&viewcube=`, which is read after `&controls=`,
-wins over it. `&transport`'s controls along the bottom stay.
+Bodies and Export panels, the view cube, and the status pane (the "Compiling..." notice that shows
+while a model loads, other notifications, and progress bars). `&controls=params,fullscreen` names
+what to keep and hides the rest; the names are `code`, `fullscreen`, `params`, `panels`, `cube` and
+`status`, and `all` is the default. A name it does not know is reported in the browser's console and
+leaves every control as it was. None of them is shown before the list has been read, not even for
+the frame's first paint. The axes are not a control (`&axes=off`), and `&viewcube=`, which is read
+after `&controls=`, wins over it. `&transport`'s controls along the bottom stay.
 `&fov=30` opens the view on that lens, in degrees as the Render panel's Field of view slider has
 them (10 to 90; the slider's default is 50), or `&fov=ortho` on an orthographic one. The view
 keeps its size at the orbit pivot, so a narrower lens stands farther back and looks flatter. In a
