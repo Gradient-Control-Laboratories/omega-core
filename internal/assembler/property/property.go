@@ -150,6 +150,9 @@ type Engine struct {
 	// OpaqueDomain can differentiate through a library call instead of
 	// treating it as a given. Nil when imports were not resolved.
 	imports map[string]*namespace
+	// deriv is the derivative property this Engine evaluates for, nil for
+	// every other Domain.
+	deriv *derivative
 }
 
 // namespace is an imported package's resolvable scope: its top-level
@@ -170,6 +173,9 @@ func NewEngine(dom Domain, decls map[string]*program.Operand, funcs map[string][
 // x, y, z) resolve through the Domain unless rebound (e.g. by remap).
 func (e *Engine) Eval(op *program.Operand) (Value, error) {
 	root := &frame{eng: e, vars: map[string]Value{}, decls: e.decls, multiDecls: e.multiDecls, funcs: e.funcs, evaluating: map[string]bool{}, nameable: true}
+	if e.deriv != nil {
+		root.comp = e.deriv.comp
+	}
 	return root.eval(op)
 }
 
@@ -218,6 +224,10 @@ type frame struct {
 	// is evaluated where it is emitted, at the OUTER p, so naming it would drop
 	// the remap (see lookup).
 	rebound bool
+	// comp is the companion registry of the package this frame is the scope
+	// of, while differentiating; nil in an inlined body's frame, which asks
+	// its parent (see companionCall).
+	comp *companions
 }
 
 func (f *frame) eval(op *program.Operand) (Value, error) {
@@ -374,6 +384,15 @@ func (f *frame) lookup(name string) (Value, error) {
 	if isImpliedVar(name) {
 		return f.eng.dom.ImpliedVar(name)
 	}
+	if underRemap && f.eng.deriv.parameter(name) {
+		if dd, ok := f.eng.dom.(*derivDomain); ok {
+			q, err := f.lookup(program.PVarName)
+			if err != nil {
+				return nil, err
+			}
+			return dd.OpaqueAt(name, q), nil
+		}
+	}
 	return f.eng.dom.Opaque(name), nil
 }
 
@@ -387,6 +406,17 @@ func (f *frame) evalAll(ops []*program.Operand) ([]Value, error) {
 		out[i] = v
 	}
 	return out, nil
+}
+
+// evalArguments evaluates a call's arguments. A companion's tangents are one
+// expansion, built out of shared nodes, so they are evaluated as an operator's
+// expansion is, each shared node once (see shared).
+func (f *frame) evalArguments(fc *program.FnCall) ([]Value, error) {
+	if f.shared == nil && f.eng.deriv != nil && f.eng.deriv.tangentCalls[fc] {
+		f.shared = map[*program.Operand]Value{}
+		defer func() { f.shared = nil }()
+	}
+	return f.evalAll(fc.Arguments)
 }
 
 func (f *frame) evalExpr(expr *program.Expression) (Value, error) {
@@ -591,6 +621,10 @@ func (f *frame) callListElements(fc *program.FnCall) ([]Value, bool, error) {
 	if fc.Reference == nil || program.IsBuiltin(fc.Reference.Name) {
 		return nil, false, nil
 	}
+	fc, err := f.companionCall(fc)
+	if err != nil {
+		return nil, false, err
+	}
 	scope := f
 	if fc.Reference.Prefix != "" {
 		if _, opaque := f.eng.dom.(OpaqueDomain); opaque {
@@ -612,7 +646,7 @@ func (f *frame) callListElements(fc *program.FnCall) ([]Value, bool, error) {
 	if fn == nil || len(fn.Returns) != 1 {
 		return nil, false, nil
 	}
-	args, err := f.evalAll(fc.Arguments)
+	args, err := f.evalArguments(fc)
 	if err != nil {
 		return nil, false, err
 	}
@@ -853,6 +887,7 @@ func (f *frame) reboundArgument(b argBinding) (Value, error) {
 		evaluating: map[string]bool{},
 		nameable:   caller.nameable,
 		rebound:    true,
+		comp:       caller.comp,
 	}
 	return at.eval(b.op)
 }
@@ -883,6 +918,7 @@ func (f *frame) remapFrame(expr *program.Expression) (*frame, error) {
 		evaluating: map[string]bool{},
 		nameable:   f.nameable,
 		rebound:    true,
+		comp:       f.comp,
 	}
 	return child, nil
 }
@@ -927,7 +963,8 @@ func (f *frame) declVariesWithP(name string, seen map[string]bool) bool {
 	if b, ok := f.lookupArg(name); ok && b.frame != nil {
 		return b.frame.operandVariesWithP(b.op, map[string]bool{})
 	}
-	return false
+	// A parameter of the companion being generated is a field like any other.
+	return f.eng.deriv.parameter(name)
 }
 
 func (f *frame) operandVariesWithP(op *program.Operand, seen map[string]bool) bool {
@@ -967,6 +1004,10 @@ func (f *frame) evalCall(fc *program.FnCall) (Value, error) {
 	if fc.Reference == nil {
 		return nil, fmt.Errorf("nil reference in function call")
 	}
+	fc, err := f.companionCall(fc)
+	if err != nil {
+		return nil, err
+	}
 	if ad, ok := f.eng.dom.(ArgsCallDomain); ok && fc.Reference.Prefix == "" {
 		if v, handled, err := ad.ArgsCall(fc.Reference.Name, fc.Arguments, f.eval); err != nil {
 			return nil, err
@@ -974,7 +1015,7 @@ func (f *frame) evalCall(fc *program.FnCall) (Value, error) {
 			return v, nil
 		}
 	}
-	args, err := f.evalAll(fc.Arguments)
+	args, err := f.evalArguments(fc)
 	if err != nil {
 		return nil, err
 	}
@@ -1149,7 +1190,55 @@ func (f *frame) namespaceFrame(ns *namespace) *frame {
 		multiDecls: ns.multiDecls,
 		funcs:      ns.funcs,
 		evaluating: map[string]bool{},
+		comp:       f.namespaceCompanions(ns),
 	}
+}
+
+// namespaceCompanions is the companion registry of an imported package, while
+// differentiating.
+func (f *frame) namespaceCompanions(ns *namespace) *companions {
+	if f.eng.deriv == nil || f.eng.deriv.comp == nil || f.eng.deriv.comp.exp == nil {
+		return nil
+	}
+	exp := f.eng.deriv.comp.exp
+	dep := exp.packageByPath(ns.path)
+	if dep == nil {
+		return nil
+	}
+	return exp.scopeFor(dep).comp
+}
+
+// companionCall is the call to differentiate in place of fc: where fc names a
+// function whose body holds a derivative operator, the call to its companion,
+// and otherwise fc itself.
+//
+// Such a body cannot be inlined as written. Its v.dp is a derivative of a
+// parameter, which expands in the scope of the call, where the parameter is
+// not a name: it read as a constant, and normalizeField(f).dp came out as zero.
+// The companion's body holds no operator, and takes the tangents as arguments,
+// so differentiating it differentiates those too.
+func (f *frame) companionCall(fc *program.FnCall) (*program.FnCall, error) {
+	home := f
+	for ; home != nil && home.comp == nil; home = home.parent {
+		if fc.Reference.Prefix != "" {
+			continue
+		}
+		// A function of the inlined body, or a parameter bound to one.
+		if _, ok := home.argOps[fc.Reference.Name]; ok {
+			return fc, nil
+		}
+		if _, ok := home.funcs[fc.Reference.Name]; ok {
+			return fc, nil
+		}
+	}
+	if home == nil {
+		return fc, nil
+	}
+	d := f.eng.deriv
+	if home.comp != d.comp {
+		d = home.comp.packageDerivative()
+	}
+	return d.companionCall(fc)
 }
 
 // evalReturnK evaluates one name of a destructuring assignment (a, b = f()) by
@@ -1171,6 +1260,10 @@ func (f *frame) returnK(name string, op *program.Operand, index int) (Value, err
 		if fc.Reference == nil {
 			return nil, fmt.Errorf("nil reference in destructuring assignment of %q", name)
 		}
+		fc, err := f.companionCall(fc)
+		if err != nil {
+			return nil, err
+		}
 		if fc.Reference.Prefix != "" {
 			// A domain that splices library calls opaquely has no value for one
 			// return of one; lookup names it instead at package scope, so this
@@ -1181,7 +1274,7 @@ func (f *frame) returnK(name string, op *program.Operand, index int) (Value, err
 			}
 			// Every other domain differentiates through the library the way
 			// evalCall does, taking the name's own return of the inlined body.
-			args, err := f.evalAll(fc.Arguments)
+			args, err := f.evalArguments(fc)
 			if err != nil {
 				return nil, err
 			}
@@ -1198,7 +1291,7 @@ func (f *frame) returnK(name string, op *program.Operand, index int) (Value, err
 			}
 			return f.inlineReturnK(scope, fc, fn, args, index)
 		}
-		args, err := f.evalAll(fc.Arguments)
+		args, err := f.evalArguments(fc)
 		if err != nil {
 			return nil, err
 		}
@@ -1286,6 +1379,11 @@ func (f *frame) resolveFunc(name string, arity int) *program.Function {
 					if len(candidate.Parameters) == arity {
 						return candidate
 					}
+				}
+			}
+			if s.comp != nil {
+				if fn := s.comp.generatedFunc(name, arity); fn != nil {
+					return fn
 				}
 			}
 		}

@@ -265,7 +265,7 @@ func (exp *expansion) rewritePackage(pkg *program.Package) error {
 	sec := &second{decls: decls, multiDecls: multiDecls, funcs: funcsList}
 	fr := newFrames(pkg, prog, sec)
 	r := &rewriter{
-		deriv:  &derivative{decls: decls, multiDecls: multiDecls, funcs: funcsList, imports: imports, own: ownFunctionNames(pkg), frames: fr},
+		deriv:  &derivative{decls: decls, multiDecls: multiDecls, funcs: funcsList, imports: imports, own: ownFunctionNames(pkg), frames: fr, comp: s.comp},
 		sec:    sec,
 		box:    &boxProp{decls: decls, multiDecls: multiDecls, funcs: funcsList, imports: imports, own: ownFunctionNames(pkg), sliders: sliderNames(pkg)},
 		frames: fr,
@@ -775,10 +775,10 @@ func (r *rewriter) rewrite(op *program.Operand) (*program.Operand, error) {
 			ref := fc.Reference
 			if ref.Prefix == "" {
 				if r.comp.isTainted(ref.Name, len(args)) {
-					return r.comp.call("", ref.Name, args, r.deriv)
+					return r.comp.call("", ref.Name, args, fc.Arguments, r.deriv)
 				}
 			} else if dep := r.comp.qualified(ref.Prefix); dep != nil && dep.isTainted(ref.Name, len(args)) {
-				return dep.call(ref.Prefix, ref.Name, args, r.deriv)
+				return dep.call(ref.Prefix, ref.Name, args, fc.Arguments, r.deriv)
 			}
 		}
 		return &program.Operand{Start: op.Start, End: op.End, UiControl: op.UiControl, T: &program.Operand_FnCall{

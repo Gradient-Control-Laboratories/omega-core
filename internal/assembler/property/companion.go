@@ -38,6 +38,10 @@ type companions struct {
 	// names, when set, writes each companion body's shared nodes down as its
 	// own locals (see share.go); nil leaves the body as the engine built it.
 	names *shareNames
+
+	// deriv is the derivative property over the package's own scope, made when
+	// a call into this package is first differentiated from another.
+	deriv *derivative
 }
 
 // companionFn is one generated companion: the function it was made from, by
@@ -47,6 +51,8 @@ type companionFn struct {
 	arity int
 	name  string
 	fn    *program.Function
+	// extra are the tangents it takes after the ones its needs name.
+	extra []tangentParam
 }
 
 // paramNeeds records, per parameter name, whether the function's operators
@@ -169,11 +175,62 @@ func dpParamName(param string, axis int) string {
 	return fmt.Sprintf("%s__dp%d", param, axis)
 }
 
-// call builds a call to fnName's companion, given the already-rewritten
-// arguments, computing the required parameter tangents with deriv (the calling
-// scope's derivative property, so tangents compose through nested companions).
-// prefix is how the caller names this registry's package, "" from within it.
-func (c *companions) call(prefix, fnName string, args []*program.Operand, deriv *derivative) (*program.Operand, error) {
+// generatedFunc is the generated companion declared under name and taking
+// arity arguments, its tangents included, or nil.
+func (c *companions) generatedFunc(name string, arity int) *program.Function {
+	for _, g := range c.generated {
+		if g.name == name && len(g.fn.Parameters) == arity {
+			return g.fn
+		}
+	}
+	return nil
+}
+
+// packageDerivative is the derivative property over this registry's package.
+func (c *companions) packageDerivative() *derivative {
+	if c.deriv == nil {
+		c.deriv = &derivative{decls: c.decls, multiDecls: c.multiDecls, funcs: c.funcs, imports: c.imports, own: ownFunctionNames(c.pkg), comp: c}
+	}
+	return c.deriv
+}
+
+// companionCall is fc as a call to its function's companion, with the tangents
+// this scope computes for it, when the function holds a derivative operator;
+// any other call is returned as it is.
+func (d *derivative) companionCall(fc *program.FnCall) (*program.FnCall, error) {
+	ref := fc.Reference
+	owner := d.comp
+	if ref.Prefix != "" {
+		owner = d.comp.qualified(ref.Prefix)
+	}
+	if owner == nil || !owner.isTainted(ref.Name, len(fc.Arguments)) {
+		return fc, nil
+	}
+	if cc, ok := d.companionCalls[fc]; ok {
+		return cc, nil
+	}
+	op, err := owner.call(ref.Prefix, ref.Name, fc.Arguments, fc.Arguments, d)
+	if err != nil {
+		return nil, err
+	}
+	if d.companionCalls == nil {
+		d.companionCalls = map[*program.FnCall]*program.FnCall{}
+		d.tangentCalls = map[*program.FnCall]bool{}
+	}
+	cc := op.T.(*program.Operand_FnCall).FnCall
+	d.companionCalls[fc] = cc
+	d.tangentCalls[cc] = true
+	return cc, nil
+}
+
+// call builds a call to fnName's companion, given the arguments to pass it and
+// the same arguments as written, computing the required parameter tangents with
+// deriv (the calling scope's derivative property, so tangents compose through
+// nested companions). The tangents are taken of the arguments as written: a
+// rewritten one may call a companion or a shared function this scope does not
+// declare yet. prefix is how the caller names this registry's package, "" from
+// within it.
+func (c *companions) call(prefix, fnName string, args, written []*program.Operand, deriv *derivative) (*program.Operand, error) {
 	if err := c.ensure(fnName, len(args)); err != nil {
 		return nil, err
 	}
@@ -186,30 +243,52 @@ func (c *companions) call(prefix, fnName string, args []*program.Operand, deriv 
 	}
 	needs := c.needed[fnKey(fnName, len(args))]
 	callArgs := append([]*program.Operand(nil), args...)
+	// values is what each parameter stands for, for a tangent of a tangent.
+	values := map[string]*program.Operand{}
+	for i, p := range fn.Parameters {
+		values[p.Name] = written[i]
+	}
 	for _, name := range orderedParams(fn, needs) {
 		i := paramIndex(fn, name)
 		n := needs[name]
 		if n.dp {
 			for k := 0; k < 3; k++ {
-				t, err := deriv.axisTangent(args[i], k)
+				t, err := deriv.axisTangent(written[i], k)
 				if err != nil {
 					return nil, fmt.Errorf("companion %q arg %q gradient: %w", fnName, name, err)
 				}
+				values[dpParamName(name, k)] = t
 				callArgs = append(callArgs, t)
 			}
 		}
 		if n.dt {
-			t, err := deriv.temporal(args[i])
+			t, err := deriv.temporal(written[i])
 			if err != nil {
 				return nil, fmt.Errorf("companion %q arg %q temporal: %w", fnName, name, err)
 			}
+			values[name+"__dt"] = t
 			callArgs = append(callArgs, t)
 		}
+	}
+	generated := c.generated[fnKey(fnName, len(args))]
+	for _, tp := range generated.extra {
+		var t *program.Operand
+		var err error
+		if tp.along == alongTime {
+			t, err = deriv.temporal(values[tp.of])
+		} else {
+			t, err = deriv.axisTangent(values[tp.of], int(tp.along-alongX))
+		}
+		if err != nil {
+			return nil, fmt.Errorf("companion %q arg %q: %w", fnName, tp.name(), err)
+		}
+		values[tp.name()] = t
+		callArgs = append(callArgs, t)
 	}
 	return &program.Operand{
 		T: &program.Operand_FnCall{
 			FnCall: &program.FnCall{
-				Reference: &program.Reference{Prefix: prefix, Name: c.generated[fnKey(fnName, len(args))].name},
+				Reference: &program.Reference{Prefix: prefix, Name: generated.name},
 				Arguments: callArgs,
 			},
 		},
@@ -282,12 +361,28 @@ func (c *companions) ensure(fnName string, arity int) error {
 		delete(decls, p.Name)
 		delete(multiDecls, p.Name)
 	}
+	tangents := &tangentParams{known: map[string]bool{}}
+	for _, p := range fn.Parameters {
+		tangents.known[p.Name] = true
+	}
+	for name, n := range needs {
+		if n.dp {
+			for k := 0; k < 3; k++ {
+				tangents.known[dpParamName(name, k)] = true
+			}
+		}
+		if n.dt {
+			tangents.known[name+"__dt"] = true
+		}
+	}
 	scoped := &derivative{
 		decls:      decls,
 		multiDecls: multiDecls,
 		funcs:      mergedFuncs,
 		imports:    c.imports,
 		params:     pts,
+		comp:       c,
+		tangents:   tangents,
 	}
 	r := &rewriter{deriv: scoped, comp: c}
 	if c.names != nil {
@@ -334,11 +429,15 @@ func (c *companions) ensure(fnName string, arity int) error {
 			params = append(params, &program.Parameter{Name: name + "__dt"})
 		}
 	}
+	for _, tp := range tangents.extra {
+		params = append(params, &program.Parameter{Name: tp.name()})
+	}
 
 	c.generated[key] = &companionFn{
 		src:   fnName,
 		arity: arity,
 		name:  c.nameFor(fnName, arity),
+		extra: tangents.extra,
 		fn: &program.Function{
 			Parameters:  params,
 			Assignments: assigns,

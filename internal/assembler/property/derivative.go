@@ -50,6 +50,66 @@ type derivative struct {
 	// direction a lay is read from). Nil in a companion body, which has no
 	// call site to name the shape.
 	frames *frames
+	// comp is the companion registry of the scope, through which a call to a
+	// function that differentiates is itself differentiated (see
+	// frame.companionCall). Nil once companions are woven in, when no such
+	// call is left. companionCalls keeps each call's companion call.
+	comp           *companions
+	companionCalls map[*program.FnCall]*program.FnCall
+	// tangentCalls are the companion calls made while differentiating.
+	tangentCalls map[*program.FnCall]bool
+	// tangents are the parameters of the companion being generated, which can
+	// ask its callers for a further tangent of any of them. Nil at top level.
+	tangents *tangentParams
+}
+
+// direction is what a seed differentiates along: a spatial axis, time, or
+// neither (a .d(var)).
+type direction int
+
+const (
+	alongNone direction = iota
+	alongX
+	alongY
+	alongZ
+	alongTime
+)
+
+// tangentParams are a companion's parameters, its tangent parameters among
+// them, and the further ones its body turned out to read. A .dp of a parameter
+// reads v__dp0..2, which the needs analysis asks for; a derivative of that
+// (length(v.dp).dp, or a companion called on v.dp) reads how v__dp0 itself
+// varies, v__dp0__dp1, which only the caller can compute too.
+type tangentParams struct {
+	known map[string]bool
+	extra []tangentParam
+}
+
+// tangentParam is one further tangent: of a parameter, along a direction.
+type tangentParam struct {
+	of    string
+	along direction
+}
+
+func (tp tangentParam) name() string {
+	if tp.along == alongTime {
+		return tp.of + "__dt"
+	}
+	return dpParamName(tp.of, int(tp.along-alongX))
+}
+
+// tangent is a reference to the parameter carrying name's tangent, added to
+// the companion if it has none yet; false when name is not a parameter.
+func (ts *tangentParams) tangent(name string, along direction) (*program.Operand, bool) {
+	if ts == nil || along == alongNone || !ts.known[name] {
+		return nil, false
+	}
+	tp := tangentParam{of: name, along: along}
+	if !ts.known[tp.name()] {
+		ts.known[tp.name()] = true
+		ts.extra = append(ts.extra, tp)
+	}
+	return ref(tp.name()), true
 }
 
 // second is the sibling second-closest property over the same scope, for
@@ -65,19 +125,19 @@ func (d *derivative) box() *boxProp {
 	return &boxProp{decls: d.decls, multiDecls: d.multiDecls, funcs: d.funcs, imports: d.imports, own: d.own}
 }
 
-func (d *derivative) engine(seed map[string]*program.Operand) *Engine {
-	return d.engineIn(&derivDomain{d: d, seed: seed})
+func (d *derivative) engine(seed map[string]*program.Operand, along direction) *Engine {
+	return d.engineIn(&derivDomain{d: d, seed: seed, along: along})
 }
 
 // engineIn is engine for a Domain the caller has built, when a seed set is not
 // all it needs: a .d(var) also names the variable it holds independent.
 func (d *derivative) engineIn(dom *derivDomain) *Engine {
-	return &Engine{dom: dom, decls: d.decls, multiDecls: d.multiDecls, funcs: d.funcs, imports: d.imports}
+	return &Engine{dom: dom, decls: d.decls, multiDecls: d.multiDecls, funcs: d.funcs, imports: d.imports, deriv: d}
 }
 
 // temporal computes d(target)/d(time), preserving target's shape.
 func (d *derivative) temporal(target *program.Operand) (*program.Operand, error) {
-	v, err := d.engine(d.timeSeed()).Eval(target)
+	v, err := d.engine(d.timeSeed(), alongTime).Eval(target)
 	if err != nil {
 		return nil, err
 	}
@@ -87,7 +147,7 @@ func (d *derivative) temporal(target *program.Operand) (*program.Operand, error)
 // axisTangent computes d(target)/d(x_k), the directional derivative along one
 // spatial axis, preserving target's shape.
 func (d *derivative) axisTangent(target *program.Operand, k int) (*program.Operand, error) {
-	v, err := d.engine(d.axisSeed(k)).Eval(target)
+	v, err := d.engine(d.axisSeed(k), alongX+direction(k)).Eval(target)
 	if err != nil {
 		return nil, err
 	}
@@ -260,6 +320,8 @@ type derivDomain struct {
 	// to, which Seeded holds independent of its assignment. Empty for .dtime
 	// and .dp, whose seeds are implied variables with no assignment to skip.
 	wrt string
+	// along is the direction the seed differentiates in.
+	along direction
 }
 
 // Seeded stands in for the declaration of the variable a .d(var) is taken with
@@ -299,9 +361,48 @@ func (dd *derivDomain) ImpliedVar(name string) (Value, error) {
 func (dd *derivDomain) Opaque(name string) Value {
 	tangent, ok := dd.seed[name]
 	if !ok {
+		tangent, ok = dd.d.tangents.tangent(name, dd.along)
+	}
+	if !ok {
 		tangent = num(0)
 	}
 	return dual{primal: ref(name), tangent: tangent}
+}
+
+// OpaqueAt is a companion's parameter read under a remap to q. A parameter is
+// its argument, a field of p, so it is read at q, and its tangent there takes
+// the chain rule through q: its gradient at q along q's tangent, and, along
+// time, its own rate at q.
+func (dd *derivDomain) OpaqueAt(name string, q Value) Value {
+	if ts := dd.d.tangents; ts == nil || !ts.known[name] {
+		return dd.Opaque(name)
+	}
+	at := q.(dual)
+	read := func(param *program.Operand) *program.Operand {
+		return nary(program.Operation_REMAP, param, at.primal)
+	}
+	tangent := num(0)
+	for k, axis := range []string{program.XVarName, program.YVarName, program.ZVarName} {
+		rate := dd.Access(q, []*program.Operand{ref(axis)}).(dual).tangent
+		if isZeroTangent(rate) {
+			continue
+		}
+		if g, ok := dd.d.tangents.tangent(name, alongX+direction(k)); ok {
+			tangent = add(tangent, mul(read(g), rate))
+		}
+	}
+	if dd.along == alongTime {
+		if r, ok := dd.d.tangents.tangent(name, alongTime); ok {
+			tangent = add(tangent, read(r))
+		}
+	}
+	return dual{primal: read(ref(name)), tangent: tangent}
+}
+
+// parameter reports whether name is a parameter of the companion being
+// generated.
+func (d *derivative) parameter(name string) bool {
+	return d != nil && d.tangents != nil && d.tangents.known[name]
 }
 
 // Collect keeps each element's tangent in its element's shape. A constant
