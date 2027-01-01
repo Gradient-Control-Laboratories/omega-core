@@ -168,6 +168,8 @@ if (embedded) {
     document.getElementById("canvas-left-btns").prepend(btnToggleCode);
     editorContainerEl.prepend(editorTopControlsEl);
 }
+// index.html held the top bar and the host's read-only buttons back until the page knew both.
+document.documentElement.classList.remove("embed-pending");
 
 function nextCompileID() {
     latestCompileID = `compile-${Date.now()}-${++compileSeq}`;

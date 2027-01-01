@@ -111,7 +111,10 @@ turns the sound on somewhere. The voice stays with its frame while the frame is 
 sight, and is let go when the frame is closed. The pages must share an origin, as frames of one
 article do.
 `&background=ffffff` sets the color the view shows where it hits nothing, and the frame around it,
-as `ffffff`, `#fff` (write `%23fff` in an address) or a CSS color name such as `navy`.
+as `ffffff`, `#fff` (write `%23fff` in an address) or a CSS color name such as `navy`. The page
+opens on that color, not on black, and an `&embed` page does not paint its top bar or the buttons a
+read-only page hides while it loads, so a frame opened over a picture of the same figure does not
+flash the viewer's own interface first.
 `&grid=dddddd` draws the grid's lines in that color, in the same forms, at full strength; the
 default grid is white at a whisper, which a light background hides, so pick one a little darker than
 the background. The axes keep their colors, which read on both.

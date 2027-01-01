@@ -49,7 +49,9 @@ from `1.0.0` onward).
   `&controls=none` hides the view's buttons and panels (Code, Fullscreen, Parameters, Scene,
   Render, Section, Bodies, Export), the cube and the status pane (the "Compiling..." notice,
   notifications, progress bars), from the first paint, and `&controls=params` keeps the ones it
-  names (`code`, `fullscreen`, `params`, `panels`, `cube`, `status`). See `examples/viewer/README.md`.
+  names (`code`, `fullscreen`, `params`, `panels`, `cube`, `status`). A frame opened with `&embed`
+  or `&background=` no longer paints the top bar, the read-only host's buttons or a black page
+  first. See `examples/viewer/README.md`.
 
 ### Fixed
 

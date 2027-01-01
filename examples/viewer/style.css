@@ -1310,6 +1310,16 @@ body.hide-status #progress-bars {
     display: none !important;
 }
 
+/* index.html puts embed-pending on the page when the address has ?embed, and main.js takes it off
+ * once it has made the page an embedded one (body.embedded, below) and knows its host
+ * (body.read-only-host). Until then the top bar and the buttons a read-only host hides are not
+ * painted, so a frame set into another page does not open with them. */
+.embed-pending #top-bar,
+.embed-pending #btn-point-select,
+.embed-pending #btn-point-normal-select {
+    display: none !important;
+}
+
 /* ?transport: a video's controls along the bottom of the view (main.js builds them). */
 #video-transport {
     position: absolute;
