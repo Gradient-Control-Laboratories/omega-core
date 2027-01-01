@@ -727,7 +727,39 @@ body.resizing #stl-canvas-container {
     background: #3a3a3a;
 }
 
-/* The Render panel's folded sections, Detail and Advanced. */
+/* The Scene panel's color rows wear the Bodies panel's chip (body-panel.css). */
+#scene-advanced label {
+    min-width: 72px;
+}
+
+#scene-advanced input[type="color"] {
+    -webkit-appearance: none;
+    -moz-appearance: none;
+    appearance: none;
+    width: 22px;
+    height: 22px;
+    padding: 0;
+    border: 1px solid #2a2a2a;
+    border-radius: 4px;
+    background: transparent;
+    cursor: pointer;
+}
+
+#scene-advanced input[type="color"]::-webkit-color-swatch-wrapper {
+    padding: 0;
+}
+
+#scene-advanced input[type="color"]::-webkit-color-swatch {
+    border: none;
+    border-radius: 3px;
+}
+
+#scene-advanced input[type="color"]::-moz-color-swatch {
+    border: none;
+    border-radius: 3px;
+}
+
+/* The folded sections: the Render panel's Detail and Advanced, the Scene panel's Advanced. */
 .render-section {
     border-top: 1px solid #262626;
 }
