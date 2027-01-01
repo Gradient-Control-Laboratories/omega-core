@@ -50,7 +50,8 @@ let worldExtent = WORLD_EXTENT;
 // Scene panel. Absolute, so it survives a Scene Size change unchanged; the
 // number of divisions across the width is what follows from it.
 let gridSpacing = (2 * WORLD_EXTENT) / 20;
-const BG_COLOR = new THREE.Color(0x1e1e1e);
+const DEFAULT_BG_COLOR = 0x1e1e1e;
+const BG_COLOR = new THREE.Color(DEFAULT_BG_COLOR);
 
 // ── State ──
 
@@ -413,6 +414,8 @@ const timeU = uniform(0.0);
 let mouseDownPos = null;
 let hoverPending = false;
 let outlinesEnabled = true;
+// Whether hovering over a body outlines it and a click selects it (setSelectionEnabled).
+let selectionEnabled = true;
 let savedSelectedShape = 0;
 // The Render panel's Resolution: a factor on the device pixel ratio.
 let renderScale = 1;
@@ -493,6 +496,7 @@ function drawnGridSpacing(ext, spacing) {
 // The color the grid lines are drawn in (setGridColor), at full strength; null keeps the default,
 // white at a whisper over the dark background.
 let gridColor = null;
+const DEFAULT_GRID_OPACITY = 0.015;
 
 // Ruled grid on the XY plane
 function makeGrid(ext, requested) {
@@ -512,7 +516,7 @@ function makeGrid(ext, requested) {
   geom.setAttribute("position", new THREE.Float32BufferAttribute(verts, 3));
   const mat = new THREE.LineBasicMaterial({ color: gridColor ?? 0xffffff });
   mat.transparent = true;
-  mat.opacity = gridColor ? 1 : 0.015;
+  mat.opacity = gridColor ? 1 : DEFAULT_GRID_OPACITY;
   mat.depthTest = true;
   mat.depthWrite = false;
   const g = new THREE.LineSegments(geom, mat);
@@ -3123,7 +3127,7 @@ renderer.domElement.addEventListener("click", async (event) => {
   }
   mouseDownPos = null;
 
-  if (!shapeTarget) return;
+  if (!shapeTarget || !selectionEnabled) return;
   const coords = getPixelCoords(event);
   if (!coords) return;
 
@@ -3138,7 +3142,7 @@ renderer.domElement.addEventListener("mousemove", async (event) => {
   if (hoverPending) return;
   hoverPending = true;
 
-  if (!shapeTarget || !outlinesEnabled) {
+  if (!shapeTarget || !outlinesEnabled || !selectionEnabled) {
     hoverPending = false;
     return;
   }
@@ -3244,6 +3248,12 @@ export function setOutlinesEnabled(enabled) {
     selectedShapeVec.x = savedSelectedShape;
   }
   scheduleRender({ keepAccum: true });
+}
+
+// setSelectionEnabled turns hovering over and clicking bodies in the view on or off. The camera and
+// the picking tools, which have their own clicks, work either way.
+export function setSelectionEnabled(enabled) {
+  selectionEnabled = enabled;
 }
 
 export function setFieldUnion(enabled) {
@@ -3392,13 +3402,27 @@ function parseColor(style) {
 export function setBackgroundColor(style) {
   const color = parseColor(style);
   if (!color) return false;
+  applyBackground(color);
+  document.documentElement.style.setProperty("--view-background", `#${BG_COLOR.getHexString()}`);
+  return true;
+}
+
+// resetBackgroundColor puts back the viewer's own background, and the black frame around it.
+export function resetBackgroundColor() {
+  applyBackground(new THREE.Color(DEFAULT_BG_COLOR));
+  document.documentElement.style.removeProperty("--view-background");
+}
+
+function applyBackground(color) {
   BG_COLOR.copy(color);
   // scene.background is BG_COLOR itself; the shaders read their own copy.
   bgColorU.value.set(BG_COLOR.r, BG_COLOR.g, BG_COLOR.b);
-  document.documentElement.style.setProperty("--view-background", `#${BG_COLOR.getHexString()}`);
   paintFallback();
   scheduleRender();
-  return true;
+}
+
+export function getBackgroundColor() {
+  return `#${BG_COLOR.getHexString()}`;
 }
 
 // parseSwitch reads an on/off value as an address spells it: off, 0, false, no or none is false;
@@ -3439,6 +3463,20 @@ export function setGridColor(style) {
   rebuildGrid();
   scheduleRender();
   return true;
+}
+
+// resetGridColor puts back the default grid, white at a whisper.
+export function resetGridColor() {
+  gridColor = null;
+  rebuildGrid();
+  scheduleRender();
+}
+
+// getGridColor is the color the grid's lines show: the one set, or what the default grid comes to
+// over the background.
+export function getGridColor() {
+  const color = gridColor ?? BG_COLOR.clone().lerp(new THREE.Color(0xffffff), DEFAULT_GRID_OPACITY);
+  return `#${color.getHexString()}`;
 }
 
 // Rebuild the grid geometry from the current extent + spacing (line positions

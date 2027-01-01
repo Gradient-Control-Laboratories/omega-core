@@ -53,7 +53,12 @@ import {
     announceFraming,
     startViewSync,
     setBackgroundColor,
+    resetBackgroundColor,
+    getBackgroundColor,
     setGridColor,
+    resetGridColor,
+    getGridColor,
+    setSelectionEnabled,
     setViewCubeVisible,
     setAxesVisible,
     setFieldOfView,
@@ -1077,15 +1082,16 @@ if (gridOption !== null && !setGridColor(gridOption)) {
 }
 // ?controls=none hides the viewport's buttons and panels: Code, Fullscreen, the Parameters panel
 // (sliders and the time controls), the Scene / Render / Section / Bodies / Export panels, the view
-// cube, and the status pane (the "Compiling..." notice, other notifications and progress bars).
+// cube, and the status pane (the "Compiling..." notice, other notifications and progress bars), and
+// turns off selecting bodies in the view (the outline under the pointer, and the one a click leaves).
 // ?controls=params,fullscreen names what to keep and hides the rest; the names are code, fullscreen,
-// params, panels, cube and status. ?controls=all is the default. A name it does not know leaves
+// params, panels, cube, status and select. ?controls=all is the default. A name it does not know leaves
 // every control as it was. The axes are not a control: ?axes=off, below.
 //
 // index.html marks the page controls-pending from the address alone, so none of this shows before
 // the list has been read (the first paint is before this script runs); the list, read here, shows
 // what it keeps.
-const CONTROL_NAMES = ["code", "fullscreen", "params", "panels", "cube", "status"];
+const CONTROL_NAMES = ["code", "fullscreen", "params", "panels", "cube", "status", "select"];
 const controlsOption = pageOptions.get("controls");
 if (controlsOption !== null) {
     const text = controlsOption.trim().toLowerCase();
@@ -1097,6 +1103,7 @@ if (controlsOption !== null) {
             document.body.classList.toggle(`hide-${name}`, !keep.includes(name));
         }
         setViewCubeVisible(keep.includes("cube") ? "on" : "off");
+        setSelectionEnabled(keep.includes("select"));
     }
     document.documentElement.classList.remove("controls-pending");
 }
@@ -2178,6 +2185,36 @@ gridSpacingLabel.addEventListener("blur", () => {
         gridSpacingLabel.contentEditable = "false";
     }
 });
+
+// ── Scene Panel: Advanced (colors) ──
+// Each row shows the color in use, ?background= and ?grid= included; Reset puts back the viewer's
+// own. The default grid is drawn over the background, so its swatch follows a change of that.
+
+const backgroundColorInput = document.getElementById("scene-background-color");
+const gridColorInput = document.getElementById("scene-grid-color");
+
+function showSceneColors() {
+    backgroundColorInput.value = getBackgroundColor();
+    gridColorInput.value = getGridColor();
+}
+
+backgroundColorInput.addEventListener("input", () => {
+    setBackgroundColor(backgroundColorInput.value);
+    showSceneColors();
+});
+gridColorInput.addEventListener("input", () => {
+    setGridColor(gridColorInput.value);
+    showSceneColors();
+});
+document.getElementById("scene-background-reset").addEventListener("click", () => {
+    resetBackgroundColor();
+    showSceneColors();
+});
+document.getElementById("scene-grid-reset").addEventListener("click", () => {
+    resetGridColor();
+    showSceneColors();
+});
+showSceneColors();
 
 // ── Top Bar: Example Dropdown & Initial Load ──
 

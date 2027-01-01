@@ -131,6 +131,19 @@
                                     <span id="scene-grid-spacing-label" class="field-panel-label">20</span>
                                 </div>
                                 <div id="scene-grid-info"></div>
+                                <details class="render-section" id="scene-advanced">
+                                    <summary>Advanced</summary>
+                                    <div class="field-panel-row">
+                                        <label for="scene-background-color">Background</label>
+                                        <input type="color" id="scene-background-color" title="The color the view shows behind the model">
+                                        <button class="render-chip" type="button" id="scene-background-reset" title="Put back the viewer's own background">Reset</button>
+                                    </div>
+                                    <div class="field-panel-row">
+                                        <label for="scene-grid-color">Grid color</label>
+                                        <input type="color" id="scene-grid-color" title="The color of the grid's lines, drawn at full strength">
+                                        <button class="render-chip" type="button" id="scene-grid-reset" title="Put back the viewer's own faint grid">Reset</button>
+                                    </div>
+                                </details>
                             </div>
                         </div>
                         <div id="render-panel">

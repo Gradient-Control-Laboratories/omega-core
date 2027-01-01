@@ -117,7 +117,8 @@ read-only page hides while it loads, so a frame opened over a picture of the sam
 flash the viewer's own interface first.
 `&grid=dddddd` draws the grid's lines in that color, in the same forms, at full strength; the
 default grid is white at a whisper, which a light background hides, so pick one a little darker than
-the background. The axes keep their colors, which read on both.
+the background. The axes keep their colors, which read on both. The Scene panel's Advanced section
+sets both colors by hand, until the page is reloaded.
 `&axes=off` leaves the three axis lines through the origin out of the view, and `&viewcube=off` the
 view cube in its corner (each takes `off`, `0`, `false`, `no` or `none` to hide, and `on`, `1`,
 `true` or `yes` to show). With the cube gone its corner of the view takes no clicks, so a drag that
@@ -125,9 +126,11 @@ starts there orbits. They are a frame's own: a `&sync` group does not share them
 `&controls=none` hides the view's buttons and panels, for a page that wants the picture alone: Code,
 Fullscreen, the Parameters panel (the sliders and the time controls), the Scene, Render, Section,
 Bodies and Export panels, the view cube, and the status pane (the "Compiling..." notice that shows
-while a model loads, other notifications, and progress bars). `&controls=params,fullscreen` names
-what to keep and hides the rest; the names are `code`, `fullscreen`, `params`, `panels`, `cube` and
-`status`, and `all` is the default. A name it does not know is reported in the browser's console and
+while a model loads, other notifications, and progress bars). It also turns off selecting bodies in
+the view: nothing is outlined under the pointer, and a click selects nothing, while orbit, pan and
+zoom work as before. `&controls=params,fullscreen` names
+what to keep and hides the rest; the names are `code`, `fullscreen`, `params`, `panels`, `cube`,
+`status` and `select`, and `all` is the default. A name it does not know is reported in the browser's console and
 leaves every control as it was. None of them is shown before the list has been read, not even for
 the frame's first paint. The axes are not a control (`&axes=off`), and `&viewcube=`, which is read
 after `&controls=`, wins over it. `&transport`'s controls along the bottom stay.
