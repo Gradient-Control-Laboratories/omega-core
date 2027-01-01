@@ -1287,11 +1287,36 @@ body.embedded #editor-top-controls {
 
 /* ?controls=: main.js puts hide-<name> on the body for each of the viewport's controls the address
  * leaves out of its list: the Code button, the Fullscreen button, the Parameters panel (sliders and
- * the time controls) and the panels under it (Scene, Render, Section, Bodies, Export). */
+ * the time controls), the panels under it (Scene, Render, Section, Bodies, Export) and the status
+ * pane (the notice that says "Compiling...", other notifications, progress bars). */
 body.hide-code #btn-toggle-code,
 body.hide-fullscreen #btn-fullscreen,
 body.hide-params #slider-panel,
-body.hide-panels #canvas-controls > :not(#slider-panel) {
+body.hide-panels #canvas-controls > :not(#slider-panel),
+body.hide-status #notification,
+body.hide-status #progress-bars {
+    display: none !important;
+}
+
+/* index.html puts controls-pending on the page when the address has ?controls=, before anything is
+ * painted, and main.js takes it off once it has read the list. Until then every one of those
+ * controls is hidden, so a frame that opens with ?controls=none never shows them, not even for the
+ * first paint. */
+.controls-pending #btn-toggle-code,
+.controls-pending #btn-fullscreen,
+.controls-pending #canvas-controls > *,
+.controls-pending #notification,
+.controls-pending #progress-bars {
+    display: none !important;
+}
+
+/* index.html puts embed-pending on the page when the address has ?embed, and main.js takes it off
+ * once it has made the page an embedded one (body.embedded, below) and knows its host
+ * (body.read-only-host). Until then the top bar and the buttons a read-only host hides are not
+ * painted, so a frame set into another page does not open with them. */
+.embed-pending #top-bar,
+.embed-pending #btn-point-select,
+.embed-pending #btn-point-normal-select {
     display: none !important;
 }
 

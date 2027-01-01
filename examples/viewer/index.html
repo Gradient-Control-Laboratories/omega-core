@@ -5,6 +5,26 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Omega Core — GSL Example Viewer</title>
+    <script>
+        // main.js reads the address once it runs, which is after the first paint. What the address
+        // already decides is decided here, so that a frame set into another page (a figure over its
+        // still) does not open on the whole viewer, or on a black page:
+        //   ?controls=  the controls the page shows: all hidden until main.js has read the list
+        //   ?embed      no top bar; the buttons that depend on the host wait until main.js knows it
+        //   ?background=  the color the view opens on (main.js sets the same through setBackgroundColor)
+        (function () {
+            const params = new URLSearchParams(location.search);
+            const root = document.documentElement;
+            if (params.has("controls")) root.classList.add("controls-pending");
+            if (params.has("embed")) root.classList.add("embed-pending");
+            const text = (params.get("background") || "").trim().toLowerCase().replace(/^#/, "");
+            if (/^([0-9a-f]{3}|[0-9a-f]{6})$/.test(text)) {
+                root.style.setProperty("--view-background", "#" + text);
+            } else if (/^[a-z]+$/.test(text) && !["transparent", "currentcolor"].includes(text) && CSS.supports("color", text)) {
+                root.style.setProperty("--view-background", text);
+            }
+        })();
+    </script>
     <link rel="stylesheet" href="style.css">
     <link rel="stylesheet" href="editor/editor.css">
     <link rel="stylesheet" href="docs/docs.css">
