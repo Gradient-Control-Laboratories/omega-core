@@ -58,6 +58,11 @@ from `1.0.0` onward).
   `disproven`; the same claim over a region was `proven` too, and is now `disproven` or `indeterminate`, by
   whether the search reaches the sliver that fails. Bounds can differ from an earlier release's in their last
   digits, and `evals` with them.
+- **Viewer frames that share a view no longer flash when another frame re-anchors its orbit pivot**: a
+  click or a scroll in one frame moves its pivot under the cursor without moving its camera, and the
+  other frames took that for a new camera: the still frame started over, and the half-size draft showed
+  for about a quarter of a second. A view that leaves the image as it was now asks for no frame
+  (`examples/viewer/render/ortho-view-helper.js`).
 
 ## [0.3.1] - 2026-12-22
 
