@@ -79,6 +79,9 @@ from `1.0.0` onward).
   at full quality while it moves, or any model in the Simple tier, showed an earlier orientation until
   the still frame was done, because moving frames were not kept where the still frame holds the last one
   (`examples/viewer/render/viewer.js`).
+- **A variable named after the member it reads no longer crashes the compiler**: `x = p.x + 36;` followed by
+  a condition on it, such as `x > 1 ? x : 0`, overflowed the stack, because the constant folder took the `.x`
+  of `p.x` for the variable `x`.
 
 ## [0.3.1] - 2026-12-22
 

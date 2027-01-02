@@ -581,6 +581,15 @@ func (in *inliner) evalConstScalarOnce(op *program.Operand, m *constEval) (float
 		}
 	case *program.Operand_Expression:
 		expr := t.Expression
+		// Only arithmetic has two values for operands. A member access has two
+		// operands as well, and its second is the member's name written as a
+		// reference: looked up as a variable, the x of x = p.x + 1 is x again,
+		// without end.
+		switch expr.Operation {
+		case program.Operation_ADD, program.Operation_SUB, program.Operation_MUL, program.Operation_DIV:
+		default:
+			return 0, false
+		}
 		if len(expr.Operands) == 2 {
 			v1, ok1 := in.evalConstScalarMemo(expr.Operands[0], m)
 			v2, ok2 := in.evalConstScalarMemo(expr.Operands[1], m)
