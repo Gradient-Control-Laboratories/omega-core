@@ -34,3 +34,20 @@ func TestInline_ConstConditionThroughSharedChain(t *testing.T) {
 		t.Fatal("inlining a select over a chain of shared locals did not finish in 30 s")
 	}
 }
+
+// The name after a dot is a member, not a variable. The evaluation looked it up
+// as one, so a variable named after the member it reads (x = p.x + 36) led back
+// to itself and overflowed the stack as soon as a condition compared it.
+func TestInline_ConstConditionMemberNamedLikeVariable(t *testing.T) {
+	for name, src := range map[string]string{
+		"top level":     "x = p.x + 36.0;\nreturn x > 1.0 ? x : 0.0;\n",
+		"vector member": "y = [p.x, 1.0].y + p.y;\nreturn y > 1.0 ? y : 0.0;\n",
+		"parameter":     "x = p.x + 36.0;\nf = (x) { return x > 1.0 ? x : 0.0; };\nreturn f(x + 1.0);\n",
+	} {
+		t.Run(name, func(t *testing.T) {
+			if _, err := runPipeline(src); err != nil {
+				t.Fatalf("unexpected error: %v", err)
+			}
+		})
+	}
+}
