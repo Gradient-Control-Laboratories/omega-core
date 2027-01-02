@@ -24,6 +24,11 @@ from `1.0.0` onward).
 
 ### Added
 
+- **Two-phase honeycombs**: `honeycomb.hexagonalRows` (rows of hexagons, every other one solid, as a signed
+  field), `honeycomb.hexagonalTiles` (the rows cut into cells by gaps and walls) and
+  `honeycomb.hexagonalBlock` (the region where one cell size gives way to one twice as large). The cell's width
+  and row height are separate, so that it can look regular under a map that stretches one way. The example
+  `examples/lattice/honeycomb_panel.gsl` carries three sizes onto a curved panel.
 - **`gsl fix` `-treatment` fixer**: rewrites legacy top-level `@surface` function declarations
   (including multi-line, comment-separated, and stacked annotations) to `@treatment` while
   preserving `@surface` on variable assignments, comments, strings, and nested declarations.
