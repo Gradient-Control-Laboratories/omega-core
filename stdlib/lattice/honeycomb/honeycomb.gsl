@@ -52,6 +52,16 @@ triStar(point, sx, sy, blend) {
   return blend([distH, distP60, distN60]);
 }
 
+// How far the zigzag between two rows of hexagons stands from its middle line.
+hexagonalZigzag(cellSize, setback) {
+  return (0.5 - setback) * cellSize.y * (1.0 - 4.0 * abs(p.x - cellSize.x * floor(p.x / cellSize.x + 0.5)) / cellSize.x);
+}
+
+// The gradient magnitude of y minus that zigzag.
+hexagonalSlope(cellSize, setback) {
+  return length([1.0, (2.0 - 4.0 * setback) * cellSize.y / cellSize.x]);
+}
+
 // --- public lattices ---
 
 /// Rectangular honeycomb in the XY plane (square when both cell sizes match):
@@ -159,6 +169,38 @@ hexagonal(cellSize, blend) {
 /// Hexagonal honeycomb with the default 1/3 setback and sharp junctions.
 hexagonal(cellSize) {
   return hexagonal(cellSize, unionSharp);
+}
+
+/// Rows of hexagons along X, every other one solid: the signed distance to the
+/// zigzags between them, negative in the solid rows. `cellSize` is a vec2, the
+/// width of a hexagon and the height of a row; regular hexagons have
+/// `cellSize.y = cellSize.x * sqrt3 / 2`. `setback` is that of `hexagonal`: 1/3
+/// for hexagons, 1/2 for bricks, more for bow ties. The origin is on a wall, in
+/// the middle of an open row. The field measures to the lines of the zigzag, so
+/// it is not an exact distance past a corner, and its gradient is only near 1
+/// where `setback` varies in space.
+hexagonalRows(cellSize, setback) {
+  return (abs(p.y - 2.0 * cellSize.y * (floor(p.y / (2.0 * cellSize.y)) + 0.5)) - cellSize.y / 2.0 - hexagonalZigzag(cellSize, setback)) / hexagonalSlope(cellSize, setback);
+}
+
+/// The rows of `hexagonalRows` cut into cells: gaps of width `gap` between the
+/// hexagons of a solid row, and walls of the same width between those of an
+/// open one.
+hexagonalTiles(cellSize, setback, gap) {
+  row = hexagonalRows(cellSize, setback);
+  across = abs(p.x - cellSize.x * floor(p.x / cellSize.x + 0.5));
+  return min(max(row, across - cellSize.x / 2.0 + gap / 2.0), max(-row, across - gap / 2.0));
+}
+
+/// The region around the origin where tiles of `cellSize` give way to tiles twice
+/// as large without slicing a large one. `reach` is its half-size, a vec2: a
+/// multiple of `2 * cellSize.x`, and an even multiple of `cellSize.y` plus half
+/// of one. Both sizes keep the same origin. With
+/// `region = hexagonalBlock(small, setback, reach)`, the large tiles inside it and
+/// the small ones outside are
+/// `min(max(hexagonalTiles(2 * small, setback, gap), region), max(hexagonalTiles(small, setback, gap), -region))`.
+hexagonalBlock(cellSize, setback, reach) {
+  return max(abs(p.x) - reach.x, (abs(p.y) + hexagonalZigzag(cellSize, setback) - reach.y) / hexagonalSlope(cellSize, setback));
 }
 
 /// Triangular honeycomb: three 60-degree plane families, reflected to tile.

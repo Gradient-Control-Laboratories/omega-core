@@ -1,0 +1,71 @@
+@scene(80)
+
+// A honeycomb in three cell sizes, carried onto a saddle-shaped panel by a
+// coordinate map (U, V, W). The map comes from five distance fields: W is the
+// distance to a torus, U runs between two planes and V between two cones. Across
+// the panel the cells go from hexagons through bricks to bow ties.
+// From chapter 4 of Blake Courter's book on unit gradient fields.
+
+// The torus: its center circle and its tube.
+R = 70.0;
+r = 40.0;
+// Sine and cosine of half the angle between the two planes, and the two cones.
+su = 0.34614;
+cu = 0.93818;
+sv = 0.34372;
+cv = 0.93907;
+// The planes meet this far behind the axis, and the cones this far behind the
+// center circle, which keeps the cells nearly even.
+backU = 30.0;
+backV = 20.0;
+
+// The panel lies near the origin, facing up. The torus's axis is at across = 0.
+alongU = p.x;
+alongV = p.y;
+across = p.z + 36.0;
+rho = length([across, alongU]);
+m = R - rho;    // from the center circle toward the axis
+
+// The five fields.
+W = r - length([m, alongV]);
+Uminus = (across + backU) * su + alongU * cu;
+Uplus = (across + backU) * su - alongU * cu;
+Vminus = (m + backV) * sv + alongV * cv;
+Vplus = (m + backV) * sv - alongV * cv;
+
+// The coordinates, scaled to the lengths of the panel's edges.
+lambdaU = 42.4;
+lambdaV = 41.9;
+U = lambdaU / 2.0 * (Uminus - Uplus) / max(Uminus + Uplus, 4.0);
+V = lambdaV / 2.0 * (Vminus - Vplus) / max(Vminus + Vplus, 4.0);
+
+// The panel: a rounded rectangle in U and V, from W = 0 up, thinner at its edge.
+corner = 9.0;
+qu = abs(U) - lambdaU / 2.0 + corner;
+qv = abs(V) - lambdaV / 2.0 + corner;
+rim = length([max(qu, 0.0), max(qv, 0.0)]) + min(max(qu, qv), 0.0) - corner;
+thick = 5.0;
+bevel = 6.0;
+slant = (thick - 1.0) / bevel;
+top = max(W - thick, (W - 1.0 + rim * slant) / sqrt(1.0 + slant * slant));
+here = max(12.0 - across, 12.0 - m);    // the near side of the torus
+panel = max(rim, top, -W, here);
+
+// The honeycomb, flat, with V along x and U along y. Each size is half the one
+// before, and all share one origin.
+gap = 0.22;
+big = [lambdaV / 11.0, 4.0 * lambdaU / 63.0];
+mid = big / 2.0;
+small = big / 4.0;
+setback = 0.5 - clamp(3.6 * p.x / lambdaV, -1.0, 1.0) / 6.0;
+inner = honeycomb.hexagonalBlock(mid, setback, [2.0 * big.x, 4.5 * mid.y]);
+middle = honeycomb.hexagonalBlock(small, setback, [8.0 * mid.x, 24.5 * small.y]);
+net = min(
+  max(honeycomb.hexagonalTiles(big, setback, gap), inner),
+  max(honeycomb.hexagonalTiles(mid, setback, gap), middle, -inner),
+  max(honeycomb.hexagonalTiles(small, setback, gap), -middle)
+);
+
+// Read at (V, U, W) it follows the panel. Halved, because the map and the
+// changing setback steepen it.
+return max(panel, remap(net, [V, U, W]) / 2.0);
